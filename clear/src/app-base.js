@@ -335,10 +335,22 @@
     const e = ev();
     if (e) Store.save(e);
   });
-  /* ログインせずに使っているとき:新しく作れるのは見本だけ。人の追加は、1つにつき3人まで(試せる程度) */
-  const GUEST_ADDS = 3;
+  /* ログインせずに使っているとき:
+     - 新しく作れるのは3試合まで(この端末で作った数を覚えておく。消しても数はもどらない)。その3試合は人数の制限なし
+     - 見本と、前に使ったデータ(ログイン前のもの)は、人の追加が1つにつき3人まで(試せる程度) */
+  const GUEST_ADDS = 3,
+    GUEST_MAKE = 3,
+    GUEST_MADE_KEY = "clear-guest-made";
   const isGuest = (App.isGuest = () => !!(window.Cloud && window.Cloud.guest));
-  const guestLeft = (e) => (isGuest() ? Math.max(0, GUEST_ADDS - (e.guestAdds || 0)) : Infinity);
+  const guestMade = () => {
+    try {
+      return Math.max(0, parseInt(localStorage.getItem(GUEST_MADE_KEY), 10) || 0);
+    } catch (x) {
+      return GUEST_MAKE;
+    }
+  };
+  const guestMakeLeft = () => Math.max(0, GUEST_MAKE - guestMade());
+  const guestLeft = (e) => (isGuest() && !e.guestMade ? Math.max(0, GUEST_ADDS - (e.guestAdds || 0)) : Infinity);
   const guestNeedLogin = (what) => toast(`ログインしていないので、${what}。「ログイン・新規登録」からどうぞ`);
   const sortedEvents = () =>
     Object.values(events).sort(
@@ -486,22 +498,36 @@
   function homeHTML() {
     const list = sortedEvents();
     if (ui.createMode) return createHTML(ui.createMode);
-    if (isGuest())
-      return `<div class="home-head"><h2 class="home-title">ようこそ</h2><p class="muted">新しく作るには、ログイン(新規登録)してください。</p></div>
-    <div class="row"><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}
-    <section class="card stack"><h3 style="margin:0">見本で試す</h3><p class="faint" style="margin:0">架空の学校・選手で、練習試合の組み方を試せます。人の追加は${GUEST_ADDS}人までです。</p>
-      <div class="row"><button class="btn btn-ghost btn-sm" data-action="sample" data-type="practice">見本の練習試合(32人)</button><button class="btn btn-ghost btn-sm" data-action="sample" data-type="practice64">見本の練習試合(64人)</button></div></section>
-    <section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3>
-      ${list.length ? `<p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます(人の追加は${GUEST_ADDS}人まで)。</p><div class="event-grid">${list.map(eventCardHTML).join("")}</div>` : `<p class="faint" style="margin:0">この端末・このブラウザには、前のデータがありません。前に使ったパソコンやスマホで開いてください。</p>`}
-      <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>${legalFooter()}`;
-    return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
-    <div class="make-grid">${Object.entries(MODES)
+    const makeGrid = `<div class="make-grid">${Object.entries(MODES)
       .filter(
         ([k]) => k !== "league"
       ) /* リーグ戦は、新しく作る表示を出さない(前に作ったデータは「続きから」で開ける) */
       .map(([k, [n]]) => `<button class="make-card" data-action="pick-mode" data-mode="${k}"><b>${n}</b></button>`)
-      .join("")}</div>
+      .join("")}</div>`;
+    if (isGuest()) {
+      const left = guestMakeLeft(),
+        mine = list.filter((x) => x.guestMade || x.guestSample),
+        old = list.filter((x) => !x.guestMade && !x.guestSample);
+      return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2><p class="muted">${
+        left
+          ? `ログインしなくても、あと<b>${left}</b>試合作れます(この端末だけに保存)。`
+          : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
+      }</p></div>
+    ${left ? makeGrid : ""}
+    <div class="row"><button class="btn ${left ? "btn-secondary" : "btn-primary"}" data-action="go-login">ログイン・新規登録</button></div>
+    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>(見本は人の追加${GUEST_ADDS}人まで)</p>
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}
+    ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${
+      old.length
+        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます(人の追加は${GUEST_ADDS}人まで)。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
+      <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
+        : ""
+    }
+    ${accountHTML()}${legalFooter()}`;
+    }
+    return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button></p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}
     ${list.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${list.map(eventCardHTML).join("")}</div></section>` : ""}
@@ -689,7 +715,7 @@
     const selNames = ui.sel.map((id) => esc(pn(e, id)));
     return `<section class="card"><div class="card-head"><div><h2>${isDbl(e) ? "ペアを作る" : "選手を入れる"}</h2><p class="faint">ランクは 1〜5(5 がいちばん強い)。${dbl ? "ペアは、一覧から2人を選んで作ります。" : ""}</p></div>
       <div class="row"><button type="button" class="onoff ${ui.detailMode ? "is-on" : ""}" data-action="detail-mode" role="switch" aria-checked="${!!ui.detailMode}" aria-label="詳細設定">詳細設定<span class="onoff-track"><i></i></span><b>${ui.detailMode ? "オン" : "オフ"}</b></button><div class="seg" role="group"><button class="${ui.addMode === "one" ? "on" : ""}" data-action="add-mode" data-k="one">1人ずつ</button><button class="${ui.addMode === "paste" ? "on" : ""}" data-action="add-mode" data-k="paste">名簿を貼り付け</button></div>${App.rosterPickBtn ? App.rosterPickBtn(e) : ""}</div></div>
-    ${isGuest() ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
+    ${isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
         ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label>
@@ -1117,8 +1143,8 @@
     Ch = App.Ch,
     F = App.F;
   function newEvent(mode, name, type) {
-    if (isGuest()) {
-      guestNeedLogin("新しく作れません");
+    if (isGuest() && !guestMakeLeft()) {
+      guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
       return;
     }
     const e = Core.blankEvent({
@@ -1130,6 +1156,13 @@
     if (mode === "practice") {
       e.games = 3;
       e.points = 15;
+    }
+    if (isGuest()) {
+      /* ログインせずに作った試合(人数の制限なし)。作った数を覚えておく */
+      e.guestMade = true;
+      try {
+        localStorage.setItem(GUEST_MADE_KEY, String(guestMade() + 1));
+      } catch (x) {}
     }
     events[e.id] = e;
     currentId = e.id;
@@ -1203,8 +1236,8 @@
       toast("削除しました");
     },
     "pick-mode": (b) => {
-      if (isGuest()) {
-        guestNeedLogin("新しく作れません");
+      if (isGuest() && !guestMakeLeft()) {
+        guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
         return;
       }
       ui.createMode = b.dataset.mode;
@@ -1252,6 +1285,7 @@
     },
     sample: (b) => {
       const s = App.makeSample(b.dataset.type);
+      if (isGuest()) s.guestSample = true;
       events[s.id] = s;
       currentId = s.id;
       ui.view = "event";
@@ -1534,8 +1568,8 @@
   });
   Object.assign(F, {
     create: (f) => {
-      if (isGuest()) {
-        guestNeedLogin("新しく作れません");
+      if (isGuest() && !guestMakeLeft()) {
+        guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
         return;
       }
       const d = new FormData(f);

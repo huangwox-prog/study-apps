@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.click('[data-type="practice"]'); await p.waitForTimeout(300);
   await p.goto("http://localhost:8769/clear/cloud.html"); await p.waitForSelector("#auth-form");
   await p.click("[data-auth-guest]"); await p.waitForSelector(".home-title");
-  ok(!(await p.$(".make-grid")), "ゲスト: 新しく作るボタンが出ない"); await p.screenshot({ path: "guest-home.png", fullPage: true });
+  ok(!!(await p.$(".make-grid")) && (await p.textContent(".home-head")).includes("あと3試合"), "ゲスト: 新しく作れる(あと3試合)"); await p.screenshot({ path: "guest-home.png", fullPage: true });
   ok(await p.isVisible('[data-action="sample"]'), "ゲスト: 見本は出る");
   ok((await p.$$(".event-card")).length === 1, "ゲスト: 前のデータが開ける");
   // 前のデータに追加
@@ -31,9 +31,18 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   else ok(false, "貼り付け欄が見つからない");
   await p.evaluate(() => { App.ui.addMode = "one"; App.ui.imp = null; App.render(); });
   await add("い3"); await add("い4"); ok((await players()) === s0 + 3, "見本: 3人まで");
-  // 新しく作る操作を直接呼んでも断る
-  await p.click('[data-action="home"]'); await p.evaluate(() => App.A["pick-mode"]({ dataset: { mode: "practice" } }));
-  ok(!(await p.$('form[data-form="create"]')), "ゲスト: 作る画面に入れない");
+  // ログインせずに3試合まで作れる(人数の制限なし)。4つ目は断る。消しても数はもどらない
+  for (let k = 1; k <= 3; k++) {
+    await p.click('[data-action="home"]'); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector('form[data-form="create"]');
+    await p.fill('form[data-form="create"] input[name=name]', "ゲストの練習" + k); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
+    if (k === 1) { for (const n of ["か1", "か2", "か3", "か4", "か5"]) await add(n); ok((await players()) === 5 && !(await p.$(".note.warn")), "ゲストが作った試合: 4人以上入れられる"); }
+  }
+  await p.click('[data-action="home"]');
+  ok(!(await p.$(".make-grid")) && (await p.textContent(".home-head")).includes("使い切りました"), "ゲスト: 3試合作ったら、作るボタンが消えて案内が出る");
+  await p.evaluate(() => App.A["pick-mode"]({ dataset: { mode: "practice" } }));
+  ok(!(await p.$('form[data-form="create"]')), "ゲスト: 4つ目は作る画面に入れない");
+  await p.evaluate(() => { const e = Object.values(App.events()).find((x) => x.name === "ゲストの練習1"); if (e) App.Store.remove(e.id); App.render(); });
+  ok(!(await p.$(".make-grid")), "ゲスト: 消しても作れる数はもどらない");
   // ログインしたら制限なし
   await p.click('[data-action="go-login"]'); await p.waitForSelector("#auth-form");
   await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
