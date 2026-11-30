@@ -3746,6 +3746,10 @@ details[open] > summary {
   background: rgba(255, 190, 0, 0.18);
 }
 
+/* 試合番号の丸(どの端末でも同じ形) */
+.no-c{display:inline-flex;align-items:center;justify-content:center;min-width:2em;height:2em;padding:0 .35em;box-sizing:border-box;border:2px solid currentColor;border-radius:999px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif}
+.mt-court .no-c,.st-no .no-c{font-size:.7em}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -9955,7 +9959,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }`;
   }
   /* ---------- 1回転目: 名簿で「ダブルス / シングルス / 出場しない」を決めて、混ぜて作る ---------- */
-  const CIRC = [..."①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"];
+  /* 試合番号: ①などの丸数字は端末(iOS/Android/Windows)で形や太さが変わり、21からは丸数字が無いので、ふつうの数字をCSSの丸で囲む */
+  const CIRC = Array.from({ length: 999 }, (_, i) => `<span class="no-c">${i + 1}</span>`);
   function playMode(e, p) {
     return Core.pairOfPlayer(e, p.id) ? "pair" : p.single ? "single" : "out";
   }

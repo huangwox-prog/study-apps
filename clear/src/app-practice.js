@@ -650,7 +650,8 @@
     }`;
   }
   /* ---------- 1回転目: 名簿で「ダブルス / シングルス / 出場しない」を決めて、混ぜて作る ---------- */
-  const CIRC = [..."①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"];
+  /* 試合番号: ①などの丸数字は端末(iOS/Android/Windows)で形や太さが変わり、21からは丸数字が無いので、ふつうの数字をCSSの丸で囲む */
+  const CIRC = Array.from({ length: 999 }, (_, i) => `<span class="no-c">${i + 1}</span>`);
   function playMode(e, p) {
     return Core.pairOfPlayer(e, p.id) ? "pair" : p.single ? "single" : "out";
   }
