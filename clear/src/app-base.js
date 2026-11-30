@@ -349,8 +349,11 @@
       return GUEST_MAKE;
     }
   };
-  const guestMakeLeft = () => Math.max(0, GUEST_MAKE - guestMade());
-  const guestLeft = (e) => (isGuest() && !e.guestMade ? Math.max(0, GUEST_ADDS - (e.guestAdds || 0)) : Infinity);
+  /* いまは試してもらう段階なので、ログインしていなくても制限なし(GUEST_LIMITS を true にすると、3試合・3人の制限がもどる) */
+  const GUEST_LIMITS = false;
+  const guestMakeLeft = () => (GUEST_LIMITS ? Math.max(0, GUEST_MAKE - guestMade()) : Infinity);
+  const guestLeft = (e) =>
+    GUEST_LIMITS && isGuest() && !e.guestMade ? Math.max(0, GUEST_ADDS - (e.guestAdds || 0)) : Infinity;
   const guestNeedLogin = (what) => toast(`ログインしていないので、${what}。「ログイン・新規登録」からどうぞ`);
   const sortedEvents = () =>
     Object.values(events).sort(
@@ -499,9 +502,6 @@
     const list = sortedEvents();
     if (ui.createMode) return createHTML(ui.createMode);
     const makeGrid = `<div class="make-grid">${Object.entries(MODES)
-      .filter(
-        ([k]) => k !== "league"
-      ) /* リーグ戦は、新しく作る表示を出さない(前に作ったデータは「続きから」で開ける) */
       .map(([k, [n]]) => `<button class="make-card" data-action="pick-mode" data-mode="${k}"><b>${n}</b></button>`)
       .join("")}</div>`;
     if (isGuest()) {
@@ -509,18 +509,20 @@
         mine = list.filter((x) => x.guestMade || x.guestSample),
         old = list.filter((x) => !x.guestMade && !x.guestSample);
       return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2><p class="muted">${
-        left
-          ? `ログインしなくても、あと<b>${left}</b>試合作れます(この端末だけに保存)。`
-          : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
+        !GUEST_LIMITS
+          ? "ログインせずに使っています(この端末だけに保存)。"
+          : left
+            ? `ログインしなくても、あと<b>${left}</b>試合作れます(この端末だけに保存)。`
+            : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
       }</p></div>
     ${left ? makeGrid : ""}
     <div class="row"><button class="btn ${left ? "btn-secondary" : "btn-primary"}" data-action="go-login">ログイン・新規登録</button></div>
-    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>(見本は人の追加${GUEST_ADDS}人まで)</p>
+    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
     ${
       old.length
-        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます(人の追加は${GUEST_ADDS}人まで)。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
+        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます${GUEST_LIMITS ? `(人の追加は${GUEST_ADDS}人まで)` : ""}。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
       <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
         : ""
     }
@@ -715,7 +717,7 @@
     const selNames = ui.sel.map((id) => esc(pn(e, id)));
     return `<section class="card"><div class="card-head"><div><h2>${isDbl(e) ? "ペアを作る" : "選手を入れる"}</h2><p class="faint">ランクは 1〜5(5 がいちばん強い)。${dbl ? "ペアは、一覧から2人を選んで作ります。" : ""}</p></div>
       <div class="row"><button type="button" class="onoff ${ui.detailMode ? "is-on" : ""}" data-action="detail-mode" role="switch" aria-checked="${!!ui.detailMode}" aria-label="詳細設定">詳細設定<span class="onoff-track"><i></i></span><b>${ui.detailMode ? "オン" : "オフ"}</b></button><div class="seg" role="group"><button class="${ui.addMode === "one" ? "on" : ""}" data-action="add-mode" data-k="one">1人ずつ</button><button class="${ui.addMode === "paste" ? "on" : ""}" data-action="add-mode" data-k="paste">名簿を貼り付け</button></div>${App.rosterPickBtn ? App.rosterPickBtn(e) : ""}</div></div>
-    ${isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
+    ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
         ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label>

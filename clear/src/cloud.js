@@ -265,7 +265,7 @@
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
       if (this.mode === "login")
-        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても3試合まで作れます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
+        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
       else if (this.mode === "signup")
         body = `<h2>新規登録</h2>${msg}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")

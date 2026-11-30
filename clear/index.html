@@ -5966,7 +5966,7 @@ if (typeof module !== "undefined") module.exports = Core;
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
       if (this.mode === "login")
-        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても3試合まで作れます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
+        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
       else if (this.mode === "signup")
         body = `<h2>新規登録</h2>${msg}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
@@ -7078,8 +7078,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return GUEST_MAKE;
     }
   };
-  const guestMakeLeft = () => Math.max(0, GUEST_MAKE - guestMade());
-  const guestLeft = (e) => (isGuest() && !e.guestMade ? Math.max(0, GUEST_ADDS - (e.guestAdds || 0)) : Infinity);
+  /* いまは試してもらう段階なので、ログインしていなくても制限なし(GUEST_LIMITS を true にすると、3試合・3人の制限がもどる) */
+  const GUEST_LIMITS = false;
+  const guestMakeLeft = () => (GUEST_LIMITS ? Math.max(0, GUEST_MAKE - guestMade()) : Infinity);
+  const guestLeft = (e) =>
+    GUEST_LIMITS && isGuest() && !e.guestMade ? Math.max(0, GUEST_ADDS - (e.guestAdds || 0)) : Infinity;
   const guestNeedLogin = (what) => toast(`ログインしていないので、${what}。「ログイン・新規登録」からどうぞ`);
   const sortedEvents = () =>
     Object.values(events).sort(
@@ -7228,9 +7231,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const list = sortedEvents();
     if (ui.createMode) return createHTML(ui.createMode);
     const makeGrid = `<div class="make-grid">${Object.entries(MODES)
-      .filter(
-        ([k]) => k !== "league"
-      ) /* リーグ戦は、新しく作る表示を出さない(前に作ったデータは「続きから」で開ける) */
       .map(([k, [n]]) => `<button class="make-card" data-action="pick-mode" data-mode="${k}"><b>${n}</b></button>`)
       .join("")}</div>`;
     if (isGuest()) {
@@ -7238,18 +7238,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         mine = list.filter((x) => x.guestMade || x.guestSample),
         old = list.filter((x) => !x.guestMade && !x.guestSample);
       return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2><p class="muted">${
-        left
-          ? `ログインしなくても、あと<b>${left}</b>試合作れます(この端末だけに保存)。`
-          : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
+        !GUEST_LIMITS
+          ? "ログインせずに使っています(この端末だけに保存)。"
+          : left
+            ? `ログインしなくても、あと<b>${left}</b>試合作れます(この端末だけに保存)。`
+            : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
       }</p></div>
     ${left ? makeGrid : ""}
     <div class="row"><button class="btn ${left ? "btn-secondary" : "btn-primary"}" data-action="go-login">ログイン・新規登録</button></div>
-    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>(見本は人の追加${GUEST_ADDS}人まで)</p>
+    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
     ${
       old.length
-        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます(人の追加は${GUEST_ADDS}人まで)。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
+        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます${GUEST_LIMITS ? `(人の追加は${GUEST_ADDS}人まで)` : ""}。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
       <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
         : ""
     }
@@ -7444,7 +7446,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const selNames = ui.sel.map((id) => esc(pn(e, id)));
     return `<section class="card"><div class="card-head"><div><h2>${isDbl(e) ? "ペアを作る" : "選手を入れる"}</h2><p class="faint">ランクは 1〜5(5 がいちばん強い)。${dbl ? "ペアは、一覧から2人を選んで作ります。" : ""}</p></div>
       <div class="row"><button type="button" class="onoff ${ui.detailMode ? "is-on" : ""}" data-action="detail-mode" role="switch" aria-checked="${!!ui.detailMode}" aria-label="詳細設定">詳細設定<span class="onoff-track"><i></i></span><b>${ui.detailMode ? "オン" : "オフ"}</b></button><div class="seg" role="group"><button class="${ui.addMode === "one" ? "on" : ""}" data-action="add-mode" data-k="one">1人ずつ</button><button class="${ui.addMode === "paste" ? "on" : ""}" data-action="add-mode" data-k="paste">名簿を貼り付け</button></div>${App.rosterPickBtn ? App.rosterPickBtn(e) : ""}</div></div>
-    ${isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
+    ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
         ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label>
@@ -11902,13 +11904,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   };
 
+  /* ログインしていないとき(この端末だけに保存)も出して、押したらログインを案内する。claude.ai 版(Cloud がない)では出さない */
   App.shareBtn = (e) =>
-    cloud() && e.mode === "practice"
-      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード</button>`
+    window.Cloud && e.mode === "practice"
+      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button>`
       : "";
 
   App.shareHTML = (e) => {
-    if (!S.open || !cloud() || e.mode !== "practice") return "";
+    if (!S.open || e.mode !== "practice") return "";
+    if (!cloud())
+      return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
+      <p style="margin:0">選手が自分のスマホで点数を入れる「選手用コード・QRコード」は、ログインすると使えます。点数をインターネット上で受け渡すためです。</p>
+      <p class="faint" style="margin:0">いまの試合はこの端末だけに保存されています。ログインしたあと、はじめの画面の下の「アカウントに取り込む」を押すと、この試合もそのまま使えます。</p>
+      <button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div></div>`;
     let body;
     if (S.loading) body = `<p class="faint" style="margin:0">読み込み中…</p>`;
     else if (!S.code)
@@ -11946,7 +11954,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   Object.assign(A, {
     "share-open": () => {
       S.open = true;
-      fetchShare();
+      if (cloud()) fetchShare();
+      else App.render();
     },
     "share-big": () => {
       S.big = true;

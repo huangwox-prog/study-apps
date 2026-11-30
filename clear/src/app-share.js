@@ -23,13 +23,19 @@
     }
   };
 
+  /* ログインしていないとき(この端末だけに保存)も出して、押したらログインを案内する。claude.ai 版(Cloud がない)では出さない */
   App.shareBtn = (e) =>
-    cloud() && e.mode === "practice"
-      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード</button>`
+    window.Cloud && e.mode === "practice"
+      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button>`
       : "";
 
   App.shareHTML = (e) => {
-    if (!S.open || !cloud() || e.mode !== "practice") return "";
+    if (!S.open || e.mode !== "practice") return "";
+    if (!cloud())
+      return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
+      <p style="margin:0">選手が自分のスマホで点数を入れる「選手用コード・QRコード」は、ログインすると使えます。点数をインターネット上で受け渡すためです。</p>
+      <p class="faint" style="margin:0">いまの試合はこの端末だけに保存されています。ログインしたあと、はじめの画面の下の「アカウントに取り込む」を押すと、この試合もそのまま使えます。</p>
+      <button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div></div>`;
     let body;
     if (S.loading) body = `<p class="faint" style="margin:0">読み込み中…</p>`;
     else if (!S.code)
@@ -67,7 +73,8 @@
   Object.assign(A, {
     "share-open": () => {
       S.open = true;
-      fetchShare();
+      if (cloud()) fetchShare();
+      else App.render();
     },
     "share-big": () => {
       S.big = true;
