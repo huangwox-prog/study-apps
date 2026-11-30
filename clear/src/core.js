@@ -1065,6 +1065,8 @@ const Core = (() => {
       if (j > 0) {
         const memo = pairRank(e, left[i].id, left[j].id);
         made.push({ id: uid(), a: left[i].id, b: left[j].id, level: memo == null ? 3 : memo });
+        left[i].single = false;
+        left[j].single = false; // ペアに入る人は、シングルスで出る印をはずす(残っていると試合に入らない)
         left.splice(j, 1);
         left.splice(i, 1);
         i--;
@@ -1808,6 +1810,13 @@ const Core = (() => {
         }
         return { id: String(x.id), a: x.a, b: x.b, level: clamp(Math.round(Number(lv)) || 3, 1, RANK_MAX) };
       });
+    /* ペアに入っている人に、シングルスで出る印が残っていたら外す(前の版で、自動でペアを作ると残っていた) */
+    {
+      const inP = new Set(e.pairs.flatMap((x) => [x.a, x.b]));
+      e.players.forEach((p) => {
+        if (inP.has(p.id)) p.single = false;
+      });
+    }
     const eids = new Set(entries(e).map((x) => x.id));
     e.leagues = (Array.isArray(e.leagues) ? e.leagues : []).map((l) => ({
       id: String(l.id || uid()),

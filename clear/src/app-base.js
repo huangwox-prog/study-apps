@@ -833,8 +833,20 @@
       }
       const nums = vals.map((v) => (/^[0-9０-９]+$/.test(v) ? parseInt(toHalf(v), 10) : null));
       if (nums.every((n) => n !== null)) {
-        const seq = vals.length > 2 && nums.every((n, i) => n === nums[0] + i);
-        roles[j] = !seq && !taken("level") && nums.every((n) => n >= 1 && n <= 10) ? "level" : "skip";
+        /* 数字の列:1〜5 だけならランク(3,4,5 のように順に並んでいてもランク)。
+           1,2,3… と1から順に並ぶ通し番号らしい列が、ほかのランクらしい列と並んでいたら、通し番号のほうはとばす */
+        const fromOne = vals.length > 2 && nums.every((n, i) => n === i + 1),
+          in5 = nums.every((n) => n >= 1 && n <= RANK_MAX),
+          in10 = nums.every((n) => n >= 1 && n <= 10),
+          otherRank = () =>
+            Array.from({ length: width }, (_, k) => k).some((k) => {
+              if (k === j || roles[k]) return false;
+              const v2 = body.map((r) => (r[k] || "").trim()).filter(Boolean);
+              return v2.length && v2.every((v) => /^[0-9０-９]+$/.test(v) && +toHalf(v) >= 1 && +toHalf(v) <= 10);
+            });
+        if (taken("level") || (fromOne && otherRank())) roles[j] = "skip";
+        else if (in5 || (in10 && !fromOne)) roles[j] = "level";
+        else roles[j] = "skip";
         continue;
       }
       const schoolish = vals.filter((v) => SCHOOL_RE.test(v)).length >= vals.length * 0.6,
@@ -936,6 +948,7 @@
       if (ci.name < 0) return { rows: [], empty: 0, dup: 0, noName: true };
       const ten = ci.level >= 0 && body.some((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX),
         n = body.length;
+      imp.tenScaled = ten;
       rows = body.map((r) => {
         let names = [(r[ci.name] || "").trim()];
         const n2 = ci.name2 >= 0 ? (r[ci.name2] || "").trim() : "";
@@ -991,6 +1004,9 @@
       .join("、");
     const notes = [
       res.dup ? `もう入っている ${res.dup}行はとばします` : "",
+      !imp.free && imp.tenScaled
+        ? "ランクに6以上があるので、10段階とみなして5段階に直しています(ちがうときは、ランクの列を1〜5にしてください)"
+        : "",
       res.empty ? `名前が空の ${res.empty}行はとばします` : "",
     ]
       .filter(Boolean)

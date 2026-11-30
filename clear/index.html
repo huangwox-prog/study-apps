@@ -4818,6 +4818,8 @@ const Core = (() => {
       if (j > 0) {
         const memo = pairRank(e, left[i].id, left[j].id);
         made.push({ id: uid(), a: left[i].id, b: left[j].id, level: memo == null ? 3 : memo });
+        left[i].single = false;
+        left[j].single = false; // ペアに入る人は、シングルスで出る印をはずす(残っていると試合に入らない)
         left.splice(j, 1);
         left.splice(i, 1);
         i--;
@@ -5561,6 +5563,13 @@ const Core = (() => {
         }
         return { id: String(x.id), a: x.a, b: x.b, level: clamp(Math.round(Number(lv)) || 3, 1, RANK_MAX) };
       });
+    /* ペアに入っている人に、シングルスで出る印が残っていたら外す(前の版で、自動でペアを作ると残っていた) */
+    {
+      const inP = new Set(e.pairs.flatMap((x) => [x.a, x.b]));
+      e.players.forEach((p) => {
+        if (inP.has(p.id)) p.single = false;
+      });
+    }
     const eids = new Set(entries(e).map((x) => x.id));
     e.leagues = (Array.isArray(e.leagues) ? e.leagues : []).map((l) => ({
       id: String(l.id || uid()),
@@ -6327,7 +6336,7 @@ if (typeof module !== "undefined") module.exports = Core;
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
-      return `<div class="pmatch ${o.winner ? "is-done" : o.started ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<label class="court-lb" for="sc-${esc(m.id)}">コート</label><input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"></span>${team(m.a, "a", o.winner === "a")}
+      return `<div class="pmatch ${o.winner ? "is-done" : o.started ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label></span>${team(m.a, "a", o.winner === "a")}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b")}${inputs}</div>`;
     };
@@ -7562,8 +7571,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       const nums = vals.map((v) => (/^[0-9０-９]+$/.test(v) ? parseInt(toHalf(v), 10) : null));
       if (nums.every((n) => n !== null)) {
-        const seq = vals.length > 2 && nums.every((n, i) => n === nums[0] + i);
-        roles[j] = !seq && !taken("level") && nums.every((n) => n >= 1 && n <= 10) ? "level" : "skip";
+        /* 数字の列:1〜5 だけならランク(3,4,5 のように順に並んでいてもランク)。
+           1,2,3… と1から順に並ぶ通し番号らしい列が、ほかのランクらしい列と並んでいたら、通し番号のほうはとばす */
+        const fromOne = vals.length > 2 && nums.every((n, i) => n === i + 1),
+          in5 = nums.every((n) => n >= 1 && n <= RANK_MAX),
+          in10 = nums.every((n) => n >= 1 && n <= 10),
+          otherRank = () =>
+            Array.from({ length: width }, (_, k) => k).some((k) => {
+              if (k === j || roles[k]) return false;
+              const v2 = body.map((r) => (r[k] || "").trim()).filter(Boolean);
+              return v2.length && v2.every((v) => /^[0-9０-９]+$/.test(v) && +toHalf(v) >= 1 && +toHalf(v) <= 10);
+            });
+        if (taken("level") || (fromOne && otherRank())) roles[j] = "skip";
+        else if (in5 || (in10 && !fromOne)) roles[j] = "level";
+        else roles[j] = "skip";
         continue;
       }
       const schoolish = vals.filter((v) => SCHOOL_RE.test(v)).length >= vals.length * 0.6,
@@ -7665,6 +7686,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (ci.name < 0) return { rows: [], empty: 0, dup: 0, noName: true };
       const ten = ci.level >= 0 && body.some((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX),
         n = body.length;
+      imp.tenScaled = ten;
       rows = body.map((r) => {
         let names = [(r[ci.name] || "").trim()];
         const n2 = ci.name2 >= 0 ? (r[ci.name2] || "").trim() : "";
@@ -7720,6 +7742,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       .join("、");
     const notes = [
       res.dup ? `もう入っている ${res.dup}行はとばします` : "",
+      !imp.free && imp.tenScaled
+        ? "ランクに6以上があるので、10段階とみなして5段階に直しています(ちがうときは、ランクの列を1〜5にしてください)"
+        : "",
       res.empty ? `名前が空の ${res.empty}行はとばします` : "",
     ]
       .filter(Boolean)
@@ -9848,7 +9873,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }).join("")}
       <div class="row"><button class="qwin ${o.winner === "a" ? "on" : ""}" data-action="pqwin" ${cur} data-w="a">${o.winner === "a" ? "○ " : ""}左が勝ち</button><button class="qwin ${o.winner === "b" ? "on" : ""}" data-action="pqwin" ${cur} data-w="b">${o.winner === "b" ? "○ " : ""}右が勝ち</button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
-    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<label class="court-lb" for="ct-${m.id}">コート</label><input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
+    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
     ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${notes}</div>` : ""}${inputs}</div>`;
   }
@@ -10532,7 +10557,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (prevIn(t)) return true;
     const e = ev();
     if (t.dataset.input === "q") {
-      if (t.isComposing) return true;
       applySearch(t);
       return true;
     }
@@ -10776,7 +10800,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.addEventListener("input", (evt) => {
     const t = evt.target;
     if (!t.dataset || !t.dataset.input) return;
-    if (evt.isComposing && t.dataset.input !== "q") {
+    /* 日本語の変換中は何もしない(検索も、変換が終わってから絞り込む。途中で画面を作り直すと変換が切れる) */
+    if (evt.isComposing) {
       if (isScoreBox(t) && t.value.normalize("NFKC").replace(/\D/g, "").length >= 2) t.blur();
       return;
     }
