@@ -25,8 +25,7 @@
   /* 組み方の優先順位:項目のカードを上から並べる(上ほど優先)。つかんで動かす・▲▼で動かす・チェックで使う/使わない */
   const PRIO_INFO = {
     fresh: ["前に当たった組み合わせを避ける", "同じ相手・同じ組が続くのを、なるべく避けます"],
-    school: ["別の学校の人と当てる", "同じ学校どうしが当たるのを、なるべく避けます"],
-    mix: ["いろいろな学校と当てる", "まだ当たっていない学校の人を、先に選びます"],
+    school: ["別の学校の人と当てる", "同じ学校どうしを避けて、まだ当たっていない学校の人を先に選びます"],
     level: ["ランクが近い人と当てる", "ランクの差が小さい相手に当てます"],
     grade: ["近い学年どうしで組む", "学年が入っている人だけ、学年の近い相手に当てます"],
     pref: ["同じ県どうしを避ける", "県が入っている人だけ、同じ県どうしを避けます"],
@@ -1207,11 +1206,10 @@
         o = ev().practice;
       if (!f) return;
       if (t.checked) {
-        /* 使う項目のいちばん下に入れる。「いろいろな学校」だけは「別の学校」のすぐ下(下のほうだと、ほとんど効かない) */
+        /* 使う項目のいちばん下に入れる */
         const on = prioShown(o).filter((x) => x !== k && Core.PRIO_ON[x](o)),
-          off = prioShown(o).filter((x) => x !== k && !Core.PRIO_ON[x](o)),
-          at = k === "mix" && on.includes("school") ? on.indexOf("school") + 1 : on.length;
-        on.splice(at, 0, k);
+          off = prioShown(o).filter((x) => x !== k && !Core.PRIO_ON[x](o));
+        on.push(k);
         o.prio = on.concat(off);
       }
       o[f] = t.checked;

@@ -4652,12 +4652,13 @@ const Core = (() => {
   }
   /* 組み方の優先順位。practice.prio に、7つの項目を優先する順に並べて持つ(上ほど優先)。
    項目ごとのオン・オフは、前からある印(avoidRepeat など)をそのまま使う。古いデータ(prio がない)は標準の並びになる */
-  const PRIO_KEYS = ["fresh", "school", "mix", "level", "grade", "pref", "block"];
+  /* 「別の学校の人と当てる」は、同じ学校どうしを避けるのに加えて、まだ当たっていない学校の人を先に選ぶ(前は「いろいろな学校」として別の項目だった) */
+  const PRIO_KEYS = ["fresh", "school", "level", "grade", "pref", "block"];
   const PRIO_ON = {
     fresh: (o) => o.avoidRepeat !== false,
     school: (o) => o.avoidSchool !== false,
     level: (o) => o.levelNear !== false,
-    mix: (o) => !!o.mixSchool,
+    mix: (o) => o.avoidSchool !== false,
     grade: (o) => !!o.nearGrade,
     pref: (o) => !!o.avoidPref,
     block: (o) => !!o.avoidBlock,
@@ -4665,7 +4666,6 @@ const Core = (() => {
   const PRIO_FLAG = {
     fresh: "avoidRepeat",
     school: "avoidSchool",
-    mix: "mixSchool",
     level: "levelNear",
     grade: "nearGrade",
     pref: "avoidPref",
@@ -4676,21 +4676,19 @@ const Core = (() => {
       (k, i, l) => PRIO_KEYS.includes(k) && l.indexOf(k) === i
     );
     PRIO_KEYS.forEach((k) => {
-      if (a.includes(k)) return;
-      const at = k === "mix" ? a.indexOf("school") : -1;
-      if (at >= 0)
-        a.splice(at + 1, 0, k); /* 後から増えた項目は「別の学校」のすぐ下に(いちばん下だと、ほとんど効かない) */
-      else a.push(k);
+      if (!a.includes(k)) a.push(k);
     });
     return a;
   }
   /* 使う項目だけを上から数えて、重さを 250 → 50 → 10 … と上ほど5倍にする(上の項目ほど強い)。
+   「まだ当たっていない学校」は「別の学校」の 1/5 の重さで、いっしょに効かせる。
    休み(2500〜5000)・ランク差の上限超え(2000/段)より、いつも軽くしておく */
   function prioWeights(o) {
     o = o || {};
     const on = prioList(o).filter((k) => PRIO_ON[k](o)),
       w = {};
     on.forEach((k, i) => (w[k] = 250 / Math.pow(5, i)));
+    if (w.school && !o.noMix) w.mix = w.school / 5; /* noMix はテスト用 */
     return w;
   }
   const CAP_OVER = 2000;
@@ -9334,8 +9332,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* 組み方の優先順位:項目のカードを上から並べる(上ほど優先)。つかんで動かす・▲▼で動かす・チェックで使う/使わない */
   const PRIO_INFO = {
     fresh: ["前に当たった組み合わせを避ける", "同じ相手・同じ組が続くのを、なるべく避けます"],
-    school: ["別の学校の人と当てる", "同じ学校どうしが当たるのを、なるべく避けます"],
-    mix: ["いろいろな学校と当てる", "まだ当たっていない学校の人を、先に選びます"],
+    school: ["別の学校の人と当てる", "同じ学校どうしを避けて、まだ当たっていない学校の人を先に選びます"],
     level: ["ランクが近い人と当てる", "ランクの差が小さい相手に当てます"],
     grade: ["近い学年どうしで組む", "学年が入っている人だけ、学年の近い相手に当てます"],
     pref: ["同じ県どうしを避ける", "県が入っている人だけ、同じ県どうしを避けます"],
@@ -10516,11 +10513,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         o = ev().practice;
       if (!f) return;
       if (t.checked) {
-        /* 使う項目のいちばん下に入れる。「いろいろな学校」だけは「別の学校」のすぐ下(下のほうだと、ほとんど効かない) */
+        /* 使う項目のいちばん下に入れる */
         const on = prioShown(o).filter((x) => x !== k && Core.PRIO_ON[x](o)),
-          off = prioShown(o).filter((x) => x !== k && !Core.PRIO_ON[x](o)),
-          at = k === "mix" && on.includes("school") ? on.indexOf("school") + 1 : on.length;
-        on.splice(at, 0, k);
+          off = prioShown(o).filter((x) => x !== k && !Core.PRIO_ON[x](o));
+        on.push(k);
         o.prio = on.concat(off);
       }
       o[f] = t.checked;

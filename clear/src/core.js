@@ -895,12 +895,13 @@ const Core = (() => {
   }
   /* 組み方の優先順位。practice.prio に、7つの項目を優先する順に並べて持つ(上ほど優先)。
    項目ごとのオン・オフは、前からある印(avoidRepeat など)をそのまま使う。古いデータ(prio がない)は標準の並びになる */
-  const PRIO_KEYS = ["fresh", "school", "mix", "level", "grade", "pref", "block"];
+  /* 「別の学校の人と当てる」は、同じ学校どうしを避けるのに加えて、まだ当たっていない学校の人を先に選ぶ(前は「いろいろな学校」として別の項目だった) */
+  const PRIO_KEYS = ["fresh", "school", "level", "grade", "pref", "block"];
   const PRIO_ON = {
     fresh: (o) => o.avoidRepeat !== false,
     school: (o) => o.avoidSchool !== false,
     level: (o) => o.levelNear !== false,
-    mix: (o) => !!o.mixSchool,
+    mix: (o) => o.avoidSchool !== false,
     grade: (o) => !!o.nearGrade,
     pref: (o) => !!o.avoidPref,
     block: (o) => !!o.avoidBlock,
@@ -908,7 +909,6 @@ const Core = (() => {
   const PRIO_FLAG = {
     fresh: "avoidRepeat",
     school: "avoidSchool",
-    mix: "mixSchool",
     level: "levelNear",
     grade: "nearGrade",
     pref: "avoidPref",
@@ -919,21 +919,19 @@ const Core = (() => {
       (k, i, l) => PRIO_KEYS.includes(k) && l.indexOf(k) === i
     );
     PRIO_KEYS.forEach((k) => {
-      if (a.includes(k)) return;
-      const at = k === "mix" ? a.indexOf("school") : -1;
-      if (at >= 0)
-        a.splice(at + 1, 0, k); /* 後から増えた項目は「別の学校」のすぐ下に(いちばん下だと、ほとんど効かない) */
-      else a.push(k);
+      if (!a.includes(k)) a.push(k);
     });
     return a;
   }
   /* 使う項目だけを上から数えて、重さを 250 → 50 → 10 … と上ほど5倍にする(上の項目ほど強い)。
+   「まだ当たっていない学校」は「別の学校」の 1/5 の重さで、いっしょに効かせる。
    休み(2500〜5000)・ランク差の上限超え(2000/段)より、いつも軽くしておく */
   function prioWeights(o) {
     o = o || {};
     const on = prioList(o).filter((k) => PRIO_ON[k](o)),
       w = {};
     on.forEach((k, i) => (w[k] = 250 / Math.pow(5, i)));
+    if (w.school && !o.noMix) w.mix = w.school / 5; /* noMix はテスト用 */
     return w;
   }
   const CAP_OVER = 2000;
