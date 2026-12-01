@@ -10,11 +10,17 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
     await p.goto("http://localhost:8779/clear/cloud.html"); await p.waitForSelector("#auth-form");
     await p.click("[data-auth-guest]"); await p.waitForSelector(".home-title");
     ok((await p.textContent(".nav .acct")).includes("ログインしていません"), `${W} 未ログインが上に出る`);
+    // 入口が消えていないか(前に2回、ボタンが見えなくなった): 試合コードで参加・選手用コード(QR)
+    ok(!!(await p.$('[data-action="join-code"]')), `${W} 未ログイン: はじめの画面に「試合コードで参加」`);
+    await p.click('[data-action="sample"][data-type="practice"]'); await p.waitForSelector('[data-action="tab"]');
+    ok(!!(await p.$('[data-action="share-open"]')), `${W} 未ログイン: 練習試合に「選手用コード(QR)」`);
+    await p.click('[data-action="home"]'); await p.waitForSelector(".home-title");
     await p.screenshot({ path: `/tmp/acct-off-${W}.png` });
     await p.click(".nav .acct"); await p.waitForSelector("#auth-form");
     await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
     await p.waitForSelector(".nav .acct-on");
     ok((await p.textContent(".nav .acct")).includes("t@example.com"), `${W} ログイン中とメールが上に出る`);
+    ok(!!(await p.$('[data-action="join-code"]')), `${W} ログイン中: はじめの画面に「試合コードで参加」`);
     await p.click(".nav .acct-on"); await p.waitForSelector(".acct-pop");
     await p.screenshot({ path: `/tmp/acct-on-${W}.png` });
     console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし");
