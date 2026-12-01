@@ -5,9 +5,9 @@
    ============================================================ */
 (() => {
   "use strict";
-  const { A, esc } = App;
+  const { A, F, esc } = App;
   const cloud = () => (window.Cloud && window.Cloud.client && window.Cloud.user ? window.Cloud : null);
-  const S = { open: false, loading: false, code: null, enabled: true, err: "", big: false };
+  const S = { open: false, loading: false, code: null, enabled: true, err: "", big: false, coach: null, coachErr: "" };
   const spaced = (c) => (c ? c.slice(0, 4) + " " + c.slice(4) : "");
   const joinUrl = (c) => location.origin + location.pathname + "?code=" + c;
   /* 参加用URLのQRコード(SVG)。部品(vendor-qrcode.js)が読めないときは出さない */
@@ -52,8 +52,29 @@
       return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
-    <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p></div></div>`;
+    <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p>
+    ${coachHTML()}</div></div>`;
   };
+  /* コーチ用コード: ほかの学校の先生が、自分のアカウントで入って、自分のマイ選手を入れる・成績を見る・点数を入れる */
+  function coachHTML() {
+    if (S.loading) return "";
+    return `<div class="coach-box stack"><h3 style="margin:0">コーチ用コード(ほかの学校の先生用)</h3>
+    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の先生に渡すコードです。先生が自分のアカウントでログインして「コーチ用コードで参加」に入れると、この練習試合に<b>自分のマイ選手を入れる</b>・<b>成績(選手の強さ)を見る</b>・<b>点数を入れる</b>ができます。対戦を組む・選手を消す・設定を変えるのは、あなただけです。</p>
+    ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
+    ${
+      S.coach
+        ? `<div class="share-code num coach">${spaced(S.coach)}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
+        : `<button class="btn btn-secondary" data-action="coach-new">コーチ用コードを作る</button>`
+    }</div>`;
+  }
+  async function fetchCoach() {
+    const c = cloud(),
+      e = App.ev();
+    if (!c || !e) return;
+    const { data } = await c.client.from("coach_codes").select("code").eq("event_id", e.id).maybeSingle();
+    S.coach = data ? data.code : null;
+    App.render();
+  }
 
   async function fetchShare() {
     const c = cloud(),
@@ -70,11 +91,126 @@
     App.render();
   }
 
+  /* ============ はじめの画面: コーチ用コードで参加(ほかの学校の先生) ============ */
+  const C = { list: null, loading: false, open: false, err: "", busy: false };
+  async function loadCoachEvents() {
+    const c = cloud();
+    if (!c || C.loading) return;
+    C.loading = true;
+    const { data, error } = await c.client.rpc("coach_events");
+    C.loading = false;
+    C.list = error ? [] : data || [];
+    App.render();
+  }
+  App.coachHomeHTML = () => {
+    if (!cloud()) return "";
+    if (C.list === null) setTimeout(loadCoachEvents, 0);
+    const items = (C.list || [])
+      .map(
+        (x, i) =>
+          `<button class="card event-card coach-ev" data-action="coach-ev" data-i="${i}"><span class="badge">コーチで参加</span><b>${esc(x.name || "練習試合")}</b><span class="faint">${esc(x.date || "")}${x.share ? "" : " · 主催の先生が選手用コードを止めています"}</span></button>`
+      )
+      .join("");
+    return `<button class="card rs-home rs-home-btn" data-action="coach-join-open"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>コーチ用コードで参加(ほかの学校の先生)</b><span class="faint">主催の先生からもらった8桁のコードで、自分のマイ選手を入れる・成績を見る</span></span><span class="rs-home-go">›</span></button>
+    ${items ? `<section class="stack"><h3>コーチとして参加している練習試合</h3><div class="event-grid">${items}</div></section>` : ""}
+    ${
+      C.open
+        ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close">やめる</button></div>
+      <p class="faint" style="margin:0">主催の先生からもらった、8桁のコーチ用コードを入れてください(選手用コードとは別の番号です)。</p>
+      ${C.err ? `<div class="confirm perr">${esc(C.err)}</div>` : ""}
+      <input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" required>
+      <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button></form></div>`
+        : ""
+    }`;
+  };
+  Object.assign(F, {
+    "coach-join": async (f) => {
+      const c = cloud();
+      if (!c || C.busy) return;
+      const code = String(f.elements.code.value || "").normalize("NFKC").replace(/\D/g, "");
+      if (code.length !== 8) {
+        C.err = "8桁の数字を入れてください";
+        return App.render();
+      }
+      C.busy = true;
+      App.render();
+      const { data, error } = await c.client.rpc("coach_join", { p_code: code });
+      C.busy = false;
+      if (error || !data) {
+        const m = (error && error.message) || "";
+        C.err = /own event/.test(m)
+          ? "これはあなたが作った練習試合のコードです。自分の試合は、はじめの画面の「続きから」で開けます"
+          : /too many/.test(m)
+            ? "まちがいが続いたので、しばらく入れません。10分ほど待ってください"
+            : error
+              ? "参加できませんでした。電波の状態を確かめてください"
+              : "そのコードは見つかりませんでした。番号を確かめてください(選手用コードとは別の番号です)";
+        return App.render();
+      }
+      C.open = false;
+      C.list = null;
+      await loadCoachEvents();
+      const x = (C.list || []).find((y) => y.owner === data.owner && y.event === data.event);
+      App.toast("コーチとして参加しました");
+      if (x) openCoachEvent(x);
+    },
+  });
+  function openCoachEvent(x) {
+    if (!x.share) return App.toast("主催の先生が選手用コードを止めているので、今は開けません");
+    window.Share && window.Share.open(x.share, { owner: x.owner, event: x.event, name: x.name, mine: x.mine || [] });
+  }
+
   Object.assign(A, {
+    "coach-join-open": () => {
+      C.open = true;
+      C.err = "";
+      App.render();
+      const i = document.querySelector('form[data-form="coach-join"] input[name="code"]');
+      if (i) i.focus();
+    },
+    "coach-join-close": () => {
+      C.open = false;
+      App.render();
+    },
+    "coach-ev": (b) => {
+      const x = (C.list || [])[Number(b.dataset.i)];
+      if (x) openCoachEvent(x);
+    },
     "share-open": () => {
       S.open = true;
-      if (cloud()) fetchShare();
+      S.coach = null;
+      S.coachErr = "";
+      if (cloud()) fetchShare().then(fetchCoach);
       else App.render();
+    },
+    "coach-new": async () => {
+      const c = cloud(),
+        e = App.ev();
+      if (!c || !e) return;
+      if (S.coach && !App.askOk("新しいコードにすると、今のコードでは新しく入れなくなります(もう入っている先生はそのまま)。よろしいですか？")) return;
+      const St = App.Store;
+      if (St && St.pending && St.pending.has(e.id)) {
+        clearTimeout(St.timers.get(e.id));
+        await St.flush(e.id);
+      }
+      const { data, error } = await c.client.rpc("coach_create", { p_event: e.id });
+      if (error) {
+        S.coachErr = /event not found/.test(error.message || "")
+          ? "まだ保存が終わっていません。少し待ってから、もう一度押してください。"
+          : "コーチ用コードを作れませんでした。電波の状態を確かめてください。";
+      } else {
+        S.coach = data;
+        S.coachErr = "";
+      }
+      App.render();
+    },
+    "coach-copy": async () => {
+      try {
+        await navigator.clipboard.writeText(S.coach);
+        App.toast("コピーしました");
+      } catch (x) {
+        App.toast("コピーできませんでした。番号を書き写してください");
+      }
     },
     "share-big": () => {
       S.big = true;

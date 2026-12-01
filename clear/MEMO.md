@@ -274,3 +274,6 @@
 - 12/1 夜: 公開URLを /study-apps/clear/ → /study-apps/nico/ に変更。build.mjs --root は ../nico/index.html に書き、clear/index.html は nico/ へ送るだけ(?code= と #… もそのまま渡すので、前のQR・メールのリンクも使える)。Supabase の Site URL を nico/ に、Redirect URLs に nico/** を追加(clear/** も残す)
 - メールの差出人名・確認メール・パスワード再設定メールを「にこシステム」に
 - ログインしていないときの案内は、はじめの画面の上の枠(guest-bar)に。ログイン・新規登録ボタンはその右
+- 12/2: コーチ用コード(supabase/coach.sql)。主催が「選手用コード(QR)」の画面で作る。ほかの学校の先生がログインして入れると、event_coaches に入り、はじめの画面に「コーチとして参加している練習試合」。開くと選手用ページ(share.js)のコーチ版: マイ選手から選んで入れる(coach_add_players)・成績(App.coachStatsHTML)・点数。入れた選手には by(コーチのid)・rid が付く。先生の画面の mergeShared は by 付きの新しい選手を取り込む
+- 成績: シングルス・ダブルスで一番勝った人・ペア、全員の順位に日ごとの勝率
+- tests/coach.cjs 追加

@@ -544,7 +544,7 @@
     }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
     ${left ? makeGrid : ""}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
     ${
       old.length
@@ -557,7 +557,7 @@
     return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button></p>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${list.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${list.map(eventCardHTML).join("")}</div></section>` : ""}
     ${accountHTML()}${legalFooter()}`;
   }

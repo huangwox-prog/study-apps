@@ -1,7 +1,8 @@
 // テスト用の偽 Supabase(メモリと localStorage だけで動く)
 (() => {
   const DB0 = JSON.parse(localStorage.getItem("__mockdb") || '{"events":[],"backups":[],"roster":[],"users":{"t@example.com":{"id":"u-1","pw":"password1"}}}');
-  const DB = Object.assign({ roster: [], shares: [] }, DB0);
+  const DB = Object.assign({ roster: [], shares: [], coach_codes: [], event_coaches: [] }, DB0);
+  DB.users["c@example.com"] = DB.users["c@example.com"] || { id: "u-2", pw: "password2" }; // ほかの学校の先生(コーチ)
   const persist = () => localStorage.setItem("__mockdb", JSON.stringify(DB));
   window.__mockdb = DB;
   let session = JSON.parse(localStorage.getItem("__mocksess") || "null");
@@ -29,7 +30,7 @@
     return b;
   };
   window.supabase = { createClient: () => ({
-    from: (t) => { const b = q(t); if (t === "shares" && session) b.eq("user_id", session.user.id); return b; },
+    from: (t) => { const b = q(t); if ((t === "shares" || t === "coach_codes") && session) b.eq("user_id", session.user.id); return b; },
     // 生徒用コードの関数(supabase/share.sql と同じ決まり)
     async rpc(fn, a) {
       const find = (c) => { if (tries >= 10) throw new Error("too many tries"); const s = /^[0-9]{8}$/.test(c) && DB.shares.find((x) => x.code === c && x.enabled); if (!s) tries++; return s; };
@@ -60,6 +61,27 @@
         if (fn === "share_live") { const s = find(a.p_code); if (!s) return { data: null, error: null };
           const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id); const r = ev.data.practice.rounds.find((x) => x.id === a.p_round); if (!r) throw new Error("round not found");
           const m = r.matches.find((x) => x.id === a.p_mid); if (!m) throw new Error("match not found"); m.live = !!a.p_on; persist(); return { data: get(a.p_code), error: null }; }
+        // コーチ用コード(supabase/coach.sql と同じ決まり)
+        const code8 = () => { let c; do c = String(Math.floor(Math.random() * 1e8)).padStart(8, "0"); while (DB.shares.some((x) => x.code === c) || DB.coach_codes.some((x) => x.code === c)); return c; };
+        if (fn === "coach_create") { if (!session) throw new Error("login required"); const uid = session.user.id; if (!DB.events.some((r) => r.user_id === uid && r.id === a.p_event)) throw new Error("event not found");
+          DB.coach_codes = DB.coach_codes.filter((x) => !(x.user_id === uid && x.event_id === a.p_event)); const c = code8(); DB.coach_codes.push({ code: c, user_id: uid, event_id: a.p_event }); persist(); return { data: c, error: null }; }
+        if (fn === "coach_join") { if (!session) throw new Error("login required"); const uid = session.user.id; if (tries >= 10) throw new Error("too many tries");
+          const k = /^[0-9]{8}$/.test(a.p_code) && DB.coach_codes.find((x) => x.code === a.p_code); if (!k) { tries++; return { data: null, error: null }; }
+          if (k.user_id === uid) throw new Error("own event");
+          if (!DB.event_coaches.some((x) => x.owner === k.user_id && x.event_id === k.event_id && x.coach === uid)) DB.event_coaches.push({ owner: k.user_id, event_id: k.event_id, coach: uid });
+          persist(); return { data: { owner: k.user_id, event: k.event_id }, error: null }; }
+        if (fn === "coach_events") { if (!session) throw new Error("login required"); const uid = session.user.id;
+          const out = DB.event_coaches.filter((x) => x.coach === uid).map((x) => { const ev = DB.events.find((r) => r.user_id === x.owner && r.id === x.event_id); const d = ev && ev.data; if (!d || d.mode !== "practice") return null;
+            let s = DB.shares.find((y) => y.user_id === x.owner && y.event_id === x.event_id); if (!s) { s = { code: code8(), user_id: x.owner, event_id: x.event_id, enabled: true }; DB.shares.push(s); }
+            return { owner: x.owner, event: x.event_id, name: d.name, date: d.date, share: s.enabled ? s.code : null, mine: d.players.filter((p) => p.by === uid && p.rid).map((p) => p.rid) }; }).filter(Boolean);
+          persist(); return { data: out, error: null }; }
+        if (fn === "coach_add_players") { if (!session) throw new Error("login required"); const uid = session.user.id;
+          if (!DB.event_coaches.some((x) => x.owner === a.p_owner && x.event_id === a.p_event && x.coach === uid)) throw new Error("not a coach");
+          const ev = DB.events.find((r) => r.user_id === a.p_owner && r.id === a.p_event); let n = 0;
+          (a.p_players || []).forEach((x) => { const nm = String(x.name || "").trim(), sc = String(x.school || "").trim(); if (!nm) return;
+            if (ev.data.players.some((p) => (p.name === nm && (p.school || "") === sc) || (p.by === uid && p.rid === x.rid))) return;
+            ev.data.players.push({ id: "c" + Math.random().toString(36).slice(2, 12), rid: x.rid, by: uid, name: nm, school: sc, level: x.level || 3, grade: x.grade || 0, pref: "", block: "", single: false }); n++; });
+          if (n) ev.data.updatedAt = Date.now(); persist(); return { data: n, error: null }; }
         return { data: null, error: { message: "unknown function" } };
       } catch (e) { return { data: null, error: { message: e.message } }; }
     },

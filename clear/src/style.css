@@ -3787,3 +3787,10 @@ details[open] > summary {
 .best-n{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .best-n .plink,.best-n b{font-size:1.05rem;font-weight:800}
 .best-s{font-size:.85rem;font-weight:700;color:var(--text)}
+
+/* コーチ用コード */
+.coach-box{margin-top:6px;padding-top:14px;border-top:1px solid var(--hairline)}
+.share-code.coach{color:#0f9d78}
+
+.coach-bar>div:first-child{display:flex;flex-direction:column;gap:2px}
+.coach-bar{border:1.5px solid color-mix(in srgb,#0f9d78 45%,transparent)}

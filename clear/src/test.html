@@ -162,6 +162,7 @@ t("つき合わせ: 先生がさわっていない試合は、選手の点数・
   const server = C.clone(base); server.practice.rounds[0].matches[0].g = [[15, 9]]; server.practice.rounds[0].matches[0].ct = "A1"; server.practice.rounds[0].matches[1].g = [[9, 9]]; // 選手は m1 と m2
   eq(C.mergeShared(local, server, base), true); eq(local.practice.rounds[0].matches[0].g, [[15, 9]]); eq(local.practice.rounds[0].matches[0].ct, "A1"); eq(local.practice.rounds[0].matches[1].g, [[5, 1]]); });
 t("つき合わせ: 練習試合以外・知らない試合は何もしない", () => { eq(C.mergeShared({ mode: "league" }, {}, {}), false); const b = { mode: "practice", practice: { rounds: [] } }; eq(C.mergeShared(C.clone(b), b, b), false); });
+t("つき合わせ: コーチが足した選手は、先生が保存する前でも取り込む(先生が消した人はもどさない)", () => { const base = C.normalize2(C.clone(mk(4))); base.mode = "practice"; const local = C.clone(base), server = C.clone(base); local.players = local.players.filter((p) => p.id !== "p0"); server.players.push({ id: "cX", by: "u-2", rid: "r1", name: "北村", school: "北高", level: 4, grade: 0, pref: "", block: "", single: false }); eq(C.mergeShared(local, server, base), true); eq(local.players.map((p) => p.id), ["p1", "p2", "p3", "cX"]); eq(C.normalize2(C.clone(local)).players.find((p) => p.id === "cX").by, "u-2"); });
 
 document.getElementById("out").textContent = out.join("\n") + `\n\n${pass} 通過 / ${fail} 失敗`;
 document.title = fail ? "FAIL " + fail : "PASS " + pass;

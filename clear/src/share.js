@@ -70,6 +70,9 @@
     conflict: null,
     sendErr: "",
     flash: null,
+    coach: null, // コーチ用コードで入った先生: { owner, event, name, mine:[マイ選手のid] }
+    view: "list", // コーチ: "list"(対戦) / "stats"(成績)
+    pick: null, // コーチ: マイ選手から選んでいる id の並び
   };
   const app = () => document.getElementById("app");
   function toast(t) {
@@ -295,17 +298,19 @@
       .join("");
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
+    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">${S.coach ? "はじめの画面へ" : "コードを入れ直す"}</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">回転</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
-      ${msg}<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
+      ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
       <p class="faint" style="margin:0">点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。</p></section>
-      <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。先生が組むまで待ってください。"}</p></section>`}</div>
-      ${S.edit && S.ask ? askHTML(e, pm) : ""}</main>`;
+      <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。先生が組むまで待ってください。"}</p></section>`}</div>`}
+      ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}</main>`;
     if (onlyList) return;
+    bindPick(root);
     const qi = document.getElementById("sh-q");
+    if (!qi) return bind(root); // コーチの成績の画面(検索の欄がない)
     /* 日本語入力の変換中は作り直さない(変換が切れるので)。確定したら絞り込む */
     /* 打つたびに画面全部を作り直さない(スマホでキーボードが閉じたり、入力が切れたりしないように)。試合の一覧だけ入れかえる */
     const applyQ = () => {
@@ -410,6 +415,93 @@
     return r && r.matches.find((m) => m.id === mid);
   }
 
+  /* ============ コーチ(ほかの学校の先生) ============ */
+  const rosterList = () => {
+    const R = window.App && App.Roster && App.Roster.get ? App.Roster.get() : null;
+    return R ? R.players.filter((p) => p.active !== false) : [];
+  };
+  const inEvent = (p) =>
+    (S.coach.mine || []).includes(p.id) ||
+    ((S.data && S.data.players) || []).some((x) => x.name === p.name && (x.school || "") === (p.school || ""));
+  function coachBarHTML() {
+    const left = rosterList().filter((p) => !inEvent(p)).length;
+    return `<section class="card stack coach-bar"><div><b>コーチとして参加しています</b><span class="faint">自分のマイ選手を入れる・成績を見る・点数を入れることができます。対戦を組むのは主催の先生です。</span></div>
+    <div class="row"><button class="btn btn-primary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
+  }
+  function coachStatsHTML(e) {
+    const html = window.App && App.coachStatsHTML ? App.coachStatsHTML(e) : "";
+    return `<section class="card stack"><h2 style="margin:0">成績(選手の強さ)</h2><p class="faint" style="margin:0">学校に関係なく、勝率の高い順。シングルス・ダブルス・日ごとの勝率も出ます。</p>${html.replace(/ data-action="[^"]*"/g, "")}</section>`;
+  }
+  function pickHTML() {
+    const list = rosterList(),
+      sel = S.pick || [];
+    return `<div class="modal-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>マイ選手から選んで入れる</h2><p class="faint" style="margin:0">チェックを入れた人だけ、この練習試合に入ります。</p></div><button class="btn btn-ghost btn-sm" data-sh="pick-close">やめる</button></div>
+    ${
+      list.length
+        ? `<div class="row"><button class="btn btn-ghost btn-sm" data-sh="pick-all">まだ入っていない人を全部選ぶ</button>${sel.length ? `<button class="btn btn-ghost btn-sm" data-sh="pick-none">選ぶのをやめる</button>` : ""}</div>
+      <div class="rs-picks">${list
+        .map((p) => {
+          const done = inEvent(p),
+            on = sel.includes(p.id);
+          return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-pick="${esc(p.id)}" ${on ? "checked" : ""} ${done ? "disabled" : ""}><span><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")} · ランク${p.level || 3}${done ? " · 入っています" : ""}</span></span></label>`;
+        })
+        .join("")}</div>
+      <div class="row"><button class="btn btn-primary" data-sh="pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`
+        : `<p style="margin:0">マイ選手がまだいません。はじめの画面の「マイ選手」で登録してから来てください。</p>`
+    }</div></div>`;
+  }
+  function bindPick(root) {
+    root.querySelectorAll("[data-pick]").forEach((x) =>
+      x.addEventListener("change", () => {
+        const id = x.dataset.pick;
+        S.pick = (S.pick || []).filter((y) => y !== id);
+        if (x.checked) S.pick.push(id);
+        draw();
+      })
+    );
+  }
+  async function coachAct(k, b) {
+    if (k === "view") {
+      S.view = b.dataset.v;
+      return draw();
+    }
+    if (k === "pick-open") {
+      if (window.App && App.Roster && App.Roster.load && !rosterList().length) await App.Roster.load();
+      S.pick = [];
+      return draw();
+    }
+    if (k === "pick-close") {
+      S.pick = null;
+      return draw();
+    }
+    if (k === "pick-all") {
+      S.pick = rosterList().filter((p) => !inEvent(p)).map((p) => p.id);
+      return draw();
+    }
+    if (k === "pick-none") {
+      S.pick = [];
+      return draw();
+    }
+    if (k === "pick-go") {
+      const ids = S.pick || [];
+      const ps = rosterList()
+        .filter((p) => ids.includes(p.id))
+        .map((p) => ({ rid: p.id, name: p.name, school: p.school || "", level: p.level || 3, grade: p.grade || 0 }));
+      if (!ps.length || S.busy) return;
+      S.busy = true;
+      b.disabled = true;
+      const { data, error } = await call("coach_add_players", { p_owner: S.coach.owner, p_event: S.coach.event, p_players: ps });
+      S.busy = false;
+      if (error) {
+        toast(/not a coach/.test(error.message || "") ? "この練習試合のコーチではありません。コーチ用コードを入れ直してください" : jaErr(error));
+        return draw();
+      }
+      S.coach.mine = (S.coach.mine || []).concat(ps.map((p) => p.rid));
+      S.pick = null;
+      toast(data ? `${data}人を入れました。主催の先生の画面にも出ます` : "もう入っている人だけでした");
+      return load(S.code, true);
+    }
+  }
   function bind(root) {
     root.querySelectorAll("[data-sh]").forEach((b) => b.addEventListener("click", () => act(b.dataset.sh, b)));
     /* コート番号:全角は半角に、英字は大文字に。2文字まで。決まったら(欄を離れたら)すぐ記録する */
@@ -490,7 +582,13 @@
     });
   }
   async function act(k, b) {
+    if (S.coach && /^(view|pick-)/.test(k)) return coachAct(k, b);
     if (k === "live") return saveLive(b);
+    if (k === "leave" && S.coach) {
+      stopPoll();
+      location.href = location.pathname;
+      return;
+    }
     if (k === "leave") {
       stopPoll();
       if (S.data) {
@@ -679,7 +777,10 @@
 
   window.Share = {
     /* 生徒用ページを開く(code があれば、すぐ確かめる) */
-    open(code) {
+    open(code, coach) {
+      S.coach = coach || null;
+      S.view = "list";
+      S.pick = null;
       if (!document.getElementById("sh-css")) {
         const st = document.createElement("style");
         st.id = "sh-css";

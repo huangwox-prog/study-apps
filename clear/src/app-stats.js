@@ -93,6 +93,8 @@
         : `<span class="faint">まだダブルスで勝ったペアはいません</span>`
     )}</div>`;
   }
+  /* コーチ(ほかの学校の先生)の画面で出す成績: いちばん勝った人・ペアと、全員の順位 */
+  App.coachStatsHTML = (e) => bestHTML(e) + rankTableHTML(e);
   function rankTableHTML(e) {
     const sk = schOf(e),
       SC = App.schoolColors(e),

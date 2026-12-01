@@ -457,6 +457,15 @@ const Core = (() => {
         });
       })
     );
+    /* コーチ(ほかの学校の先生)がサーバーで足した選手: 読んだ時にはいなくて、こちらにもいない人を足す */
+    const had = new Set((base.players || []).map((p) => p.id)),
+      mine = new Set((local.players || []).map((p) => p.id));
+    (server.players || []).forEach((p) => {
+      if (p && p.by && !had.has(p.id) && !mine.has(p.id)) {
+        local.players.push(JSON.parse(JSON.stringify(p)));
+        changed = true;
+      }
+    });
     return changed;
   }
 
@@ -1773,6 +1782,7 @@ const Core = (() => {
         pref: String(p.pref || ""),
         block: String(p.block || ""),
         ...(p.rid ? { rid: String(p.rid) } : {}),
+        ...(p.by ? { by: String(p.by) } : {}), // コーチ(ほかの学校の先生)が入れた人
       }));
     const pids = new Set(e.players.map((p) => p.id)),
       used = new Set();
