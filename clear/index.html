@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ラブオール｜バドミントン対戦表メーカー - 練習試合・合同練習の組み合わせを自動作成</title>
+<title>にこシステム｜バドミントン対戦表メーカー - 練習試合・合同練習の組み合わせを自動作成</title>
 <meta name="description" content="バドミントン部のコーチの先生向け。名簿を入れれば、練習試合の組み合わせ（ランクが近い・他校と当たる・同じ相手が続かない）を回転ごとに自動作成。リーグ戦・トーナメント、成績集計、Excelへのコピーと印刷にも対応。PCとスマホで同じデータを使えます。">
-<meta property="og:title" content="ラブオール｜バドミントン対戦表メーカー">
+<meta property="og:title" content="にこシステム｜バドミントン対戦表メーカー">
 <meta property="og:description" content="合同練習・練習試合の組み合わせを、ランクと学校を見て自動で。コーチの先生の段取りを楽にするWebアプリ。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://huangwox-prog.github.io/study-apps/clear/">
-<meta property="og:site_name" content="ラブオール">
+<meta property="og:site_name" content="にこシステム">
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://huangwox-prog.github.io/study-apps/clear/">
 <style>
@@ -3756,7 +3756,7 @@ details[open] > summary {
 <div id="app"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="print-area"></div>
 <script>
 /* ============================================================
-   ラブオール 計算部 (core)  — 画面(DOM)には一切触らない。
+   にこシステム 計算部 (core)  — 画面(DOM)には一切触らない。
    データ v2:
      players[]  { id, name, school, level(1〜5), grade(学年 0=なし,1〜6), pref(県), block(ブロック) } … 選手は1人ずつ
      pairs[]    { id, a, b, level(1〜5) }                … 2人をつなぐ記録。level はペアのランク(自分で決める。初めは3)
@@ -5711,7 +5711,7 @@ if (typeof module !== "undefined") module.exports = Core;
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ============================================================
-   ラブオール ログインとクラウド保存 (cloud) — 公開ページ(GitHub Pages)だけで使う
+   にこシステム ログインとクラウド保存 (cloud) — 公開ページ(GitHub Pages)だけで使う
    - SUPABASE_URL と SUPABASE_ANON_KEY が空のあいだは何もしない(今までどおりこの端末に保存)
    - 入れると、ログインしないと使えなくなり、データは Supabase の events 表に保存される
    - claude.ai 版には入れない(build で外している)
@@ -5987,7 +5987,7 @@ if (typeof module !== "undefined") module.exports = Core;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
-      <div class="auth-brand"><span>ラブオール</span></div>${body}${legalLinks}</form></div>`;
+      <div class="auth-brand"><span>にこシステム</span></div>${body}${legalLinks}</form></div>`;
       const f = document.getElementById("auth-form");
       f.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -6063,7 +6063,7 @@ if (typeof module !== "undefined") module.exports = Core;
 })();
 
 /* ============================================================
-   ラブオール 生徒用ページ (share) — 公開ページだけで使う
+   にこシステム 生徒用ページ (share) — 公開ページだけで使う
    - 先生が出した8桁のコードを入れると、その練習試合の対戦と点数が見られて、点数だけ入れられる
    - ログインはいらない。サーバーの関数(share_get / share_score)だけを通るので、
      名前・学校・点数より多いもの(ランク・メモなど)はそもそも届かない
@@ -6262,7 +6262,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const root = app();
     if (!root) return;
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
-    const top = `<div class="sh-top"><span>ラブオール</span><button class="link-btn" data-sh="leave">${S.data ? "コードを入れ直す" : "ログイン画面へ"}</button></div>`;
+    const top = `<div class="sh-top"><span>にこシステム</span><button class="link-btn" data-sh="leave">${S.data ? "コードを入れ直す" : "ログイン画面へ"}</button></div>`;
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">試合コードで参加</h2>${msg}
@@ -6354,7 +6354,7 @@ if (typeof module !== "undefined") module.exports = Core;
       .join("");
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><span class="lockup"><span>ラブオール</span></span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
+    root.innerHTML = `<nav class="nav"><span class="lockup"><span>にこシステム</span></span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
@@ -6707,7 +6707,7 @@ if (typeof module !== "undefined") module.exports = Core;
         st.textContent = CSS;
         document.head.appendChild(st);
       }
-      document.title = "試合コードで参加 | ラブオール";
+      document.title = "試合コードで参加 | にこシステム";
       let saved = "";
       try {
         saved = sessionStorage.getItem("sumatch-code") || "";
@@ -6739,7 +6739,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* ============================================================
-   ラブオール 画面 (app-base) — 土台・保存・はじめの画面・選手とペア・取り込み・Excel
+   にこシステム 画面 (app-base) — 土台・保存・はじめの画面・選手とペア・取り込み・Excel
    ============================================================ */
 (() => {
   "use strict";
@@ -7223,7 +7223,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
             .join("")}</select>`
         : "";
-    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${ARC()}<span>ラブオール</span></button>${sel}
+    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${ARC()}<span>にこシステム</span></button>${sel}
     <div class="nav-right">${saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? "☀ ライトにする" : "☾ ダークにする"}</button></div>`;
   }
   function isDark() {
@@ -8416,7 +8416,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 })();
 
 /* ============================================================
-   ラブオール 画面 (app-league) — リーグ戦・トーナメント・順位一覧・印刷・見本
+   にこシステム 画面 (app-league) — リーグ戦・トーナメント・順位一覧・印刷・見本
    ============================================================ */
 (() => {
   "use strict";
@@ -9306,7 +9306,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 })();
 
 /* ============================================================
-   ラブオール 画面 (app-practice) — 練習試合(回転の作成・組み直し・ドラッグ・点数)と、画面の操作のつなぎ
+   にこシステム 画面 (app-practice) — 練習試合(回転の作成・組み直し・ドラッグ・点数)と、画面の操作のつなぎ
    ============================================================ */
 (() => {
   "use strict";
@@ -10847,7 +10847,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 })();
 
 /* ============================================================
-   ラブオール 画面 (app-stats) — 練習試合の成績と印刷
+   にこシステム 画面 (app-stats) — 練習試合の成績と印刷
    - 画面用:「対戦」の画面と同じ見た目のカード(sheetViewHTML / listViewHTML / mergeViewHTML)
    - PDF用:紙の形の表(sheetHTML / listHTML / mergeHTML)。先生の決まりの形なので変えない
    - 選手ごとのページ(名前を押すと開く)
@@ -11295,7 +11295,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 })();
 
 /* ============================================================
-   ラブオール 画面 (app-roster) — 部員名簿(自分の学校の選手の台帳)
+   にこシステム 画面 (app-roster) — 部員名簿(自分の学校の選手の台帳)
    - 1人ずつ:名前・学校・学年・ランク・顔写真・メモ
    - 出場履歴と成績:作った練習試合などから、名簿の人(rid でつながる)を集める
    - スポーツテスト:項目は先生が決める(名前・単位・大きいほど良いか)。測定日ごとに記録
@@ -11906,7 +11906,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 })();
 
 /* ============================================================
-   ラブオール 生徒用コード (app-share) — 先生が練習試合の8桁コードを出す・止める・変える
+   にこシステム 生徒用コード (app-share) — 先生が練習試合の8桁コードを出す・止める・変える
    - ログインしているとき(公開ページ)だけ出す。claude.ai 版と「ログインせずに使う」では出さない
    - 生徒の画面は src/share.js。サーバーの決まりは supabase/share.sql
    ============================================================ */
@@ -11956,7 +11956,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
       <div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`;
     if (S.big && S.code && S.enabled)
-      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>ラブオール 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「ラブオール 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
+      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
     <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p></div></div>`;

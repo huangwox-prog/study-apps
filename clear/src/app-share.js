@@ -1,5 +1,5 @@
 /* ============================================================
-   ラブオール 生徒用コード (app-share) — 先生が練習試合の8桁コードを出す・止める・変える
+   にこシステム 生徒用コード (app-share) — 先生が練習試合の8桁コードを出す・止める・変える
    - ログインしているとき(公開ページ)だけ出す。claude.ai 版と「ログインせずに使う」では出さない
    - 生徒の画面は src/share.js。サーバーの決まりは supabase/share.sql
    ============================================================ */
@@ -49,7 +49,7 @@
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
       <div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`;
     if (S.big && S.code && S.enabled)
-      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>ラブオール 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「ラブオール 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
+      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
     <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p></div></div>`;

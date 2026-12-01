@@ -1,5 +1,5 @@
 /* ============================================================
-   ラブオール ログインとクラウド保存 (cloud) — 公開ページ(GitHub Pages)だけで使う
+   にこシステム ログインとクラウド保存 (cloud) — 公開ページ(GitHub Pages)だけで使う
    - SUPABASE_URL と SUPABASE_ANON_KEY が空のあいだは何もしない(今までどおりこの端末に保存)
    - 入れると、ログインしないと使えなくなり、データは Supabase の events 表に保存される
    - claude.ai 版には入れない(build で外している)
@@ -275,7 +275,7 @@
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
-      <div class="auth-brand"><span>ラブオール</span></div>${body}${legalLinks}</form></div>`;
+      <div class="auth-brand"><span>にこシステム</span></div>${body}${legalLinks}</form></div>`;
       const f = document.getElementById("auth-form");
       f.addEventListener("submit", (e) => {
         e.preventDefault();

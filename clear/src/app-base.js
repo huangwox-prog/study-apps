@@ -1,5 +1,5 @@
 /* ============================================================
-   ラブオール 画面 (app-base) — 土台・保存・はじめの画面・選手とペア・取り込み・Excel
+   にこシステム 画面 (app-base) — 土台・保存・はじめの画面・選手とペア・取り込み・Excel
    ============================================================ */
 (() => {
   "use strict";
@@ -483,7 +483,7 @@
             .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
             .join("")}</select>`
         : "";
-    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${ARC()}<span>ラブオール</span></button>${sel}
+    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${ARC()}<span>にこシステム</span></button>${sel}
     <div class="nav-right">${saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? "☀ ライトにする" : "☾ ダークにする"}</button></div>`;
   }
   function isDark() {
