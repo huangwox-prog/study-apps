@@ -66,17 +66,50 @@
     });
     return rows;
   }
+  /* いちばん勝った人・ペア(学校でしぼっていればその学校の中で)。同じ勝ち数なら勝率、負けが少ない順。並んだら全員 */
+  function bestHTML(e) {
+    const sk = schOf(e),
+      okP = (p) => !sk || (p.school || "").trim() === sk,
+      pm = playerMap(e);
+    const sing = rankRows(e)
+      .filter((r) => okP(r.p) && r.k.s.w > 0)
+      .sort((a, b) => b.k.s.w - a.k.s.w || (rateOf(b.k.s) || 0) - (rateOf(a.k.s) || 0) || a.k.s.l - b.k.s.l);
+    const pairs = Core.pairStats(e)
+      .filter((x) => x.w > 0 && x.ids.every((id) => pm[id]) && (!sk || hasSch(e, x.ids, sk)))
+      .sort((a, b) => b.w - a.w || (b.rate || 0) - (a.rate || 0) || a.l - b.l);
+    const top = (list, key) => list.filter((x) => key(x) === key(list[0])).slice(0, 3);
+    const sTop = sing.length ? top(sing, (r) => `${r.k.s.w}/${r.k.s.l}`) : [],
+      dTop = pairs.length ? top(pairs, (x) => `${x.w}/${x.l}`) : [];
+    const box = (title, inner) => `<div class="best-box"><span class="best-t">${title}</span>${inner}</div>`;
+    return `<div class="best-grid">${box(
+      "🏸 シングルスで一番勝った人",
+      sTop.length
+        ? sTop.map((r) => `<div class="best-n"><button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button><span class="pschool">${esc(r.p.school)}</span><span class="best-s">${wl(r.k.s)} · ${pct(r.k.s)}</span></div>`).join("")
+        : `<span class="faint">まだシングルスで勝った人はいません</span>`
+    )}${box(
+      "👥 ダブルスで一番勝ったペア",
+      dTop.length
+        ? dTop.map((x) => `<div class="best-n"><b>${esc(x.ids.map((id) => pm[id].name).join("・"))}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span><span class="best-s">${x.w}勝${x.l}敗 · ${x.rate == null ? "—" : x.rate + "%"}</span></div>`).join("")
+        : `<span class="faint">まだダブルスで勝ったペアはいません</span>`
+    )}</div>`;
+  }
   function rankTableHTML(e) {
     const sk = schOf(e),
-      SC = App.schoolColors(e);
+      SC = App.schoolColors(e),
+      days = daysOf(e),
+      dayCols = days.length > 1 ? days : [];
     const rows = rankRows(e).filter((r) => App.qMatch(r.p) && (!sk || (r.p.school || "").trim() === sk));
-    return `<div class="table-wrap"><table class="stat-table rank-table"><thead><tr><th>順位</th><th>選手</th><th>試合</th><th>勝敗</th><th>勝率</th><th>シングルス</th><th>ダブルス</th></tr></thead><tbody>${
+    const dayCell = (r, d) => {
+      const x = r.day && r.day[d];
+      return `<td class="num">${x && x.w + x.l ? `${x.w}勝${x.l}敗<br><small>${x.rate}%</small>` : "—"}</td>`;
+    };
+    return `<div class="table-wrap"><table class="stat-table rank-table"><thead><tr><th>順位</th><th>選手</th><th>試合</th><th>勝敗</th><th>勝率(全体)</th><th>シングルス</th><th>ダブルス</th>${dayCols.map((d) => `<th>${d}日目</th>`).join("")}</tr></thead><tbody>${
       rows
         .map(
           (r) =>
-            `<tr class="sch-row ${SC.cls(r.p.school)}"><td class="num rk-no">${r.no == null ? "—" : r.no}</td><td class="c-name"><button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button><span class="pschool">${esc(r.p.school)}</span></td><td class="num">${r.games}</td><td class="num">${r.w}勝${r.l}敗</td><td class="num"><b>${r.rate == null ? "—" : r.rate + "%"}</b></td><td class="num">${wl(r.k.s)}<br><small>${pct(r.k.s)}</small></td><td class="num">${wl(r.k.d)}<br><small>${pct(r.k.d)}</small></td></tr>`
+            `<tr class="sch-row ${SC.cls(r.p.school)}"><td class="num rk-no">${r.no == null ? "—" : r.no}</td><td class="c-name"><button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button><span class="pschool">${esc(r.p.school)}</span></td><td class="num">${r.games}</td><td class="num">${r.w}勝${r.l}敗</td><td class="num"><b>${r.rate == null ? "—" : r.rate + "%"}</b></td><td class="num">${wl(r.k.s)}<br><small>${pct(r.k.s)}</small></td><td class="num">${wl(r.k.d)}<br><small>${pct(r.k.d)}</small></td>${dayCols.map((d) => dayCell(r, d)).join("")}</tr>`
         )
-        .join("") || `<tr><td colspan="7" class="faint">見つかりませんでした</td></tr>`
+        .join("") || `<tr><td colspan="${7 + dayCols.length}" class="faint">見つかりませんでした</td></tr>`
     }</tbody></table></div>`;
   }
   function playerPageHTML(e, id) {
@@ -383,6 +416,7 @@
           ? `<section class="card st-card"><div class="card-head"><div><h2>全員の順位</h2><p class="faint">学校に関係なく、${daysOf(e).length > 1 ? "全部の日を合わせて" : ""}勝率の高い順(同じなら勝ち数の多い順)。試合がまだの人は「—」</p></div></div>${rankTableHTML(e)}</section>`
           : listViewHTML(e);
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
+    ${bestHTML(e)}
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校でしぼる(自校の結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校で探す" autocomplete="off">${ui.q ? `<button class="btn btn-ghost btn-sm" data-action="qclear">消す</button>` : ""}</div>

@@ -300,7 +300,7 @@
   App.rosterPickBtn = (e) => {
     if (isGuest() || !loaded) return "";
     const left = notIn(e).length;
-    return `<button type="button" class="btn btn-secondary btn-sm" data-action="rs-pick-open">マイ選手から入れる${activePlayers().length ? `(${activePlayers().length}人)` : ""}</button>${
+    return `<button type="button" class="btn btn-secondary btn-sm" data-action="rs-pick-open">マイ選手から選んで入れる(チェック)${activePlayers().length ? ` ${activePlayers().length}人` : ""}</button>${
       left
         ? `<button type="button" class="btn btn-primary btn-sm" data-action="rs-add-all">マイ選手を全員入れる(${left}人)</button>`
         : ""

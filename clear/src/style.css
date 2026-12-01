@@ -3779,3 +3779,11 @@ details[open] > summary {
 .guest-bar span{font-size:.85rem;color:var(--text-secondary)}
 .guest-bar .btn{flex:none}
 @media (max-width:640px){.guest-bar .btn{width:100%}}
+
+/* 成績: いちばん勝った人・ペア */
+.best-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.best-box{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,#e0a100 45%,transparent);background:color-mix(in srgb,#e0a100 9%,var(--surface-strong))}
+.best-t{font-size:.8rem;font-weight:800;color:var(--text-secondary)}
+.best-n{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.best-n .plink,.best-n b{font-size:1.05rem;font-weight:800}
+.best-s{font-size:.85rem;font-weight:700;color:var(--text)}
