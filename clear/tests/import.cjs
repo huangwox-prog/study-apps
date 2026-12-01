@@ -26,7 +26,7 @@ const cases = [
     console.log((JSON.stringify(got) === JSON.stringify(want) ? "OK  " : "NG  ") + label + " → " + JSON.stringify(got) + " " + names);
   }
   // 名前検索:日本語の変換中は画面を作り直さない(変換が切れない)。確定したら絞り込む
-  await p.click('[data-action="home"]'); await p.click('[data-action="sample"][data-type="practice"]'); await p.waitForSelector('[data-action="tab"]');
+  await p.click('[data-action="home"]'); await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForSelector('[data-action="tab"]');
   await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
   for (const a of ["all-single", "first-round"]) { const b = await p.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click().catch(() => {}); await p.waitForTimeout(500); } }
   await p.click("#q"); const cdp = await p.context().newCDPSession(p);

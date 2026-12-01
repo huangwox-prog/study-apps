@@ -11,7 +11,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   const add = async (n) => { await p.fill("#new-name", n); await p.click('form[data-form="add-player"] button[type=submit]'); await p.waitForTimeout(150); };
   // 前のデータ(1件)を用意して、ログインせずに使う
   await p.goto("http://localhost:8769/clear/plain.html"); await p.waitForSelector(".home-title");
-  await p.click('[data-type="practice"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForTimeout(300);
   await p.goto("http://localhost:8769/clear/cloud.html"); await p.waitForSelector("#auth-form");
   await p.click("[data-auth-guest]"); await p.waitForSelector(".home-title");
   const modes = await p.$$eval('.make-grid [data-action="pick-mode"]', (a) => a.map((x) => x.dataset.mode));
@@ -23,7 +23,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.click(".event-open"); await p.waitForSelector("#new-name");
   const b0 = await players(); for (const n of ["あ1", "あ2", "あ3", "あ4", "あ5"]) await add(n);
   ok((await players()) === b0 + 5, "前のデータ: 4人以上足せる");
-  await p.click('[data-action="home"]'); await p.click('[data-action="sample"][data-type="practice"]'); await p.waitForSelector("#new-name");
+  await p.click('[data-action="home"]'); await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForSelector("#new-name");
   const s0 = await players(); for (const n of ["い1", "い2", "い3", "い4"]) await add(n);
   ok((await players()) === s0 + 4 && !(await p.$(".note.warn")), "見本: 4人以上足せる・残り人数の表示なし");
   // 選手用コード:ボタンは出て、押すとログインを案内

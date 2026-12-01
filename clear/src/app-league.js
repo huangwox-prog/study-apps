@@ -846,6 +846,44 @@
   ];
   const SCH = ["東高", "西高", "南高"],
     SCH4 = [...SCH, "北高"];
+  /* 見本: 結果入り・64人(ひらがなの名前、2日・6回転、勝ち負けはランクの強い人が勝ちやすいように乱数で)。成績の画面の見え方を確かめる用 */
+  const KANA_FAM = ["あおき", "いしだ", "うえの", "えんどう", "おおた", "かとう", "きむら", "くどう", "こばやし", "さとう", "しみず", "すずき", "せがわ", "たなか", "ちば", "つじ", "なかむら", "にしだ", "のぐち", "はやし", "ひらの", "ふじた", "ほんだ", "まつだ", "みうら", "むらた", "もりた", "やまだ", "よしだ", "わたなべ", "いのうえ", "おかだ"];
+  const KANA_GIV = ["あおい", "いつき", "うた", "えま", "かいと", "きよし", "けんた", "こはる", "さくら", "しおり", "すばる", "そうた", "たける", "ちひろ", "つばさ", "なつき", "にこ", "のぞみ", "はると", "ひなた", "ふうか", "ほのか", "まこと", "みずき", "めい", "ゆうと", "ようた", "らん", "りく", "るな", "れん", "わかな"];
+  function demoEvent() {
+    const rand = Core.rng(20261202);
+    const players = Array.from({ length: 64 }, (_, i) => ({
+      id: uid(),
+      name: `${KANA_FAM[i % 32]} ${KANA_GIV[(i * 7 + Math.floor(i / 32) * 3) % 32]}`,
+      school: SCH4[i % 4],
+      level: 1 + Math.floor(rand() * 5),
+    }));
+    const e = Core.normalize2(
+      Core.blankEvent({ id: uid(), name: "見本:結果入り・64人(2日)", mode: "practice", games: 3, points: 15, players })
+    );
+    e.players.forEach((p, i) => (p.single = i % 8 < 3)); // 3/8 くらいをシングルス、ほかはペア
+    Core.autoPairs(e);
+    const lvOf = (ids) => ids.reduce((t, id) => t + (e.players.find((p) => p.id === id) || { level: 3 }).level, 0) / Math.max(1, ids.length);
+    const game = (win) => {
+      const lo = Math.floor(rand() * 13);
+      return win === "a" ? [15, lo] : [lo, 15];
+    };
+    for (const day of [1, 2])
+      for (let k = 0; k < 3; k++) {
+        const g = Core.genMixed(e, e.practice.rounds.length, [], undefined, [], day);
+        if (!g.matches.length) continue;
+        g.matches.forEach((m) => {
+          const pa = 0.5 + (lvOf(m.a) - lvOf(m.b)) * 0.12; // ランクが上だと勝ちやすい
+          const w = () => (rand() < pa ? "a" : "b");
+          const g1 = w(),
+            g2 = w(),
+            gs = [game(g1), game(g2)];
+          if (g1 !== g2) gs.push(game(w()));
+          m.g = gs;
+        });
+        e.practice.rounds.push({ id: uid(), day, kind: "mixed", fixed: false, rest: g.rest, autoRest: g.autoRest, restInfo: g.restInfo, toSingles: g.toSingles, out: g.out, matches: g.matches });
+      }
+    return e;
+  }
   App.makeSample = (type) => {
     const rand = Core.rng(20260501);
     const mk = (n, schools) =>
@@ -866,6 +904,7 @@
       });
       return e;
     }
+    if (type === "demo") return demoEvent();
     if (type === "practice64")
       return Core.blankEvent({
         id: uid(),

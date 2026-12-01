@@ -4,7 +4,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
   for (const W of [1200, 390]) {
   const p = await br.newPage({ viewport: { width: W, height: 900 } }); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto("file:///home/claude/study-apps/clear/tests/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.click('[data-action="sample"][data-type="practice"]'); await p.waitForSelector('[data-action="tab"]');
+  await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForSelector('[data-action="tab"]');
   await p.evaluate(() => { App.ui.tab = "players"; App.render(); });
   await p.waitForSelector("#new-name");
   await p.fill("#new-name", "山田 太郎"); await p.fill('input[name="school"]', "北高");

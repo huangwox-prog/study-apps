@@ -460,7 +460,7 @@
       f.dataset.form,
       [...f.elements].filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file").map((x) => [x.name, x.value]),
     ]);
-    app.innerHTML = `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>`;
+    app.innerHTML = pageHTML(e);
     drafts.forEach(([k, vals]) => {
       const f = document.querySelector(`form.add-form[data-form="${k}"]`);
       if (f)
@@ -482,7 +482,26 @@
     }
     scrollTo(0, keepY);
   }
+  function pageHTML(e) {
+    return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>`;
+  }
+  /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
+     [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
+  function renderPart() {
+    const app = root();
+    if (!ready) return render();
+    const e = ui.view === "event" ? ev() : null;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = pageHTML(e);
+    const parts = [...app.querySelectorAll("[data-part]")];
+    if (!parts.length) return render();
+    parts.forEach((el) => {
+      const nu = tmp.querySelector(`[data-part="${el.dataset.part}"]`);
+      if (nu) el.innerHTML = nu.innerHTML;
+    });
+  }
   App.render = render;
+  App.renderPart = renderPart;
   let ready = false;
   function navHTML(e) {
     const sel =
@@ -543,7 +562,7 @@
           : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
     }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
     ${left ? makeGrid : ""}
-    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
+    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
     ${
@@ -556,7 +575,7 @@
     }
     return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
-    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button></p>
+    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button></p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${list.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${list.map(eventCardHTML).join("")}</div></section>` : ""}
     ${accountHTML()}${legalFooter()}`;
@@ -1337,7 +1356,7 @@
       events[s.id] = s;
       currentId = s.id;
       ui.view = "event";
-      ui.tab = s.mode === "practice" ? "players" : "matches";
+      ui.tab = s.mode === "practice" ? (s.practice.rounds.length ? "pstats" : "players") : "matches";
       Store.save(s);
       render();
       scrollTo(0, 0);

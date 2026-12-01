@@ -11,7 +11,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   // 1) 設定なし:今までどおり
   await p.goto("http://localhost:8765/clear/plain.html"); await p.waitForSelector(".home-title");
   ok(!(await p.$("#auth-form")), "設定なし: ログイン画面は出ない");
-  await p.click('[data-type="practice"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector(".home-title, .tabs, .page");
   const ls = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("arca-league-v1") || "{}")).length);
   ok(ls === 1, "設定なし: 見本が arca-league-v1 に保存 (" + ls + ")");

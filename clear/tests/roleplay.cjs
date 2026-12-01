@@ -16,7 +16,7 @@ const api = (p) => fetch(`http://localhost:${PORT}${p}`).then((r) => r.json());
     await T.goto(BASE); await T.waitForSelector("#auth-form");
     await T.fill("input[name=email]", "t@example.com"); await T.fill("input[name=password]", "password1"); await T.click("button[type=submit]");
     await T.waitForSelector(".make-grid");
-    await T.click('[data-action="sample"][data-type="practice"]'); await T.waitForSelector("#new-name");
+    await T.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await T.waitForSelector("#new-name");
     await T.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
     for (const a of ["auto-pairs", "all-single", "first-round", "pround", "ask-create", "ask-go"]) { const b = await T.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click({ timeout: 3000 }).catch(() => {}); await T.waitForTimeout(700); } }
     await T.waitForTimeout(1500);

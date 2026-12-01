@@ -12,7 +12,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
     ok((await p.textContent(".nav .acct")).includes("ログインしていません"), `${W} 未ログインが上に出る`);
     // 入口が消えていないか(前に2回、ボタンが見えなくなった): 試合コードで参加・選手用コード(QR)
     ok(!!(await p.$('[data-action="join-code"]')), `${W} 未ログイン: はじめの画面に「試合コードで参加」`);
-    await p.click('[data-action="sample"][data-type="practice"]'); await p.waitForSelector('[data-action="tab"]');
+    await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForSelector('[data-action="tab"]');
     ok(!!(await p.$('[data-action="share-open"]')), `${W} 未ログイン: 練習試合に「選手用コード(QR)」`);
     ok(!!(await p.$('[data-action="coach-open"]')), `${W} 未ログイン: 練習試合に「コーチ用コード」`);
     await p.click('[data-action="home"]'); await p.waitForSelector(".home-title");

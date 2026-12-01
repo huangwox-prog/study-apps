@@ -3795,3 +3795,13 @@ details[open] > summary {
 .coach-bar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .coach-bar{border:1.5px solid color-mix(in srgb,#0f9d78 45%,transparent)}
 .btn-coach{background:#0f9d78;color:#fff;border:1px solid #0f9d78}.btn-coach:hover{filter:brightness(1.08)}
+
+/* 勝率の一覧表 */
+.wr-table th.sorted,.wr-table td.sorted{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.wr-table td small{color:var(--text-secondary);font-size:.72rem}
+.th-sort{font:inherit;font-weight:800;background:none;border:0;padding:0;color:inherit;cursor:pointer;white-space:nowrap}
+.th-sort:hover{color:var(--accent)}
+.sort-bar .seg{flex-wrap:wrap}
+/* 学校でしぼる・探すの枠を、はっきり見えるように */
+.sch-pick .select,.qbox .input{border:1.5px solid color-mix(in srgb,var(--text) 32%,transparent)}
+.sch-pick .select:focus,.qbox .input:focus{border-color:var(--accent)}

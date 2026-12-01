@@ -18,7 +18,7 @@ const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
   await P.goto(U); await P.evaluate(() => localStorage.clear());
   // 主催の先生
   await login("t@example.com", "password1");
-  await P.click('[data-action="sample"][data-type="practice"]'); await P.waitForSelector("#new-name");
+  await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await P.waitForSelector("#new-name");
   await P.waitForTimeout(1200);
   const n0 = await P.evaluate(() => App.ev().players.length);
   ok(await P.isVisible('.hero [data-action="coach-open"]'), "主催: 上の黒いところに「コーチ用コード」ボタンがある");
@@ -62,7 +62,7 @@ const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
   ok(dis === 2, "コーチ: もう入れた人は選べない " + dis);
   await P.click('[data-sh="pick-close"]');
   await P.click('[data-sh="view"][data-v="stats"]'); await P.waitForSelector(".rank-table");
-  ok((await P.$$(".rank-table tbody tr")).length > 10 && !!(await P.$(".best-grid")), "コーチ: 成績(選手の強さ)が見られる");
+  ok((await P.$$(".wr-table tbody tr")).length > 10, "コーチ: 成績(選手の勝率の一覧)が見られる");
   ok(!(await P.$('.rank-table [data-action]')), "コーチ: 成績から主催の画面の操作は動かない");
   await P.click('[data-sh="view"][data-v="list"]'); await P.waitForSelector("#sh-q");
   await P.click('[data-sh="leave"]'); await P.waitForSelector('[data-action="coach-join-open"]');

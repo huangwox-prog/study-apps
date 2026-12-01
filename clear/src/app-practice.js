@@ -14,8 +14,8 @@
   Object.assign(ui, {
     pCardsOpen: true,
     pOpen: null,
-    pView: "list",
-    pSort: "level",
+    pView: "players",
+    pSort: "all",
     nextDay: null,
     nextRest: [],
     pPlayer: null,
@@ -618,6 +618,7 @@
   };
   const norm = (s) =>
     String(s || "")
+      .normalize("NFKC")
       .toLowerCase()
       .replace(/[\s　]+/g, "")
       .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -625,7 +626,7 @@
     const q = ui.q,
       hits = q ? e.players.filter(App.qMatch) : [];
     return `<div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(q)}" placeholder="名前・学校で探す" autocomplete="off" aria-label="名前・学校で探す">${q ? `<button class="btn btn-ghost btn-sm" data-action="qclear">消す</button>` : ""}</div>
-    ${
+    <div data-part="qhits">${
       q && hits.length && hits.length <= 6
         ? hits
             .map(
@@ -646,7 +647,7 @@
         : q && !hits.length
           ? `<p class="faint">見つかりません</p>`
           : ""
-    }`;
+    }</div>`;
   }
   /* ---------- 1回転目: 名簿で「ダブルス / シングルス / 出場しない」を決めて、混ぜて作る ---------- */
   /* 試合番号: ①などの丸数字は端末(iOS/Android/Windows)で形や太さが変わり、21からは丸数字が無いので、ふつうの数字をCSSの丸で囲む */
@@ -798,7 +799,7 @@
     if (e.players.length < 2)
       return `<section class="card empty"><h2>選手が足りません</h2><p class="muted">「選手」のタブで、2人以上入れてください。</p><button class="btn btn-primary" data-action="tab" data-tab="players">選手の画面へ</button></section>`;
     return `${rs.length ? `<section class="card stack">${searchHTML(e, SC)}${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>` : ""}
-    ${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
+    <div data-part="prounds" style="display:contents">${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
   }
   /* 片方が休むときのポップアップ */
   function askHTML(e) {
@@ -1295,6 +1296,8 @@
   function applySearch(t) {
     const pos = t.selectionStart;
     ui.q = t.value;
+    /* 検索の欄はそのままにして、結果のところ(data-part)だけ描き直す */
+    if (document.querySelector("[data-part]")) return App.renderPart();
     render();
     const n = $("#q");
     if (n) {
