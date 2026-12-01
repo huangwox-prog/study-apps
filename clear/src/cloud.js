@@ -163,7 +163,7 @@
       const linkErr = /[#&?]error(_code|_description)?=/.test(location.hash + location.search)
         ? decodeURIComponent((location.hash + location.search).replace(/\+/g, " "))
         : "";
-      // 生徒用(?code=… か #join)は、ログインなしで生徒用ページだけを開く。先生の画面には進まない
+      // 生徒用(?code=… か #join)は、ログインなしで生徒用ページだけを開く。顧問・コーチの画面には進まない
       const join = window.Share ? window.Share.wanted() : null;
       if (join !== null) {
         window.Share.open(join);

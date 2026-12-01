@@ -4,10 +4,10 @@
 <meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Crect width='52' height='52' rx='13' fill='%233046e8'/%3E%3Cg transform='rotate%28-12 26 46%29 translate%287 0%29'%3E%3Cpath d='M3 2h34l-9 26H12z' fill='%23fff' opacity='.45'/%3E%3Cpath d='M11 27h18' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='38' r='12' fill='%23fff'/%3E%3Ccircle cx='15.6' cy='35.5' r='2' fill='%233046e8'/%3E%3Ccircle cx='24.4' cy='35.5' r='2' fill='%233046e8'/%3E%3Cpath d='M14 40.5c2.6 3.6 9.4 3.6 12 0' stroke='%233046e8' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>試合コード入力（選手の方）｜にこシステム バドミントン対戦表メーカー</title>
-<meta name="description" content="にこシステムの試合コード入力ページ。先生から聞いた8桁の試合コードを入れると、練習試合の対戦表を見て、点数を入れられます。ログインは不要です。">
+<meta name="description" content="にこシステムの試合コード入力ページ。顧問・コーチから聞いた8桁の試合コードを入れると、練習試合の対戦表を見て、点数を入れられます。ログインは不要です。">
 <link rel="canonical" href="https://huangwox-prog.github.io/study-apps/loveall/code/">
 <meta property="og:title" content="試合コード入力（選手の方）｜にこシステム バドミントン対戦表メーカー">
-<meta property="og:description" content="にこシステムの試合コード入力ページ。先生から聞いた8桁の試合コードを入れると、練習試合の対戦表を見て、点数を入れられます。ログインは不要です。">
+<meta property="og:description" content="にこシステムの試合コード入力ページ。顧問・コーチから聞いた8桁の試合コードを入れると、練習試合の対戦表を見て、点数を入れられます。ログインは不要です。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://huangwox-prog.github.io/study-apps/loveall/code/">
 <meta property="og:site_name" content="にこシステム">
@@ -21,7 +21,7 @@
 </header>
 <main>
   <h1>試合コードを入れる</h1>
-  <p class="date">選手の方はこちら。先生から聞いた8桁の数字を入れると、対戦表を見て点数を入れられます。</p>
+  <p class="date">選手の方はこちら。顧問・コーチから聞いた8桁の数字を入れると、対戦表を見て点数を入れられます。</p>
   <form id="f" novalidate style="display:flex;flex-direction:column;gap:14px;max-width:420px">
     <input id="c" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="12345678" aria-label="試合コード(8桁)"
       style="font:800 2rem/1.2 var(--font);letter-spacing:.25em;text-align:center;padding:14px;border-radius:16px;border:2px solid var(--line);background:#fff;color:var(--text)">
@@ -30,8 +30,8 @@
   </form>
   <h2>よくある質問</h2>
   <p><b>ログインはいりますか？</b><br>いりません。コードだけで入れます。</p>
-  <p><b>コードはどこで分かりますか？</b><br>練習試合を作った先生が知っています。先生から送られたURLを開いた場合は、コードを入れなくてもそのまま入れます。</p>
-  <p><b>「使えないコード」と出ます</b><br>数字がまちがっているか、先生がコードを止めた・新しくした可能性があります。先生に確かめてください。何度もまちがえると、しばらく入れなくなります。</p>
+  <p><b>コードはどこで分かりますか？</b><br>練習試合を作った顧問・コーチが知っています。顧問・コーチから送られたURLを開いた場合は、コードを入れなくてもそのまま入れます。</p>
+  <p><b>「使えないコード」と出ます</b><br>数字がまちがっているか、顧問・コーチがコードを止めた・新しくした可能性があります。顧問・コーチに確かめてください。何度もまちがえると、しばらく入れなくなります。</p>
   <p><b>できることは？</b><br>対戦表と点数を見ることと、自分たちの試合の点数を入れることです。組み合わせは変えられません。</p>
   <script>
   (function(){var f=document.getElementById("f"),c=document.getElementById("c"),m=document.getElementById("m");

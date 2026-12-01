@@ -426,9 +426,9 @@ const Core = (() => {
   const scoreCap = (e) => (e.points === 21 ? 30 : e.points === 15 ? 21 : 15);
 
   /* ---------- 選手が入れた点数を消さないためのつき合わせ ----------
-   先生の画面は練習試合をまるごと保存する。保存の直前にサーバーの最新(server)を読み、
-   先生が最後に知っていた形(base)とくらべて「サーバーでは変わった(選手が入れた)のに、先生はさわっていない」
-   試合の点数・勝ち・コートを、先生のデータ(local)に取り込む。両方が変えていたら先生のほうを残す。
+   顧問・コーチの画面は練習試合をまるごと保存する。保存の直前にサーバーの最新(server)を読み、
+   顧問・コーチが最後に知っていた形(base)とくらべて「サーバーでは変わった(選手が入れた)のに、顧問・コーチはさわっていない」
+   試合の点数・勝ち・コートを、顧問・コーチのデータ(local)に取り込む。両方が変えていたら顧問・コーチのほうを残す。
    取り込んだら true */
   function mergeShared(local, server, base) {
     if (!local || !server || !base || local.mode !== "practice") return false;
@@ -457,7 +457,7 @@ const Core = (() => {
         });
       })
     );
-    /* コーチ(ほかの学校の先生)がサーバーで足した選手: 読んだ時にはいなくて、こちらにもいない人を足す */
+    /* コーチ(ほかの学校の顧問・コーチ)がサーバーで足した選手: 読んだ時にはいなくて、こちらにもいない人を足す */
     const had = new Set((base.players || []).map((p) => p.id)),
       mine = new Set((local.players || []).map((p) => p.id));
     (server.players || []).forEach((p) => {
@@ -1782,7 +1782,7 @@ const Core = (() => {
         pref: String(p.pref || ""),
         block: String(p.block || ""),
         ...(p.rid ? { rid: String(p.rid) } : {}),
-        ...(p.by ? { by: String(p.by) } : {}), // コーチ(ほかの学校の先生)が入れた人
+        ...(p.by ? { by: String(p.by) } : {}), // コーチ(ほかの学校の顧問・コーチ)が入れた人
       }));
     const pids = new Set(e.players.map((p) => p.id)),
       used = new Set();

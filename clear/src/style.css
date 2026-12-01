@@ -3794,3 +3794,4 @@ details[open] > summary {
 
 .coach-bar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .coach-bar{border:1.5px solid color-mix(in srgb,#0f9d78 45%,transparent)}
+.btn-coach{background:#0f9d78;color:#fff;border:1px solid #0f9d78}.btn-coach:hover{filter:brightness(1.08)}

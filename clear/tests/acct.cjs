@@ -14,6 +14,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
     ok(!!(await p.$('[data-action="join-code"]')), `${W} 未ログイン: はじめの画面に「試合コードで参加」`);
     await p.click('[data-action="sample"][data-type="practice"]'); await p.waitForSelector('[data-action="tab"]');
     ok(!!(await p.$('[data-action="share-open"]')), `${W} 未ログイン: 練習試合に「選手用コード(QR)」`);
+    ok(!!(await p.$('[data-action="coach-open"]')), `${W} 未ログイン: 練習試合に「コーチ用コード」`);
     await p.click('[data-action="home"]'); await p.waitForSelector(".home-title");
     await p.screenshot({ path: `/tmp/acct-off-${W}.png` });
     await p.click(".nav .acct"); await p.waitForSelector("#auth-form");

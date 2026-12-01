@@ -1,6 +1,6 @@
 /* ============================================================
    にこシステム 生徒用ページ (share) — 公開ページだけで使う
-   - 先生が出した8桁のコードを入れると、その練習試合の対戦と点数が見られて、点数だけ入れられる
+   - 顧問・コーチが出した8桁のコードを入れると、その練習試合の対戦と点数が見られて、点数だけ入れられる
    - ログインはいらない。サーバーの関数(share_get / share_score)だけを通るので、
      名前・学校・点数より多いもの(ランク・メモなど)はそもそも届かない
    ============================================================ */
@@ -70,7 +70,7 @@
     conflict: null,
     sendErr: "",
     flash: null,
-    coach: null, // コーチ用コードで入った先生: { owner, event, name, mine:[マイ選手のid] }
+    coach: null, // 顧問・コーチ用コードで入った顧問・コーチ: { owner, event, name, mine:[マイ選手のid] }
     view: "list", // コーチ: "list"(対戦) / "stats"(成績)
     pick: null, // コーチ: マイ選手から選んでいる id の並び
   };
@@ -97,7 +97,7 @@
     if (/too many tries/.test(m))
       return "まちがいが続いたので、少しのあいだ入れません。10分ほど待ってからやり直してください。";
     if (/Failed to fetch|NetworkError|network/i.test(m)) return "つながりませんでした。電波の状態を確かめてください。";
-    if (/match not found|round not found/.test(m)) return "この試合は先生が組み直しました。画面を新しくします。";
+    if (/match not found|round not found/.test(m)) return "この試合は顧問・コーチが組み直しました。画面を新しくします。";
     if (/bad score/.test(m)) return "点数の形が正しくありません。";
     return "うまくいきませんでした。もう一度ためしてください。";
   }
@@ -134,8 +134,8 @@
     } else if (!data) {
       S.data = null;
       S.err = quiet
-        ? "このコードは使えなくなりました(先生が止めたか、新しいコードにしました)。"
-        : "コードがちがうか、もう使えないコードです。先生に確かめてください。";
+        ? "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。"
+        : "コードがちがうか、もう使えないコードです。顧問・コーチに確かめてください。";
     } else {
       /* 自動更新で点数が変わった試合は、少しのあいだ光らせる */
       if (quiet && before) {
@@ -209,7 +209,7 @@
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">試合コードで参加</h2>${msg}
-        <p class="faint" style="margin:0">先生から聞いた${CODE_LEN}桁の数字を入れてください。</p>
+        <p class="faint" style="margin:0">顧問・コーチから聞いた${CODE_LEN}桁の数字を入れてください。</p>
         <input class="input sh-code" name="code" inputmode="numeric" autocomplete="off" maxlength="${CODE_LEN}" pattern="[0-9]*" value="${esc(S.code)}" aria-label="試合コード">
         <button class="btn btn-primary" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? "確かめています…" : "参加する"}</button></form></div>`;
       const f = document.getElementById("sh-form");
@@ -240,7 +240,7 @@
       rs = e.practice.rounds,
       multi = rs.some((r) => r.day !== (rs[0] && rs[0].day)),
       q = S.q.trim();
-    /* 先生の対戦カードと同じ形(ランク・試合数・抜くボタンは出さない) */
+    /* 顧問・コーチの対戦カードと同じ形(ランク・試合数・抜くボタンは出さない) */
     const team = (ids, s, win) =>
       `<div class="team ${s} ${ids.length === 2 ? "pair" : ""} ${win ? "win" : ""}" style="padding-left:6px">${(
         ids || []
@@ -305,7 +305,7 @@
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">回転</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
       ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
       <p class="faint" style="margin:0">点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。</p></section>
-      <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。先生が組むまで待ってください。"}</p></section>`}</div>`}
+      <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`}</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}</main>`;
     if (onlyList) return;
     bindPick(root);
@@ -408,14 +408,14 @@
       ${had ? `<p class="faint" style="margin:0">前の点数は書きかわります。</p>` : ""}${err}
       <div class="sh-btns"><button class="btn btn-secondary" data-sh="no">いいえ</button>${btn("yes", "はい")}</div></div></div>`;
   }
-  /* 試合中: 「試合開始」を押したか、点数が1つでも入っていて、勝敗がまだ(先生の画面と同じ決まり) */
+  /* 試合中: 「試合開始」を押したか、点数が1つでも入っていて、勝敗がまだ(顧問・コーチの画面と同じ決まり) */
   const liveOf = (o, m) => !o.winner && (m.live === true || (m.live !== false && (m.g || []).some((x) => x && (x[0] != null || x[1] != null))));
   function findMatch(rid, mid) {
     const r = S.data && (S.data.rounds || []).find((x) => x.id === rid);
     return r && r.matches.find((m) => m.id === mid);
   }
 
-  /* ============ コーチ(ほかの学校の先生) ============ */
+  /* ============ コーチ(ほかの学校の顧問・コーチ) ============ */
   const rosterList = () => {
     const R = window.App && App.Roster && App.Roster.get ? App.Roster.get() : null;
     return R ? R.players.filter((p) => p.active !== false) : [];
@@ -425,7 +425,7 @@
     ((S.data && S.data.players) || []).some((x) => x.name === p.name && (x.school || "") === (p.school || ""));
   function coachBarHTML() {
     const left = rosterList().filter((p) => !inEvent(p)).length;
-    return `<section class="card stack coach-bar"><div><b>コーチとして参加しています</b><span class="faint">自分のマイ選手を入れる・成績を見る・点数を入れることができます。対戦を組むのは主催の先生です。</span></div>
+    return `<section class="card stack coach-bar"><div><b>顧問・コーチとして参加しています</b><span class="faint">自分のマイ選手を入れる・成績を見る・点数を入れることができます。対戦を組むのは主催の顧問・コーチです。</span></div>
     <div class="row"><button class="btn btn-primary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
   }
   function coachStatsHTML(e) {
@@ -493,12 +493,12 @@
       const { data, error } = await call("coach_add_players", { p_owner: S.coach.owner, p_event: S.coach.event, p_players: ps });
       S.busy = false;
       if (error) {
-        toast(/not a coach/.test(error.message || "") ? "この練習試合のコーチではありません。コーチ用コードを入れ直してください" : jaErr(error));
+        toast(/not a coach/.test(error.message || "") ? "この練習試合の顧問・コーチではありません。顧問・コーチ用コードを入れ直してください" : jaErr(error));
         return draw();
       }
       S.coach.mine = (S.coach.mine || []).concat(ps.map((p) => p.rid));
       S.pick = null;
-      toast(data ? `${data}人を入れました。主催の先生の画面にも出ます` : "もう入っている人だけでした");
+      toast(data ? `${data}人を入れました。主催の顧問・コーチの画面にも出ます` : "もう入っている人だけでした");
       return load(S.code, true);
     }
   }
@@ -520,7 +520,7 @@
       });
       inp.addEventListener("change", () => saveCourt(inp, norm()));
     });
-    /* 点数の欄:全角でも入る。2けた入れたら次の欄へ(先生の画面と同じ) */
+    /* 点数の欄:全角でも入る。2けた入れたら次の欄へ(顧問・コーチの画面と同じ) */
     const boxes = [...root.querySelectorAll(".pm-extra .score")],
       pts = S.data ? ev().points : 21,
       cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;
@@ -695,7 +695,7 @@
       S.ask = false;
       S.conflict = null;
       if (error || !data) {
-        const msg = error ? jaErr(error) : "このコードは使えなくなりました(先生が止めたか、新しいコードにしました)。";
+        const msg = error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。";
         if (error && /bad score/.test(error.message || "")) {
           S.edit.err = msg;
           draw();
@@ -730,7 +730,7 @@
       p_ct: v,
     });
     if (error || !data) {
-      toast(error ? jaErr(error) : "このコードは使えなくなりました(先生が止めたか、新しいコードにしました)。");
+      toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。");
       return load(S.code, true);
     }
     S.data = data;
@@ -746,7 +746,7 @@
     if (!S.edit) draw();
   }
 
-  /* 試合開始: 押すと「試合中」(先生の画面にも出る)。もう一度押すと取り消し */
+  /* 試合開始: 押すと「試合中」(顧問・コーチの画面にも出る)。もう一度押すと取り消し */
   async function saveLive(b) {
     const m = findMatch(b.dataset.r, b.dataset.m);
     if (!m || S.busy) return;
@@ -756,7 +756,7 @@
     const { data, error } = await call("share_live", { p_code: S.code, p_round: b.dataset.r, p_mid: b.dataset.m, p_on: on });
     S.busy = false;
     if (error || !data) {
-      toast(error ? jaErr(error) : "このコードは使えなくなりました(先生が止めたか、新しいコードにしました)。");
+      toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。");
       return load(S.code, true);
     }
     S.data = data;

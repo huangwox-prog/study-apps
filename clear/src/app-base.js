@@ -221,7 +221,7 @@
             }
           } catch (x) {}
         }
-        /* 送った形をそのまま覚える(送っているあいだに先生が打った分は、まだサーバーにない) */
+        /* 送った形をそのまま覚える(送っているあいだに顧問・コーチが打った分は、まだサーバーにない) */
         const sent = clone(e);
         await this.db.collection("events").doc(id).set(sent);
         this.base.set(id, clone(sent));
@@ -298,7 +298,7 @@
             }
             const d = Object.assign(Core.migrate(ch.doc.data()), { id });
             /* 練習試合(選手も書きこむ)は、届いた中身を信じずにサーバーの最新を読み直す。
-               遅れて届いた古い知らせで、先生がいま保存した点数を前の値にもどさないため */
+               遅れて届いた古い知らせで、顧問・コーチがいま保存した点数を前の値にもどさないため */
             if (d.mode === "practice" && this.cloud) {
               this.refresh(id);
               return;
