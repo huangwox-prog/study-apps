@@ -23,6 +23,18 @@ const srv = http.createServer((q, r) => { fs.readFile(path.join(__dirname, "site
   const rows = await p.$$eval(".st-row", (x) => x.length); ok(rows >= 1 && rows <= 3, `検索で絞れる(${name}: ${rows}試合)`);
   await p.click(".st-row .plink"); await p.waitForTimeout(200); ok(!!(await p.$(".modal")), "名前を押すと選手のページ");
   await p.click('[data-action="pplayer-close"]'); await p.fill("#q", ""); await p.waitForTimeout(200);
-  for (const v of ["list", "sheet", "merge"]) { await p.click(`[data-action="pview"][data-view="${v}"]`); await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(200); const h = await p.evaluate(() => document.querySelector("#print-area").innerHTML.length); ok(h > 1000, `PDF用(${v}) ${h}文字・紙の形のまま: ${await p.evaluate(() => !!document.querySelector("#print-area table"))}`); }
+  for (const v of ["list", "rank", "sheet"]) { await p.click(`[data-action="pview"][data-view="${v}"]`); await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(200); const h = await p.evaluate(() => document.querySelector("#print-area").innerHTML.length); ok(h > 1000, `PDF用(${v}) ${h}文字・紙の形のまま: ${await p.evaluate(() => !!document.querySelector("#print-area table"))}`); }
+  ok(!(await p.$('[data-action="pview"][data-view="merge"]')), "「組み合わせ」の表はなくなった");
+  // 学校でしぼる: 対戦結果のPDFは、その学校の選手が入った試合だけ
+  const sk = await p.evaluate(() => App.schoolColors(App.ev()).list[0]);
+  await p.selectOption('select[data-change="pschool"]', sk); await p.waitForTimeout(200);
+  await p.click('[data-action="pview"][data-view="sheet"]'); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(200);
+  const pr = await p.evaluate((sk) => { const rows = [...document.querySelectorAll("#print-area tbody tr:not(.sh-round)")]; return { n: rows.length, bad: rows.filter((r) => !r.textContent.includes(sk)).length, head: document.querySelector("#print-area .pp-head").textContent }; }, sk);
+  ok(pr.n > 0 && pr.bad === 0 && pr.head.includes(sk), `学校でしぼると、PDFはその学校の試合だけ(${pr.n}行)`);
+  const left = await p.evaluate((sk) => [...document.querySelectorAll("#print-area tbody tr:not(.sh-round)")].every((r) => (r.querySelectorAll(".sh-name")[0] || { textContent: "" }).textContent.includes(sk)), sk);
+  ok(left, "しぼった学校が左側に出る");
+  await p.click('[data-action="pview"][data-view="rank"]'); await p.waitForTimeout(100);
+  const rk = await p.evaluate(() => [...document.querySelectorAll(".rank-table tbody tr")].map((r) => r.querySelector(".rk-no").textContent));
+  ok(rk.length > 0, "全員の順位が出る " + rk.slice(0, 5).join(","));
   console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); await br.close(); srv.close();
 })();

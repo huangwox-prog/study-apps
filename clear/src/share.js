@@ -274,7 +274,7 @@
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
-      return `<div class="pmatch ${o.winner ? "is-done" : o.started ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label></span>${team(m.a, "a", o.winner === "a")}
+      return `<div class="pmatch ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${m.live ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${!!m.live}">${m.live ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a")}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b")}${inputs}</div>`;
     };
@@ -466,6 +466,7 @@
     });
   }
   async function act(k, b) {
+    if (k === "live") return saveLive(b);
     if (k === "leave") {
       stopPoll();
       if (S.data) {
@@ -620,6 +621,24 @@
           ? `コート ${v} にしました`
           : "コート番号を消しました"
     );
+    if (!S.edit) draw();
+  }
+
+  /* 試合開始: 押すと「試合中」(先生の画面にも出る)。もう一度押すと取り消し */
+  async function saveLive(b) {
+    const m = findMatch(b.dataset.r, b.dataset.m);
+    if (!m || S.busy) return;
+    const on = !m.live;
+    S.busy = true;
+    b.disabled = true;
+    const { data, error } = await call("share_live", { p_code: S.code, p_round: b.dataset.r, p_mid: b.dataset.m, p_on: on });
+    S.busy = false;
+    if (error || !data) {
+      toast(error ? jaErr(error) : "このコードは使えなくなりました(先生が止めたか、新しいコードにしました)。");
+      return load(S.code, true);
+    }
+    S.data = data;
+    toast(on ? "試合中にしました" : "試合中を取り消しました");
     if (!S.edit) draw();
   }
 

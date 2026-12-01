@@ -79,7 +79,9 @@ const U = "http://localhost:8771/clear/cloud.html";
   await S.click('[data-sh="save"]'); await S.waitForTimeout(200);
   ok(!!(await S.$(".sh-confirm")), "選手: 片方だけの点数でも記録できる(試合中)");
   await S.click('[data-sh="yes"]'); await S.waitForFunction(() => !document.querySelector(".modal-bg"));
-  ok(await S.$eval(`.pm-mid[data-m="${first.m}"]`, (b) => b.closest(".pmatch").classList.contains("is-live")), "選手: 途中の試合は黄色(試合中)になる");
+  ok(!(await S.$eval(`.pm-mid[data-m="${first.m}"]`, (b) => b.closest(".pmatch").classList.contains("is-live"))), "選手: 点数を入れただけでは「試合中」にならない");
+  await S.click(`[data-sh="live"][data-m="${first.m}"]`); await S.waitForTimeout(400);
+  ok(await S.$eval(`.pm-mid[data-m="${first.m}"]`, (b) => b.closest(".pmatch").classList.contains("is-live")), "選手: 「試合開始」を押すと試合中になる");
   // コート番号を選手が入れる(全角・小文字でも)
   await S.fill(`#sc-${first.m}`, "ａ1"); await S.press(`#sc-${first.m}`, "Enter"); await S.waitForTimeout(300);
   const ct = await S.evaluate(([r, m]) => __mockdb.events.flatMap((e) => e.data.practice ? e.data.practice.rounds : []).find((x) => x.id === r).matches.find((x) => x.id === m).ct, [first.r, first.m]);

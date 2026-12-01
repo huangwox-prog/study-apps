@@ -2,7 +2,7 @@
 // 使い方: node tests/mock-server.cjs [port]   → http://localhost:<port>/clear/remote.html を開く
 // - /clear/... などの静的ファイルは tests/site から出す
 // - POST /api/q   : 表の読み書き(events / roster / backups / shares)。ログインした人の行だけ
-// - POST /api/rpc : share_create / share_get / share_score / share_court(supabase/share.sql と同じ決まり)
+// - POST /api/rpc : share_create / share_get / share_score / share_court / share_live(supabase/share.sql と同じ決まり)
 // - GET  /api/changes?since=ms : その時刻より後に変わった events の行(リアルタイムのかわりに、画面が1秒ごとに見に来る)
 const http = require("http"), fs = require("fs"), path = require("path");
 const PORT = Number(process.argv[2] || 8790);
@@ -28,7 +28,7 @@ function shareView(s) {
   return JSON.parse(JSON.stringify({
     name: d.name, date: d.date, games: d.games, points: d.points,
     players: (d.players || []).map((p) => ({ id: p.id, name: p.name, school: p.school })),
-    rounds: ((d.practice && d.practice.rounds) || []).map((r) => ({ id: r.id, day: r.day, matches: (r.matches || []).map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win })) })),
+    rounds: ((d.practice && d.practice.rounds) || []).map((r) => ({ id: r.id, day: r.day, matches: (r.matches || []).map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win, live: !!m.live })) })),
     updatedAt: d.updatedAt,
   }));
 }
@@ -74,6 +74,12 @@ function rpc(fn, a, uid, ip) {
     if (!/^[0-9A-Z]{0,2}$/.test(a.p_ct == null ? "x" : a.p_ct)) throw new Error("bad court");
     const { ev, m } = locate(s, a.p_round, a.p_mid);
     m.ct = a.p_ct; touch(ev); log(`court ${a.p_mid} ${a.p_ct}`);
+    return shareView(s);
+  }
+  if (fn === "share_live") {
+    const s = find(a.p_code, ip); if (!s) return null;
+    const { ev, m } = locate(s, a.p_round, a.p_mid);
+    m.live = !!a.p_on; touch(ev); log(`live ${a.p_mid} ${m.live}`);
     return shareView(s);
   }
   throw new Error("unknown function");

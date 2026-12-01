@@ -15,7 +15,7 @@
     );
   const lvTxt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
   const ARC = (s = 22) =>
-    `<svg class="arc-mark" width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 28v-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/><path d="M3 28C6 9 23 4 28.5 20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M26 22.5l3.2-3.8 2 4.8z" fill="currentColor"/><circle cx="28.4" cy="23.6" r="2.1" fill="currentColor"/></svg>`;
+    `<svg class="arc-mark" width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 17c2.6 8.6 14 9.6 19 2.4" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/><circle cx="10.5" cy="11" r="2.4" fill="currentColor"/><circle cx="19.5" cy="11" r="2.4" fill="currentColor"/><path d="M21.6 21.4l3-8 4.4 3.2z" fill="currentColor" opacity=".55"/><circle cx="27.4" cy="13.4" r="2.5" fill="currentColor"/></svg>`;
   const TRASH = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   /* 他のファイルと共有する入れ物 */

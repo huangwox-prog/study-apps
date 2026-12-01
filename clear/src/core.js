@@ -449,7 +449,7 @@ const Core = (() => {
           sm = S[k],
           bm = B[k];
         if (!sm || !bm) return;
-        ["g", "win", "ct"].forEach((f) => {
+        ["g", "win", "ct", "live"].forEach((f) => {
           if (J(sm[f]) !== J(bm[f]) && J(m[f]) === J(bm[f])) {
             m[f] = sm[f] === undefined ? undefined : JSON.parse(J(sm[f]));
             changed = true;
