@@ -159,6 +159,10 @@
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       }));
       let recovering = /type=recovery/.test(location.hash);
+      /* メールのリンクの失敗(#error=...&error_code=otp_expired など) */
+      const linkErr = /[#&?]error(_code|_description)?=/.test(location.hash + location.search)
+        ? decodeURIComponent((location.hash + location.search).replace(/\+/g, " "))
+        : "";
       // 生徒用(?code=… か #join)は、ログインなしで生徒用ページだけを開く。先生の画面には進まない
       const join = window.Share ? window.Share.wanted() : null;
       if (join !== null) {
@@ -180,6 +184,8 @@
           if (done || !session) return;
           done = true;
           this.user = session.user;
+          if (/type=(signup|email)/.test(location.hash))
+            setTimeout(() => window.App && App.toast && App.toast("メールの確認が終わりました。ログインしています"), 900);
           if (location.hash && /access_token|type=/.test(location.hash))
             history.replaceState(null, "", here() + location.search);
           resolve(makeDb(client, session.user.id));
@@ -208,7 +214,17 @@
               return;
             }
             if (data && data.session) finish(data.session);
-            else if (ALLOW_GUEST && this.isGuestSaved())
+            else if (linkErr) {
+              /* メールのリンクが使えなかった(期限切れ・もう使った など)。黙ってゲストにしないで、わけを出す */
+              history.replaceState(null, "", here() + location.search);
+              UI.show(
+                "login",
+                /expired|invalid/i.test(linkErr)
+                  ? "メールのリンクの期限が切れているか、もう使われています。登録がすんでいれば、そのままメールアドレスとパスワードでログインできます。すんでいなければ、もう一度「新規登録」をしてください。"
+                  : "メールのリンクを開けませんでした。メールアドレスとパスワードでログインしてみてください。",
+                "err"
+              );
+            } else if (ALLOW_GUEST && this.isGuestSaved())
               UI.guest(); // 前に「ログインせずに使う」を選んだ端末は、そのまま開く
             else UI.show("login");
           })
