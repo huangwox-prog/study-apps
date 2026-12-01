@@ -1489,6 +1489,11 @@
   document.addEventListener("click", (evt) => {
     const t = evt.target;
     if (!ui.pOpen || !t.closest) return;
+    /* 点数の欄がこの画面に無いとき(ほかのタブ)は、覚えていた印だけ消す。描き直すと、打っている途中の名前などが消える */
+    if (!document.getElementById(`pm-${ui.pOpen}`)) {
+      ui.pOpen = null;
+      return;
+    }
     if (
       t.closest(`#pm-${ui.pOpen}`) ||
       t.closest('[data-action="popen"],[data-action="pjump"],select,option,input.court-in')

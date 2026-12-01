@@ -454,16 +454,21 @@
         selE = ae.selectionEnd;
       }
     } catch (x) {}
-    // 入力途中の「名前・学校」は、ほかの操作で描き直しても消さない
-    const KEEP = ["name", "school", "grade", "pref", "block"],
-      af = $('form[data-form="add-player"]'),
-      draft = af ? KEEP.map((k) => [k, af.elements[k] ? af.elements[k].value : ""]) : null;
+    // 入力途中の「名前・学校」などは、ほかの操作(ランクを押す など)で描き直しても消さない。
+    // 選手の追加・マイ選手の登録の欄を守る(登録したら名前は空にしてから描き直す)
+    const drafts = [...document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"]')].map((f) => [
+      f.dataset.form,
+      [...f.elements].filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file").map((x) => [x.name, x.value]),
+    ]);
     app.innerHTML = `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>`;
-    const af2 = $('form[data-form="add-player"]');
-    if (draft && af2)
-      draft.forEach(([k, v]) => {
-        if (v && af2.elements[k]) af2.elements[k].value = v;
-      });
+    drafts.forEach(([k, vals]) => {
+      const f = document.querySelector(`form.add-form[data-form="${k}"]`);
+      if (f)
+        vals.forEach(([n, v]) => {
+          const x = f.elements[n];
+          if (v && x && !(x instanceof RadioNodeList)) x.value = v;
+        });
+    });
     if (focus) {
       const n = document.getElementById(focus);
       if (n && n.tagName !== "BUTTON") {

@@ -573,6 +573,7 @@
       });
       if (school) roster.school = school;
       ui.rsGrade = grade;
+      f.elements.name.value = ""; // 名前だけ空にする(学校は続けて入れやすいよう残す)
       Roster.save();
       render();
       const n = $("#rs-name");
