@@ -8,7 +8,7 @@
 | もの | 場所 |
 |---|---|
 | アプリ本体(1ファイル) | `clear/index.html` |
-| 公開ページ(GitHub Pages) | https://huangwox-prog.github.io/study-apps/clear/ |
+| 公開ページ(GitHub Pages) | https://huangwox-prog.github.io/study-apps/nico/ |
 | claude.ai 版(持ち主だけ) | https://claude.ai/artifact/6oAYFc7wQDsfhPSrSaPSWK |
 | 作り直しの部品 | `src/`(下の「ファイルの分け方」)と `build.ps1` / `build.mjs` |
 
@@ -271,3 +271,6 @@
 - 上のバーに「ログイン中(メール)/ログインしていません」を大きく。押すとログアウト/ログイン画面
 - 試合中: 「試合開始」を押す か 点数が1つでも入ると試合中(オレンジ)。「試合中」を押すと取り消し(live=false)。share_get は live をそのまま返す(null/true/false)
 - QRコードが一部しか見えなかったのを修正(正方形で全部出す)
+- 12/1 夜: 公開URLを /study-apps/clear/ → /study-apps/nico/ に変更。build.mjs --root は ../nico/index.html に書き、clear/index.html は nico/ へ送るだけ(?code= と #… もそのまま渡すので、前のQR・メールのリンクも使える)。Supabase の Site URL を nico/ に、Redirect URLs に nico/** を追加(clear/** も残す)
+- メールの差出人名・確認メール・パスワード再設定メールを「にこシステム」に
+- ログインしていないときの案内は、はじめの画面の上の枠(guest-bar)に。ログイン・新規登録ボタンはその右

@@ -45,7 +45,22 @@ App.boot();
 </body></html>`;
 
 const html = page(true);
-const target = process.argv.includes("--root") ? join(root, "index.html") : join(out, "index.html");
+/* 公開先は /study-apps/nico/(12/1 に clear から変更)。clear/index.html は nico/ へ送るだけのページ
+   (前に配ったQRコード・リンク・メールのリンクが使えるように、?code= や #access_token もそのまま渡す) */
+const isRoot = process.argv.includes("--root");
+const target = isRoot ? join(root, "..", "nico", "index.html") : join(out, "index.html");
+if (isRoot) {
+  mkdirSync(join(root, "..", "nico"), { recursive: true });
+  writeFileSync(
+    join(root, "index.html"),
+    `<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>にこシステム(移動しました)</title><meta name="robots" content="noindex"><link rel="canonical" href="https://huangwox-prog.github.io/study-apps/nico/">
+<script>location.replace("../nico/" + location.search + location.hash);</script>
+</head><body style="font-family:sans-serif;padding:24px"><p>にこシステムは <a href="../nico/">新しい場所</a> に移りました。自動で移らないときは、リンクを押してください。</p></body></html>
+`
+  );
+}
 writeFileSync(target, html);
 console.log("built " + Buffer.byteLength(html) + " bytes -> " + target);
 const art = page(false)

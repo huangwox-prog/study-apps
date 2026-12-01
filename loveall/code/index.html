@@ -36,7 +36,7 @@
   <script>
   (function(){var f=document.getElementById("f"),c=document.getElementById("c"),m=document.getElementById("m");
   c.addEventListener("input",function(){c.value=c.value.replace(/\D/g,"").slice(0,8);m.textContent="";});
-  f.addEventListener("submit",function(e){e.preventDefault();if(c.value.length!==8){m.textContent="8桁の数字を入れてください。";return;}location.href="../../clear/?code="+c.value;});
+  f.addEventListener("submit",function(e){e.preventDefault();if(c.value.length!==8){m.textContent="8桁の数字を入れてください。";return;}location.href="../../nico/?code="+c.value;});
   c.focus();})();
   </script>
 </main>

@@ -3771,3 +3771,11 @@ details[open] > summary {
 .pgrid > .pmatch:nth-child(even):not(.is-live) { border: 1.5px solid color-mix(in srgb, #0f9d78 38%, transparent); }
 .pgrid { gap: 12px; }
 .pgrid > .pmatch.is-live { box-shadow: 0 0 6px rgba(255, 138, 0, 0.55), 0 0 18px rgba(255, 138, 0, 0.35); }
+
+/* ログインしていないときの案内(はじめの画面の上)。ボタンは右にまとめる */
+.guest-bar{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;padding:14px 18px;border-radius:18px;border:1.5px solid var(--warn);background:var(--warn-soft)}
+.guest-bar>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 280px}
+.guest-bar b{font-size:1rem}
+.guest-bar span{font-size:.85rem;color:var(--text-secondary)}
+.guest-bar .btn{flex:none}
+@media (max-width:640px){.guest-bar .btn{width:100%}}

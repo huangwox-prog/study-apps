@@ -534,15 +534,15 @@
       const left = guestMakeLeft(),
         mine = list.filter((x) => x.guestMade || x.guestSample),
         old = list.filter((x) => !x.guestMade && !x.guestSample);
-      return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2><p class="muted">${
-        !GUEST_LIMITS
-          ? "ログインせずに使っています(この端末だけに保存)。"
-          : left
-            ? `ログインしなくても、あと<b>${left}</b>試合作れます(この端末だけに保存)。`
-            : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
-      }</p></div>
+      return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    <section class="guest-bar"><div><b>ログインせずに使っています</b><span>${
+      !GUEST_LIMITS
+        ? "データはこの端末だけに保存されます。ログインすると、PCとスマホで同じデータを使えて、マイ選手・選手用コードも使えます。"
+        : left
+          ? `ログインしなくても、あと${left}試合作れます(この端末だけに保存)。`
+          : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
+    }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
     ${left ? makeGrid : ""}
-    <div class="row"><button class="btn ${left ? "btn-secondary" : "btn-primary"}" data-action="go-login">ログイン・新規登録</button></div>
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
@@ -568,8 +568,7 @@
   }
   /* ログインしているときだけ:アカウントとログアウト、ログイン前のデータの取り込み */
   function accountHTML() {
-    if (window.Cloud && window.Cloud.guest)
-      return `<section class="stack"><div class="account-box faint"><span>ログインせずに使っています(この端末だけに保存)。ログインすると、PCとスマホで同じデータを使えます。</span><button class="link-btn" data-action="go-login">ログイン・新規登録</button></div></section>`;
+    if (window.Cloud && window.Cloud.guest) return ""; // 案内は、はじめの画面の上(guest-bar)に出している
     if (!Store.cloud || !window.Cloud || !window.Cloud.user) return "";
     const loc = Store.localOnly();
     const imp = loc.length
