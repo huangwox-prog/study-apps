@@ -522,7 +522,7 @@
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校でしぼる(自校の結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
-    <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校で探す" autocomplete="off">${ui.q ? `<button class="btn btn-ghost btn-sm" data-action="qclear">消す</button>` : ""}</div>
+    <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校で探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
     ${ui.pView === "players" ? sortBar(e, true) : ""}
     ${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>
     <div id="pstats-body" class="stack" data-part="pbody">${body}</div>${ui.pPlayer ? playerPageHTML(e, ui.pPlayer) : ""}`;

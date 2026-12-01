@@ -3821,3 +3821,57 @@ details[open] > summary {
   .ptable .lv-b{width:28px;height:32px;font-size:.8rem}
   .ptable td,.ptable th{padding-left:4px;padding-right:4px}
 }
+[hidden]{display:none!important}
+/* 回転を作る名簿(スマホ): 1人を1枚のカードにして、ボタンが縦に1文字ずつにならないように */
+.rd{white-space:nowrap}
+@media (max-width:640px){
+  .ptable.roster,.ptable.roster tbody{display:block}
+  .ptable.roster thead{display:none}
+  .ptable.roster tr:not(.school-head):not(.pair-gap){display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;column-gap:6px;row-gap:6px;padding:8px 6px 8px 8px;border-bottom:1px solid var(--hairline)}
+  .ptable.roster td{display:block;padding:0;border:0}
+  .ptable.roster td.c-chk{grid-column:1;grid-row:1}
+  .ptable.roster td.c-name{grid-column:2;grid-row:1;white-space:normal}
+  .ptable.roster td.c-sch{grid-column:3;grid-row:1;font-size:.82rem;color:var(--text-secondary);white-space:nowrap}
+  .ptable.roster td.c-lv{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:8px}
+  .ptable.roster td.c-lv .faint{margin:0!important}
+  .ptable.roster td.c-rd{grid-column:1/-1}
+  .ptable.roster .rds{flex-wrap:nowrap;gap:4px}
+  .ptable.roster .rd{flex:1 1 0;justify-content:center;padding:6px 4px;font-size:.8rem}
+  .ptable.roster tr.pair-gap td{display:block;height:6px}
+}
+@media (max-width:640px){
+  .roster tr.row-pair td,.roster tr.row-out td{background:transparent!important;border:0!important;box-shadow:none!important}
+  .roster tr.row-pair{background:color-mix(in srgb,var(--pc) 14%,var(--surface-strong));box-shadow:inset 6px 0 0 var(--pc);border-bottom:0!important}
+  .roster tr.pair-first{border-top:2px solid var(--pc)!important;border-bottom:1px dashed color-mix(in srgb,var(--pc) 50%,transparent)!important}
+  .roster tr.pair-second{border-bottom:2px solid var(--pc)!important}
+  .roster tr.row-out{background:var(--error-soft)}
+  .ptable.roster tr.row-pair{padding-left:14px}
+}
+/* 登録した選手の表(スマホ): 1人を2段にして、ランクの5や削除ボタンが切れないように */
+@media (max-width:640px){
+  .ptable.plist,.ptable.plist tbody{display:block}
+  .ptable.plist thead{display:none}
+  .ptable.plist tr:not(.school-head){display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 4px;border-bottom:1px solid var(--hairline)}
+  .ptable.plist td{display:block;padding:0!important;border:0!important}
+  .ptable.plist td.c-name{flex:1 1 9em;min-width:0}
+  .ptable.plist td.c-name .cell-input{width:100%;min-width:0}
+  .ptable.plist td:has(> [data-change="p-school"]){flex:0 1 6.5em}
+  .ptable.plist td .cell-input[data-change="p-school"]{width:100%}
+  .ptable.plist td:has(> .lvpick){flex:1 1 auto}
+  .ptable.plist td:last-child{margin-left:auto}
+  .ptable.plist tr.detail-row td{flex:1 1 100%}
+  .ptable.plist .lv-b{width:32px;height:34px}
+}
+/* 対戦表(スマホ): 1試合を1枚のカードに。名前が1〜2文字ずつ折り返さないように */
+@media (max-width:640px){
+  .mtable,.mtable tbody{display:block}
+  .mtable thead{display:none}
+  .mtable tr{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:4px 10px;padding:8px 6px;border-bottom:1px solid var(--hairline)}
+  .mtable td{display:block;padding:0!important;border:0!important;width:auto}
+  .mtable td.mt-vs,.mtable td.mt-sch{grid-column:1/-1}
+  .mtable td.mt-vs i{margin:0 6px}
+  .mtable td.mt-sch{font-size:.82rem;color:var(--text-secondary)}
+  .mtable td[colspan]{grid-column:1/-1}
+  .mtable tr.row-live td,.mtable tr.row-live td:first-child,.mtable tr.row-live td:last-child{box-shadow:none;background:transparent;border-radius:0}
+  .mtable tr.row-live{background:rgba(255,138,0,.09);box-shadow:inset 0 0 0 2px #ff8a00;border-radius:10px}
+}

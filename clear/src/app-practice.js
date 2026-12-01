@@ -625,7 +625,7 @@
   function searchHTML(e, SC) {
     const q = ui.q,
       hits = q ? e.players.filter(App.qMatch) : [];
-    return `<div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(q)}" placeholder="名前・学校で探す" autocomplete="off" aria-label="名前・学校で探す">${q ? `<button class="btn btn-ghost btn-sm" data-action="qclear">消す</button>` : ""}</div>
+    return `<div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(q)}" placeholder="名前・学校で探す" autocomplete="off" aria-label="名前・学校で探す"><button class="btn btn-ghost btn-sm" data-action="qclear" ${q ? "" : "hidden"}>消す</button></div>
     <div data-part="qhits">${
       q && hits.length && hits.length <= 6
         ? hits
@@ -725,11 +725,11 @@
         }
         const gap = `<tr class="pair-gap"><td colspan="5"></td></tr>`;
         return `${head}${first ? gap : ""}<tr class="${mode === "out" ? "row-out" : ""} ${pr ? `row-pair ${first ? "pair-first" : "pair-second"}` : ""}" ${pr ? `style="--pc:var(--lg-${"abcdefgh"[idx % 8]})"` : ""}>
-      <td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>
+      <td class="c-chk"><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>
       <td class="c-name ${SC.cls(p.school)}"><b>${esc(p.name)}</b>${pr ? ` <span class="pairlabel">ペア${Core.LETTERS[idx % 26]}</span>` : ""}${mode === "out" ? ` <span class="outlabel">出場しない</span>` : ""}</td>
-      <td>${esc(p.school)}</td>
-      ${pr ? (first ? `<td rowspan="2" class="pair-rank-cell"><div class="faint" style="margin-bottom:4px">ペアのランク</div>${App.levelPicker(`data-action="pair-level-set" data-pair="${pr.id}"`, Math.round(Core.pairLevel(e, pr)))}</td>` : "") : `<td>${App.levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>`}
-      <td><div class="rds">${rd("pair", "ダブルス")}${rd("single", "シングルス")}${rd("out", "出場しない")}</div></td></tr>${pr && !first ? gap : ""}`;
+      <td class="c-sch">${esc(p.school)}</td>
+      ${pr ? (first ? `<td rowspan="2" class="pair-rank-cell c-lv"><div class="faint" style="margin-bottom:4px">ペアのランク</div>${App.levelPicker(`data-action="pair-level-set" data-pair="${pr.id}"`, Math.round(Core.pairLevel(e, pr)))}</td>` : "") : `<td class="c-lv">${App.levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>`}
+      <td class="c-rd"><div class="rds">${rd("pair", "ダブルス")}${rd("single", "シングルス")}${rd("out", "出場しない")}</div></td></tr>${pr && !first ? gap : ""}`;
       })
       .join("");
     const warn = [];
@@ -1296,7 +1296,9 @@
   function applySearch(t) {
     const pos = t.selectionStart;
     ui.q = t.value;
-    /* 検索の欄はそのままにして、結果のところ(data-part)だけ描き直す */
+    /* 検索の欄はそのままにして、結果のところ(data-part)だけ描き直す。「消す」は出すか隠すかだけ */
+    const cb = t.parentNode && t.parentNode.querySelector('[data-action="qclear"]');
+    if (cb) cb.hidden = !t.value;
     if (document.querySelector("[data-part]")) return App.renderPart();
     render();
     const n = $("#q");
