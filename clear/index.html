@@ -3777,6 +3777,16 @@ details[open] > summary {
 .share-qr{flex:none!important;aspect-ratio:auto}
 .share-qr svg{height:auto!important;aspect-ratio:1/1}
 .nav{padding-top:7px;padding-bottom:7px;min-height:58px}.nav #ev-switch{height:40px}
+/* 試合のカード: となりの試合とまちがえないように、1つおきにうっすら違う色で囲む(青・緑) */
+.pgrid > .pmatch:nth-child(odd):not(.is-live) {
+  background: color-mix(in srgb, #3046e8 5%, var(--surface-strong));
+  border: 1.5px solid color-mix(in srgb, #3046e8 32%, transparent);
+}
+.pgrid > .pmatch:nth-child(even):not(.is-live) {
+  background: color-mix(in srgb, #0f9d78 6%, var(--surface-strong));
+  border: 1.5px solid color-mix(in srgb, #0f9d78 38%, transparent);
+}
+.pgrid { gap: 12px; }
 
 </style></head>
 <body>
@@ -6128,7 +6138,7 @@ if (typeof module !== "undefined") module.exports = Core;
 .sh-page .hero-name{font-size:1.3rem;line-height:1.3}
 .sh-page .hero-stats{gap:16px}
 .sh-page .card{padding:12px 10px}
-.sh-page .pgrid{gap:6px}
+.sh-page .pgrid{gap:12px}
 /* スマホ: 1段目に 番号・コート・試合開始、2段目に 左の選手|点数|右の選手(ぎゅうぎゅうにしない) */
 .sh-page .pmatch{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:8px 8px;padding:10px 10px 12px;border-radius:16px}
 .sh-page .pmatch>*{grid-column:auto!important}
@@ -6297,8 +6307,8 @@ if (typeof module !== "undefined") module.exports = Core;
       } catch (x) {}
     }
   }
-  function drawNow() {
-    const root = app();
+  function drawNow(onlyList, into) {
+    const root = into || app();
     if (!root) return;
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
     const top = `<div class="sh-top">${window.App && App.LOGO ? App.LOGO(34) : "<span>にこシステム</span>"}<button class="link-btn" data-sh="leave">${S.data ? "コードを入れ直す" : "ログイン画面へ"}</button></div>`;
@@ -6347,9 +6357,10 @@ if (typeof module !== "undefined") module.exports = Core;
           return `<div class="member ${p ? SC.cls(p.school) : ""}"><span class="pname">${esc(p ? p.name : "?")}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`;
         })
         .join("")}</div>`;
+    /* 探す: 空白・全角半角・カタカナひらがなの違いは気にしない(「結城心春」でも「結城 心春」が出る) */
+    const qn = qNorm(q);
     const hit = (m) =>
-      !q ||
-      m.a.concat(m.b).some((id) => pm[id] && ((pm[id].name || "").includes(q) || (pm[id].school || "").includes(q)));
+      !qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)));
     const card = (r, m, mi) => {
       const o = Core.pOutcome(e, m),
         open = S.edit && S.edit.m === m.id && S.edit.r === r.id,
@@ -6398,15 +6409,25 @@ if (typeof module !== "undefined") module.exports = Core;
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">回転</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
-      ${msg}<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload">新しくする</button></div>
-      <p class="faint" style="margin:0">点数のところを押すと入れられます。</p></section>
-      ${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。先生が組むまで待ってください。"}</p></section>`}
+      ${msg}<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
+      <p class="faint" style="margin:0">点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。</p></section>
+      <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。先生が組むまで待ってください。"}</p></section>`}</div>
       ${S.edit && S.ask ? askHTML(e, pm) : ""}</main>`;
+    if (onlyList) return;
     const qi = document.getElementById("sh-q");
     /* 日本語入力の変換中は作り直さない(変換が切れるので)。確定したら絞り込む */
+    /* 打つたびに画面全部を作り直さない(スマホでキーボードが閉じたり、入力が切れたりしないように)。試合の一覧だけ入れかえる */
     const applyQ = () => {
+      if (S.q === qi.value) return;
       S.q = qi.value;
-      draw();
+      const box = document.getElementById("sh-rounds");
+      if (!box) return draw();
+      const tmp = document.createElement("div");
+      drawNow(true, tmp);
+      const nb = tmp.querySelector("#sh-rounds");
+      if (!nb) return;
+      box.innerHTML = nb.innerHTML;
+      bind(box);
     };
     qi.addEventListener("input", (ev) => {
       if (!ev.isComposing) applyQ();
@@ -6415,6 +6436,13 @@ if (typeof module !== "undefined") module.exports = Core;
     bind(root);
   }
 
+  function qNorm(s) {
+    return String(s || "")
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\s　]+/g, "")
+      .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  }
   function names(pm, ids) {
     return (ids || [])
       .filter(Boolean)

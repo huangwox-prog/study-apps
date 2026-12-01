@@ -95,6 +95,31 @@ const U = "http://localhost:8771/clear/cloud.html";
   const nm = await S.evaluate(() => document.querySelector(".pmatch .pname").textContent);
   await S.fill("#sh-q", nm); await S.waitForTimeout(200);
   ok((await S.$$(".pmatch")).length >= 1 && (await S.$$eval(".pmatch", (a, n) => a.every((x) => x.textContent.includes(n)), nm)), "選手: 名前で探せる");
+  // 空白なしでも・学校名でも・日本語入力(変換中)でも
+  await S.fill("#sh-q", nm.replace(/\s+/g, "")); await S.waitForTimeout(200);
+  ok((await S.$$(".pmatch")).length >= 1 && (await S.$$eval(".pmatch", (a, n) => a.every((x) => x.textContent.includes(n)), nm)), "選手: 空白なしの名前でも探せる " + nm.replace(/\s+/g, ""));
+  const sch = await S.evaluate(() => document.querySelector(".pmatch .pschool").textContent);
+  await S.fill("#sh-q", sch); await S.waitForTimeout(200);
+  ok((await S.$$(".pmatch")).length >= 1 && (await S.$$eval(".pmatch", (a, n) => a.every((x) => x.textContent.includes(n)), sch)), "選手: 学校名で探せる " + sch);
+  await S.fill("#sh-q", "存在しない名前"); await S.waitForTimeout(200);
+  ok((await S.textContent("main")).includes("見つかりませんでした") && (await S.$$(".pmatch")).length === 0, "選手: 見つからないときは「見つかりませんでした」");
+  await S.fill("#sh-q", ""); await S.waitForTimeout(200);
+  const allN = (await S.$$(".pmatch")).length;
+  await S.click("#sh-q"); const cdpS = await S.context().newCDPSession(S);
+  await cdpS.send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
+  await cdpS.send("Input.imeSetComposition", { text: "にし", selectionStart: 2, selectionEnd: 2 });
+  await S.waitForTimeout(250);
+  const mid = await S.evaluate(() => ({ n: document.querySelectorAll(".pmatch").length, f: document.activeElement && document.activeElement.id }));
+  await cdpS.send("Input.insertText", { text: "西" }); await S.waitForTimeout(300);
+  const fin = await S.evaluate(() => ({ v: document.querySelector("#sh-q").value, f: document.activeElement && document.activeElement.id, n: document.querySelectorAll(".pmatch").length }));
+  ok(mid.n === allN && mid.f === "sh-q" && fin.v === "西" && fin.f === "sh-q" && fin.n > 0 && fin.n < allN, "選手: 日本語入力の変換中は切れず、確定で絞り込む " + JSON.stringify({ allN, mid, fin }));
+  await S.fill("#sh-q", "西"); await S.waitForTimeout(100); await S.type("#sh-q", "高"); await S.waitForTimeout(200);
+  ok(await S.evaluate(() => document.activeElement && document.activeElement.id === "sh-q" && document.querySelector("#sh-q").value === "西高"), "選手: 続けて打っても、入力欄から外れない");
+  // 絞り込んだあとも、点数・試合開始のボタンが動く
+  const before = (await S.$$(".pmatch.is-live")).length;
+  const lb = await S.$('[data-sh="live"]:not(.on)'); if (lb) { await lb.click(); await S.waitForTimeout(700); }
+  ok(!!lb && (await S.$$(".pmatch.is-live")).length === before + 1 && (await S.inputValue("#sh-q")) === "西高", "選手: 絞り込んだあとも「試合開始」が押せる(絞り込みもそのまま)");
+  await S.fill("#sh-q", ""); await S.waitForTimeout(200);
 
   // まちがったコード(ログイン画面から)
   const W = await ctx.newPage(); W.on("pageerror", (e) => errs.push(e.message));
