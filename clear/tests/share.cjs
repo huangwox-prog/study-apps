@@ -86,7 +86,7 @@ const U = "http://localhost:8771/clear/cloud.html";
   ok(!(await S.$eval(`.pm-mid[data-m="${first.m}"]`, (b) => b.closest(".pmatch").classList.contains("is-live"))), "選手: 「試合中」を押すと取り消せる");
   await S.click(`[data-sh="live"][data-m="${first.m}"]`); await S.waitForTimeout(900);
   ok(await S.$eval(`.pm-mid[data-m="${first.m}"]`, (b) => b.closest(".pmatch").classList.contains("is-live")), "選手: 「試合開始」を押すと試合中になる");
-  await S.evaluate(() => scrollTo(0, 0)); await S.screenshot({ path: "/tmp/sp1.png" }); await S.evaluate(() => document.querySelector(".pgrid").scrollIntoView()); await S.evaluate(() => scrollBy(0, -80)); await S.screenshot({ path: "/tmp/sp2.png" });
+  await S.evaluate(() => scrollTo(0, 0)); await S.screenshot({ path: "/tmp/sp1.png" }); await S.evaluate(() => document.querySelector(".pgrid").scrollIntoView()); await S.evaluate(() => scrollBy(0, -200)); await S.screenshot({ path: "/tmp/sp2.png" });
   // コート番号を選手が入れる(全角・小文字でも)
   await S.fill(`#sc-${first.m}`, "ａ1"); await S.press(`#sc-${first.m}`, "Enter"); await S.waitForTimeout(300);
   const ct = await S.evaluate(([r, m]) => __mockdb.events.flatMap((e) => e.data.practice ? e.data.practice.rounds : []).find((x) => x.id === r).matches.find((x) => x.id === m).ct, [first.r, first.m]);

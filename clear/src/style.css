@@ -3764,13 +3764,10 @@ details[open] > summary {
 .share-qr{flex:none!important;aspect-ratio:auto}
 .share-qr svg{height:auto!important;aspect-ratio:1/1}
 .nav{padding-top:7px;padding-bottom:7px;min-height:58px}.nav #ev-switch{height:40px}
-/* 試合のカード: となりの試合とまちがえないように、1つおきにうっすら違う色で囲む(青・緑) */
-.pgrid > .pmatch:nth-child(odd):not(.is-live) {
-  background: color-mix(in srgb, #3046e8 5%, var(--surface-strong));
-  border: 1.5px solid color-mix(in srgb, #3046e8 32%, transparent);
-}
-.pgrid > .pmatch:nth-child(even):not(.is-live) {
-  background: color-mix(in srgb, #0f9d78 6%, var(--surface-strong));
-  border: 1.5px solid color-mix(in srgb, #0f9d78 38%, transparent);
-}
+/* 試合のカード: となりの試合とまちがえないように、1つおきにうっすら違う色(青・緑)。試合中でも中の色はそのまま、枠だけオレンジに光る */
+.pgrid > .pmatch:nth-child(odd) { background: color-mix(in srgb, #3046e8 5%, var(--surface-strong)) !important; }
+.pgrid > .pmatch:nth-child(even) { background: color-mix(in srgb, #0f9d78 6%, var(--surface-strong)) !important; }
+.pgrid > .pmatch:nth-child(odd):not(.is-live) { border: 1.5px solid color-mix(in srgb, #3046e8 32%, transparent); }
+.pgrid > .pmatch:nth-child(even):not(.is-live) { border: 1.5px solid color-mix(in srgb, #0f9d78 38%, transparent); }
 .pgrid { gap: 12px; }
+.pgrid > .pmatch.is-live { box-shadow: 0 0 6px rgba(255, 138, 0, 0.55), 0 0 18px rgba(255, 138, 0, 0.35); }
