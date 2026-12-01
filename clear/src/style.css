@@ -3772,3 +3772,4 @@ details[open] > summary {
 .share-qr.big{width:min(70vh,86vw,560px)!important}
 .share-qr{flex:none!important;aspect-ratio:auto}
 .share-qr svg{height:auto!important;aspect-ratio:1/1}
+.nav{padding-top:7px;padding-bottom:7px;min-height:58px}.nav #ev-switch{height:40px}

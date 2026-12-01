@@ -3785,6 +3785,7 @@ details[open] > summary {
 .share-qr.big{width:min(70vh,86vw,560px)!important}
 .share-qr{flex:none!important;aspect-ratio:auto}
 .share-qr svg{height:auto!important;aspect-ratio:1/1}
+.nav{padding-top:7px;padding-bottom:7px;min-height:58px}.nav #ev-switch{height:40px}
 
 </style></head>
 <body>
@@ -6390,7 +6391,7 @@ if (typeof module !== "undefined") module.exports = Core;
       .join("");
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(36) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
+    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(42) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
@@ -7283,7 +7284,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
             .join("")}</select>`
         : "";
-    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(38)}</button>${sel}
+    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${sel}
     <div class="nav-right">${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
