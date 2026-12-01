@@ -198,7 +198,7 @@
     const root = app();
     if (!root) return;
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
-    const top = `<div class="sh-top">${window.App && App.LOGO ? App.LOGO(40) : "<span>にこシステム</span>"}<button class="link-btn" data-sh="leave">${S.data ? "コードを入れ直す" : "ログイン画面へ"}</button></div>`;
+    const top = `<div class="sh-top">${window.App && App.LOGO ? App.LOGO(34) : "<span>にこシステム</span>"}<button class="link-btn" data-sh="leave">${S.data ? "コードを入れ直す" : "ログイン画面へ"}</button></div>`;
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">試合コードで参加</h2>${msg}
@@ -274,7 +274,7 @@
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
-      return `<div class="pmatch ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${m.live ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${!!m.live}">${m.live ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a")}
+      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a")}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b")}${inputs}</div>`;
     };
@@ -290,7 +290,7 @@
       .join("");
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(44) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
+    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(36) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
@@ -381,6 +381,8 @@
       ${had ? `<p class="faint" style="margin:0">前の点数は書きかわります。</p>` : ""}${err}
       <div class="sh-btns"><button class="btn btn-secondary" data-sh="no">いいえ</button>${btn("yes", "はい")}</div></div></div>`;
   }
+  /* 試合中: 「試合開始」を押したか、点数が1つでも入っていて、勝敗がまだ(先生の画面と同じ決まり) */
+  const liveOf = (o, m) => !o.winner && (m.live === true || (m.live !== false && (m.g || []).some((x) => x && (x[0] != null || x[1] != null))));
   function findMatch(rid, mid) {
     const r = S.data && (S.data.rounds || []).find((x) => x.id === rid);
     return r && r.matches.find((m) => m.id === mid);
@@ -628,7 +630,7 @@
   async function saveLive(b) {
     const m = findMatch(b.dataset.r, b.dataset.m);
     if (!m || S.busy) return;
-    const on = !m.live;
+    const on = !liveOf(Core.pOutcome(ev(), m), m);
     S.busy = true;
     b.disabled = true;
     const { data, error } = await call("share_live", { p_code: S.code, p_round: b.dataset.r, p_mid: b.dataset.m, p_on: on });

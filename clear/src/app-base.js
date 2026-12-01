@@ -486,8 +486,21 @@
             .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
             .join("")}</select>`
         : "";
-    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(54)}</button>${sel}
-    <div class="nav-right">${saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? "☀ ライトにする" : "☾ ダークにする"}</button></div>`;
+    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(38)}</button>${sel}
+    <div class="nav-right">${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
+  }
+  /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
+  function acctHTML() {
+    const C = window.Cloud;
+    if (!C) return "";
+    if (C.guest || !C.user)
+      return `<button class="acct acct-off" data-action="go-login" title="ログインすると、PCとスマホで同じデータを使えます"><span class="acct-ic" aria-hidden="true">!</span><span><b>ログインしていません</b><small>この端末だけに保存</small></span></button>`;
+    const em = C.user.email || "";
+    return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中</b><small>${esc(em)}</small></span></button>${
+      ui.acctOpen
+        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(em)}</b><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
+        : ""
+    }</span>`;
   }
   function isDark() {
     const t = document.documentElement.dataset.theme;
@@ -1231,7 +1244,12 @@
       ui.confirmDel = null;
       render();
     },
+    "acct-menu": () => {
+      ui.acctOpen = !ui.acctOpen;
+      render();
+    },
     logout: () => {
+      ui.acctOpen = false;
       if (Store.pending.size && !askOk("まだ保存が終わっていない変更があります。ログアウトしますか？")) return;
       window.Cloud && window.Cloud.signOut();
     },

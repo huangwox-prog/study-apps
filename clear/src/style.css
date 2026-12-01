@@ -3748,3 +3748,27 @@ details[open] > summary {
 .sch-pick{max-width:360px}
 .rank-table .rk-no{font-weight:800;font-size:1.05rem;color:var(--accent)}
 .rank-table small{color:var(--text-secondary)}
+
+/* ログインしているかの表示(上のバー) */
+.acct-wrap{position:relative}
+.acct{display:inline-flex;align-items:center;gap:8px;font:inherit;text-align:left;border-radius:999px;padding:5px 12px 5px 6px;cursor:pointer;line-height:1.15;border:1.5px solid}
+.acct b{display:block;font-size:.8rem}
+.acct small{display:block;font-size:.66rem;opacity:.8;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.8rem;color:#fff}
+.acct-on{background:var(--success-soft);border-color:var(--success);color:var(--text)}
+.acct-on .acct-ic{background:var(--success)}
+.acct-off{background:var(--warn-soft);border-color:var(--warn);color:var(--text)}
+.acct-off .acct-ic{background:var(--warn)}
+.acct-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:min(300px,86vw);display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;background:var(--surface-strong);border:1px solid var(--border);box-shadow:var(--shadow)}
+.acct-pop b{word-break:break-all}
+.acct-pop .btn{align-self:flex-start;margin-top:4px}
+@media (max-width:640px){.acct small{max-width:9em}}
+@media (max-width:640px){.acct small{display:none}.acct b{white-space:nowrap}.theme-btn .tt{display:none}}
+@media (max-width:640px){.acct-wrap{position:static}.acct-pop{left:12px;right:12px;width:auto;top:calc(100% + 4px)}}
+.nav{padding-top:4px;padding-bottom:4px;min-height:48px}.nav #ev-switch{height:36px;padding-top:4px;padding-bottom:4px;max-width:min(380px,45vw);font-size:.92rem}.nav .theme-btn{padding:6px 12px}.acct{padding:3px 10px 3px 4px}
+/* QR: どの画面でも正方形のまま全部見えるように(ボタンの高さの決まりに引っぱられない) */
+.share-qr{width:min(320px,78vw)!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1/1;padding:0!important;line-height:0}
+.share-qr svg{width:100%!important;height:100%!important}
+.share-qr.big{width:min(70vh,86vw,560px)!important}
+.share-qr{flex:none!important;aspect-ratio:auto}
+.share-qr svg{height:auto!important;aspect-ratio:1/1}

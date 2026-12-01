@@ -113,7 +113,7 @@ begin
                          from jsonb_array_elements(coalesce(d->'players', '[]'::jsonb)) p), '[]'::jsonb),
     'rounds', coalesce((select jsonb_agg(jsonb_build_object(
                           'id', r->'id', 'day', r->'day',
-                          'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m->'id', 'ct', m->'ct', 'a', m->'a', 'b', m->'b', 'g', coalesce(m->'g', '[]'::jsonb), 'win', m->'win', 'live', coalesce(m->'live', 'false'::jsonb)) order by mo)
+                          'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m->'id', 'ct', m->'ct', 'a', m->'a', 'b', m->'b', 'g', coalesce(m->'g', '[]'::jsonb), 'win', m->'win', 'live', m->'live') order by mo)
                                                from jsonb_array_elements(coalesce(r->'matches', '[]'::jsonb)) with ordinality t(m, mo)), '[]'::jsonb))
                           order by ro)
                         from jsonb_array_elements(coalesce(d #> '{practice,rounds}', '[]'::jsonb)) with ordinality t(r, ro)), '[]'::jsonb),

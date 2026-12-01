@@ -28,7 +28,7 @@ function shareView(s) {
   return JSON.parse(JSON.stringify({
     name: d.name, date: d.date, games: d.games, points: d.points,
     players: (d.players || []).map((p) => ({ id: p.id, name: p.name, school: p.school })),
-    rounds: ((d.practice && d.practice.rounds) || []).map((r) => ({ id: r.id, day: r.day, matches: (r.matches || []).map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win, live: !!m.live })) })),
+    rounds: ((d.practice && d.practice.rounds) || []).map((r) => ({ id: r.id, day: r.day, matches: (r.matches || []).map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win, live: m.live })) })),
     updatedAt: d.updatedAt,
   }));
 }

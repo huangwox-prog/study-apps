@@ -3762,6 +3762,30 @@ details[open] > summary {
 .rank-table .rk-no{font-weight:800;font-size:1.05rem;color:var(--accent)}
 .rank-table small{color:var(--text-secondary)}
 
+/* ログインしているかの表示(上のバー) */
+.acct-wrap{position:relative}
+.acct{display:inline-flex;align-items:center;gap:8px;font:inherit;text-align:left;border-radius:999px;padding:5px 12px 5px 6px;cursor:pointer;line-height:1.15;border:1.5px solid}
+.acct b{display:block;font-size:.8rem}
+.acct small{display:block;font-size:.66rem;opacity:.8;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.8rem;color:#fff}
+.acct-on{background:var(--success-soft);border-color:var(--success);color:var(--text)}
+.acct-on .acct-ic{background:var(--success)}
+.acct-off{background:var(--warn-soft);border-color:var(--warn);color:var(--text)}
+.acct-off .acct-ic{background:var(--warn)}
+.acct-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:min(300px,86vw);display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;background:var(--surface-strong);border:1px solid var(--border);box-shadow:var(--shadow)}
+.acct-pop b{word-break:break-all}
+.acct-pop .btn{align-self:flex-start;margin-top:4px}
+@media (max-width:640px){.acct small{max-width:9em}}
+@media (max-width:640px){.acct small{display:none}.acct b{white-space:nowrap}.theme-btn .tt{display:none}}
+@media (max-width:640px){.acct-wrap{position:static}.acct-pop{left:12px;right:12px;width:auto;top:calc(100% + 4px)}}
+.nav{padding-top:4px;padding-bottom:4px;min-height:48px}.nav #ev-switch{height:36px;padding-top:4px;padding-bottom:4px;max-width:min(380px,45vw);font-size:.92rem}.nav .theme-btn{padding:6px 12px}.acct{padding:3px 10px 3px 4px}
+/* QR: どの画面でも正方形のまま全部見えるように(ボタンの高さの決まりに引っぱられない) */
+.share-qr{width:min(320px,78vw)!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1/1;padding:0!important;line-height:0}
+.share-qr svg{width:100%!important;height:100%!important}
+.share-qr.big{width:min(70vh,86vw,560px)!important}
+.share-qr{flex:none!important;aspect-ratio:auto}
+.share-qr svg{height:auto!important;aspect-ratio:1/1}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -6274,7 +6298,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const root = app();
     if (!root) return;
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
-    const top = `<div class="sh-top">${window.App && App.LOGO ? App.LOGO(40) : "<span>にこシステム</span>"}<button class="link-btn" data-sh="leave">${S.data ? "コードを入れ直す" : "ログイン画面へ"}</button></div>`;
+    const top = `<div class="sh-top">${window.App && App.LOGO ? App.LOGO(34) : "<span>にこシステム</span>"}<button class="link-btn" data-sh="leave">${S.data ? "コードを入れ直す" : "ログイン画面へ"}</button></div>`;
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">試合コードで参加</h2>${msg}
@@ -6350,7 +6374,7 @@ if (typeof module !== "undefined") module.exports = Core;
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
-      return `<div class="pmatch ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${m.live ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${!!m.live}">${m.live ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a")}
+      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a")}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b")}${inputs}</div>`;
     };
@@ -6366,7 +6390,7 @@ if (typeof module !== "undefined") module.exports = Core;
       .join("");
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(44) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
+    root.innerHTML = `<nav class="nav"><span class="lockup">${window.App && App.LOGO ? App.LOGO(36) : "にこシステム"}</span><div class="nav-right"><button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
@@ -6457,6 +6481,8 @@ if (typeof module !== "undefined") module.exports = Core;
       ${had ? `<p class="faint" style="margin:0">前の点数は書きかわります。</p>` : ""}${err}
       <div class="sh-btns"><button class="btn btn-secondary" data-sh="no">いいえ</button>${btn("yes", "はい")}</div></div></div>`;
   }
+  /* 試合中: 「試合開始」を押したか、点数が1つでも入っていて、勝敗がまだ(先生の画面と同じ決まり) */
+  const liveOf = (o, m) => !o.winner && (m.live === true || (m.live !== false && (m.g || []).some((x) => x && (x[0] != null || x[1] != null))));
   function findMatch(rid, mid) {
     const r = S.data && (S.data.rounds || []).find((x) => x.id === rid);
     return r && r.matches.find((m) => m.id === mid);
@@ -6704,7 +6730,7 @@ if (typeof module !== "undefined") module.exports = Core;
   async function saveLive(b) {
     const m = findMatch(b.dataset.r, b.dataset.m);
     if (!m || S.busy) return;
-    const on = !m.live;
+    const on = !liveOf(Core.pOutcome(ev(), m), m);
     S.busy = true;
     b.disabled = true;
     const { data, error } = await call("share_live", { p_code: S.code, p_round: b.dataset.r, p_mid: b.dataset.m, p_on: on });
@@ -7257,8 +7283,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
             .join("")}</select>`
         : "";
-    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(54)}</button>${sel}
-    <div class="nav-right">${saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? "☀ ライトにする" : "☾ ダークにする"}</button></div>`;
+    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(38)}</button>${sel}
+    <div class="nav-right">${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
+  }
+  /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
+  function acctHTML() {
+    const C = window.Cloud;
+    if (!C) return "";
+    if (C.guest || !C.user)
+      return `<button class="acct acct-off" data-action="go-login" title="ログインすると、PCとスマホで同じデータを使えます"><span class="acct-ic" aria-hidden="true">!</span><span><b>ログインしていません</b><small>この端末だけに保存</small></span></button>`;
+    const em = C.user.email || "";
+    return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中</b><small>${esc(em)}</small></span></button>${
+      ui.acctOpen
+        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(em)}</b><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
+        : ""
+    }</span>`;
   }
   function isDark() {
     const t = document.documentElement.dataset.theme;
@@ -8002,7 +8041,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ui.confirmDel = null;
       render();
     },
+    "acct-menu": () => {
+      ui.acctOpen = !ui.acctOpen;
+      render();
+    },
     logout: () => {
+      ui.acctOpen = false;
       if (Store.pending.size && !askOk("まだ保存が終わっていない変更があります。ログアウトしますか？")) return;
       window.Cloud && window.Cloud.signOut();
     },
@@ -9820,7 +9864,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   };
 
   /* ---------- 画面 ---------- */
-  const isLive = (o, m) => !o.winner && !!(m && m.live); // 試合中:「試合開始」を押して、勝敗がまだ決まっていない
+  const isLive = (o, m) => !o.winner && !!m && (m.live === true || (m.live !== false && (m.g || []).some((x) => x && (x[0] != null || x[1] != null)))); // 試合中:「試合開始」を押したか、点数が1つでも入っていて、勝敗がまだ決まっていない(「試合中」を押して取り消したときは false)
   const m2 = (r, mi) => r.matches[mi].a.length === 2; // ダブルスの試合は、1人ずつのランクは出さずに、ペアのランクを出す
   /* 結果表のランクの欄。ダブルスはペアのランク(ペアにしたことがない組は —) */
   const rankCell = (e, ids) => {
@@ -9908,7 +9952,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }).join("")}
       <div class="row"><button class="qwin ${o.winner === "a" ? "on" : ""}" data-action="pqwin" ${cur} data-w="a">${o.winner === "a" ? "○ " : ""}左が勝ち</button><button class="qwin ${o.winner === "b" ? "on" : ""}" data-action="pqwin" ${cur} data-w="b">${o.winner === "b" ? "○ " : ""}右が勝ち</button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
-    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${m.live ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${!!m.live}" title="${m.live ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${m.live ? "試合中" : "試合開始"}</button>`}</span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
+    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}</span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
     ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${notes}</div>` : ""}${inputs}</div>`;
   }
@@ -10422,8 +10466,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     plive: (b) => {
       const [, m] = matchById(ev(), b.dataset.m);
       if (!m) return;
-      if (m.live) delete m.live;
-      else m.live = true;
+      m.live = !isLive(Core.pOutcome(ev(), m), m);
       commit();
       render();
     },

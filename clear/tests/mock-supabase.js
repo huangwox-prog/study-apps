@@ -35,7 +35,7 @@
       const find = (c) => { if (tries >= 10) throw new Error("too many tries"); const s = /^[0-9]{8}$/.test(c) && DB.shares.find((x) => x.code === c && x.enabled); if (!s) tries++; return s; };
       const get = (c) => { const s = find(c); if (!s) return null; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id); const d = ev && ev.data; if (!d || d.mode !== "practice") return null;
         return JSON.parse(JSON.stringify({ name: d.name, date: d.date, games: d.games, points: d.points, players: d.players.map((p) => ({ id: p.id, name: p.name, school: p.school })),
-          rounds: d.practice.rounds.map((r) => ({ id: r.id, day: r.day, matches: r.matches.map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win, live: !!m.live })) })), updatedAt: d.updatedAt })); };
+          rounds: d.practice.rounds.map((r) => ({ id: r.id, day: r.day, matches: r.matches.map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win, live: m.live })) })), updatedAt: d.updatedAt })); };
       try {
         if (fn === "share_create") { if (!session) throw new Error("login required"); const uid = session.user.id; if (!DB.events.some((r) => r.user_id === uid && r.id === a.p_event)) throw new Error("event not found");
           DB.shares = DB.shares.filter((x) => !(x.user_id === uid && x.event_id === a.p_event)); let c; do c = String(Math.floor(Math.random() * 1e8)).padStart(8, "0"); while (DB.shares.some((x) => x.code === c));
