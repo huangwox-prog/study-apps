@@ -19,7 +19,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.setInputFiles('input[data-change="rs-photo"]', "face.png"); await p.waitForTimeout(600);
   ok(!!(await p.$(".rs-modal img.rs-ava")), "顔写真が入る");
   const plen = await p.evaluate(() => App.Roster.get().players.find((x) => x.photo).photo.length); ok(plen < 30000, "写真は小さくして保存(" + plen + "文字)");
-  await p.click(".rs-modal summary"); await p.fill('form[data-form="rs-edit"] textarea', "スマッシュが得意"); await p.click('form[data-form="rs-edit"] button[type=submit]'); await p.waitForTimeout(200);
+  await p.fill('form[data-form="rs-edit"] textarea', "スマッシュが得意"); await p.click('form[data-form="rs-edit"] button[type=submit]'); await p.waitForTimeout(200);
   ok((await p.textContent(".rs-note")).includes("スマッシュ"), "メモを保存");
   await p.click('[data-action="rs-close"]');
   // スポーツテスト
@@ -36,12 +36,12 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.click('[data-action="rs-pick-open"]'); await p.click('[data-action="rs-pick-all"]'); await p.click('[data-action="rs-pick-go"]'); await p.waitForTimeout(300);
   const ev = await p.evaluate(() => App.ev().players.map((x) => [x.name, x.rid ? 1 : 0, x.level, x.grade])); ok(ev.length === 4 && ev.every((x) => x[1]), "名簿の4人が入る " + JSON.stringify(ev));
   await p.click('[data-action="rs-pick-open"]'); ok((await p.$$(".rs-pick.is-in")).length === 4, "入った人は選べない"); await p.click('[data-action="rs-pick-close"]');
-  ok(!(await p.$('[data-action="rs-add-all"]')), "全員入ったら「マイ選手を全員入れる」は出ない");
+  ok(!(await p.$('[data-action="rs-add-all"]')) && (await p.textContent('[data-action="rs-pick-open"]')).trim() === "マイ選手から入れる", "ボタンは「マイ選手から入れる」1つ(全員入れるボタンはない)");
   // 別の練習試合に、ボタン1つでマイ選手を全員入れる
   await p.click('[data-action="home"]'); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill("input[name=name]", "練習試合2"); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForTimeout(300);
-  ok((await p.textContent('[data-action="rs-add-all"]')).includes("4人"), "「マイ選手を全員入れる(4人)」が出る");
-  await p.click('[data-action="rs-add-all"]'); await p.waitForTimeout(300);
-  ok((await p.evaluate(() => App.ev().players.filter((x) => x.rid).length)) === 4 && !(await p.$('[data-action="rs-add-all"]')), "ボタン1つでマイ選手の4人が入る");
+  ok((await p.textContent('[data-action="rs-pick-open"]')).includes("まだ4人"), "「マイ選手から入れる(まだ4人)」が出る");
+  await p.click('[data-action="rs-pick-open"]'); await p.locator(".rs-pick input").nth(1).click(); await p.locator(".rs-pick input").nth(3).click(); await p.click('[data-action="rs-pick-go"]'); await p.waitForTimeout(300);
+  ok((await p.evaluate(() => App.ev().players.filter((x) => x.rid).length)) === 2, "チェックした2人だけ入る");
   // あとの「出場履歴」の数がずれないよう、この試合は消して、はじめの練習試合にもどる
   await p.evaluate(() => { App.ev().players = []; App.commit(); });
   await p.click('[data-action="home"]'); await p.click('.event-open:has-text("合同練習")'); await p.waitForTimeout(300);
@@ -60,5 +60,15 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   // 読み込み直しても残る(端末の控えを消してクラウドから)
   await p.evaluate(() => { Object.keys(localStorage).filter((k) => k.includes("#roster")).forEach((k) => localStorage.removeItem(k)); });
   await p.reload(); await p.waitForSelector(".rs-home-btn"); ok((await p.textContent(".rs-home-btn")).includes("4人"), "クラウドから名簿を読み直せる");
+  // ひとことメモは一覧に、くわしいメモは名前を押したときだけ。名前を押すと、直す欄は最初から開いている
+  await p.click(".rs-home-btn"); await p.waitForSelector(".rs-card");
+  await p.click(".rs-card"); await p.waitForSelector('form[data-form="rs-edit"]');
+  ok(await p.evaluate(() => document.querySelector('form[data-form="rs-edit"]').closest("details").open), "名前を押すと、直す欄が最初から開いている");
+  await p.fill('form[data-form="rs-edit"] input[name="tag"]', "ペア たなか"); await p.fill('form[data-form="rs-edit"] textarea[name="note"]', "バックが苦手");
+  await p.click('form[data-form="rs-edit"] button[type=submit]'); await p.waitForTimeout(200);
+  await p.click('[data-action="rs-close"]').catch(() => {}); await p.waitForTimeout(200);
+  const tags = await p.$$eval(".rs-card .rs-tag", (l) => l.map((x) => x.textContent));
+  const listTxt = await p.$eval(".rs-grid", (x) => x.textContent);
+  ok(tags.includes("ペア たなか") && !listTxt.includes("バックが苦手"), "ひとことメモは部員の一覧に出る(くわしいメモは出ない)");
   console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); await br.close(); srv.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });

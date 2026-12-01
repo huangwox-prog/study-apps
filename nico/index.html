@@ -3803,11 +3803,11 @@ details[open] > summary {
 
 /* コーチ用コード */
 .coach-box{margin-top:6px;padding-top:14px;border-top:1px solid var(--hairline)}
-.share-code.coach{color:#0f9d78}
+.share-code.coach{color:var(--accent)}
 
 .coach-bar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .coach-bar{border:1.5px solid color-mix(in srgb,#0f9d78 45%,transparent)}
-.btn-coach{background:#0f9d78;color:#fff;border:1px solid #0f9d78}.btn-coach:hover{filter:brightness(1.08)}
+.btn-coach{background:var(--accent);color:#fff;border:1px solid var(--accent)}.btn-coach:hover{filter:brightness(1.08)}
 
 /* 勝率の一覧表 */
 .wr-table th.sorted,.wr-table td.sorted{background:color-mix(in srgb,var(--accent) 9%,transparent)}
@@ -3818,6 +3818,22 @@ details[open] > summary {
 /* 学校でしぼる・探すの枠を、はっきり見えるように */
 .sch-pick .select,.qbox .input{border:1.5px solid color-mix(in srgb,var(--text) 32%,transparent)}
 .sch-pick .select:focus,.qbox .input:focus{border-color:var(--accent)}
+
+/* マイ選手: ひとことメモ(一覧に出る) */
+.rs-tag{display:inline-block;align-self:flex-start;margin:2px 0;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:700;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 勝率の一覧(スマホでも名前が1文字ずつ折り返さない。表は横にスクロール、名前の列は左に止まる) */
+.wr-table td,.wr-table th{white-space:nowrap}
+.wr-table .c-name{min-width:8.5em;position:sticky;left:0;z-index:1;background:var(--surface-strong);box-shadow:1px 0 0 var(--hairline)}
+.wr-table .c-name .plink,.wr-table .c-name b{white-space:nowrap}
+.wr-table .rk-no{min-width:2.2em}
+@media (max-width:640px){.wr-table td,.wr-table th{padding:8px 8px;font-size:.88rem}.wr-table .c-name{min-width:7.5em}}
+/* 登録した選手の表(スマホ): 名前が切れない・ランクのボタンが画面からはみ出さない */
+@media (max-width:640px){
+  .ptable .c-name .cell-input{min-width:7.5em}
+  .ptable td .cell-input[data-change="p-school"]{width:4.8em;min-width:0}
+  .ptable .lv-b{width:28px;height:32px;font-size:.8rem}
+  .ptable td,.ptable th{padding-left:4px;padding-right:4px}
+}
 
 </style></head>
 <body>
@@ -6452,11 +6468,11 @@ if (typeof module !== "undefined") module.exports = Core;
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
-      <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">回転</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
+      <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
       ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
       <p class="faint" style="margin:0">点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。</p></section>
       <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`}</div>`}
-      ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}</main>`;
+      ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}</main>`;
     if (onlyList) return;
     bindPick(root);
     const qi = document.getElementById("sh-q");
@@ -6576,7 +6592,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function coachBarHTML() {
     const left = rosterList().filter((p) => !inEvent(p)).length;
     return `<section class="card stack coach-bar"><div><b>顧問・コーチとして参加しています</b><span class="faint">自分のマイ選手を入れる・成績を見る・点数を入れることができます。対戦を組むのは主催の顧問・コーチです。</span></div>
-    <div class="row"><button class="btn btn-primary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
+    <div class="row"><button class="btn btn-primary btn-sm" data-sh="add-open">選手を入れる(名前・学校・ランク)</button><button class="btn btn-secondary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
   }
   function coachStatsHTML(e) {
     const html = window.App && App.coachStatsHTML ? App.coachStatsHTML(e) : "";
@@ -6593,14 +6609,52 @@ if (typeof module !== "undefined") module.exports = Core;
         .map((p) => {
           const done = inEvent(p),
             on = sel.includes(p.id);
-          return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-pick="${esc(p.id)}" ${on ? "checked" : ""} ${done ? "disabled" : ""}><span><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")} · ランク${p.level || 3}${done ? " · 入っています" : ""}</span></span></label>`;
+          return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-pick="${esc(p.id)}" ${on ? "checked" : ""} ${done ? "disabled" : ""}><span><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")} · ランク${p.level || 3}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
         })
         .join("")}</div>
       <div class="row"><button class="btn btn-primary" data-sh="pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`
         : `<p style="margin:0">マイ選手がまだいません。はじめの画面の「マイ選手」で登録してから来てください。</p>`
     }</div></div>`;
   }
+  /* マイ選手に入っていない人も、名前・学校・ランクを打って入れられる(続けて何人でも) */
+  function addHTML() {
+    const R = window.App && App.Roster && App.Roster.get ? App.Roster.get() : null,
+      sc = S.addSchool ?? ((R && R.school) || "");
+    return `<div class="modal-bg"><form class="modal stack" id="sh-add"><div class="card-head" style="margin:0"><div><h2>選手を入れる</h2><p class="faint" style="margin:0">名前・学校・ランクを入れて「入れる」。続けて何人でも入れられます。</p></div><button type="button" class="btn btn-ghost btn-sm" data-sh="add-close">閉じる</button></div>
+    <label class="field"><span>名前</span><input class="input" name="name" id="sh-add-name" maxlength="30" autocomplete="off" required></label>
+    <label class="field"><span>学校</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(sc)}"></label>
+    <div class="field"><span>ランク(5がいちばん強い)</span><span class="lvpick">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === (S.addLv || 3) ? "cur" : ""}" data-sh="add-lv" data-lv="${i}">${i}</button>`).join("")}</span></div>
+    ${S.addMsg ? `<p class="note" style="margin:0">${esc(S.addMsg)}</p>` : ""}
+    <button class="btn btn-primary" type="submit">入れる</button></form></div>`;
+  }
+  async function addSubmit(f) {
+    const name = String(f.elements.name.value || "").trim(),
+      school = String(f.elements.school.value || "").trim();
+    if (!name || S.busy) return;
+    S.addSchool = school;
+    S.busy = true;
+    const { data, error } = await call("coach_add_players", {
+      p_owner: S.coach.owner,
+      p_event: S.coach.event,
+      p_players: [{ rid: "m-" + Math.random().toString(36).slice(2, 12), name, school, level: S.addLv || 3, grade: 0 }],
+    });
+    S.busy = false;
+    if (error) {
+      toast(/not a coach/.test(error.message || "") ? "この練習試合の顧問・コーチではありません。顧問・コーチ用コードを入れ直してください" : jaErr(error));
+      return;
+    }
+    S.addMsg = data ? `${name}(${school || "学校なし"}・ランク${S.addLv || 3})を入れました。主催の顧問・コーチの画面にも出ます` : `${name}(${school || "学校なし"})は、もう入っています`;
+    await load(S.code, true);
+    const n = document.getElementById("sh-add-name");
+    if (n) n.focus();
+  }
   function bindPick(root) {
+    const af = root.querySelector("#sh-add");
+    if (af)
+      af.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        addSubmit(af);
+      });
     root.querySelectorAll("[data-pick]").forEach((x) =>
       x.addEventListener("change", () => {
         const id = x.dataset.pick;
@@ -6614,6 +6668,29 @@ if (typeof module !== "undefined") module.exports = Core;
     if (k === "view") {
       S.view = b.dataset.v;
       return draw();
+    }
+    if (k === "add-open") {
+      S.add = true;
+      S.addMsg = "";
+      draw();
+      const n = document.getElementById("sh-add-name");
+      if (n) n.focus();
+      return;
+    }
+    if (k === "add-close") {
+      S.add = false;
+      return draw();
+    }
+    if (k === "add-lv") {
+      S.addLv = Number(b.dataset.lv);
+      const f = document.getElementById("sh-add"),
+        nm = f && f.elements.name.value,
+        sc = f && f.elements.school.value;
+      S.addSchool = sc;
+      draw();
+      const f2 = document.getElementById("sh-add");
+      if (f2 && nm) f2.elements.name.value = nm;
+      return;
     }
     if (k === "pick-open") {
       if (window.App && App.Roster && App.Roster.load && !rosterList().length) await App.Roster.load();
@@ -6732,7 +6809,7 @@ if (typeof module !== "undefined") module.exports = Core;
     });
   }
   async function act(k, b) {
-    if (S.coach && /^(view|pick-)/.test(k)) return coachAct(k, b);
+    if (S.coach && /^(view|pick-|add-)/.test(k)) return coachAct(k, b);
     if (k === "live") return saveLive(b);
     if (k === "leave" && S.coach) {
       stopPoll();
@@ -6921,7 +6998,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function startPoll() {
     stopPoll();
     S.timer = setInterval(() => {
-      if (S.data && !S.busy && !S.ask && document.visibilityState === "visible") load(S.code, true);
+      if (S.data && !S.busy && !S.ask && !S.add && !S.pick && document.visibilityState === "visible") load(S.code, true);
     }, POLL_MS);
   }
 
@@ -7405,6 +7482,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   /* ============ 描画の入口 ============ */
   const root = () => $("#app");
+  const draftCache = {};
   function render() {
     const app = root();
     if (!ready) {
@@ -7426,10 +7504,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } catch (x) {}
     // 入力途中の「名前・学校」などは、ほかの操作(ランクを押す など)で描き直しても消さない。
     // 選手の追加・マイ選手の登録の欄を守る(登録したら名前は空にしてから描き直す)
-    const drafts = [...document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"]')].map((f) => [
-      f.dataset.form,
-      [...f.elements].filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file").map((x) => [x.name, x.value]),
-    ]);
+    /* 入力の控えは、欄がいったん消えても(「名簿を貼り付け」を見てもどる など)覚えておく。試合ごとに分ける */
+    const dk = (f) => f + ":" + (ui.view === "event" ? currentId : ui.view);
+    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"]').forEach((f) => {
+      draftCache[dk(f.dataset.form)] = [...f.elements]
+        .filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file")
+        .map((x) => [x.name, x.value]);
+    });
+    const drafts = Object.entries(draftCache)
+      .filter(([k]) => k.endsWith(":" + (ui.view === "event" ? currentId : ui.view)))
+      .map(([k, v]) => [k.split(":")[0], v]);
     app.innerHTML = pageHTML(e);
     drafts.forEach(([k, vals]) => {
       const f = document.querySelector(`form.add-form[data-form="${k}"]`);
@@ -7626,7 +7710,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ? [
             [e.players.length, "選手"],
             [new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean)).size, "学校"],
-            [e.practice.rounds.length, "回転"],
+            [e.practice.rounds.length, (() => { const n = new Set(e.practice.rounds.map((r) => r.day)).size; return n > 1 ? `回転(${n}日の合計)` : "回転"; })()],
             [`${t.finished}/${t.total}`, "試合 終了/全体"],
           ]
         : [
@@ -9542,7 +9626,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   ];
   const SCH = ["東高", "西高", "南高"],
     SCH4 = [...SCH, "北高"];
-  /* 見本: 結果入り・64人(ひらがなの名前、2日・6回転、勝ち負けはランクの強い人が勝ちやすいように乱数で)。成績の画面の見え方を確かめる用 */
+  /* 見本: 結果入り・64人(ひらがなの名前、2日・10回転、勝ち負けはランクの強い人が勝ちやすいように乱数で)。成績の画面の見え方を確かめる用 */
   const KANA_FAM = ["あおき", "いしだ", "うえの", "えんどう", "おおた", "かとう", "きむら", "くどう", "こばやし", "さとう", "しみず", "すずき", "せがわ", "たなか", "ちば", "つじ", "なかむら", "にしだ", "のぐち", "はやし", "ひらの", "ふじた", "ほんだ", "まつだ", "みうら", "むらた", "もりた", "やまだ", "よしだ", "わたなべ", "いのうえ", "おかだ"];
   const KANA_GIV = ["あおい", "いつき", "うた", "えま", "かいと", "きよし", "けんた", "こはる", "さくら", "しおり", "すばる", "そうた", "たける", "ちひろ", "つばさ", "なつき", "にこ", "のぞみ", "はると", "ひなた", "ふうか", "ほのか", "まこと", "みずき", "めい", "ゆうと", "ようた", "らん", "りく", "るな", "れん", "わかな"];
   function demoEvent() {
@@ -9557,14 +9641,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       Core.blankEvent({ id: uid(), name: "見本:結果入り・64人(2日)", mode: "practice", games: 3, points: 15, players })
     );
     e.players.forEach((p, i) => (p.single = i % 8 < 3)); // 3/8 くらいをシングルス、ほかはペア
-    Core.autoPairs(e);
+    /* ペアは同じ学校の2人ずつ。ペアのランクは2人の平均(みんな3にならないように) */
+    SCH4.forEach((sc) => {
+      const ds = e.players.filter((p) => !p.single && p.school === sc);
+      for (let i = 0; i + 1 < ds.length; i += 2)
+        e.pairs.push({ id: uid(), a: ds[i].id, b: ds[i + 1].id, level: Math.round((ds[i].level + ds[i + 1].level) / 2) });
+    });
     const lvOf = (ids) => ids.reduce((t, id) => t + (e.players.find((p) => p.id === id) || { level: 3 }).level, 0) / Math.max(1, ids.length);
     const game = (win) => {
       const lo = Math.floor(rand() * 13);
       return win === "a" ? [15, lo] : [lo, 15];
     };
     for (const day of [1, 2])
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 5; k++) {
         const g = Core.genMixed(e, e.practice.rounds.length, [], undefined, [], day);
         if (!g.matches.length) continue;
         g.matches.forEach((m) => {
@@ -11696,7 +11785,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const SC = App.schoolColors(e),
       views = [
         ["players", "選手の勝率"],
-        ["pairs", "ペアの勝率"],
         ["sheet", "対戦結果"],
       ];
     if (!views.some(([k]) => k === ui.pView)) ui.pView = "players";
@@ -11704,9 +11792,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const body =
       ui.pView === "sheet"
         ? sheetViewHTML(e)
-        : ui.pView === "pairs"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスのペアの勝率</h2><p class="faint">勝敗がついた試合だけ数えます。見出しを押すと、その日の勝率の高い順になります。</p></div></div>${pairsTableHTML(e)}</section>`
-          : `<section class="card st-card"><div class="card-head"><div><h2>選手の勝率</h2><p class="faint">学校に関係なく全員。見出しかボタンを押すと、その勝率の高い順(同じなら勝ち数の多い順)。試合がまだの人は「—」。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${playersTableHTML(e, { level: true })}</section>`;
+        : `<section class="card st-card"><div class="card-head"><div><h2>選手の勝率</h2><p class="faint">学校に関係なく全員。見出しかボタンを押すと、その勝率の高い順(同じなら勝ち数の多い順)。試合がまだの人は「—」。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${playersTableHTML(e, { level: true })}</section>
+          <section class="card st-card"><div class="card-head"><div><h2>ダブルスのペアの勝率</h2><p class="faint">勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順になります。</p></div></div>${pairsTableHTML(e)}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校でしぼる(自校の結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
@@ -11751,10 +11838,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (st) html = App.printSheetSVG(e, st);
       } else if (e.mode === "practice" && ui.tab === "pstats" && e.practice.rounds.length) {
         const box = document.createElement("div");
-        box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e) : ui.pView === "pairs" ? pairsTableHTML(e, { print: true }) : playersTableHTML(e, { level: true, print: true })}</div>`;
+        box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e) : playersTableHTML(e, { level: true, print: true }) + `<h3 style="margin:12px 0 4px">ダブルスのペアの勝率</h3>` + pairsTableHTML(e, { print: true })}</div>`;
         box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
         const sk = schOf(e),
-          ttl = ui.pView === "sheet" ? "対戦結果" : ui.pView === "pairs" ? "ダブルスのペアの勝率" : "選手の勝率";
+          ttl = ui.pView === "sheet" ? "対戦結果" : "選手の勝率";
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
       }
     }
@@ -11813,6 +11900,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         level: clamp(parseInt(p.level, 10) || 3, 1, 5),
         photo: typeof p.photo === "string" && p.photo.startsWith("data:image/") ? p.photo : "",
         note: String(p.note || ""),
+        tag: String(p.tag || "").slice(0, 40), // ひとことメモ(部員の一覧に出る。メールの件名のようなもの)
         active: p.active !== false,
         createdAt: p.createdAt || Date.now(),
       }));
@@ -11981,7 +12069,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           ? `<div class="rs-grid">${shown
               .map((p) => {
                 const t = totalOf(p.id);
-                return `<button class="rs-card" data-action="rs-player" data-id="${p.id}">${avatar(p, 64)}<span class="rs-card-body"><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))}</span><span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗` : "試合なし"}</span></span></span></button>`;
+                return `<button class="rs-card" data-action="rs-player" data-id="${p.id}">${avatar(p, 64)}<span class="rs-card-body"><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))}</span>${p.tag ? `<span class="rs-tag">${esc(p.tag)}</span>` : ""}<span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗` : "試合なし"}</span></span></span></button>`;
               })
               .join("")}</div>`
           : `<p class="faint" style="margin:0">${q ? "見つかりませんでした" : "まだ誰もいません。上から登録してください。"}</p>`
@@ -12002,13 +12090,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <button class="btn btn-ghost btn-sm" data-action="rs-close" style="align-self:flex-start">閉じる</button></div>
     <div class="rs-stats"><div><b>${t.events}</b><span>出場</span></div><div><b>${t.games}</b><span>試合</span></div><div><b>${t.w}<small>勝</small>${t.l}<small>敗</small></b><span>勝敗</span></div><div><b>${t.rate == null ? "—" : t.rate + "%"}</b><span>勝率</span></div></div>
     ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.e.name)}</b> <span class="faint">${esc(last.e.date || "")} · ${MODE[last.e.mode] || ""}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
-    <details class="more" ${ui.rsEdit ? "open" : ""}><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${p.id}" style="margin-top:10px">
+    <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${p.id}" style="margin-top:10px">
       <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>学校</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
       <label class="field"><span>学年</span><select class="select" name="grade">${GRADES.map((g, i) => `<option value="${i}" ${i === p.grade ? "selected" : ""}>${i ? g : "—"}</option>`).join("")}</select></label></div>
       <div class="field"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${p.id}"`, p.level)}</div>
-      <label class="field"><span>メモ(得意なショット・課題・けがなど)</span><textarea class="input" name="note" rows="3" maxlength="1000">${esc(p.note)}</textarea></label>
+      <label class="field"><span>ひとことメモ(部員の一覧に出ます。例: ペア たなか / 左きき)</span><input class="input" name="tag" maxlength="40" value="${esc(p.tag || "")}" placeholder="例: ペア たなか"></label>
+      <label class="field"><span>くわしいメモ(名前を押したときだけ出ます。得意なショット・課題・けがなど)</span><textarea class="input" name="note" rows="3" maxlength="1000">${esc(p.note)}</textarea></label>
       <div class="row"><button class="btn btn-primary btn-sm" type="submit">保存</button><button type="button" class="btn btn-ghost btn-sm" data-action="rs-active" data-id="${p.id}">${p.active ? "引退・休部にする" : "部員に戻す"}</button><button type="button" class="btn btn-del btn-sm" data-action="rs-del" data-id="${p.id}">マイ選手から消す</button></div></form></details>
-    ${p.note ? `<div class="rs-note"><b>メモ</b><p>${esc(p.note).replace(/\n/g, "<br>")}</p></div>` : ""}
+    ${p.note ? `<div class="rs-note"><b>くわしいメモ</b><p>${esc(p.note).replace(/\n/g, "<br>")}</p></div>` : ""}
     <h3 style="margin:6px 0 0">出場履歴</h3>
     ${t.h.length ? `<div class="rs-hist">${t.h.map((x) => `<button class="rs-hrow" data-action="rs-open-event" data-id="${x.e.id}"><span class="rs-hdate">${esc(x.e.date || "")}</span><span class="rs-hname"><b>${esc(x.e.name)}</b><span class="faint">${MODE[x.e.mode] || ""}</span></span><span class="rs-hres">${x.games ? `${x.games}試合 <b>${x.w}勝${x.l}敗</b>` : `<span class="faint">出場</span>`}</span></button>`).join("")}</div>` : `<p class="faint" style="margin:0">まだ出場がありません。練習試合の「選手」の画面で「マイ選手から入れる」を使うと、ここに出ます。</p>`}
     <h3 style="margin:6px 0 0">スポーツテスト</h3>
@@ -12079,11 +12168,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   App.rosterPickBtn = (e) => {
     if (isGuest() || !loaded) return "";
     const left = notIn(e).length;
-    return `<button type="button" class="btn btn-secondary btn-sm" data-action="rs-pick-open">マイ選手から選んで入れる(チェック)${activePlayers().length ? ` ${activePlayers().length}人` : ""}</button>${
-      left
-        ? `<button type="button" class="btn btn-primary btn-sm" data-action="rs-add-all">マイ選手を全員入れる(${left}人)</button>`
-        : ""
-    }`;
+    return `<button type="button" class="btn btn-secondary btn-sm" data-action="rs-pick-open">マイ選手から入れる${left ? `(まだ${left}人)` : ""}</button>`;
   };
   /* 名簿の人を試合に入れる(もう入っている人はとばす)。入れた人数 */
   function addFromRoster(e, ids) {
@@ -12118,7 +12203,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       .map((p) => {
         const done = inIds.has(p.id),
           on = sel.includes(p.id);
-        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))} · ランク${p.level}${done ? " · 入っています" : ""}</span></span></label>`;
+        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))} · ランク${p.level}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
       })
       .join("")}</div>
     <div class="row"><button class="btn btn-primary" data-action="rs-pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`
@@ -12367,7 +12452,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       p.school = String(d.get("school") || "").trim();
       p.grade = clamp(parseInt(d.get("grade"), 10) || 0, 0, 6);
       p.note = String(d.get("note") || "");
-      ui.rsEdit = false;
+      p.tag = String(d.get("tag") || "").trim().slice(0, 40);
       Roster.save();
       render();
       toast("保存しました");
@@ -12401,12 +12486,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const S = { open: false, loading: false, code: null, enabled: true, err: "", big: false, coach: null, coachErr: "" };
   const spaced = (c) => (c ? c.slice(0, 4) + " " + c.slice(4) : "");
   const joinUrl = (c) => location.origin + location.pathname + "?code=" + c;
+  const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c;
+  /* 顧問・コーチ用コードのURL(?coach=)で開いたら覚えておき、ログインしたあとのはじめの画面で、参加の画面を出す */
+  try {
+    const qc = new URLSearchParams(location.search).get("coach");
+    if (qc) {
+      sessionStorage.setItem("coach-code", qc.replace(/\D/g, "").slice(0, 8));
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+  } catch (x) {}
   /* 参加用URLのQRコード(SVG)。部品(vendor-qrcode.js)が読めないときは出さない */
-  const qrSvg = (c) => {
+  const qrSvg = (c, url) => {
     if (typeof window.qrcode !== "function") return "";
     try {
       const q = window.qrcode(0, "M");
-      q.addData(joinUrl(c));
+      q.addData(url || joinUrl(c));
       q.make();
       return q.createSvgTag({ cellSize: 6, margin: 4, scalable: true, alt: "参加用のQRコード" });
     } catch (x) {
@@ -12422,6 +12516,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   App.shareHTML = (e) => {
     if (!S.open || e.mode !== "practice") return "";
+    if (S.bigCoach && S.coach)
+      return `<div class="share-full" data-action="coach-small"><div class="share-full-in"><b>にこシステム 顧問・コーチ用コード</b><div class="share-qr big">${qrSvg(S.coach, coachUrl(S.coach))}</div><div class="share-code num coach">${spaced(S.coach)}</div><span>ほかの学校の顧問・コーチの方: カメラで読み取ってログインすると参加できます</span><button class="btn btn-secondary" data-action="coach-small">閉じる</button></div></div>`;
     if (S.onlyCoach && cloud())
       return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>${coachHTML(true)}</div></div>`;
     if (!cloud())
@@ -12456,7 +12552,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach
-        ? `<div class="share-code num coach">${spaced(S.coach)}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
+        ? `${qrSvg(S.coach, coachUrl(S.coach)) ? `<button class="share-qr" data-action="coach-big" aria-label="QRコードを大きく表示">${qrSvg(S.coach, coachUrl(S.coach))}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">カメラで読み取ると、ログインのあと参加の画面が出ます。押すと大きく表示します。</p>` : ""}<div class="share-code num coach">${spaced(S.coach)}</div><div class="share-url faint">${esc(coachUrl(S.coach))}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="coach-copy" data-k="url">URLをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
         : `<button class="btn btn-secondary" data-action="coach-new">顧問・コーチ用コードを作る</button>`
     }</div>`;
   }
@@ -12497,6 +12593,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   App.coachHomeHTML = () => {
     if (!cloud()) return "";
+    let pend = "";
+    try {
+      pend = sessionStorage.getItem("coach-code") || "";
+      if (pend) {
+        sessionStorage.removeItem("coach-code");
+        C.open = true;
+        C.err = "";
+        C.pend = pend;
+      }
+    } catch (x) {}
     if (C.list === null) setTimeout(loadCoachEvents, 0);
     const items = (C.list || [])
       .map(
@@ -12511,7 +12617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close">やめる</button></div>
       <p class="faint" style="margin:0">主催の顧問・コーチからもらった、8桁の顧問・コーチ用コードを入れてください(選手用コードとは別の番号です)。</p>
       ${C.err ? `<div class="confirm perr">${esc(C.err)}</div>` : ""}
-      <input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" required>
+      <input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
       <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button></form></div>`
         : ""
     }`;
@@ -12541,6 +12647,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return App.render();
       }
       C.open = false;
+      C.pend = "";
       C.list = null;
       await loadCoachEvents();
       const x = (C.list || []).find((y) => y.owner === data.owner && y.event === data.event);
@@ -12606,9 +12713,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       App.render();
     },
-    "coach-copy": async () => {
+    "coach-big": () => {
+      S.bigCoach = true;
+      App.render();
+    },
+    "coach-small": (b, evt) => {
+      if (evt && evt.target !== b && !b.matches("button")) return;
+      S.bigCoach = false;
+      App.render();
+    },
+    "coach-copy": async (b) => {
       try {
-        await navigator.clipboard.writeText(S.coach);
+        await navigator.clipboard.writeText(b && b.dataset.k === "url" ? coachUrl(S.coach) : S.coach);
         App.toast("コピーしました");
       } catch (x) {
         App.toast("コピーできませんでした。番号を書き写してください");

@@ -3790,11 +3790,11 @@ details[open] > summary {
 
 /* コーチ用コード */
 .coach-box{margin-top:6px;padding-top:14px;border-top:1px solid var(--hairline)}
-.share-code.coach{color:#0f9d78}
+.share-code.coach{color:var(--accent)}
 
 .coach-bar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .coach-bar{border:1.5px solid color-mix(in srgb,#0f9d78 45%,transparent)}
-.btn-coach{background:#0f9d78;color:#fff;border:1px solid #0f9d78}.btn-coach:hover{filter:brightness(1.08)}
+.btn-coach{background:var(--accent);color:#fff;border:1px solid var(--accent)}.btn-coach:hover{filter:brightness(1.08)}
 
 /* 勝率の一覧表 */
 .wr-table th.sorted,.wr-table td.sorted{background:color-mix(in srgb,var(--accent) 9%,transparent)}
@@ -3805,3 +3805,19 @@ details[open] > summary {
 /* 学校でしぼる・探すの枠を、はっきり見えるように */
 .sch-pick .select,.qbox .input{border:1.5px solid color-mix(in srgb,var(--text) 32%,transparent)}
 .sch-pick .select:focus,.qbox .input:focus{border-color:var(--accent)}
+
+/* マイ選手: ひとことメモ(一覧に出る) */
+.rs-tag{display:inline-block;align-self:flex-start;margin:2px 0;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:700;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 勝率の一覧(スマホでも名前が1文字ずつ折り返さない。表は横にスクロール、名前の列は左に止まる) */
+.wr-table td,.wr-table th{white-space:nowrap}
+.wr-table .c-name{min-width:8.5em;position:sticky;left:0;z-index:1;background:var(--surface-strong);box-shadow:1px 0 0 var(--hairline)}
+.wr-table .c-name .plink,.wr-table .c-name b{white-space:nowrap}
+.wr-table .rk-no{min-width:2.2em}
+@media (max-width:640px){.wr-table td,.wr-table th{padding:8px 8px;font-size:.88rem}.wr-table .c-name{min-width:7.5em}}
+/* 登録した選手の表(スマホ): 名前が切れない・ランクのボタンが画面からはみ出さない */
+@media (max-width:640px){
+  .ptable .c-name .cell-input{min-width:7.5em}
+  .ptable td .cell-input[data-change="p-school"]{width:4.8em;min-width:0}
+  .ptable .lv-b{width:28px;height:32px;font-size:.8rem}
+  .ptable td,.ptable th{padding-left:4px;padding-right:4px}
+}

@@ -846,7 +846,7 @@
   ];
   const SCH = ["東高", "西高", "南高"],
     SCH4 = [...SCH, "北高"];
-  /* 見本: 結果入り・64人(ひらがなの名前、2日・6回転、勝ち負けはランクの強い人が勝ちやすいように乱数で)。成績の画面の見え方を確かめる用 */
+  /* 見本: 結果入り・64人(ひらがなの名前、2日・10回転、勝ち負けはランクの強い人が勝ちやすいように乱数で)。成績の画面の見え方を確かめる用 */
   const KANA_FAM = ["あおき", "いしだ", "うえの", "えんどう", "おおた", "かとう", "きむら", "くどう", "こばやし", "さとう", "しみず", "すずき", "せがわ", "たなか", "ちば", "つじ", "なかむら", "にしだ", "のぐち", "はやし", "ひらの", "ふじた", "ほんだ", "まつだ", "みうら", "むらた", "もりた", "やまだ", "よしだ", "わたなべ", "いのうえ", "おかだ"];
   const KANA_GIV = ["あおい", "いつき", "うた", "えま", "かいと", "きよし", "けんた", "こはる", "さくら", "しおり", "すばる", "そうた", "たける", "ちひろ", "つばさ", "なつき", "にこ", "のぞみ", "はると", "ひなた", "ふうか", "ほのか", "まこと", "みずき", "めい", "ゆうと", "ようた", "らん", "りく", "るな", "れん", "わかな"];
   function demoEvent() {
@@ -861,14 +861,19 @@
       Core.blankEvent({ id: uid(), name: "見本:結果入り・64人(2日)", mode: "practice", games: 3, points: 15, players })
     );
     e.players.forEach((p, i) => (p.single = i % 8 < 3)); // 3/8 くらいをシングルス、ほかはペア
-    Core.autoPairs(e);
+    /* ペアは同じ学校の2人ずつ。ペアのランクは2人の平均(みんな3にならないように) */
+    SCH4.forEach((sc) => {
+      const ds = e.players.filter((p) => !p.single && p.school === sc);
+      for (let i = 0; i + 1 < ds.length; i += 2)
+        e.pairs.push({ id: uid(), a: ds[i].id, b: ds[i + 1].id, level: Math.round((ds[i].level + ds[i + 1].level) / 2) });
+    });
     const lvOf = (ids) => ids.reduce((t, id) => t + (e.players.find((p) => p.id === id) || { level: 3 }).level, 0) / Math.max(1, ids.length);
     const game = (win) => {
       const lo = Math.floor(rand() * 13);
       return win === "a" ? [15, lo] : [lo, 15];
     };
     for (const day of [1, 2])
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 5; k++) {
         const g = Core.genMixed(e, e.practice.rounds.length, [], undefined, [], day);
         if (!g.matches.length) continue;
         g.matches.forEach((m) => {

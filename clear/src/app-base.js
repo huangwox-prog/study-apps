@@ -435,6 +435,7 @@
 
   /* ============ 描画の入口 ============ */
   const root = () => $("#app");
+  const draftCache = {};
   function render() {
     const app = root();
     if (!ready) {
@@ -456,10 +457,16 @@
     } catch (x) {}
     // 入力途中の「名前・学校」などは、ほかの操作(ランクを押す など)で描き直しても消さない。
     // 選手の追加・マイ選手の登録の欄を守る(登録したら名前は空にしてから描き直す)
-    const drafts = [...document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"]')].map((f) => [
-      f.dataset.form,
-      [...f.elements].filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file").map((x) => [x.name, x.value]),
-    ]);
+    /* 入力の控えは、欄がいったん消えても(「名簿を貼り付け」を見てもどる など)覚えておく。試合ごとに分ける */
+    const dk = (f) => f + ":" + (ui.view === "event" ? currentId : ui.view);
+    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"]').forEach((f) => {
+      draftCache[dk(f.dataset.form)] = [...f.elements]
+        .filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file")
+        .map((x) => [x.name, x.value]);
+    });
+    const drafts = Object.entries(draftCache)
+      .filter(([k]) => k.endsWith(":" + (ui.view === "event" ? currentId : ui.view)))
+      .map(([k, v]) => [k.split(":")[0], v]);
     app.innerHTML = pageHTML(e);
     drafts.forEach(([k, vals]) => {
       const f = document.querySelector(`form.add-form[data-form="${k}"]`);
@@ -656,7 +663,7 @@
         ? [
             [e.players.length, "選手"],
             [new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean)).size, "学校"],
-            [e.practice.rounds.length, "回転"],
+            [e.practice.rounds.length, (() => { const n = new Set(e.practice.rounds.map((r) => r.day)).size; return n > 1 ? `回転(${n}日の合計)` : "回転"; })()],
             [`${t.finished}/${t.total}`, "試合 終了/全体"],
           ]
         : [

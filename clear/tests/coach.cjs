@@ -24,6 +24,7 @@ const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
   ok(await P.isVisible('.hero [data-action="coach-open"]'), "主催: 上の黒いところに「コーチ用コード」ボタンがある");
   await P.click('[data-action="coach-open"]'); await P.waitForSelector('[data-action="coach-new"]');
   await P.click('[data-action="coach-new"]'); await P.waitForSelector(".share-code.coach");
+  ok(!!(await P.$(".modal .share-qr svg")), "主催: 顧問・コーチ用コードもQRコードで出る");
   const code = (await P.textContent(".share-code.coach")).replace(/\D/g, "");
   ok(/^\d{8}$/.test(code), "主催: コーチ用コードが出る " + code);
   // 自分のコードでは入れない
@@ -61,19 +62,33 @@ const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
   const dis = await P.$$eval("[data-pick]", (l) => l.filter((x) => x.disabled).length);
   ok(dis === 2, "コーチ: もう入れた人は選べない " + dis);
   await P.click('[data-sh="pick-close"]');
+  // マイ選手にいない人も、名前・学校・ランクで入れられる
+  await P.click('[data-sh="add-open"]'); await P.waitForSelector("#sh-add-name");
+  await P.fill("#sh-add-name", "みなみ はな"); await P.fill('#sh-add input[name="school"]', "北高");
+  await P.click('[data-sh="add-lv"][data-lv="5"]'); await P.waitForTimeout(100);
+  ok((await P.inputValue("#sh-add-name")) === "みなみ はな", "コーチ: ランクを押しても名前は消えない");
+  await P.click('#sh-add button[type=submit]'); await P.waitForTimeout(600);
+  await P.fill("#sh-add-name", "みなみ そら"); await P.click('#sh-add button[type=submit]'); await P.waitForTimeout(600);
+  const ev2 = await P.evaluate(() => JSON.parse(localStorage.getItem("__mockdb")).events.find((r) => r.user_id === "u-1").data.players);
+  const hana = ev2.find((p) => p.name === "みなみ はな");
+  ok(!!hana && hana.level === 5 && hana.school === "北高" && ev2.some((p) => p.name === "みなみ そら"), "コーチ: マイ選手にいない人を、名前・学校・ランクで続けて入れられる");
+  await P.click('[data-sh="add-close"]');
   await P.click('[data-sh="view"][data-v="stats"]'); await P.waitForSelector(".rank-table");
   ok((await P.$$(".wr-table tbody tr")).length > 10, "コーチ: 成績(選手の勝率の一覧)が見られる");
   ok(!(await P.$('.rank-table [data-action]')), "コーチ: 成績から主催の画面の操作は動かない");
   await P.click('[data-sh="view"][data-v="list"]'); await P.waitForSelector("#sh-q");
   await P.click('[data-sh="leave"]'); await P.waitForSelector('[data-action="coach-join-open"]');
   ok(!!(await P.$(".coach-ev")), "コーチ: はじめの画面に「コーチとして参加している練習試合」が出る");
+  await P.goto(U + "?coach=" + code); await P.waitForSelector('form[data-form="coach-join"]');
+  ok((await P.inputValue('form[data-form="coach-join"] input[name=code]')) === code, "コーチ: QRコード(?coach=)で開くと、参加の画面に番号が入って出る");
+  await P.click('[data-action="coach-join-close"]');
 
   // 主催の先生の画面に、コーチが入れた選手が出る(主催の先生がそのあと保存しても消えない)
   await login("t@example.com", "password1");
   await P.click(".event-card:not(.coach-ev)"); await P.waitForSelector("#new-name");
   await P.waitForTimeout(800);
   const after = await P.evaluate(() => App.ev().players.map((p) => p.name));
-  ok(after.includes("北村 一") && after.includes("北川 三") && after.length === n0 + 2, "主催: コーチが入れた選手が出る " + after.length);
+  ok(after.includes("北村 一") && after.includes("北川 三") && after.length === n0 + 4, "主催: コーチが入れた選手が出る " + after.length);
   await P.fill("#new-name", "主催 追加"); await P.click('form[data-form="add-player"] button[type=submit]'); await P.waitForTimeout(1500);
   const saved = await P.evaluate(() => JSON.parse(localStorage.getItem("__mockdb")).events.find((r) => r.user_id === "u-1").data.players.map((p) => p.name));
   ok(saved.includes("北村 一") && saved.includes("主催 追加"), "主催: 自分で足して保存しても、コーチの選手は消えない");

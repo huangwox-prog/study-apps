@@ -10,12 +10,21 @@
   const S = { open: false, loading: false, code: null, enabled: true, err: "", big: false, coach: null, coachErr: "" };
   const spaced = (c) => (c ? c.slice(0, 4) + " " + c.slice(4) : "");
   const joinUrl = (c) => location.origin + location.pathname + "?code=" + c;
+  const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c;
+  /* 顧問・コーチ用コードのURL(?coach=)で開いたら覚えておき、ログインしたあとのはじめの画面で、参加の画面を出す */
+  try {
+    const qc = new URLSearchParams(location.search).get("coach");
+    if (qc) {
+      sessionStorage.setItem("coach-code", qc.replace(/\D/g, "").slice(0, 8));
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+  } catch (x) {}
   /* 参加用URLのQRコード(SVG)。部品(vendor-qrcode.js)が読めないときは出さない */
-  const qrSvg = (c) => {
+  const qrSvg = (c, url) => {
     if (typeof window.qrcode !== "function") return "";
     try {
       const q = window.qrcode(0, "M");
-      q.addData(joinUrl(c));
+      q.addData(url || joinUrl(c));
       q.make();
       return q.createSvgTag({ cellSize: 6, margin: 4, scalable: true, alt: "参加用のQRコード" });
     } catch (x) {
@@ -31,6 +40,8 @@
 
   App.shareHTML = (e) => {
     if (!S.open || e.mode !== "practice") return "";
+    if (S.bigCoach && S.coach)
+      return `<div class="share-full" data-action="coach-small"><div class="share-full-in"><b>にこシステム 顧問・コーチ用コード</b><div class="share-qr big">${qrSvg(S.coach, coachUrl(S.coach))}</div><div class="share-code num coach">${spaced(S.coach)}</div><span>ほかの学校の顧問・コーチの方: カメラで読み取ってログインすると参加できます</span><button class="btn btn-secondary" data-action="coach-small">閉じる</button></div></div>`;
     if (S.onlyCoach && cloud())
       return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>${coachHTML(true)}</div></div>`;
     if (!cloud())
@@ -65,7 +76,7 @@
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach
-        ? `<div class="share-code num coach">${spaced(S.coach)}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
+        ? `${qrSvg(S.coach, coachUrl(S.coach)) ? `<button class="share-qr" data-action="coach-big" aria-label="QRコードを大きく表示">${qrSvg(S.coach, coachUrl(S.coach))}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">カメラで読み取ると、ログインのあと参加の画面が出ます。押すと大きく表示します。</p>` : ""}<div class="share-code num coach">${spaced(S.coach)}</div><div class="share-url faint">${esc(coachUrl(S.coach))}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="coach-copy" data-k="url">URLをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
         : `<button class="btn btn-secondary" data-action="coach-new">顧問・コーチ用コードを作る</button>`
     }</div>`;
   }
@@ -106,6 +117,16 @@
   }
   App.coachHomeHTML = () => {
     if (!cloud()) return "";
+    let pend = "";
+    try {
+      pend = sessionStorage.getItem("coach-code") || "";
+      if (pend) {
+        sessionStorage.removeItem("coach-code");
+        C.open = true;
+        C.err = "";
+        C.pend = pend;
+      }
+    } catch (x) {}
     if (C.list === null) setTimeout(loadCoachEvents, 0);
     const items = (C.list || [])
       .map(
@@ -120,7 +141,7 @@
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close">やめる</button></div>
       <p class="faint" style="margin:0">主催の顧問・コーチからもらった、8桁の顧問・コーチ用コードを入れてください(選手用コードとは別の番号です)。</p>
       ${C.err ? `<div class="confirm perr">${esc(C.err)}</div>` : ""}
-      <input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" required>
+      <input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
       <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button></form></div>`
         : ""
     }`;
@@ -150,6 +171,7 @@
         return App.render();
       }
       C.open = false;
+      C.pend = "";
       C.list = null;
       await loadCoachEvents();
       const x = (C.list || []).find((y) => y.owner === data.owner && y.event === data.event);
@@ -215,9 +237,18 @@
       }
       App.render();
     },
-    "coach-copy": async () => {
+    "coach-big": () => {
+      S.bigCoach = true;
+      App.render();
+    },
+    "coach-small": (b, evt) => {
+      if (evt && evt.target !== b && !b.matches("button")) return;
+      S.bigCoach = false;
+      App.render();
+    },
+    "coach-copy": async (b) => {
       try {
-        await navigator.clipboard.writeText(S.coach);
+        await navigator.clipboard.writeText(b && b.dataset.k === "url" ? coachUrl(S.coach) : S.coach);
         App.toast("コピーしました");
       } catch (x) {
         App.toast("コピーできませんでした。番号を書き写してください");

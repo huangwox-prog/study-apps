@@ -302,11 +302,11 @@
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
-      <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">回転</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
+      <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
       ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
       <p class="faint" style="margin:0">点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。</p></section>
       <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`}</div>`}
-      ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}</main>`;
+      ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}</main>`;
     if (onlyList) return;
     bindPick(root);
     const qi = document.getElementById("sh-q");
@@ -426,7 +426,7 @@
   function coachBarHTML() {
     const left = rosterList().filter((p) => !inEvent(p)).length;
     return `<section class="card stack coach-bar"><div><b>顧問・コーチとして参加しています</b><span class="faint">自分のマイ選手を入れる・成績を見る・点数を入れることができます。対戦を組むのは主催の顧問・コーチです。</span></div>
-    <div class="row"><button class="btn btn-primary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
+    <div class="row"><button class="btn btn-primary btn-sm" data-sh="add-open">選手を入れる(名前・学校・ランク)</button><button class="btn btn-secondary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
   }
   function coachStatsHTML(e) {
     const html = window.App && App.coachStatsHTML ? App.coachStatsHTML(e) : "";
@@ -443,14 +443,52 @@
         .map((p) => {
           const done = inEvent(p),
             on = sel.includes(p.id);
-          return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-pick="${esc(p.id)}" ${on ? "checked" : ""} ${done ? "disabled" : ""}><span><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")} · ランク${p.level || 3}${done ? " · 入っています" : ""}</span></span></label>`;
+          return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-pick="${esc(p.id)}" ${on ? "checked" : ""} ${done ? "disabled" : ""}><span><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")} · ランク${p.level || 3}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
         })
         .join("")}</div>
       <div class="row"><button class="btn btn-primary" data-sh="pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`
         : `<p style="margin:0">マイ選手がまだいません。はじめの画面の「マイ選手」で登録してから来てください。</p>`
     }</div></div>`;
   }
+  /* マイ選手に入っていない人も、名前・学校・ランクを打って入れられる(続けて何人でも) */
+  function addHTML() {
+    const R = window.App && App.Roster && App.Roster.get ? App.Roster.get() : null,
+      sc = S.addSchool ?? ((R && R.school) || "");
+    return `<div class="modal-bg"><form class="modal stack" id="sh-add"><div class="card-head" style="margin:0"><div><h2>選手を入れる</h2><p class="faint" style="margin:0">名前・学校・ランクを入れて「入れる」。続けて何人でも入れられます。</p></div><button type="button" class="btn btn-ghost btn-sm" data-sh="add-close">閉じる</button></div>
+    <label class="field"><span>名前</span><input class="input" name="name" id="sh-add-name" maxlength="30" autocomplete="off" required></label>
+    <label class="field"><span>学校</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(sc)}"></label>
+    <div class="field"><span>ランク(5がいちばん強い)</span><span class="lvpick">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === (S.addLv || 3) ? "cur" : ""}" data-sh="add-lv" data-lv="${i}">${i}</button>`).join("")}</span></div>
+    ${S.addMsg ? `<p class="note" style="margin:0">${esc(S.addMsg)}</p>` : ""}
+    <button class="btn btn-primary" type="submit">入れる</button></form></div>`;
+  }
+  async function addSubmit(f) {
+    const name = String(f.elements.name.value || "").trim(),
+      school = String(f.elements.school.value || "").trim();
+    if (!name || S.busy) return;
+    S.addSchool = school;
+    S.busy = true;
+    const { data, error } = await call("coach_add_players", {
+      p_owner: S.coach.owner,
+      p_event: S.coach.event,
+      p_players: [{ rid: "m-" + Math.random().toString(36).slice(2, 12), name, school, level: S.addLv || 3, grade: 0 }],
+    });
+    S.busy = false;
+    if (error) {
+      toast(/not a coach/.test(error.message || "") ? "この練習試合の顧問・コーチではありません。顧問・コーチ用コードを入れ直してください" : jaErr(error));
+      return;
+    }
+    S.addMsg = data ? `${name}(${school || "学校なし"}・ランク${S.addLv || 3})を入れました。主催の顧問・コーチの画面にも出ます` : `${name}(${school || "学校なし"})は、もう入っています`;
+    await load(S.code, true);
+    const n = document.getElementById("sh-add-name");
+    if (n) n.focus();
+  }
   function bindPick(root) {
+    const af = root.querySelector("#sh-add");
+    if (af)
+      af.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        addSubmit(af);
+      });
     root.querySelectorAll("[data-pick]").forEach((x) =>
       x.addEventListener("change", () => {
         const id = x.dataset.pick;
@@ -464,6 +502,29 @@
     if (k === "view") {
       S.view = b.dataset.v;
       return draw();
+    }
+    if (k === "add-open") {
+      S.add = true;
+      S.addMsg = "";
+      draw();
+      const n = document.getElementById("sh-add-name");
+      if (n) n.focus();
+      return;
+    }
+    if (k === "add-close") {
+      S.add = false;
+      return draw();
+    }
+    if (k === "add-lv") {
+      S.addLv = Number(b.dataset.lv);
+      const f = document.getElementById("sh-add"),
+        nm = f && f.elements.name.value,
+        sc = f && f.elements.school.value;
+      S.addSchool = sc;
+      draw();
+      const f2 = document.getElementById("sh-add");
+      if (f2 && nm) f2.elements.name.value = nm;
+      return;
     }
     if (k === "pick-open") {
       if (window.App && App.Roster && App.Roster.load && !rosterList().length) await App.Roster.load();
@@ -582,7 +643,7 @@
     });
   }
   async function act(k, b) {
-    if (S.coach && /^(view|pick-)/.test(k)) return coachAct(k, b);
+    if (S.coach && /^(view|pick-|add-)/.test(k)) return coachAct(k, b);
     if (k === "live") return saveLive(b);
     if (k === "leave" && S.coach) {
       stopPoll();
@@ -771,7 +832,7 @@
   function startPoll() {
     stopPoll();
     S.timer = setInterval(() => {
-      if (S.data && !S.busy && !S.ask && document.visibilityState === "visible") load(S.code, true);
+      if (S.data && !S.busy && !S.ask && !S.add && !S.pick && document.visibilityState === "visible") load(S.code, true);
     }, POLL_MS);
   }
 

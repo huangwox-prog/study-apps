@@ -34,6 +34,7 @@
         level: clamp(parseInt(p.level, 10) || 3, 1, 5),
         photo: typeof p.photo === "string" && p.photo.startsWith("data:image/") ? p.photo : "",
         note: String(p.note || ""),
+        tag: String(p.tag || "").slice(0, 40), // ひとことメモ(部員の一覧に出る。メールの件名のようなもの)
         active: p.active !== false,
         createdAt: p.createdAt || Date.now(),
       }));
@@ -202,7 +203,7 @@
           ? `<div class="rs-grid">${shown
               .map((p) => {
                 const t = totalOf(p.id);
-                return `<button class="rs-card" data-action="rs-player" data-id="${p.id}">${avatar(p, 64)}<span class="rs-card-body"><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))}</span><span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗` : "試合なし"}</span></span></span></button>`;
+                return `<button class="rs-card" data-action="rs-player" data-id="${p.id}">${avatar(p, 64)}<span class="rs-card-body"><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))}</span>${p.tag ? `<span class="rs-tag">${esc(p.tag)}</span>` : ""}<span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗` : "試合なし"}</span></span></span></button>`;
               })
               .join("")}</div>`
           : `<p class="faint" style="margin:0">${q ? "見つかりませんでした" : "まだ誰もいません。上から登録してください。"}</p>`
@@ -223,13 +224,14 @@
       <button class="btn btn-ghost btn-sm" data-action="rs-close" style="align-self:flex-start">閉じる</button></div>
     <div class="rs-stats"><div><b>${t.events}</b><span>出場</span></div><div><b>${t.games}</b><span>試合</span></div><div><b>${t.w}<small>勝</small>${t.l}<small>敗</small></b><span>勝敗</span></div><div><b>${t.rate == null ? "—" : t.rate + "%"}</b><span>勝率</span></div></div>
     ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.e.name)}</b> <span class="faint">${esc(last.e.date || "")} · ${MODE[last.e.mode] || ""}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
-    <details class="more" ${ui.rsEdit ? "open" : ""}><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${p.id}" style="margin-top:10px">
+    <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${p.id}" style="margin-top:10px">
       <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>学校</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
       <label class="field"><span>学年</span><select class="select" name="grade">${GRADES.map((g, i) => `<option value="${i}" ${i === p.grade ? "selected" : ""}>${i ? g : "—"}</option>`).join("")}</select></label></div>
       <div class="field"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${p.id}"`, p.level)}</div>
-      <label class="field"><span>メモ(得意なショット・課題・けがなど)</span><textarea class="input" name="note" rows="3" maxlength="1000">${esc(p.note)}</textarea></label>
+      <label class="field"><span>ひとことメモ(部員の一覧に出ます。例: ペア たなか / 左きき)</span><input class="input" name="tag" maxlength="40" value="${esc(p.tag || "")}" placeholder="例: ペア たなか"></label>
+      <label class="field"><span>くわしいメモ(名前を押したときだけ出ます。得意なショット・課題・けがなど)</span><textarea class="input" name="note" rows="3" maxlength="1000">${esc(p.note)}</textarea></label>
       <div class="row"><button class="btn btn-primary btn-sm" type="submit">保存</button><button type="button" class="btn btn-ghost btn-sm" data-action="rs-active" data-id="${p.id}">${p.active ? "引退・休部にする" : "部員に戻す"}</button><button type="button" class="btn btn-del btn-sm" data-action="rs-del" data-id="${p.id}">マイ選手から消す</button></div></form></details>
-    ${p.note ? `<div class="rs-note"><b>メモ</b><p>${esc(p.note).replace(/\n/g, "<br>")}</p></div>` : ""}
+    ${p.note ? `<div class="rs-note"><b>くわしいメモ</b><p>${esc(p.note).replace(/\n/g, "<br>")}</p></div>` : ""}
     <h3 style="margin:6px 0 0">出場履歴</h3>
     ${t.h.length ? `<div class="rs-hist">${t.h.map((x) => `<button class="rs-hrow" data-action="rs-open-event" data-id="${x.e.id}"><span class="rs-hdate">${esc(x.e.date || "")}</span><span class="rs-hname"><b>${esc(x.e.name)}</b><span class="faint">${MODE[x.e.mode] || ""}</span></span><span class="rs-hres">${x.games ? `${x.games}試合 <b>${x.w}勝${x.l}敗</b>` : `<span class="faint">出場</span>`}</span></button>`).join("")}</div>` : `<p class="faint" style="margin:0">まだ出場がありません。練習試合の「選手」の画面で「マイ選手から入れる」を使うと、ここに出ます。</p>`}
     <h3 style="margin:6px 0 0">スポーツテスト</h3>
@@ -300,11 +302,7 @@
   App.rosterPickBtn = (e) => {
     if (isGuest() || !loaded) return "";
     const left = notIn(e).length;
-    return `<button type="button" class="btn btn-secondary btn-sm" data-action="rs-pick-open">マイ選手から選んで入れる(チェック)${activePlayers().length ? ` ${activePlayers().length}人` : ""}</button>${
-      left
-        ? `<button type="button" class="btn btn-primary btn-sm" data-action="rs-add-all">マイ選手を全員入れる(${left}人)</button>`
-        : ""
-    }`;
+    return `<button type="button" class="btn btn-secondary btn-sm" data-action="rs-pick-open">マイ選手から入れる${left ? `(まだ${left}人)` : ""}</button>`;
   };
   /* 名簿の人を試合に入れる(もう入っている人はとばす)。入れた人数 */
   function addFromRoster(e, ids) {
@@ -339,7 +337,7 @@
       .map((p) => {
         const done = inIds.has(p.id),
           on = sel.includes(p.id);
-        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))} · ランク${p.level}${done ? " · 入っています" : ""}</span></span></label>`;
+        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${esc(p.name)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))} · ランク${p.level}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
       })
       .join("")}</div>
     <div class="row"><button class="btn btn-primary" data-action="rs-pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`
@@ -588,7 +586,7 @@
       p.school = String(d.get("school") || "").trim();
       p.grade = clamp(parseInt(d.get("grade"), 10) || 0, 0, 6);
       p.note = String(d.get("note") || "");
-      ui.rsEdit = false;
+      p.tag = String(d.get("tag") || "").trim().slice(0, 40);
       Roster.save();
       render();
       toast("保存しました");
