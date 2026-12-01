@@ -643,7 +643,7 @@
     const fmt = `${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
     return `<section class="hero"><span class="kicker">${modeName(e)}${isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
-    <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt} · 1人1日${e.maxPerDay}試合まで</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
+    <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>
     <div class="hero-actions"><button class="btn btn-excel btn-sm" data-action="toggle-export">Excelに貼り付け</button>${App.shareBtn ? App.shareBtn(e) : ""}</div>
     ${ui.showSettings ? settingsHTML(e) : ""}</section>`;
@@ -652,7 +652,6 @@
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
     <label>点数 <select class="select" data-change="ev-points">${[21, 15, 11].map((p) => `<option ${e.points === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
-    <label>1人1日の上限 <select class="select" data-change="ev-maxday">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((p) => `<option ${e.maxPerDay === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
     ${ui.confirm === "del-event" ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>` : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを削除</button>`}</div>`;
   }
 

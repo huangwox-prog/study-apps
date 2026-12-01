@@ -1401,11 +1401,6 @@ const Core = (() => {
       cnt = {};
     placed.forEach((id) => (cnt[id] = (cnt[id] || 0) + 1));
     const dup = Object.keys(cnt).filter((id) => cnt[id] > 1);
-    const dayCnt = {};
-    e.practice.rounds
-      .slice(0, ri + 1)
-      .filter((x) => x.day === r.day)
-      .forEach((x) => pPlaced(x).forEach((id) => (dayCnt[id] = (dayCnt[id] || 0) + 1)));
     const per = r.matches.map((m) => {
       const out = [];
       const A = m.a.filter(Boolean),
@@ -1455,11 +1450,6 @@ const Core = (() => {
             out.push({ lv: "info", t: `別の学校どうしのペア:${schoolsOf(pm[S[0]], pm[S[1]])}` });
         }
       });
-      both
-        .filter((id, i) => both.indexOf(id) === i && dayCnt[id] > e.maxPerDay)
-        .forEach((id) =>
-          out.push({ lv: "warn", t: `${nm(id)} は${r.day}日目に${dayCnt[id]}試合目(上限${e.maxPerDay})` })
-        );
       return out;
     });
     const unplaced = e.players.filter((p) => !placed.includes(p.id) && !r.rest.includes(p.id)).map((p) => p.id);
@@ -1568,7 +1558,7 @@ const Core = (() => {
         type: "singles",
         games: 1,
         points: 21,
-        maxPerDay: 6,
+        maxPerDay: 99, /* 1人1日の上限は使わない(設定もなくした) */
         groupSize: 4,
         splitMethod: "level",
         spreadSchools: true,
@@ -1624,7 +1614,7 @@ const Core = (() => {
     ev.type = old.type === "doubles" && mode !== "practice" ? "doubles" : "singles";
     ev.games = old.games === 3 ? 3 : 1;
     ev.points = [11, 15, 21].includes(old.points) ? old.points : 21;
-    ev.maxPerDay = clamp(parseInt(old.maxPerDay, 10) || 6, 1, 12);
+    ev.maxPerDay = 99; /* 1人1日の上限は使わない */
     ev.groupSize = clamp(parseInt(old.groupSize, 10) || 4, 3, 8);
     ev.splitMethod = old.splitMethod === "balanced" || old.splitMethod === "level" ? old.splitMethod : "level";
     ev.spreadSchools = old.spreadSchools !== false;
@@ -1766,6 +1756,7 @@ const Core = (() => {
     const base = blankEvent();
     const e = Object.assign(base, ev);
     e.v = SCHEMA;
+    e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";
     e.games = e.games === 3 ? 3 : 1;

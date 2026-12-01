@@ -5186,11 +5186,6 @@ const Core = (() => {
       cnt = {};
     placed.forEach((id) => (cnt[id] = (cnt[id] || 0) + 1));
     const dup = Object.keys(cnt).filter((id) => cnt[id] > 1);
-    const dayCnt = {};
-    e.practice.rounds
-      .slice(0, ri + 1)
-      .filter((x) => x.day === r.day)
-      .forEach((x) => pPlaced(x).forEach((id) => (dayCnt[id] = (dayCnt[id] || 0) + 1)));
     const per = r.matches.map((m) => {
       const out = [];
       const A = m.a.filter(Boolean),
@@ -5240,11 +5235,6 @@ const Core = (() => {
             out.push({ lv: "info", t: `別の学校どうしのペア:${schoolsOf(pm[S[0]], pm[S[1]])}` });
         }
       });
-      both
-        .filter((id, i) => both.indexOf(id) === i && dayCnt[id] > e.maxPerDay)
-        .forEach((id) =>
-          out.push({ lv: "warn", t: `${nm(id)} は${r.day}日目に${dayCnt[id]}試合目(上限${e.maxPerDay})` })
-        );
       return out;
     });
     const unplaced = e.players.filter((p) => !placed.includes(p.id) && !r.rest.includes(p.id)).map((p) => p.id);
@@ -5353,7 +5343,7 @@ const Core = (() => {
         type: "singles",
         games: 1,
         points: 21,
-        maxPerDay: 6,
+        maxPerDay: 99, /* 1人1日の上限は使わない(設定もなくした) */
         groupSize: 4,
         splitMethod: "level",
         spreadSchools: true,
@@ -5409,7 +5399,7 @@ const Core = (() => {
     ev.type = old.type === "doubles" && mode !== "practice" ? "doubles" : "singles";
     ev.games = old.games === 3 ? 3 : 1;
     ev.points = [11, 15, 21].includes(old.points) ? old.points : 21;
-    ev.maxPerDay = clamp(parseInt(old.maxPerDay, 10) || 6, 1, 12);
+    ev.maxPerDay = 99; /* 1人1日の上限は使わない */
     ev.groupSize = clamp(parseInt(old.groupSize, 10) || 4, 3, 8);
     ev.splitMethod = old.splitMethod === "balanced" || old.splitMethod === "level" ? old.splitMethod : "level";
     ev.spreadSchools = old.spreadSchools !== false;
@@ -5551,6 +5541,7 @@ const Core = (() => {
     const base = blankEvent();
     const e = Object.assign(base, ev);
     e.v = SCHEMA;
+    e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";
     e.games = e.games === 3 ? 3 : 1;
@@ -7452,7 +7443,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const fmt = `${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
     return `<section class="hero"><span class="kicker">${modeName(e)}${isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
-    <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt} · 1人1日${e.maxPerDay}試合まで</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
+    <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>
     <div class="hero-actions"><button class="btn btn-excel btn-sm" data-action="toggle-export">Excelに貼り付け</button>${App.shareBtn ? App.shareBtn(e) : ""}</div>
     ${ui.showSettings ? settingsHTML(e) : ""}</section>`;
@@ -7461,7 +7452,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
     <label>点数 <select class="select" data-change="ev-points">${[21, 15, 11].map((p) => `<option ${e.points === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
-    <label>1人1日の上限 <select class="select" data-change="ev-maxday">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((p) => `<option ${e.maxPerDay === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
     ${ui.confirm === "del-event" ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>` : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを削除</button>`}</div>`;
   }
 
@@ -8658,8 +8648,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       )
       .join("");
     return `${leaguePillsHTML(e)}<section class="card ${lgClass(li)}"><div class="card-head"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h2 style="color:var(--lg)">${letter(li)}リーグ 星取表</h2><p class="faint">○ 勝ち ● 負け。順位は BWF 一般競技規程 16.2 のとおり。</p></div></div></div>${hoshiHTML(e, li)}</section>
-    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合${days.length > 1 ? ` · 1日 ${e.maxPerDay}試合までなので ${days.length}日に分けています` : ""}。</p></div></div>
-      <div class="day-load ${mx > e.maxPerDay && days.length < 2 ? "is-over" : ""}">1人あたり最大 ${mx}試合 / 1日の上限 ${e.maxPerDay}</div><div class="stack">${dayBlocks}</div></section>`;
+    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div></div>
+      <div class="stack">${dayBlocks}</div></section>`;
   }
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
@@ -8879,9 +8869,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${
       n >= 2
         ? (() => {
-            const K = Math.ceil(Math.log2(n)),
-              over = K > e.maxPerDay;
-            return `<p class="day-load ${over ? "is-over" : ""}">勝ち進むと1人 最大 ${K}試合。${over ? `1日${e.maxPerDay}試合を超えるので、途中の回戦で日を分けてください。` : `1日${e.maxPerDay}試合に収まります。`}</p>`;
+            const K = Math.ceil(Math.log2(n));
+            return `<p class="day-load">勝ち進むと1人 最大 ${K}試合。</p>`;
           })()
         : ""
     }

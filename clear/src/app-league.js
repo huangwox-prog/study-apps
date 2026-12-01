@@ -151,8 +151,8 @@
       )
       .join("");
     return `${leaguePillsHTML(e)}<section class="card ${lgClass(li)}"><div class="card-head"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h2 style="color:var(--lg)">${letter(li)}リーグ 星取表</h2><p class="faint">○ 勝ち ● 負け。順位は BWF 一般競技規程 16.2 のとおり。</p></div></div></div>${hoshiHTML(e, li)}</section>
-    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合${days.length > 1 ? ` · 1日 ${e.maxPerDay}試合までなので ${days.length}日に分けています` : ""}。</p></div></div>
-      <div class="day-load ${mx > e.maxPerDay && days.length < 2 ? "is-over" : ""}">1人あたり最大 ${mx}試合 / 1日の上限 ${e.maxPerDay}</div><div class="stack">${dayBlocks}</div></section>`;
+    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div></div>
+      <div class="stack">${dayBlocks}</div></section>`;
   }
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
@@ -372,9 +372,8 @@
     ${
       n >= 2
         ? (() => {
-            const K = Math.ceil(Math.log2(n)),
-              over = K > e.maxPerDay;
-            return `<p class="day-load ${over ? "is-over" : ""}">勝ち進むと1人 最大 ${K}試合。${over ? `1日${e.maxPerDay}試合を超えるので、途中の回戦で日を分けてください。` : `1日${e.maxPerDay}試合に収まります。`}</p>`;
+            const K = Math.ceil(Math.log2(n));
+            return `<p class="day-load">勝ち進むと1人 最大 ${K}試合。</p>`;
           })()
         : ""
     }
