@@ -7320,6 +7320,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <div class="nav-right">${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
+  /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
+  const joinCard = () =>
+    window.Share
+      ? `<button class="card rs-home rs-home-btn" data-action="join-code"><span class="rs-home-ico" aria-hidden="true">📱</span><span><b>試合コードで参加(選手の方)</b><span class="faint">8桁のコードかQRコードで、対戦表を見る・点数を入れる</span></span><span class="rs-home-go">›</span></button>`
+      : "";
   function acctHTML() {
     const C = window.Cloud;
     if (!C) return "";
@@ -7364,7 +7369,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${left ? makeGrid : ""}
     <div class="row"><button class="btn ${left ? "btn-secondary" : "btn-primary"}" data-action="go-login">ログイン・新規登録</button></div>
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
     ${
       old.length
@@ -7377,7 +7382,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice">見本の練習試合(32人)</button> <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人)</button></p>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}
     ${list.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${list.map(eventCardHTML).join("")}</div></section>` : ""}
     ${accountHTML()}${legalFooter()}`;
   }
@@ -8073,6 +8078,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ui.confirmDel = null;
       render();
     },
+    "join-code": () => window.Share && window.Share.open(""),
     "acct-menu": () => {
       ui.acctOpen = !ui.acctOpen;
       render();
