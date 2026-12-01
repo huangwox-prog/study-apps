@@ -30,24 +30,28 @@
 .sh-page .hero-stats{gap:16px}
 .sh-page .card{padding:12px 10px}
 .sh-page .pgrid{gap:6px}
-.sh-page .pmatch{grid-template-columns:2.6em minmax(0,1fr) auto minmax(0,1fr)!important;gap:4px 5px;padding:6px 6px 6px 4px;border-radius:12px 12px 12px 20px}
+/* スマホ: 1段目に 番号・コート・試合開始、2段目に 左の選手|点数|右の選手(ぎゅうぎゅうにしない) */
+.sh-page .pmatch{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:8px 8px;padding:10px 10px 12px;border-radius:16px}
 .sh-page .pmatch>*{grid-column:auto!important}
-.sh-page .pmatch>.pm-extra{grid-column:1/-1!important}
-.sh-page .pm-num{flex-direction:column!important;gap:1px;font-size:.9rem}
-.sh-page .court-lb{font-size:.56rem}
-.sh-page .court-in{width:2.4em;height:1.8em;font-size:.8rem;border-radius:7px}
-.sh-page .team{padding:2px 3px!important;border-width:1px;border-radius:9px;gap:0}
+.sh-page .pmatch>.pm-num,.sh-page .pmatch>.pm-extra{grid-column:1/-1!important}
+.sh-page .pm-num{flex-direction:row!important;align-items:center;gap:8px;font-size:1.05rem;padding-bottom:6px;border-bottom:1px solid var(--hairline)}
+.sh-page .pm-num .court-in{order:2}.sh-page .pm-num .court-lb{order:1;font-size:.72rem;margin-left:6px}.sh-page .pm-num .live-btn{order:3;margin-left:auto;font-size:.8rem;padding:6px 12px}
+.sh-page .court-in{width:2.8em;height:2em;font-size:.9rem;border-radius:8px}
+.sh-page .hero,.sh-page .card{border-radius:20px!important}
+.sh-page .hero{padding:18px 18px 16px}
+.sh-page .sh-search{padding:10px 12px 12px}
+.sh-page .team{padding:4px 4px!important;border-width:1px;border-radius:10px;gap:2px}
 .sh-page .team.b{align-items:stretch!important;text-align:right!important}
-.sh-page .member{padding:2px 4px;display:block}
-.sh-page .member .pname{font-size:.84rem;line-height:1.25;display:block;overflow-wrap:anywhere}
-.sh-page .member .pschool{font-size:.6rem;line-height:1.2}
-.sh-page .pm-mid{min-width:48px!important;padding:2px 0!important;justify-self:stretch!important}
+.sh-page .member{padding:4px 6px;display:block}
+.sh-page .member .pname{font-size:.95rem;line-height:1.3;display:block;overflow-wrap:anywhere}
+.sh-page .member .pschool{font-size:.7rem;line-height:1.3}
+.sh-page .pm-mid{min-width:64px!important;padding:2px 0!important;justify-self:stretch!important}
 .sh-page .glines{gap:0}
 .sh-page .glines small{display:none}
 .sh-page .glines b{font-size:.9rem}
 .sh-page .pm-extra{padding-top:6px}
 .sh-page .pm-extra .game{justify-content:center}
-.sh-page .card-head h2{font-size:1rem}
+.sh-page .card-head h2{font-size:1.15rem}
 }
 .court-in.dup{border-color:#e0a100;background:rgba(255,190,0,.18)}
 .sh-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
