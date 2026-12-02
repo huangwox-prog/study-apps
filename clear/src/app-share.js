@@ -76,7 +76,7 @@
   function coachHTML(alone) {
     if (S.loading) return "";
     return `<div class="${alone ? "" : "coach-box "}stack">${alone ? "" : `<h3 style="margin:0">顧問・コーチ用コード(ほかの学校の顧問・コーチ用)</h3>`}
-    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、この練習試合に<b>自分のマイ選手を入れる</b>・<b>成績(選手の強さ)を見る</b>・<b>点数を入れる</b>ができます。対戦を組む・選手を消す・設定を変えるのは、あなただけです。</p>
+    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。</p>
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach

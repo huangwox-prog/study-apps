@@ -4159,3 +4159,5 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 .sh-page .team .member{display:block!important;min-width:0}
 .sh-page .member .pname{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sh-page .member .pschool{display:block}
+/* 対戦の表: 名前の途中で折り返さない(人と人のあいだでだけ折り返す) */
+.mtable [data-pid]{white-space:nowrap}
