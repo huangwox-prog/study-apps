@@ -144,7 +144,16 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(row.data.players.filter((p) => p.name === "コーチが足した人").length === 1, "同時: やり直すと1人だけ入る");
 
   // ---- 顧問・コーチどうしの連絡 ----
+  // ニックネームが無い人は、連絡を開くとニックネームをつける欄が出る
+  await P.evaluate(() => { window.Cloud.profile = Object.assign({}, window.Cloud.profile, { nickname: null }); const D = JSON.parse(localStorage.getItem("__mockdb")); D.profiles["u-2"].nickname = null; localStorage.setItem("__mockdb", JSON.stringify(D)); Object.assign(window.__mockdb, D); App.render(); });
   await P.click('[data-action="chat-open"]'); await P.waitForSelector(".chat-panel"); await T(300);
+  ok(await P.isVisible(".chat-nick") && !(await P.$("#chat-body")), "連絡(ニックネームなし): 『ニックネームをつけてください』と入れる欄が出て、まだ送れない");
+  ok((await P.textContent(".chat-nick")).includes("ニックネームをつけてください"), "連絡(ニックネームなし): 文がわかりやすい");
+  await shot("連絡ニックネーム");
+  await P.fill("#chat-nick", "   "); await P.evaluate(() => document.querySelector('form[data-form="chat-nick"]').requestSubmit()); await T(200);
+  ok(!(await db()).profiles["u-2"].nickname, "連絡(ニックネームなし): 空白だけでは決まらない");
+  await P.fill("#chat-nick", "すずき"); await P.click('form[data-form="chat-nick"] button[type=submit]'); await T(400);
+  ok((await db()).profiles["u-2"].nickname === "すずき" && (await db()).profiles["u-2"].team === "北高" && !!(await P.$("#chat-body")), "連絡: つけるとすぐ送れるようになる(チーム名はそのまま)");
   ok((await P.textContent(".chat-msgs")).includes("まだ連絡はありません"), "連絡: はじめは空");
   await P.click('[data-action="chat-quick"][data-i="0"]'); await T(400);
   ok((await P.textContent(".chat-msgs")).includes("自分のチームの選手を追加してください"), "連絡: ボタン1つで『自分のチームの選手を追加してください』を送れる");
@@ -162,6 +171,11 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   await P.click(`[data-action="open-event"][data-id="${evId}"]`); await P.waitForSelector(".members"); await T(300);
   const mem2 = await P.textContent(".members");
   ok(/主催\s*たなか\s*西高\s*\(あなた\)/.test(mem2) && /すずき/.test(mem2), "主催: 参加している顧問・コーチに すずき が出る");
+  ok((await P.textContent(".hero")).includes("共同開催・顧問・コーチ 1人が参加"), "主催: 試合の上にも『共同開催』の印");
+  await P.click('[data-action="home"]'); await T(400);
+  ok((await P.textContent(`.event-card:has([data-id="${evId}"])`)).includes("共同開催・顧問・コーチ 1人が参加"), "主催: 一覧のカードに『共同開催』の印");
+  ok(!(await P.$$eval(".event-card .chip-cohost", (a) => a.length > 1)), "主催: 共同開催でない試合には印は出ない");
+  await P.click(`[data-action="open-event"][data-id="${evId}"]`); await P.waitForSelector(".members"); await T(200);
   ok(await P.evaluate(() => App.ev().players.some((p) => p.name === "北村 一") && App.ev().practice.rounds.length >= 1), "主催: コーチが入れた選手・回転が出る");
   await P.waitForSelector(".chat-badge"); ok((await P.textContent(".chat-badge")).trim() === "2", "主催: 連絡の未読の数が出る(2)");
   ok(await P.evaluate(() => { const r = document.querySelector(".chat-fab").getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && getComputedStyle(document.querySelector(".chat-fab")).position === "fixed"; }), "連絡: 右下にいつも出ている(スクロールしても)");

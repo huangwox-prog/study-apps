@@ -126,8 +126,18 @@
     const { data, error } = await c.client.rpc("coach_events");
     C.loading = false;
     C.list = error ? [] : data || [];
+    // 自分が主催で、顧問・コーチが入っている試合(一覧に「共同開催」と出す)
+    const r = await c.client.from("event_coaches").select("event_id").eq("owner", c.user.id);
+    C.hosted = {};
+    (r.data || []).forEach((x) => (C.hosted[x.event_id] = (C.hosted[x.event_id] || 0) + 1));
     App.render();
   }
+  /* 自分が主催の試合に入っている顧問・コーチの人数(試合を開いているときは、参加している人の一覧の方が新しい) */
+  App.cohostCount = (id) => {
+    const m = M[id];
+    if (m && m.list && m.owner === (cloud() && cloud().user.id)) return Math.max(0, m.list.length - 1);
+    return (C.hosted && C.hosted[id]) || 0;
+  };
   const coachCard = (act) =>
     `<button class="card rs-home rs-home-btn" data-action="${act}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
   App.coachHomeHTML = () => {
@@ -347,11 +357,14 @@
     const n = (M[e.id] && M[e.id].list && M[e.id].list.length) || 0;
     return `<div class="chat-back" data-action="chat-close-bg"></div><aside class="chat-panel" role="dialog" aria-label="顧問・コーチどうしの連絡">
     <header class="chat-head"><div><b>顧問・コーチどうしの連絡</b><span>${n}人 · 選手には見えません</span></div><button class="chat-x" data-action="chat-close" aria-label="閉じる">×</button></header>
-    ${window.Cloud.nickname && !window.Cloud.nickname() ? `<div class="chat-nonick">ニックネームが無いので「名前なし」と出ます。<button class="link-btn" data-action="nick-from-chat">アカウントの設定で決める</button></div>` : ""}
     <div class="chat-msgs" data-part="chat">${msgs}</div>
     ${t.err ? `<div class="chat-err">${esc(t.err)}</div>` : ""}
-    <div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
-    <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="1" maxlength="300" placeholder="連絡を書く"></textarea><button class="chat-send" type="submit" ${t.busy ? "disabled" : ""} aria-label="送る">送る</button></form></aside>`;
+    ${
+      window.Cloud.nickname && !window.Cloud.nickname()
+        ? `<form class="chat-nick" data-form="chat-nick"><b>連絡するには、ニックネームをつけてください</b><span>ほかの顧問・コーチに、だれが書いたか分かるように表示されます(20文字まで・あとで変えられます)。</span><div class="chat-nick-row"><input class="input" name="nick" id="chat-nick" maxlength="20" required autocomplete="nickname" placeholder="例: 山田"><button class="chat-send" type="submit">決める</button></div></form>`
+        : `<div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+    <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="1" maxlength="300" placeholder="連絡を書く"></textarea><button class="chat-send" type="submit" ${t.busy ? "disabled" : ""} aria-label="送る">送る</button></form>`
+    }</aside>`;
   }
   /* 入力欄: 書くと高さがのびる。Ctrl(Mac は ⌘)+Enter でも送れる */
   document.addEventListener("input", (ev) => {
@@ -373,6 +386,10 @@
       t = T[e.id];
     body = String(body || "").trim();
     if (!c || !t || t.busy || !body) return false;
+    if (window.Cloud.nickname && !window.Cloud.nickname()) {
+      App.render(); // ニックネームをつける欄を出す
+      return false;
+    }
     if (body.length > 300) {
       t.err = "300文字までにしてください";
       App.render();
@@ -394,6 +411,19 @@
     return true;
   }
   Object.assign(F, {
+    "chat-nick": async (f) => {
+      const v = String(f.elements.nick.value || "").trim();
+      if (!v || v.length > 20) return App.toast("ニックネームを入れてください(20文字まで)");
+      try {
+        await window.Cloud.setProfile(v, window.Cloud.team ? window.Cloud.team() : "");
+      } catch (e) {
+        if (!/no team/.test(e.message || "")) return App.toast("保存できませんでした。電波の状態を確かめてください");
+      }
+      App.toast("ニックネームをつけました。連絡を送れます");
+      App.render();
+      const x = document.getElementById("chat-body");
+      if (x) x.focus();
+    },
     chat: async (f) => {
       const e = App.ev();
       if (!e) return;

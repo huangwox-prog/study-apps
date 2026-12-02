@@ -858,7 +858,10 @@
   }
   /* ほかの顧問・コーチが主催の練習試合(顧問・コーチとして入っている)の印 */
   const hostTag = (x) => {
-    if (!Store.foreign(x.id)) return "";
+    if (!Store.foreign(x.id)) {
+      const n = App.cohostCount ? App.cohostCount(x.id) : 0;
+      return n ? `<span class="chip chip-cohost">共同開催・顧問・コーチ ${n}人が参加</span>` : "";
+    }
     const n = App.ownerName ? App.ownerName(x.id) : "";
     return `<span class="chip chip-cohost">共同開催・主催 ${esc(n || "ほかの顧問・コーチ")}</span>`;
   };

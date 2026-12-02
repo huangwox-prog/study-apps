@@ -4064,3 +4064,7 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 }
 @media print{html{background:#fff!important}}
 @media print{html,:root,:root[data-theme="dark"]{background:#fff!important;color-scheme:light!important}}
+.chat-nick{display:flex;flex-direction:column;gap:6px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--hairline);background:color-mix(in srgb,#ffbe00 12%,var(--bg))}
+.chat-nick span{font-size:.82rem;color:var(--text-secondary)}
+.chat-nick-row{display:flex;gap:8px}
+.chat-nick-row .input{flex:1;min-width:0;height:44px;border-radius:22px;padding:0 16px}

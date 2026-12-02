@@ -34,7 +34,7 @@
         rows.forEach((r) => { Object.assign(r, st.patch); if (table === "events") bump(r); }); persist();
         return { data: st.ret ? rows.map((r) => ({ rev: r.rev })) : null, error: null }; }
       if (st.op === "delete") { if (table === "events") rows = rows.filter((r) => r.user_id === uidNow()); DB[table] = DB[table].filter((r) => !rows.includes(r)); persist(); return { data: null, error: null }; }
-      const pick = (r) => (table === "shares" ? { code: r.code, enabled: r.enabled } : table === "events" ? { id: r.id, data: r.data, rev: r.rev || 0, user_id: r.user_id } : { id: r.id, data: r.data });
+      const pick = (r) => (table === "shares" ? { code: r.code, enabled: r.enabled } : table === "events" ? { id: r.id, data: r.data, rev: r.rev || 0, user_id: r.user_id } : table === "event_coaches" ? { owner: r.owner, event_id: r.event_id, coach: r.coach } : { id: r.id, data: r.data });
       if (st.single) return { data: rows[0] ? pick(rows[0]) : null, error: null };
       return { data: rows.map(pick), error: null };
     };
