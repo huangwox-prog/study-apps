@@ -220,7 +220,7 @@
     const me = c.user.id,
       mine = m.owner === me;
     const chip = (x) =>
-      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "(名前なし)")}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
+      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
     return `<div class="members"><span class="faint">参加している先生 ${list.length}人</span>${list.map(chip).join("")}${chatBtn(e)}</div>`;
   };
 
@@ -300,11 +300,12 @@
       ? t.msgs
           .map(
             (m) =>
-              `<div class="chat-msg ${m.by === me ? "mine" : ""}"><div class="chat-meta">${esc(m.name || "(名前なし)")}<span>${esc(hhmm(m.at))}</span></div><div class="chat-body">${esc(m.body)}</div></div>`
+              `<div class="chat-msg ${m.by === me ? "mine" : ""}"><div class="chat-meta">${esc(m.name || "名前なし")}<span>${esc(hhmm(m.at))}</span></div><div class="chat-body">${esc(m.body)}</div></div>`
           )
           .join("")
       : `<p class="faint" style="margin:auto;text-align:center">${t.loaded ? "まだ連絡はありません。<br>下のボタンや入力欄から送れます。" : "読み込み中…"}</p>`;
     return `<div class="modal-bg" data-action="chat-close-bg"><div class="modal chat-modal stack"><div class="card-head" style="margin:0"><div><h2>先生どうしの連絡</h2><span class="faint" style="font-size:.8rem">この練習試合の主催と顧問・コーチだけが見られます(選手には見えません)</span></div><button class="btn btn-ghost btn-sm" data-action="chat-close">閉じる</button></div>
+    ${window.Cloud.nickname && !window.Cloud.nickname() ? `<div class="chat-nonick faint">ニックネームが無いので「名前なし」と出ます。<button class="link-btn" data-action="nick-from-chat">ニックネームを決める</button></div>` : ""}
     <div class="chat-msgs" data-part="chat">${msgs}</div>
     ${t.err ? `<div class="confirm perr">${esc(t.err)}</div>` : ""}
     <div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
@@ -385,6 +386,16 @@
       const e = App.ev();
       if (e && T[e.id]) T[e.id].open = false;
       App.render();
+    },
+    "nick-from-chat": () => {
+      const e = App.ev();
+      if (e && T[e.id]) T[e.id].open = false;
+      App.ui.acctOpen = true;
+      App.ui.nickEdit = true;
+      App.render();
+      scrollTo(0, 0);
+      const x = document.getElementById("nick-in");
+      if (x) x.focus();
     },
     "chat-quick": (b) => {
       const e = App.ev();

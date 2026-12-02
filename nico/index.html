@@ -3921,6 +3921,7 @@ details[open] > summary {
 .mem-x{color:var(--ink-text-2)}
 .chip-btn{color:var(--text)}
 .hero .chip-cohost{color:#c3ccff;background:rgba(123,140,255,.22)}
+.chat-nonick{font-size:.82rem}
 
 </style></head>
 <body>
@@ -6154,8 +6155,11 @@ if (typeof module !== "undefined") module.exports = Core;
             setTimeout(() => window.App && App.toast && App.toast("メールの確認が終わりました。ログインしています"), 900);
           if (location.hash && /access_token|type=/.test(location.hash))
             history.replaceState(null, "", here() + location.search);
-          const db = makeDb(client, session.user.id);
-          this.ensureNick().then(() => resolve(db));
+          resolve(makeDb(client, session.user.id));
+          // ニックネームは任意。あとで読んで、あれば上に出す(使い始めるのは止めない)
+          this.loadProfile()
+            .then(() => window.App && App.render && App.render())
+            .catch(() => {});
         };
         client.auth.onAuthStateChange((event, session) => {
           // この中で Supabase の別の呼び出しを待つと止まることがあるので、次の順番に回す
@@ -6226,19 +6230,6 @@ if (typeof module !== "undefined") module.exports = Core;
     nickname() {
       return (this.profile && this.profile.nickname) || "";
     },
-    /* ニックネームは必須。まだ無い人は、使い始める前に決めてもらう */
-    async ensureNick() {
-      try {
-        await this.loadProfile();
-      } catch (e) {
-        return; // 読めないとき(電波・準備前)は止めない
-      }
-      if (this.nickname()) return;
-      await new Promise((res) => {
-        UI.nickDone = res;
-        UI.show("nick");
-      });
-    },
     async setNickname(name) {
       const nn = String(name || "").trim();
       const { error } = await this.client.rpc("set_nickname", { p_name: nn });
@@ -6272,7 +6263,7 @@ if (typeof module !== "undefined") module.exports = Core;
       const email = `<label class="field"><span>メールアドレス</span><input class="input" type="email" name="email" autocomplete="email" required value="${esc(this.email)}"></label>`;
       const pass = (ac, label = "パスワード") =>
         `<label class="field"><span>${label}</span><input class="input" type="password" name="password" autocomplete="${ac}" minlength="8" required></label>`;
-      const nick = `<label class="field"><span>ニックネーム(ほかの先生に見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" required placeholder="例: 山田(西高)" value="${esc(this.nick || "")}"></label>`;
+      const nick = `<label class="field"><span>ニックネーム(なくてもOK・いっしょに練習試合を開くほかの先生に見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" placeholder="例: 山田(西高)" value="${esc(this.nick || "")}"></label>`;
       const dis = this.busy ? "disabled" : "";
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
@@ -6284,8 +6275,6 @@ if (typeof module !== "undefined") module.exports = Core;
         body = `<h2>パスワードの再設定</h2>${msg}<p class="faint" style="margin:0">登録したメールアドレスに、再設定のリンクを送ります。</p>${email}<button class="btn btn-primary" type="submit" ${dis}>リンクを送る</button><div class="auth-links">${link("login", "ログインに戻る")}</div>`;
       else if (this.mode === "newpass")
         body = `<h2>新しいパスワード</h2>${msg}${pass("new-password", "新しいパスワード(8文字以上)")}<button class="btn btn-primary" type="submit" ${dis}>変更してはじめる</button>`;
-      else if (this.mode === "nick")
-        body = `<h2>ニックネームを決めてください</h2>${msg}<p class="faint" style="margin:0">いっしょに練習試合を開くとき、ほかの先生に「だれが入っているか」として見えます。あとで変えられます。</p>${nick}<button class="btn btn-primary" type="submit" ${dis}>決定してはじめる</button>`;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
@@ -6318,8 +6307,8 @@ if (typeof module !== "undefined") module.exports = Core;
       if (em) this.email = em.value.trim();
       const nk = f.elements.nick;
       if (nk) this.nick = nk.value.trim();
-      if (nk && (!this.nick || this.nick.length > 20)) {
-        this.show(this.mode, "ニックネームを入れてください(20文字まで)", "err");
+      if (nk && this.nick.length > 20) {
+        this.show(this.mode, "ニックネームは20文字までにしてください", "err");
         return;
       }
       if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
@@ -6340,7 +6329,7 @@ if (typeof module !== "undefined") module.exports = Core;
           const { data, error } = await c.auth.signUp({
             email: this.email,
             password: pw.value,
-            options: { emailRedirectTo: here(), data: { nickname: this.nick } },
+            options: { emailRedirectTo: here(), data: this.nick ? { nickname: this.nick } : {} },
           });
           if (error) throw error;
           // メールの確認がいる設定なら、session は空で返る
@@ -6358,11 +6347,6 @@ if (typeof module !== "undefined") module.exports = Core;
             `${this.email} に再設定のリンクを送りました。メールのリンクを押して、新しいパスワードを決めてください。`,
             "ok"
           );
-        } else if (this.mode === "nick") {
-          await Cloud.setNickname(this.nick);
-          const done = this.nickDone;
-          this.nickDone = null;
-          if (done) done();
         } else if (this.mode === "newpass") {
           const { error } = await c.auth.updateUser({ password: pw.value });
           if (error) throw error;
@@ -7908,7 +7892,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "(ニックネームなし)")}</b><span class="faint">${esc(em)}</span>${
             ui.nickEdit
               ? `<form class="row nick-form" data-form="nick"><input class="input" name="nick" id="nick-in" maxlength="20" required value="${esc(nn)}" aria-label="ニックネーム"><button class="btn btn-primary btn-sm" type="submit">決定</button></form>`
-              : `<button class="btn btn-ghost btn-sm" data-action="nick-edit">ニックネームを変える</button>`
+              : `<button class="btn btn-ghost btn-sm" data-action="nick-edit">${nn ? "ニックネームを変える" : "ニックネームを決める(なくてもOK)"}</button>`
           }<span class="faint">ニックネームは、いっしょに練習試合を開くほかの先生に見えます。データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
     }</span>`;
@@ -13064,7 +13048,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const me = c.user.id,
       mine = m.owner === me;
     const chip = (x) =>
-      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "(名前なし)")}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
+      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
     return `<div class="members"><span class="faint">参加している先生 ${list.length}人</span>${list.map(chip).join("")}${chatBtn(e)}</div>`;
   };
 
@@ -13144,11 +13128,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ? t.msgs
           .map(
             (m) =>
-              `<div class="chat-msg ${m.by === me ? "mine" : ""}"><div class="chat-meta">${esc(m.name || "(名前なし)")}<span>${esc(hhmm(m.at))}</span></div><div class="chat-body">${esc(m.body)}</div></div>`
+              `<div class="chat-msg ${m.by === me ? "mine" : ""}"><div class="chat-meta">${esc(m.name || "名前なし")}<span>${esc(hhmm(m.at))}</span></div><div class="chat-body">${esc(m.body)}</div></div>`
           )
           .join("")
       : `<p class="faint" style="margin:auto;text-align:center">${t.loaded ? "まだ連絡はありません。<br>下のボタンや入力欄から送れます。" : "読み込み中…"}</p>`;
     return `<div class="modal-bg" data-action="chat-close-bg"><div class="modal chat-modal stack"><div class="card-head" style="margin:0"><div><h2>先生どうしの連絡</h2><span class="faint" style="font-size:.8rem">この練習試合の主催と顧問・コーチだけが見られます(選手には見えません)</span></div><button class="btn btn-ghost btn-sm" data-action="chat-close">閉じる</button></div>
+    ${window.Cloud.nickname && !window.Cloud.nickname() ? `<div class="chat-nonick faint">ニックネームが無いので「名前なし」と出ます。<button class="link-btn" data-action="nick-from-chat">ニックネームを決める</button></div>` : ""}
     <div class="chat-msgs" data-part="chat">${msgs}</div>
     ${t.err ? `<div class="confirm perr">${esc(t.err)}</div>` : ""}
     <div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
@@ -13229,6 +13214,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const e = App.ev();
       if (e && T[e.id]) T[e.id].open = false;
       App.render();
+    },
+    "nick-from-chat": () => {
+      const e = App.ev();
+      if (e && T[e.id]) T[e.id].open = false;
+      App.ui.acctOpen = true;
+      App.ui.nickEdit = true;
+      App.render();
+      scrollTo(0, 0);
+      const x = document.getElementById("nick-in");
+      if (x) x.focus();
     },
     "chat-quick": (b) => {
       const e = App.ev();

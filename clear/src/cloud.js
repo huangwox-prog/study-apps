@@ -258,8 +258,11 @@
             setTimeout(() => window.App && App.toast && App.toast("メールの確認が終わりました。ログインしています"), 900);
           if (location.hash && /access_token|type=/.test(location.hash))
             history.replaceState(null, "", here() + location.search);
-          const db = makeDb(client, session.user.id);
-          this.ensureNick().then(() => resolve(db));
+          resolve(makeDb(client, session.user.id));
+          // ニックネームは任意。あとで読んで、あれば上に出す(使い始めるのは止めない)
+          this.loadProfile()
+            .then(() => window.App && App.render && App.render())
+            .catch(() => {});
         };
         client.auth.onAuthStateChange((event, session) => {
           // この中で Supabase の別の呼び出しを待つと止まることがあるので、次の順番に回す
@@ -330,19 +333,6 @@
     nickname() {
       return (this.profile && this.profile.nickname) || "";
     },
-    /* ニックネームは必須。まだ無い人は、使い始める前に決めてもらう */
-    async ensureNick() {
-      try {
-        await this.loadProfile();
-      } catch (e) {
-        return; // 読めないとき(電波・準備前)は止めない
-      }
-      if (this.nickname()) return;
-      await new Promise((res) => {
-        UI.nickDone = res;
-        UI.show("nick");
-      });
-    },
     async setNickname(name) {
       const nn = String(name || "").trim();
       const { error } = await this.client.rpc("set_nickname", { p_name: nn });
@@ -376,7 +366,7 @@
       const email = `<label class="field"><span>メールアドレス</span><input class="input" type="email" name="email" autocomplete="email" required value="${esc(this.email)}"></label>`;
       const pass = (ac, label = "パスワード") =>
         `<label class="field"><span>${label}</span><input class="input" type="password" name="password" autocomplete="${ac}" minlength="8" required></label>`;
-      const nick = `<label class="field"><span>ニックネーム(ほかの先生に見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" required placeholder="例: 山田(西高)" value="${esc(this.nick || "")}"></label>`;
+      const nick = `<label class="field"><span>ニックネーム(なくてもOK・いっしょに練習試合を開くほかの先生に見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" placeholder="例: 山田(西高)" value="${esc(this.nick || "")}"></label>`;
       const dis = this.busy ? "disabled" : "";
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
@@ -388,8 +378,6 @@
         body = `<h2>パスワードの再設定</h2>${msg}<p class="faint" style="margin:0">登録したメールアドレスに、再設定のリンクを送ります。</p>${email}<button class="btn btn-primary" type="submit" ${dis}>リンクを送る</button><div class="auth-links">${link("login", "ログインに戻る")}</div>`;
       else if (this.mode === "newpass")
         body = `<h2>新しいパスワード</h2>${msg}${pass("new-password", "新しいパスワード(8文字以上)")}<button class="btn btn-primary" type="submit" ${dis}>変更してはじめる</button>`;
-      else if (this.mode === "nick")
-        body = `<h2>ニックネームを決めてください</h2>${msg}<p class="faint" style="margin:0">いっしょに練習試合を開くとき、ほかの先生に「だれが入っているか」として見えます。あとで変えられます。</p>${nick}<button class="btn btn-primary" type="submit" ${dis}>決定してはじめる</button>`;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
@@ -422,8 +410,8 @@
       if (em) this.email = em.value.trim();
       const nk = f.elements.nick;
       if (nk) this.nick = nk.value.trim();
-      if (nk && (!this.nick || this.nick.length > 20)) {
-        this.show(this.mode, "ニックネームを入れてください(20文字まで)", "err");
+      if (nk && this.nick.length > 20) {
+        this.show(this.mode, "ニックネームは20文字までにしてください", "err");
         return;
       }
       if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
@@ -444,7 +432,7 @@
           const { data, error } = await c.auth.signUp({
             email: this.email,
             password: pw.value,
-            options: { emailRedirectTo: here(), data: { nickname: this.nick } },
+            options: { emailRedirectTo: here(), data: this.nick ? { nickname: this.nick } : {} },
           });
           if (error) throw error;
           // メールの確認がいる設定なら、session は空で返る
@@ -462,11 +450,6 @@
             `${this.email} に再設定のリンクを送りました。メールのリンクを押して、新しいパスワードを決めてください。`,
             "ok"
           );
-        } else if (this.mode === "nick") {
-          await Cloud.setNickname(this.nick);
-          const done = this.nickDone;
-          this.nickDone = null;
-          if (done) done();
         } else if (this.mode === "newpass") {
           const { error } = await c.auth.updateUser({ password: pw.value });
           if (error) throw error;

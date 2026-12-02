@@ -650,7 +650,7 @@
         ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "(ニックネームなし)")}</b><span class="faint">${esc(em)}</span>${
             ui.nickEdit
               ? `<form class="row nick-form" data-form="nick"><input class="input" name="nick" id="nick-in" maxlength="20" required value="${esc(nn)}" aria-label="ニックネーム"><button class="btn btn-primary btn-sm" type="submit">決定</button></form>`
-              : `<button class="btn btn-ghost btn-sm" data-action="nick-edit">ニックネームを変える</button>`
+              : `<button class="btn btn-ghost btn-sm" data-action="nick-edit">${nn ? "ニックネームを変える" : "ニックネームを決める(なくてもOK)"}</button>`
           }<span class="faint">ニックネームは、いっしょに練習試合を開くほかの先生に見えます。データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
     }</span>`;

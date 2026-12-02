@@ -29,22 +29,22 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   await P.click('[data-auth-go="signup"]');
   ok(await P.isVisible("input[name=nick]"), "新規登録: ニックネームの欄がある");
   await P.fill("input[name=email]", "new@example.com"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]");
-  await P.waitForSelector(".auth-msg"); ok((await P.textContent(".auth-msg")).includes("ニックネーム"), "新規登録: ニックネームが空だと進めない");
-  await P.fill("input[name=nick]", "やまだ"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]"); await P.waitForSelector(".auth-msg.ok");
-  ok((await P.evaluate(() => window.__lastSignUp && window.__lastSignUp.nickname)) === "やまだ", "新規登録: ニックネームを登録の情報に入れて送る");
+  await P.waitForSelector(".auth-msg.ok"); ok(true, "新規登録: ニックネームは空でも登録できる");
+  ok(!(await P.evaluate(() => window.__lastSignUp && window.__lastSignUp.nickname)), "新規登録: 空なら送らない");
+  await P.click('[data-auth-go="login"]'); await P.click('[data-auth-go="signup"]');
+  await P.fill("input[name=nick]", "やまだ"); await P.fill("input[name=email]", "new2@example.com"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]"); await P.waitForSelector(".auth-msg.ok");
+  ok((await P.evaluate(() => window.__lastSignUp && window.__lastSignUp.nickname)) === "やまだ", "新規登録: 入れたニックネームは登録の情報に入れて送る");
 
-  await login("n@example.com", "password3", "#auth-form h2");
-  await P.waitForFunction(() => /ニックネームを決めて/.test(document.querySelector("#auth-form").textContent)); await shot("ニックネーム");
-  ok(true, "ニックネームが無い人: 使う前に決める画面が出る");
-  await P.click("button[type=submit]"); await P.waitForSelector(".auth-msg.err");
-  ok((await P.textContent(".auth-msg")).includes("ニックネーム"), "ニックネーム: 空では決められない");
-  await P.fill("input[name=nick]", "  ほし  "); await P.click("button[type=submit]"); await P.waitForSelector(".make-grid");
-  ok((await db()).profiles["u-3"].nickname === "ほし", "ニックネーム: 決めるとはじめの画面へ(前後の空白は消す)");
+  await login("n@example.com", "password3");
+  ok(true, "ニックネームが無い人: 聞かれずに、そのままはじめの画面が出る");
+  await shot("ニックネームなしのはじめ");
+  await P.click('[data-action="acct-menu"]'); ok((await P.textContent(".acct-pop")).includes("ニックネームを決める"), "ニックネーム: アカウントのメニューから決められる");
+  await P.click('[data-action="nick-edit"]'); await P.fill("#nick-in", "  ほし  "); await P.click('form[data-form="nick"] button[type=submit]'); await T();
+  ok((await db()).profiles["u-3"].nickname === "ほし", "ニックネーム: 決められる(前後の空白は消す)");
   ok((await P.textContent(".acct-on")).includes("ほし") || W <= 640, "ニックネーム: 上のログイン中に出る(PC)");
-  await P.click('[data-action="acct-menu"]'); ok((await P.textContent(".acct-pop")).includes("ほし"), "ニックネーム: アカウントのメニューに出る");
+  await P.click('[data-action="acct-menu"]'); await P.click('[data-action="acct-menu"]');
   await P.click('[data-action="nick-edit"]'); await P.fill("#nick-in", "ほしの"); await P.click('form[data-form="nick"] button[type=submit]'); await T();
   ok((await db()).profiles["u-3"].nickname === "ほしの", "ニックネーム: あとから変えられる");
-  await login("n@example.com", "password3"); ok(true, "ニックネームを決めた人: 次からは聞かれない");
 
   // ---- 主催の先生: 練習試合とコーチ用コード ----
   await login("t@example.com", "password1");
