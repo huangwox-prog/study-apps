@@ -560,8 +560,8 @@
       return `<section class="card empty"><h2>まだ回転がありません</h2><p class="muted">「対戦」のタブで回転を作ると、ここに成績が出ます。</p><button class="btn btn-primary" data-action="tab" data-tab="rounds">対戦へ</button></section>`;
     const SC = App.schoolColors(e),
       views = [
-        ["singles", "シングルス"],
-        ["doubles", "ダブルス"],
+        ["singles", "シングルスの勝率"],
+        ["doubles", "ダブルスの勝率"],
         ["sheet", "対戦結果"],
       ];
     if (ui.pView === "players") ui.pView = "singles";
@@ -571,8 +571,8 @@
       ui.pView === "sheet"
         ? sheetViewHTML(e)
         : ui.pView === "doubles"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルス(ペアごとの勝率)</h2><p class="faint">ペアで何勝したか。勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。</p></div></div>${pairsTableHTML(e)}</section>`
-          : `<section class="card st-card"><div class="card-head"><div><h2>シングルス(1人ずつの勝率)</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${singlesTableHTML(e)}</section>`;
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。</p></div></div>${pairsTableHTML(e)}</section>`
+          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${singlesTableHTML(e)}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校でしぼる(自校の結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
@@ -631,7 +631,7 @@
         box.querySelectorAll(".rk").forEach((n) => n.remove());
         box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
         const sk = schOf(e),
-          ttl = ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルス(ペアごとの勝率)" : "シングルス(1人ずつの勝率)";
+          ttl = ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率";
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
       }
     }

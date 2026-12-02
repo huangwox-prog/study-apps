@@ -4085,3 +4085,9 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 :root[data-theme="dark"] .plink.is-mine,:root[data-theme="dark"] [data-pid].is-mine{background:rgba(255,200,0,.13);box-shadow:0 0 0 2px rgba(255,200,0,.13)}
 :root[data-theme="dark"] .member.is-mine{background:rgba(255,200,0,.05)}
 .team-grip{background:transparent}
+/* 印刷: 名前の列を固定(スクロール用)にしない。固定のままだと枠線が消えて、行がつながって見えた */
+@media print{
+  #print-area .wr-table .c-name{position:static;box-shadow:none;background:#fff}
+  #print-area .stat-table td,#print-area .stat-table th{border:1px solid #888!important}
+  #print-area .stat-table tr.sch-row td:first-child{box-shadow:none}
+}

@@ -4098,6 +4098,12 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 :root[data-theme="dark"] .plink.is-mine,:root[data-theme="dark"] [data-pid].is-mine{background:rgba(255,200,0,.13);box-shadow:0 0 0 2px rgba(255,200,0,.13)}
 :root[data-theme="dark"] .member.is-mine{background:rgba(255,200,0,.05)}
 .team-grip{background:transparent}
+/* 印刷: 名前の列を固定(スクロール用)にしない。固定のままだと枠線が消えて、行がつながって見えた */
+@media print{
+  #print-area .wr-table .c-name{position:static;box-shadow:none;background:#fff}
+  #print-area .stat-table td,#print-area .stat-table th{border:1px solid #888!important}
+  #print-area .stat-table tr.sch-row td:first-child{box-shadow:none}
+}
 
 </style></head>
 <body>
@@ -12647,8 +12653,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return `<section class="card empty"><h2>まだ回転がありません</h2><p class="muted">「対戦」のタブで回転を作ると、ここに成績が出ます。</p><button class="btn btn-primary" data-action="tab" data-tab="rounds">対戦へ</button></section>`;
     const SC = App.schoolColors(e),
       views = [
-        ["singles", "シングルス"],
-        ["doubles", "ダブルス"],
+        ["singles", "シングルスの勝率"],
+        ["doubles", "ダブルスの勝率"],
         ["sheet", "対戦結果"],
       ];
     if (ui.pView === "players") ui.pView = "singles";
@@ -12658,8 +12664,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ui.pView === "sheet"
         ? sheetViewHTML(e)
         : ui.pView === "doubles"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルス(ペアごとの勝率)</h2><p class="faint">ペアで何勝したか。勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。</p></div></div>${pairsTableHTML(e)}</section>`
-          : `<section class="card st-card"><div class="card-head"><div><h2>シングルス(1人ずつの勝率)</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${singlesTableHTML(e)}</section>`;
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。</p></div></div>${pairsTableHTML(e)}</section>`
+          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${singlesTableHTML(e)}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校でしぼる(自校の結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
@@ -12718,7 +12724,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         box.querySelectorAll(".rk").forEach((n) => n.remove());
         box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
         const sk = schOf(e),
-          ttl = ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルス(ペアごとの勝率)" : "シングルス(1人ずつの勝率)";
+          ttl = ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率";
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
       }
     }

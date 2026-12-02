@@ -8,7 +8,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const info = await p.evaluate(() => { const e = App.ev(); return { r: e.practice.rounds.length, fin: e.practice.rounds.every((r) => r.matches.every((m) => Core.pOutcome(e, m).winner)), days: [...new Set(e.practice.rounds.map((r) => r.day))].join(",") }; });
   ok(info.r === 10 && info.fin && info.days === "1,2", "見本(結果入り): 2日・5回転ずつ・全部結果あり " + JSON.stringify(info));
   const tabs = await p.$$eval('[data-action="pview"]', (a) => a.map((b) => b.dataset.view + ":" + b.innerText.trim()));
-  ok(tabs.join("|") === "singles:シングルス|doubles:ダブルス|sheet:対戦結果", "成績: タブは「シングルス」「ダブルス」「対戦結果」の3つ " + tabs.join("|"));
+  ok(tabs.join("|") === "singles:シングルスの勝率|doubles:ダブルスの勝率|sheet:対戦結果", "成績: タブは「シングルス」「ダブルス」「対戦結果」の3つ " + tabs.join("|"));
   // シングルス
   const S = await p.evaluate(() => { const e = App.ev(); const sing = new Set(); e.practice.rounds.forEach((r) => r.matches.forEach((m) => { const a = m.a.filter(Boolean), b = m.b.filter(Boolean); if (a.length === 1 && b.length === 1) (sing.add(a[0]), sing.add(b[0])); }));
     const ths = [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, ""));
@@ -24,7 +24,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="pview"][data-view="doubles"]'); await p.waitForTimeout(200);
   const D = await p.evaluate(() => ({ names: [...document.querySelectorAll(".wr-table tbody .c-name b")].slice(0, 3).map((b) => b.innerText.trim()), ths: [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, "")), h: document.querySelector("#pstats-body h2").innerText }));
   ok(D.names.length && D.names.every((n) => /^.+・.+ ペア$/.test(n)), "ダブルス: 「井上 遥人・鈴木 千尋 ペア」のようにペアで出る " + D.names[0]);
-  ok(D.ths.join(",") === "順位,ペア,試合,全日,1日目,2日目" && D.h.includes("ペアごと"), "ダブルス: ペアごとの勝率(全日・日ごと)");
+  ok(D.ths.join(",") === "順位,ペア,試合,全日,1日目,2日目" && D.h.includes("ダブルスの勝率"), "ダブルス: ペアごとの勝率(全日・日ごと)");
   ok(!(await p.evaluate(() => /ランク/.test(document.querySelector("#pstats-body").innerText))), "ダブルス: ランクは出ない");
   // 検索: 日本語入力
   await p.click('[data-action="pview"][data-view="singles"]'); await p.waitForTimeout(200);
