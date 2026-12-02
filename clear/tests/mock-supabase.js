@@ -23,10 +23,11 @@
     const st = { table, filters: [], op: "select" };
     const run = async () => {
       // cohost.sql をまだ流していない本番のまね(rev・nickname の列が無い)
-      if (localStorage.getItem("__nocohost") && ((table === "events" && /rev/.test(st.cols || "")) || (table === "profiles" && /nickname/.test(st.cols || ""))))
+      if ((localStorage.getItem("__nocohost") && ((table === "events" && /rev/.test(st.cols || "")) || (table === "profiles" && /nickname/.test(st.cols || "")))) ||
+          ((localStorage.getItem("__nocohost") || localStorage.getItem("__noteam")) && table === "profiles" && /team/.test(st.cols || "")))
         return { data: null, error: { code: "42703", message: "column does not exist" } };
       if (table === "profiles") { const id = (st.filters.find(([k]) => k === "id") || [])[1]; const p = id === uidNow() ? DB.profiles[id] || null : null;
-        const d = p ? { is_subscribed: false, nickname: p.nickname || null } : null; return { data: st.single ? d : d ? [d] : [], error: null }; }
+        const d = p ? { is_subscribed: false, nickname: p.nickname || null, team: p.team || null } : null; return { data: st.single ? d : d ? [d] : [], error: null }; }
       let rows = DB[table].filter((r) => canSee(table, r) && st.filters.every(([k, v]) => r[k] === v));
       if (st.op === "update") {
         if (table === "events") rows = rows.filter((r) => r.user_id === uidNow() || coachOf(r));
@@ -107,10 +108,14 @@
         if (fn === "set_nickname") { if (!session) throw new Error("login required"); const n = String(a.p_name || "").trim(); if (!n || n.length > 20) throw new Error("bad nickname");
           DB.profiles[session.user.id] = Object.assign(DB.profiles[session.user.id] || {}, { nickname: n }); persist(); return { data: n, error: null }; }
         const nick = (id) => (DB.profiles[id] && DB.profiles[id].nickname) || null;
+        const team = (id) => (DB.profiles[id] && DB.profiles[id].team) || null;
+        if (fn === "set_profile") { if (localStorage.getItem("__noteam")) return { data: null, error: { code: "PGRST202", message: "Could not find the function public.set_profile" } };
+          if (!session) throw new Error("login required"); const n = String(a.p_nick || "").trim(), t = String(a.p_team || "").trim(); if (!n || n.length > 20) throw new Error("bad nickname"); if (t.length > 30) throw new Error("bad team");
+          DB.profiles[session.user.id] = Object.assign(DB.profiles[session.user.id] || {}, { nickname: n, team: t || null }); persist(); return { data: { nickname: n, team: t || null }, error: null }; }
         if (fn === "event_members") { if (!member(a.p_owner, a.p_event)) throw new Error("not a member");
-          return { data: [{ id: a.p_owner, role: "owner", name: nick(a.p_owner) }].concat(DB.event_coaches.filter((x) => x.owner === a.p_owner && x.event_id === a.p_event).map((x) => ({ id: x.coach, role: "coach", name: nick(x.coach) }))), error: null }; }
+          return { data: [{ id: a.p_owner, role: "owner", name: nick(a.p_owner), team: team(a.p_owner) }].concat(DB.event_coaches.filter((x) => x.owner === a.p_owner && x.event_id === a.p_event).map((x) => ({ id: x.coach, role: "coach", name: nick(x.coach), team: team(x.coach) }))), error: null }; }
         if (fn === "chat_get") { if (!member(a.p_owner, a.p_event)) throw new Error("not a member");
-          return { data: DB.chat.filter((m) => m.owner === a.p_owner && m.event_id === a.p_event && m.id > (a.p_after || 0)).slice(-200).map((m) => ({ id: m.id, by: m.author, name: nick(m.author), body: m.body, at: m.at })), error: null }; }
+          return { data: DB.chat.filter((m) => m.owner === a.p_owner && m.event_id === a.p_event && m.id > (a.p_after || 0)).slice(-200).map((m) => ({ id: m.id, by: m.author, name: nick(m.author), team: team(m.author), body: m.body, at: m.at })), error: null }; }
         if (fn === "chat_post") { if (!member(a.p_owner, a.p_event)) throw new Error("not a member"); const b = String(a.p_body || "").trim(); if (!b || b.length > 300) throw new Error("bad body");
           const id = DB.chat.reduce((m, x) => Math.max(m, x.id), 0) + 1; DB.chat.push({ id, owner: a.p_owner, event_id: a.p_event, author: session.user.id, body: b, at: new Date().toISOString() }); persist(); return { data: id, error: null }; }
         return { data: null, error: { message: "unknown function" } };

@@ -56,6 +56,31 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.goto(U + "?code=" + scode); await P.waitForSelector(".sh-page");
   await P.click('[data-sh="leave"]'); await T(); ok(!!(await P.$("#sh-form")) && (await P.isVisible('[data-sh="home"]')), "選手: コードを入れ直す画面にも『はじめの画面へ』がある");
   await P.click('.link-btn[data-sh="home"]'); await P.waitForSelector("#auth-form"); ok(true, "ログインしていない選手: はじめの画面(ログイン)へ行ける");
+  // ---- 顧問・コーチ用コードで参加: ログインしていなくても出す。押すとログインへ ----
+  const fresh = async () => { await P.evaluate(() => { localStorage.removeItem("__mocksess"); localStorage.removeItem("clear-guest"); sessionStorage.clear(); Object.keys(localStorage).filter((k) => /guest/i.test(k)).forEach((k) => localStorage.removeItem(k)); }); };
+  await fresh(); await P.goto(U); await P.waitForSelector("#auth-form");
+  ok(await P.isVisible("[data-auth-coach]"), "ログイン画面: 『顧問・コーチ用コードで参加』がある");
+  await P.click("[data-auth-coach]"); await P.waitForSelector(".auth-msg.ok");
+  ok((await P.textContent(".auth-msg")).includes("ログインしてください"), "ログイン画面: 押すとログインをうながす");
+  await P.fill("input[name=email]", "c@example.com"); await P.fill("input[name=password]", "password2"); await P.click("button[type=submit]");
+  await P.waitForSelector('form[data-form="coach-join"]'); ok(true, "ログイン画面から: ログインするとコードを入れる画面が出る");
+  await P.click('[data-action="coach-join-close"]');
+  // ログインせずに使う人
+  await fresh(); await P.goto(U); await P.waitForSelector("[data-auth-guest]"); await P.click("[data-auth-guest]"); await P.waitForSelector(".guest-bar");
+  ok(await P.isVisible('[data-action="coach-join-guest"]'), "ログインせずに使う: はじめの画面に『顧問・コーチ用コードで参加』がある");
+  await P.click('[data-action="coach-join-guest"]'); await P.waitForSelector("#auth-form"); await P.waitForSelector(".auth-msg.ok");
+  ok((await P.textContent(".auth-msg")).includes("ログインしてください"), "ログインせずに使う: 押すとログイン画面で、ログインをうながす");
+  await P.fill("input[name=email]", "c@example.com"); await P.fill("input[name=password]", "password2"); await P.click("button[type=submit]");
+  await P.waitForSelector('form[data-form="coach-join"]'); ok(true, "ログインせずに使う: ログインするとコードを入れる画面が出る");
+  await P.click('[data-action="coach-join-close"]');
+  // ログインせずに使う端末で、顧問・コーチ用のQRを読んだ
+  await fresh(); await P.goto(U); await P.waitForSelector("[data-auth-guest]"); await P.click("[data-auth-guest]"); await P.waitForSelector(".guest-bar");
+  await P.goto(U + "?coach=" + code); await P.waitForSelector(".guest-bar");
+  ok((await P.textContent("main")).includes("顧問・コーチ用コードを読み取りました"), "QRを読んだ(ログインしていない): 読み取ったことと、ログインすれば参加できることが出る");
+  await P.click('[data-action="coach-join-guest"]'); await P.waitForSelector("#auth-form");
+  await P.fill("input[name=email]", "c@example.com"); await P.fill("input[name=password]", "password2"); await P.click("button[type=submit]");
+  await P.waitForSelector('form[data-form="coach-join"]');
+  ok((await P.inputValue('form[data-form="coach-join"] input[name=code]')) === code, "QRを読んだ: ログインすると、読んだコードが入った参加の画面");
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
   console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
 })().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });

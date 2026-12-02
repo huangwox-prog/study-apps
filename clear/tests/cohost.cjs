@@ -1,4 +1,4 @@
-// 共同開催: 顧問・コーチも主催と同じ画面で使える / ニックネーム必須 / 参加している先生 / 先生どうしの連絡 / 同時に変えたとき
+// 共同開催: 顧問・コーチも主催と同じ画面で使える / ニックネーム必須 / 参加している顧問・コーチ / 顧問・コーチどうしの連絡 / 同時に変えたとき
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8779);
@@ -24,40 +24,56 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 
   await P.goto(U); await P.evaluate(() => localStorage.clear());
 
-  // ---- ニックネーム ----
+  // ---- ニックネーム(登録のときは必須)・アカウントの設定(ニックネーム・チーム・学校名) ----
   await P.goto(U); await P.waitForSelector("#auth-form");
   await P.click('[data-auth-go="signup"]');
   ok(await P.isVisible("input[name=nick]"), "新規登録: ニックネームの欄がある");
   await P.fill("input[name=email]", "new@example.com"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]");
-  await P.waitForSelector(".auth-msg.ok"); ok(true, "新規登録: ニックネームは空でも登録できる");
-  ok(!(await P.evaluate(() => window.__lastSignUp && window.__lastSignUp.nickname)), "新規登録: 空なら送らない");
-  await P.click('[data-auth-go="login"]'); await P.click('[data-auth-go="signup"]');
-  await P.fill("input[name=nick]", "やまだ"); await P.fill("input[name=email]", "new2@example.com"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]"); await P.waitForSelector(".auth-msg.ok");
-  ok((await P.evaluate(() => window.__lastSignUp && window.__lastSignUp.nickname)) === "やまだ", "新規登録: 入れたニックネームは登録の情報に入れて送る");
+  await P.waitForSelector(".auth-msg.err"); ok((await P.textContent(".auth-msg")).includes("ニックネーム"), "新規登録: ニックネームが空だと登録できない");
+  await P.fill("input[name=nick]", "やまだ"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]"); await P.waitForSelector(".auth-msg.ok");
+  ok((await P.evaluate(() => window.__lastSignUp && window.__lastSignUp.nickname)) === "やまだ", "新規登録: ニックネームを登録の情報に入れて送る");
 
   await login("n@example.com", "password3");
-  ok(true, "ニックネームが無い人: 聞かれずに、そのままはじめの画面が出る");
-  await shot("ニックネームなしのはじめ");
-  await P.click('[data-action="acct-menu"]'); ok((await P.textContent(".acct-pop")).includes("ニックネームを決める"), "ニックネーム: アカウントのメニューから決められる");
-  await P.click('[data-action="nick-edit"]'); await P.fill("#nick-in", "  ほし  "); await P.click('form[data-form="nick"] button[type=submit]'); await T();
-  ok((await db()).profiles["u-3"].nickname === "ほし", "ニックネーム: 決められる(前後の空白は消す)");
+  ok(true, "前からいる人(ニックネームなし): 聞かれずに、そのままはじめの画面が出る");
+  await P.click('[data-action="acct-menu"]'); await P.click('[data-action="acct-settings"]'); await P.waitForSelector('form[data-form="acct-set"]');
+  ok(await P.isVisible("#set-team"), "アカウントの設定: ニックネームとチーム・学校名の欄がある");
+  await shot("アカウントの設定");
+  await P.fill("#set-nick", ""); await P.click('form[data-form="acct-set"] button[type=submit]'); await T();
+  ok(!(await db()).profiles["u-3"] || !(await db()).profiles["u-3"].nickname, "アカウントの設定: ニックネームが空では保存しない");
+  await P.fill("#set-nick", "  ほし  "); await P.fill("#set-team", "東高校 バドミントン部");
+  await P.evaluate(() => App.render()); ok((await P.inputValue("#set-team")) === "東高校 バドミントン部", "アカウントの設定: 画面が描き直されても入力中の文字は消えない");
+  await P.click('form[data-form="acct-set"] button[type=submit]'); await T();
+  let pf = (await db()).profiles["u-3"];
+  ok(pf.nickname === "ほし" && pf.team === "東高校 バドミントン部", "アカウントの設定: 保存できる(前後の空白は消す)");
+  ok(!(await P.$('form[data-form="acct-set"]')), "アカウントの設定: 保存したら閉じる");
   ok((await P.textContent(".acct-on")).includes("ほし") || W <= 640, "ニックネーム: 上のログイン中に出る(PC)");
-  await P.click('[data-action="acct-menu"]'); await P.click('[data-action="acct-menu"]');
-  await P.click('[data-action="nick-edit"]'); await P.fill("#nick-in", "ほしの"); await P.click('form[data-form="nick"] button[type=submit]'); await T();
-  ok((await db()).profiles["u-3"].nickname === "ほしの", "ニックネーム: あとから変えられる");
+  await P.click('[data-action="acct-menu"]'); ok((await P.textContent(".acct-pop")).includes("東高校 バドミントン部"), "アカウントのメニューにチーム・学校名が出る");
+  await P.click('[data-action="acct-settings"]'); await P.fill("#set-team", "途中まで"); await P.click('[data-action="acct-set-close"]');
+  await P.click('[data-action="acct-menu"]'); await P.click('[data-action="acct-settings"]');
+  ok((await P.inputValue("#set-team")) === "東高校 バドミントン部", "アカウントの設定: 保存せずに閉じたら、次に開くと保存した値にもどっている");
+  await P.fill("#set-team", ""); await P.click('form[data-form="acct-set"] button[type=submit]'); await T();
+  ok((await db()).profiles["u-3"].team == null, "アカウントの設定: チーム・学校名は空にもできる");
+  // team.sql をまだ流していないとき
+  await P.evaluate(() => localStorage.setItem("__noteam", "1")); await P.reload(); await P.waitForSelector(".make-grid");
+  await P.click('[data-action="acct-menu"]'); await P.click('[data-action="acct-settings"]'); await P.fill("#set-nick", "ほしの"); await P.fill("#set-team", "東高");
+  await P.click('form[data-form="acct-set"] button[type=submit]'); await T();
+  ok((await db()).profiles["u-3"].nickname === "ほしの" && (await toastText()).includes("ニックネームは保存しました"), "SQL前: ニックネームだけ保存して、そう知らせる");
+  await P.evaluate(() => localStorage.removeItem("__noteam"));
+  // 主催・コーチのチーム名
+  await P.evaluate(() => { const D = JSON.parse(localStorage.getItem("__mockdb")); D.profiles["u-1"].team = "西高"; D.profiles["u-2"].team = "北高"; localStorage.setItem("__mockdb", JSON.stringify(D)); });
 
-  // ---- 主催の先生: 練習試合とコーチ用コード ----
+  // ---- 主催の顧問・コーチ: 練習試合とコーチ用コード ----
   await login("t@example.com", "password1");
   await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await P.waitForSelector("#new-name"); await T(1000);
   const evId = await P.evaluate(() => App.ev().id);
-  // 1人で続けて変えても「ほかの先生が…」は出ない(読みこみで足される項目を、ほかの人の変更とまちがえない)
+  // 1人で続けて変えても「ほかの顧問・コーチが…」は出ない(読みこみで足される項目を、ほかの人の変更とまちがえない)
   await P.evaluate(() => { window.__t = []; new MutationObserver(() => window.__t.push(document.querySelector("#toast").textContent)).observe(document.querySelector("#toast"), { childList: true, characterData: true, subtree: true }); App.ui.tab = "rounds"; App.render(); });
   await P.click('[data-action="auto-pairs"]'); await T(200); await P.click('[data-action="all-single"]'); await T(900); await flush();
   await P.evaluate(() => { App.ev().players[0].level = 5; App.Store.save(App.ev()); }); await flush();
-  ok(!(await P.evaluate(() => window.__t.some((x) => x.includes("ほかの先生")))), "主催1人: 続けて変えても『ほかの先生が先に変えていた』は出ない");
+  ok(!(await P.evaluate(() => window.__t.some((x) => x.includes("ほかの顧問・コーチ")))), "主催1人: 続けて変えても『ほかの顧問・コーチが先に変えていた』は出ない");
   ok(await P.evaluate(() => App.ev().players.filter((p) => p.single).length > 0 && App.ev().players[0].level === 5), "主催1人: 変えた内容が消えない");
   await P.evaluate(() => { App.ui.tab = "players"; App.render(); });
-  ok(!(await P.$(".members")), "主催だけのとき: 参加している先生の欄は出ない");
+  ok(!(await P.$(".members")), "主催だけのとき: 参加している顧問・コーチの欄は出ない");
   await P.click('[data-action="coach-open"]'); await P.waitForSelector('[data-action="coach-new"]');
   await P.click('[data-action="coach-new"]'); await P.waitForSelector(".share-code.coach");
   const code = (await P.textContent(".share-code.coach")).replace(/\D/g, "");
@@ -73,8 +89,8 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(!(await P.$('.hero [data-action="coach-open"]')), "コーチ: 顧問・コーチ用コードは出せない(主催だけ)");
   ok(!!(await P.$('.hero [data-action="share-open"]')), "コーチ: 選手用コード(QR)は見られる");
   await P.waitForSelector(".members"); const mem = await P.textContent(".members");
-  ok(/主催\s*たなか/.test(mem) && /顧問・コーチ\s*すずき\s*\(あなた\)/.test(mem), "参加している先生: 主催 たなか と 顧問・コーチ すずき(あなた) " + mem.replace(/\s+/g, " "));
-  ok(!(await P.$(".mem-x")), "コーチ: ほかの先生を外すボタンは無い");
+  ok(/主催\s*たなか\s*西高/.test(mem) && /顧問・コーチ\s*すずき\s*北高\s*\(あなた\)/.test(mem), "参加している顧問・コーチ: 主催 たなか と 顧問・コーチ すずき(あなた) " + mem.replace(/\s+/g, " "));
+  ok(!(await P.$(".mem-x")), "コーチ: ほかの顧問・コーチを外すボタンは無い");
   await P.evaluate(() => scrollTo(0, 0)); await shot("コーチの上の部分");
   // 選手用コードを見る(作り直し・止めるは無い)
   await P.click('.hero [data-action="share-open"]'); await P.waitForSelector(".share-code"); await T(400);
@@ -115,7 +131,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   await P.evaluate(() => { const e = App.ev(); e.players.push({ id: "loc1", name: "コーチが足した人", school: "北高", level: 3, grade: 0, pref: "", block: "", single: false });
     const r = e.practice.rounds[e.practice.rounds.length - 1]; r.matches[1].g = [[21, 19]]; App.Store.save(e); });
   await flush();
-  ok((await toastText()).includes("ほかの先生が先に変えていた"), "同時: 両方が組み立てを変えたら『最新にしました。もう一度』と出る");
+  ok((await toastText()).includes("ほかの顧問・コーチが先に変えていた"), "同時: 両方が組み立てを変えたら『最新にしました。もう一度』と出る");
   row = (await db()).events.find((r) => r.user_id === "u-1" && r.id === evId);
   const lr2 = row.data.practice.rounds[row.data.practice.rounds.length - 1];
   ok(row.data.players.some((p) => p.name === "主催がまた足した人") && !row.data.players.some((p) => p.name === "コーチが足した人"), "同時: 先に保存した主催の分が残り、データが二重にならない");
@@ -127,8 +143,8 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   row = (await db()).events.find((r) => r.user_id === "u-1" && r.id === evId);
   ok(row.data.players.filter((p) => p.name === "コーチが足した人").length === 1, "同時: やり直すと1人だけ入る");
 
-  // ---- 先生どうしの連絡 ----
-  await P.click('[data-action="chat-open"]'); await P.waitForSelector(".chat-modal"); await T(300);
+  // ---- 顧問・コーチどうしの連絡 ----
+  await P.click('[data-action="chat-open"]'); await P.waitForSelector(".chat-panel"); await T(300);
   ok((await P.textContent(".chat-msgs")).includes("まだ連絡はありません"), "連絡: はじめは空");
   await P.click('[data-action="chat-quick"][data-i="0"]'); await T(400);
   ok((await P.textContent(".chat-msgs")).includes("自分のチームの選手を追加してください"), "連絡: ボタン1つで『自分のチームの選手を追加してください』を送れる");
@@ -138,19 +154,21 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok((await P.inputValue("#chat-body")) === "", "連絡: 送ったら入力欄は空になる");
   await P.fill("#chat-body", "書きかけ"); await P.evaluate(() => App.render()); ok((await P.inputValue("#chat-body")) === "書きかけ", "連絡: 画面が描き直されても書きかけは消えない");
   await P.fill("#chat-body", ""); await shot("連絡");
-  if (W <= 640) { const bx = await P.evaluate(() => { const r = document.querySelector(".chat-modal").getBoundingClientRect(); return r.right <= innerWidth + 1 && r.left >= -1; }); ok(bx, "連絡: スマホで画面からはみ出さない"); }
+  if (W <= 640) { const bx = await P.evaluate(() => { const r = document.querySelector(".chat-panel").getBoundingClientRect(); return r.right <= innerWidth + 1 && r.left >= -1; }); ok(bx, "連絡: スマホで画面からはみ出さない"); }
   await P.click('[data-action="chat-close"]');
 
-  // ---- 主催の画面: 参加している先生・連絡の未読・外す ----
+  // ---- 主催の画面: 参加している顧問・コーチ・連絡の未読・外す ----
   await login("t@example.com", "password1");
   await P.click(`[data-action="open-event"][data-id="${evId}"]`); await P.waitForSelector(".members"); await T(300);
   const mem2 = await P.textContent(".members");
-  ok(/主催\s*たなか\s*\(あなた\)/.test(mem2) && /すずき/.test(mem2), "主催: 参加している先生に すずき が出る");
+  ok(/主催\s*たなか\s*西高\s*\(あなた\)/.test(mem2) && /すずき/.test(mem2), "主催: 参加している顧問・コーチに すずき が出る");
   ok(await P.evaluate(() => App.ev().players.some((p) => p.name === "北村 一") && App.ev().practice.rounds.length >= 1), "主催: コーチが入れた選手・回転が出る");
   await P.waitForSelector(".chat-badge"); ok((await P.textContent(".chat-badge")).trim() === "2", "主催: 連絡の未読の数が出る(2)");
+  ok(await P.evaluate(() => { const r = document.querySelector(".chat-fab").getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && getComputedStyle(document.querySelector(".chat-fab")).position === "fixed"; }), "連絡: 右下にいつも出ている(スクロールしても)");
+  await shot("連絡ボタン");
   await P.click('[data-action="chat-open"]'); await P.waitForSelector(".chat-msg"); await T(200);
-  ok((await P.textContent(".chat-msgs")).includes("すずき"), "主催: だれが書いたか(ニックネーム)が出る");
-  await P.click('[data-action="chat-quick"][data-i="1"]'); await T(400);
+  ok(/すずき\s*北高/.test(await P.textContent(".chat-msgs .chat-meta")), "主催: だれが書いたか(ニックネームとチーム・学校名)が出る");
+  await P.click('[data-action="chat-quick"][data-i="1"]'); await T(400); await shot("連絡(主催)");
   ok((await P.textContent(".chat-msg.mine:last-child")).includes("追加できました"), "主催: 『追加できました』と返せる(自分の分は右側)");
   await P.click('[data-action="chat-close"]');
   ok(!(await P.$(".chat-badge")), "主催: 読んだら未読の数は消える");

@@ -54,7 +54,7 @@
     let body;
     if (S.loading) body = `<p class="faint" style="margin:0">読み込み中…</p>`;
     else if (!S.code && fo)
-      body = `<p style="margin:0">主催の先生が選手用コードを止めています。使うときは、主催の先生に頼んでください。</p>`;
+      body = `<p style="margin:0">主催の顧問・コーチが選手用コードを止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
     else if (!S.code)
       body = `<p style="margin:0">コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。</p>
       <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
@@ -128,20 +128,32 @@
     C.list = error ? [] : data || [];
     App.render();
   }
+  const coachCard = (act) =>
+    `<button class="card rs-home rs-home-btn" data-action="${act}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
   App.coachHomeHTML = () => {
-    if (!cloud()) return "";
+    if (!cloud()) {
+      // ログインしていない(この端末だけに保存)ときも出す。押すとログインへ
+      if (!(window.Cloud && window.Cloud.configured)) return "";
+      let pend = "";
+      try {
+        pend = sessionStorage.getItem("coach-code") || "";
+      } catch (x) {}
+      return `${coachCard("coach-join-guest")}${pend ? `<p class="faint" style="margin:-4px 0 0;font-size:.85rem">顧問・コーチ用コードを読み取りました。上を押してログインすると、参加できます。</p>` : ""}`;
+    }
     let pend = "";
     try {
       pend = sessionStorage.getItem("coach-code") || "";
-      if (pend) {
+      const want = sessionStorage.getItem("coach-want");
+      if (pend || want) {
         sessionStorage.removeItem("coach-code");
+        sessionStorage.removeItem("coach-want");
         C.open = true;
         C.err = "";
         C.pend = pend;
       }
     } catch (x) {}
     if (C.list === null) setTimeout(loadCoachEvents, 0);
-    return `<button class="card rs-home rs-home-btn" data-action="coach-join-open"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の先生からもらった8桁のコードで入ると、主催の先生と同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>
+    return `${coachCard("coach-join-open")}
     ${
       C.open
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close">やめる</button></div>
@@ -186,18 +198,18 @@
         C.open = true;
         return App.render();
       }
-      App.toast("参加しました。主催の先生と同じように使えます");
+      App.toast("参加しました。主催の顧問・コーチと同じように使えます");
       App.A["open-event"]({ dataset: { id: data.event } });
     },
   });
-  /* 主催の先生のニックネーム(一覧の「共同開催・主催 ○○」) */
+  /* 主催の顧問・コーチのニックネーム(一覧の「共同開催・主催 ○○」) */
   App.ownerName = (id) => {
     const o = App.Store && App.Store.owner.get(id);
     const x = (C.list || []).find((y) => y.event === id && y.owner === o);
     return x ? x.owner_name || "" : "";
   };
 
-  /* ============ 参加している先生(主催と顧問・コーチ) ============ */
+  /* ============ 参加している顧問・コーチ(主催と顧問・コーチ) ============ */
   const M = {}; // id → { list, at, loading }
   async function loadMembers(e) {
     const c = cloud();
@@ -220,11 +232,11 @@
     const me = c.user.id,
       mine = m.owner === me;
     const chip = (x) =>
-      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
-    return `<div class="members"><span class="faint">参加している先生 ${list.length}人</span>${list.map(chip).join("")}${chatBtn(e)}</div>`;
+      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.team ? `<small>${esc(x.team)}</small>` : ""}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
+    return `<div class="members"><span class="faint">参加している顧問・コーチ ${list.length}人</span>${list.map(chip).join("")}</div>`;
   };
 
-  /* ============ 先生どうしの連絡(チャット) ============ */
+  /* ============ 顧問・コーチどうしの連絡(チャット) ============ */
   const T = {}; // id → { msgs, last, open, busy, err, timer }
   const QUICK = ["自分のチームの選手を追加してください", "追加できました", "回転を作りました", "点数を入れ終わりました", "了解です"];
   const ownerOf = (e) => (App.Store.foreign(e.id) ? App.Store.owner.get(e.id) : cloud() && cloud().user.id);
@@ -281,36 +293,81 @@
     const box = document.querySelector(".chat-msgs");
     if (box) box.scrollTop = box.scrollHeight;
   }
-  function chatBtn(e) {
+  const hhmm = (at) => {
+    const d = new Date(at);
+    return isNaN(d) ? "" : `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const dayOf = (at) => {
+    const d = new Date(at);
+    if (isNaN(d)) return "";
+    const t = new Date();
+    if (d.toDateString() === t.toDateString()) return "今日";
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+  };
+  /* 名前の頭文字の丸(だれの書きこみか、ぱっと見て分かるように人ごとに色を変える) */
+  const HUES = [212, 152, 28, 280, 340, 190, 95, 0];
+  const hueOf = (id) => HUES[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
+  const cohosted = (e) => {
+    const m = M[e.id];
+    return !!(m && m.list && m.list.length >= 2);
+  };
+  /* 右下に浮かぶ「連絡」ボタンと、開いたときの連絡の画面(PCは右側に出して、試合の画面も見ながら使える。スマホは全画面) */
+  App.chatModalHTML = (e) => {
+    if (!cloud() || !e || e.mode !== "practice" || !cohosted(e)) return "";
     const t = chatState(e),
       me = cloud().user.id,
       unread = t.msgs.filter((m) => m.id > lastRead(e) && m.by !== me).length;
-    return `<span data-part="chatbtn"><button class="btn btn-secondary btn-sm chat-btn" data-action="chat-open">先生どうしの連絡${unread ? `<span class="chat-badge">${unread}</span>` : ""}</button></span>`;
-  }
-  const hhmm = (at) => {
-    const d = new Date(at);
-    return isNaN(d) ? "" : `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const fab = t.open
+      ? ""
+      : `<span data-part="chatbtn"><button class="chat-fab" data-action="chat-open" aria-label="顧問・コーチどうしの連絡を開く${unread ? `(未読 ${unread}件)` : ""}"><span class="chat-fab-ic" aria-hidden="true">💬</span><span class="chat-fab-t">顧問・コーチの連絡</span><span class="chat-fab-s">連絡</span>${unread ? `<span class="chat-badge">${unread}</span>` : ""}</button></span>`;
+    return fab + chatHTML(e);
   };
-  App.chatModalHTML = (e) => (cloud() && e ? chatHTML(e) : "");
   function chatHTML(e) {
     const t = T[e.id];
     if (!t || !t.open) return "";
     const me = cloud().user.id;
+    let lastDay = "",
+      lastBy = null;
     const msgs = t.msgs.length
       ? t.msgs
-          .map(
-            (m) =>
-              `<div class="chat-msg ${m.by === me ? "mine" : ""}"><div class="chat-meta">${esc(m.name || "名前なし")}<span>${esc(hhmm(m.at))}</span></div><div class="chat-body">${esc(m.body)}</div></div>`
-          )
+          .map((m) => {
+            const day = dayOf(m.at),
+              sep = day !== lastDay ? `<div class="chat-day"><span>${esc(day)}</span></div>` : "";
+            const cont = !sep && lastBy === m.by; // 同じ人が続けて書いたら、名前は1回だけ
+            lastDay = day;
+            lastBy = m.by;
+            const mine = m.by === me,
+              nm = m.name || "名前なし";
+            return `${sep}<div class="chat-msg ${mine ? "mine" : ""} ${cont ? "cont" : ""}">${
+              mine ? "" : `<span class="chat-av" style="--h:${hueOf(m.by)}" aria-hidden="true">${esc([...nm][0])}</span>`
+            }<div class="chat-col">${cont || mine ? "" : `<div class="chat-meta"><b>${esc(nm)}</b>${m.team ? `<span>${esc(m.team)}</span>` : ""}</div>`}<div class="chat-line"><div class="chat-body">${esc(m.body)}</div><time>${esc(hhmm(m.at))}</time></div></div></div>`;
+          })
           .join("")
-      : `<p class="faint" style="margin:auto;text-align:center">${t.loaded ? "まだ連絡はありません。<br>下のボタンや入力欄から送れます。" : "読み込み中…"}</p>`;
-    return `<div class="modal-bg" data-action="chat-close-bg"><div class="modal chat-modal stack"><div class="card-head" style="margin:0"><div><h2>先生どうしの連絡</h2><span class="faint" style="font-size:.8rem">この練習試合の主催と顧問・コーチだけが見られます(選手には見えません)</span></div><button class="btn btn-ghost btn-sm" data-action="chat-close">閉じる</button></div>
-    ${window.Cloud.nickname && !window.Cloud.nickname() ? `<div class="chat-nonick faint">ニックネームが無いので「名前なし」と出ます。<button class="link-btn" data-action="nick-from-chat">ニックネームを決める</button></div>` : ""}
+      : `<div class="chat-empty">${t.loaded ? "<b>まだ連絡はありません</b><span>下のボタンを押すと、よく使う連絡をすぐ送れます。</span>" : "読み込み中…"}</div>`;
+    const n = (M[e.id] && M[e.id].list && M[e.id].list.length) || 0;
+    return `<div class="chat-back" data-action="chat-close-bg"></div><aside class="chat-panel" role="dialog" aria-label="顧問・コーチどうしの連絡">
+    <header class="chat-head"><div><b>顧問・コーチどうしの連絡</b><span>${n}人 · 選手には見えません</span></div><button class="chat-x" data-action="chat-close" aria-label="閉じる">×</button></header>
+    ${window.Cloud.nickname && !window.Cloud.nickname() ? `<div class="chat-nonick">ニックネームが無いので「名前なし」と出ます。<button class="link-btn" data-action="nick-from-chat">アカウントの設定で決める</button></div>` : ""}
     <div class="chat-msgs" data-part="chat">${msgs}</div>
-    ${t.err ? `<div class="confirm perr">${esc(t.err)}</div>` : ""}
+    ${t.err ? `<div class="chat-err">${esc(t.err)}</div>` : ""}
     <div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
-    <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="2" maxlength="300" placeholder="連絡を書く(300文字まで)"></textarea><button class="btn btn-primary" type="submit" ${t.busy ? "disabled" : ""}>送る</button></form></div></div>`;
+    <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="1" maxlength="300" placeholder="連絡を書く"></textarea><button class="chat-send" type="submit" ${t.busy ? "disabled" : ""} aria-label="送る">送る</button></form></aside>`;
   }
+  /* 入力欄: 書くと高さがのびる。Ctrl(Mac は ⌘)+Enter でも送れる */
+  document.addEventListener("input", (ev) => {
+    const x = ev.target;
+    if (x && x.id === "chat-body") {
+      x.style.height = "auto";
+      x.style.height = Math.min(x.scrollHeight, 140) + "px";
+    }
+  });
+  document.addEventListener("keydown", (ev) => {
+    const x = ev.target;
+    if (x && x.id === "chat-body" && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) {
+      ev.preventDefault();
+      x.form.requestSubmit();
+    }
+  });
   async function sendChat(e, body) {
     const c = cloud(),
       t = T[e.id];
@@ -353,6 +410,10 @@
 
 
   Object.assign(A, {
+    "coach-join-guest": () => {
+      window.Cloud.wantCoach();
+      window.Cloud.goLogin();
+    },
     "coach-join-open": () => {
       C.open = true;
       C.err = "";
@@ -390,12 +451,7 @@
     "nick-from-chat": () => {
       const e = App.ev();
       if (e && T[e.id]) T[e.id].open = false;
-      App.ui.acctOpen = true;
-      App.ui.nickEdit = true;
-      App.render();
-      scrollTo(0, 0);
-      const x = document.getElementById("nick-in");
-      if (x) x.focus();
+      App.A["acct-settings"]();
     },
     "chat-quick": (b) => {
       const e = App.ev();
@@ -406,7 +462,7 @@
         e = App.ev();
       if (!c || !e) return;
       const x = ((M[e.id] && M[e.id].list) || []).find((y) => y.id === b.dataset.uid);
-      if (!App.askOk(`${(x && x.name) || "この先生"} を、この練習試合から外しますか？(入れた選手や点数は残ります)`)) return;
+      if (!App.askOk(`${(x && x.name) || "この顧問・コーチ"} を、この練習試合から外しますか？(入れた選手や点数は残ります)`)) return;
       const { error } = await c.client.from("event_coaches").delete().eq("owner", c.user.id).eq("event_id", e.id).eq("coach", b.dataset.uid);
       if (error) return App.toast("外せませんでした。電波の状態を確かめてください");
       App.toast("外しました");

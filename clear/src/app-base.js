@@ -121,7 +121,7 @@
         return {};
       }
     },
-    /* ほかの先生の練習試合(顧問・コーチとして入っているもの)。id → 主催の人の id */
+    /* ほかの顧問・コーチの練習試合(顧問・コーチとして入っているもの)。id → 主催の人の id */
     owner: new Map(),
     rev: new Map(), // id → サーバーの版番号(だれかが保存するたびに増える)
     foreign(id) {
@@ -232,7 +232,7 @@
       this.writing.add(id);
       const owner = this.owner.get(id);
       try {
-        /* だれか(ほかの先生・選手・ほかの端末)が先に保存していたら、サーバーの最新と合わせてから書く。
+        /* だれか(ほかの顧問・コーチ・選手・ほかの端末)が先に保存していたら、サーバーの最新と合わせてから書く。
            点数・コート・試合中は両方の分を残す。組み立て(選手・回転・設定)を両方が変えていたら、
            後から保存した方(こちら)をやめて最新にし、「やり直してください」と出す */
         let conflict = false,
@@ -268,7 +268,7 @@
                 this.owner.delete(id);
                 this.pending.delete(id);
                 render();
-                toast("この練習試合は、主催の先生が消したか、参加が外されました");
+                toast("この練習試合は、主催の顧問・コーチが消したか、参加が外されました");
                 return;
               }
             } catch (x) {}
@@ -283,7 +283,7 @@
         }
         if (!wrote && events[id]) throw new Error("busy");
         if (conflict)
-          toast("ほかの先生が先に変えていたので、最新にしました。もう一度やり直してください", 6000);
+          toast("ほかの顧問・コーチが先に変えていたので、最新にしました。もう一度やり直してください", 6000);
         this.gen.set(id, (this.gen.get(id) || 0) + 1);
         if (this.pending.get(id) === stamp) this.pending.delete(id);
         setSave(this.pending.size ? "saving" : "saved");
@@ -349,7 +349,7 @@
                 currentId = null;
                 ui.view = "home";
               }
-              toast("この練習試合は、主催の先生が消したか、参加が外されました");
+              toast("この練習試合は、主催の顧問・コーチが消したか、参加が外されました");
               render();
               return;
             }
@@ -399,7 +399,7 @@
         () => {}
       );
       this.watchForeign();
-      /* ほかの先生の練習試合は、知らせが届かないこともあるので、ときどき読み直す */
+      /* ほかの顧問・コーチの練習試合は、知らせが届かないこともあるので、ときどき読み直す */
       setInterval(() => {
         if (document.visibilityState === "hidden") return;
         this.owner.forEach((o, id) => this.refresh(id));
@@ -546,6 +546,7 @@
   /* ============ 描画の入口 ============ */
   const root = () => $("#app");
   const draftCache = {};
+  const dropDraft = (name) => Object.keys(draftCache).forEach((k) => k.startsWith(name + ":") && delete draftCache[k]);
   function render() {
     const app = root();
     if (!ready) {
@@ -569,7 +570,7 @@
     // 選手の追加・マイ選手の登録の欄を守る(登録したら名前は空にしてから描き直す)
     /* 入力の控えは、欄がいったん消えても(「名簿を貼り付け」を見てもどる など)覚えておく。試合ごとに分ける */
     const dk = (f) => f + ":" + (ui.view === "event" ? currentId : ui.view);
-    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"],form.add-form[data-form="chat"]').forEach((f) => {
+    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"],form.add-form[data-form="chat"],form[data-form="acct-set"]').forEach((f) => {
       draftCache[dk(f.dataset.form)] = [...f.elements]
         .filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file")
         .map((x) => [x.name, x.value]);
@@ -579,7 +580,7 @@
       .map(([k, v]) => [k.split(":")[0], v]);
     app.innerHTML = pageHTML(e);
     drafts.forEach(([k, vals]) => {
-      const f = document.querySelector(`form.add-form[data-form="${k}"]`);
+      const f = document.querySelector(`form[data-form="${k}"]`);
       if (f)
         vals.forEach(([n, v]) => {
           const x = f.elements[n];
@@ -646,7 +647,7 @@
     scrollTo(0, 0);
   });
   function pageHTML(e) {
-    return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>`;
+    return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
@@ -688,16 +689,24 @@
     if (C.guest || !C.user)
       return `<button class="acct acct-off" data-action="go-login" title="ログインすると、PCとスマホで同じデータを使えます"><span class="acct-ic" aria-hidden="true">!</span><span><b>ログインしていません</b><small>この端末だけに保存</small></span></button>`;
     const em = C.user.email || "",
-      nn = C.nickname ? C.nickname() : "";
+      nn = C.nickname ? C.nickname() : "",
+      tm = C.team ? C.team() : "";
     return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中${nn ? `<span class="acct-nick">${esc(nn)}</span>` : ""}</b><small>${esc(em)}</small></span></button>${
       ui.acctOpen
-        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "(ニックネームなし)")}</b><span class="faint">${esc(em)}</span>${
-            ui.nickEdit
-              ? `<form class="row nick-form" data-form="nick"><input class="input" name="nick" id="nick-in" maxlength="20" required value="${esc(nn)}" aria-label="ニックネーム"><button class="btn btn-primary btn-sm" type="submit">決定</button></form>`
-              : `<button class="btn btn-ghost btn-sm" data-action="nick-edit">${nn ? "ニックネームを変える" : "ニックネームを決める(なくてもOK)"}</button>`
-          }<span class="faint">ニックネームは、いっしょに練習試合を開くほかの先生に見えます。データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
+        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "ニックネームなし")}${tm ? `<small class="acct-team">${esc(tm)}</small>` : ""}</b><span class="faint">${esc(em)}</span><button class="btn btn-ghost btn-sm" data-action="acct-settings">アカウントの設定(ニックネーム・チーム名)</button><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
     }</span>`;
+  }
+  /* アカウントの設定: ニックネーム(必須)・チーム・学校名(なくてもOK)。いっしょに練習試合を開くほかの顧問・コーチに見える */
+  function acctSetHTML() {
+    const C = window.Cloud;
+    if (!ui.acctSet || !C || !C.user) return "";
+    return `<div class="modal-bg" data-action="acct-set-bg"><form class="modal stack acct-set" data-form="acct-set"><div class="card-head" style="margin:0"><div><h2>アカウントの設定</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="acct-set-close">閉じる</button></div>
+    <label class="field"><span>ニックネーム(必須・20文字まで)</span><input class="input" name="nick" id="set-nick" maxlength="20" required autocomplete="nickname" placeholder="例: 山田" value="${esc(C.nickname())}"></label>
+    <label class="field"><span>チーム・学校名(なくてもOK・30文字まで)</span><input class="input" name="team" id="set-team" maxlength="30" autocomplete="organization" placeholder="例: 西高校 バドミントン部" value="${esc(C.team())}"></label>
+    <p class="faint" style="margin:0;font-size:.85rem">いっしょに練習試合を開く(共同開催)ほかの顧問・コーチに、「参加している顧問・コーチ」と「顧問・コーチどうしの連絡」で見えます。選手には見えません。</p>
+    <p class="faint" style="margin:0;font-size:.85rem">メールアドレス: ${esc(C.user.email || "")}</p>
+    <button class="btn btn-primary" type="submit">保存する</button></form></div>`;
   }
   function isDark() {
     const t = document.documentElement.dataset.theme;
@@ -768,17 +777,17 @@
       : "";
     return `<section class="stack">${imp}<div class="account-box faint"><span>ログイン中:${esc(window.Cloud.user.email || "")}</span><button class="link-btn" data-action="logout">ログアウト</button></div></section>`;
   }
-  /* ほかの先生が主催の練習試合(顧問・コーチとして入っている)の印 */
+  /* ほかの顧問・コーチが主催の練習試合(顧問・コーチとして入っている)の印 */
   const hostTag = (x) => {
     if (!Store.foreign(x.id)) return "";
     const n = App.ownerName ? App.ownerName(x.id) : "";
-    return `<span class="chip chip-cohost">共同開催・主催 ${esc(n || "ほかの先生")}</span>`;
+    return `<span class="chip chip-cohost">共同開催・主催 ${esc(n || "ほかの顧問・コーチ")}</span>`;
   };
   function eventCardHTML(x) {
     const fo = Store.foreign(x.id);
     if (ui.confirmDel === x.id)
       return fo
-        ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の先生の試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
+        ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の顧問・コーチの試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
         : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
     const t = Core.totals(x);
     return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
@@ -861,7 +870,7 @@
     ${
       Store.foreign(e.id)
         ? ui.confirm === "del-event"
-          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>この練習試合から抜けます(主催の先生の試合は消えません)。</b><button class="btn btn-del btn-sm" data-action="del-event">抜ける</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
+          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>この練習試合から抜けます(主催の顧問・コーチの試合は消えません)。</b><button class="btn btn-del btn-sm" data-action="del-event">抜ける</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
           : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">この練習試合から抜ける</button>`
         : ui.confirm === "del-event"
           ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
@@ -1458,11 +1467,23 @@
       render();
     },
     "join-code": () => window.Share && window.Share.open(""),
-    "nick-edit": () => {
-      ui.nickEdit = true;
+    "acct-settings": () => {
+      ui.acctSet = true;
+      ui.acctOpen = false;
       render();
-      const x = document.getElementById("nick-in");
+      const x = document.getElementById("set-nick");
       if (x) x.focus();
+    },
+    "acct-set-close": () => {
+      ui.acctSet = false;
+      render();
+      dropDraft("acct-set");
+    },
+    "acct-set-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      ui.acctSet = false;
+      render();
+      dropDraft("acct-set");
     },
     "acct-menu": () => {
       ui.acctOpen = !ui.acctOpen;
@@ -1828,16 +1849,20 @@
     },
   });
   Object.assign(F, {
-    nick: async (f) => {
-      const v = String(f.elements.nick.value || "").trim();
+    "acct-set": async (f) => {
+      const v = String(f.elements.nick.value || "").trim(),
+        t = String(f.elements.team.value || "").trim();
       if (!v || v.length > 20) return toast("ニックネームを入れてください(20文字まで)");
+      if (t.length > 30) return toast("チーム・学校名は30文字までにしてください");
       try {
-        await window.Cloud.setNickname(v);
-        ui.nickEdit = false;
+        await window.Cloud.setProfile(v, t);
+        ui.acctSet = false;
         render();
-        toast("ニックネームを変えました");
+        dropDraft("acct-set");
+        toast("保存しました");
       } catch (e) {
-        toast("変えられませんでした。電波の状態を確かめてください");
+        render();
+        toast(/no team/.test(e.message || "") ? "ニックネームは保存しました。チーム・学校名は、まだ保存できません(準備中)" : "保存できませんでした。電波の状態を確かめてください");
       }
     },
     create: (f) => {

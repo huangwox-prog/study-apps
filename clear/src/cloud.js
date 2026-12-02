@@ -138,7 +138,7 @@
               },
             };
           },
-          /* ほかの端末・ほかの先生が変えたら、こちらにも映す。大きいデータは通知に中身が載らないことがあるので、そのときは読み直す */
+          /* ほかの端末・ほかの顧問・コーチが変えたら、こちらにも映す。大きいデータは通知に中身が載らないことがあるので、そのときは読み直す */
           onSnapshot(cb, onErr) {
             const send = async (type, row) => {
               if (!row || !row.id) return;
@@ -172,7 +172,7 @@
               .subscribe((status) => {
                 if (status === "CHANNEL_ERROR" && onErr) onErr();
               });
-            /* ほかの先生の練習試合(顧問・コーチとして入っているもの)も見張る */
+            /* ほかの顧問・コーチの練習試合(顧問・コーチとして入っているもの)も見張る */
             api.watch = (id, owner) => {
               const k = owner + "/" + id;
               if (owner === uid || subscribed.has(k)) return;
@@ -300,7 +300,14 @@
               );
             } else if (ALLOW_GUEST && this.isGuestSaved())
               UI.guest(); // 前に「ログインせずに使う」を選んだ端末は、そのまま開く
-            else UI.show("login");
+            else {
+              let want = false;
+              try {
+                want = !!(sessionStorage.getItem("coach-want") || sessionStorage.getItem("coach-code"));
+              } catch (e) {}
+              if (want) UI.show("login", COACH_MSG, "ok");
+              else UI.show("login");
+            }
           })
           .catch(() => UI.show("login"));
       });
@@ -317,21 +324,29 @@
     /* 有料会員かどうか(Stripe をつないだあとで使う。今は読むだけ) */
     async loadProfile() {
       if (!this.client || !this.user) return null;
-      const go = (c) => this.client.from("profiles").select(c).eq("id", this.user.id).maybeSingle();
-      let { data, error } = await go("is_subscribed,subscription_status,current_period_end,nickname");
-      if (error && (error.code === "42703" || /nickname/.test(error.message || ""))) {
-        ({ data, error } = await go("is_subscribed,subscription_status,current_period_end")); // cohost.sql をまだ流していない
+      const base = "is_subscribed,subscription_status,current_period_end";
+      // team.sql・cohost.sql をまだ流していないときは、その列なしで読む
+      for (const c of [base + ",nickname,team", base + ",nickname", base]) {
+        const { data, error } = await this.client.from("profiles").select(c).eq("id", this.user.id).maybeSingle();
         if (!error) {
           this.profile = data || null;
-          throw new Error("no nickname column");
+          return this.profile;
         }
+        if (!(error.code === "42703" || /column/i.test(error.message || ""))) throw error;
       }
-      if (error) throw error;
-      this.profile = data || null;
-      return this.profile;
+      return null;
+    },
+    /* 顧問・コーチ用コードで参加したい(ログインのあと、コードを入れる画面を出す) */
+    wantCoach() {
+      try {
+        sessionStorage.setItem("coach-want", "1");
+      } catch (e) {}
     },
     nickname() {
       return (this.profile && this.profile.nickname) || "";
+    },
+    team() {
+      return (this.profile && this.profile.team) || "";
     },
     async setNickname(name) {
       const nn = String(name || "").trim();
@@ -340,11 +355,29 @@
       this.profile = Object.assign({}, this.profile || {}, { nickname: nn });
       return nn;
     },
+    /* アカウントの設定(ニックネーム・チーム・学校名) */
+    async setProfile(nick, team) {
+      const nn = String(nick || "").trim(),
+        tm = String(team || "").trim();
+      const { error } = await this.client.rpc("set_profile", { p_nick: nn, p_team: tm });
+      if (error) {
+        // team.sql をまだ流していない: ニックネームだけ保存する
+        if (/set_profile|PGRST202|function/i.test((error.code || "") + (error.message || ""))) {
+          await this.setNickname(nn);
+          if (tm) throw new Error("no team");
+          return;
+        }
+        throw error;
+      }
+      this.profile = Object.assign({}, this.profile || {}, { nickname: nn, team: tm || null });
+    },
   });
 
   /* ============ ログインの画面 ============ */
   const LEGAL = "https://huangwox-prog.github.io/study-apps/loveall/";
   const legalLinks = `<p class="auth-legal"><a href="${LEGAL}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${LEGAL}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${LEGAL}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
+  const COACH_MSG =
+    "顧問・コーチ用コードで参加するには、ログインしてください。はじめての方は「新規登録」から。ログインすると、コードを入れる画面が出ます。";
   const UI = {
     mode: "login",
     msg: "",
@@ -366,12 +399,12 @@
       const email = `<label class="field"><span>メールアドレス</span><input class="input" type="email" name="email" autocomplete="email" required value="${esc(this.email)}"></label>`;
       const pass = (ac, label = "パスワード") =>
         `<label class="field"><span>${label}</span><input class="input" type="password" name="password" autocomplete="${ac}" minlength="8" required></label>`;
-      const nick = `<label class="field"><span>ニックネーム(なくてもOK・いっしょに練習試合を開くほかの先生に見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" placeholder="例: 山田(西高)" value="${esc(this.nick || "")}"></label>`;
+      const nick = `<label class="field"><span>ニックネーム(いっしょに練習試合を開くほかの顧問・コーチに見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" required placeholder="例: 山田" value="${esc(this.nick || "")}"></label>`;
       const dis = this.busy ? "disabled" : "";
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
       if (this.mode === "login")
-        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
+        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
       else if (this.mode === "signup")
         body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
@@ -394,6 +427,12 @@
           this.show(b.dataset.authGo);
         })
       );
+      const cj = f.querySelector("[data-auth-coach]");
+      if (cj)
+        cj.addEventListener("click", () => {
+          Cloud.wantCoach();
+          this.show("login", COACH_MSG, "ok");
+        });
       const j = f.querySelector("[data-auth-join]");
       if (j) j.addEventListener("click", () => window.Share.open(""));
       const g = f.querySelector("[data-auth-guest]");
@@ -410,8 +449,8 @@
       if (em) this.email = em.value.trim();
       const nk = f.elements.nick;
       if (nk) this.nick = nk.value.trim();
-      if (nk && this.nick.length > 20) {
-        this.show(this.mode, "ニックネームは20文字までにしてください", "err");
+      if (nk && (!this.nick || this.nick.length > 20)) {
+        this.show(this.mode, "ニックネームを入れてください(20文字まで)", "err");
         return;
       }
       if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
@@ -432,7 +471,7 @@
           const { data, error } = await c.auth.signUp({
             email: this.email,
             password: pw.value,
-            options: { emailRedirectTo: here(), data: this.nick ? { nickname: this.nick } : {} },
+            options: { emailRedirectTo: here(), data: { nickname: this.nick } },
           });
           if (error) throw error;
           // メールの確認がいる設定なら、session は空で返る
