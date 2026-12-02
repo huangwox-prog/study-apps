@@ -33,9 +33,10 @@
   };
 
   /* ログインしていないとき(この端末だけに保存)も出して、押したらログインを案内する。claude.ai 版(Cloud がない)では出さない */
+  const isForeign = (e) => !!(e && App.Store && App.Store.foreign(e.id));
   App.shareBtn = (e) =>
     window.Cloud && e.mode === "practice"
-      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button><button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`
+      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button>${isForeign(e) ? "" : `<button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`}`
       : "";
 
   App.shareHTML = (e) => {
@@ -49,8 +50,11 @@
       <p style="margin:0">選手が自分のスマホで点数を入れる「選手用コード・QRコード」は、ログインすると使えます。点数をインターネット上で受け渡すためです。</p>
       <p class="faint" style="margin:0">いまの試合はこの端末だけに保存されています。ログインしたあと、はじめの画面の下の「アカウントに取り込む」を押すと、この試合もそのまま使えます。</p>
       <button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div></div>`;
+    const fo = isForeign(e);
     let body;
     if (S.loading) body = `<p class="faint" style="margin:0">読み込み中…</p>`;
+    else if (!S.code && fo)
+      body = `<p style="margin:0">主催の先生が選手用コードを止めています。使うときは、主催の先生に頼んでください。</p>`;
     else if (!S.code)
       body = `<p style="margin:0">コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。</p>
       <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
@@ -60,13 +64,13 @@
       ${S.enabled ? "" : `<div class="confirm"><b>止めています。</b>このコードでは今は入れません。</div>`}
       <div class="share-url faint">${esc(joinUrl(S.code))}</div>
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
-      <div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`;
+      ${fo ? "" : `<div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`}`;
     if (S.big && S.code && S.enabled)
       return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
     <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p>
-    ${coachHTML()}</div></div>`;
+    ${fo ? "" : coachHTML()}</div></div>`;
   };
   /* 顧問・コーチ用コード: ほかの学校の顧問・コーチが、自分のアカウントで入って、自分のマイ選手を入れる・成績を見る・点数を入れる */
   function coachHTML(alone) {
@@ -96,6 +100,15 @@
     S.loading = true;
     S.err = "";
     App.render();
+    if (isForeign(e)) {
+      C.list = null;
+      await loadCoachEvents();
+      const x = (C.list || []).find((y) => y.event === e.id && y.owner === App.Store.owner.get(e.id));
+      S.loading = false;
+      S.code = x && x.share ? x.share : null;
+      S.enabled = true;
+      return App.render();
+    }
     const { data, error } = await c.client.from("shares").select("code,enabled").eq("event_id", e.id).maybeSingle();
     S.loading = false;
     if (error) S.err = "読み込めませんでした。電波の状態を確かめてください。";
@@ -128,14 +141,7 @@
       }
     } catch (x) {}
     if (C.list === null) setTimeout(loadCoachEvents, 0);
-    const items = (C.list || [])
-      .map(
-        (x, i) =>
-          `<button class="card event-card coach-ev" data-action="coach-ev" data-i="${i}"><span class="badge">顧問・コーチで参加</span><b>${esc(x.name || "練習試合")}</b><span class="faint">${esc(x.date || "")}${x.share ? "" : " · 主催の顧問・コーチが選手用コードを止めています"}</span></button>`
-      )
-      .join("");
-    return `<button class="card rs-home rs-home-btn" data-action="coach-join-open"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(ほかの学校の顧問・コーチ)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで、自分のマイ選手を入れる・成績を見る</span></span><span class="rs-home-go">›</span></button>
-    ${items ? `<section class="stack"><h3>顧問・コーチとして参加している練習試合</h3><div class="event-grid">${items}</div></section>` : ""}
+    return `<button class="card rs-home rs-home-btn" data-action="coach-join-open"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の先生からもらった8桁のコードで入ると、主催の先生と同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>
     ${
       C.open
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close">やめる</button></div>
@@ -174,15 +180,176 @@
       C.pend = "";
       C.list = null;
       await loadCoachEvents();
-      const x = (C.list || []).find((y) => y.owner === data.owner && y.event === data.event);
-      App.toast("顧問・コーチとして参加しました");
-      if (x) openCoachEvent(x);
+      const ok = await App.Store.addForeign(data.owner, data.event);
+      if (!ok) {
+        C.err = "参加はできましたが、練習試合を読み込めませんでした。開き直してください";
+        C.open = true;
+        return App.render();
+      }
+      App.toast("参加しました。主催の先生と同じように使えます");
+      App.A["open-event"]({ dataset: { id: data.event } });
     },
   });
-  function openCoachEvent(x) {
-    if (!x.share) return App.toast("主催の顧問・コーチが選手用コードを止めているので、今は開けません");
-    window.Share && window.Share.open(x.share, { owner: x.owner, event: x.event, name: x.name, mine: x.mine || [] });
+  /* 主催の先生のニックネーム(一覧の「共同開催・主催 ○○」) */
+  App.ownerName = (id) => {
+    const o = App.Store && App.Store.owner.get(id);
+    const x = (C.list || []).find((y) => y.event === id && y.owner === o);
+    return x ? x.owner_name || "" : "";
+  };
+
+  /* ============ 参加している先生(主催と顧問・コーチ) ============ */
+  const M = {}; // id → { list, at, loading }
+  async function loadMembers(e) {
+    const c = cloud();
+    if (!c || !e) return;
+    const k = e.id,
+      St = App.Store,
+      owner = St.foreign(k) ? St.owner.get(k) : c.user.id;
+    M[k] = Object.assign(M[k] || {}, { loading: true });
+    const { data, error } = await c.client.rpc("event_members", { p_owner: owner, p_event: k });
+    M[k] = { list: error ? M[k].list || null : data || [], at: Date.now(), loading: false, owner };
+    App.render();
   }
+  App.membersHTML = (e) => {
+    const c = cloud();
+    if (!c || !e || e.mode !== "practice") return "";
+    const m = M[e.id];
+    if (!m || (!m.loading && Date.now() - (m.at || 0) > 60000)) setTimeout(() => loadMembers(e), 0);
+    const list = (m && m.list) || [];
+    if (list.length < 2) return ""; // 主催だけのときは出さない
+    const me = c.user.id,
+      mine = m.owner === me;
+    const chip = (x) =>
+      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "(名前なし)")}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
+    return `<div class="members"><span class="faint">参加している先生 ${list.length}人</span>${list.map(chip).join("")}${chatBtn(e)}</div>`;
+  };
+
+  /* ============ 先生どうしの連絡(チャット) ============ */
+  const T = {}; // id → { msgs, last, open, busy, err, timer }
+  const QUICK = ["自分のチームの選手を追加してください", "追加できました", "回転を作りました", "点数を入れ終わりました", "了解です"];
+  const ownerOf = (e) => (App.Store.foreign(e.id) ? App.Store.owner.get(e.id) : cloud() && cloud().user.id);
+  const readKey = (e) => "nico-chat-read:" + (cloud() ? cloud().user.id : "") + ":" + ownerOf(e) + "/" + e.id;
+  const lastRead = (e) => {
+    try {
+      return Number(localStorage.getItem(readKey(e)) || 0);
+    } catch (x) {
+      return 0;
+    }
+  };
+  function chatState(e) {
+    const t = (T[e.id] = T[e.id] || { msgs: [], last: 0, open: false, busy: false, err: "", loaded: false });
+    if (!t.timer) {
+      const tick = () => {
+        const cur = App.ev();
+        if (!cur || cur.id !== e.id || !cloud()) {
+          t.timer = null;
+          return;
+        }
+        if (document.visibilityState !== "hidden") loadChat(cur);
+        t.timer = setTimeout(tick, t.open ? 5000 : 20000);
+      };
+      t.timer = setTimeout(tick, 0);
+    }
+    return t;
+  }
+  async function loadChat(e) {
+    const c = cloud(),
+      t = T[e.id];
+    if (!c || !t || t.loading) return;
+    t.loading = true;
+    const { data, error } = await c.client.rpc("chat_get", { p_owner: ownerOf(e), p_event: e.id, p_after: t.last });
+    t.loading = false;
+    if (error) return;
+    t.loaded = true;
+    const nu = (data || []).filter((m) => m.id > t.last);
+    if (!nu.length) return;
+    t.msgs = t.msgs.concat(nu).slice(-300);
+    t.last = t.msgs[t.msgs.length - 1].id;
+    if (t.open) markRead(e);
+    redrawChat();
+  }
+  function markRead(e) {
+    const t = T[e.id];
+    if (!t) return;
+    try {
+      localStorage.setItem(readKey(e), String(t.last));
+    } catch (x) {}
+  }
+  function redrawChat() {
+    if (document.querySelector('[data-part="chat"]') || document.querySelector('[data-part="chatbtn"]')) App.renderPart();
+    else App.render();
+    const box = document.querySelector(".chat-msgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+  function chatBtn(e) {
+    const t = chatState(e),
+      me = cloud().user.id,
+      unread = t.msgs.filter((m) => m.id > lastRead(e) && m.by !== me).length;
+    return `<span data-part="chatbtn"><button class="btn btn-secondary btn-sm chat-btn" data-action="chat-open">先生どうしの連絡${unread ? `<span class="chat-badge">${unread}</span>` : ""}</button></span>`;
+  }
+  const hhmm = (at) => {
+    const d = new Date(at);
+    return isNaN(d) ? "" : `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  App.chatModalHTML = (e) => (cloud() && e ? chatHTML(e) : "");
+  function chatHTML(e) {
+    const t = T[e.id];
+    if (!t || !t.open) return "";
+    const me = cloud().user.id;
+    const msgs = t.msgs.length
+      ? t.msgs
+          .map(
+            (m) =>
+              `<div class="chat-msg ${m.by === me ? "mine" : ""}"><div class="chat-meta">${esc(m.name || "(名前なし)")}<span>${esc(hhmm(m.at))}</span></div><div class="chat-body">${esc(m.body)}</div></div>`
+          )
+          .join("")
+      : `<p class="faint" style="margin:auto;text-align:center">${t.loaded ? "まだ連絡はありません。<br>下のボタンや入力欄から送れます。" : "読み込み中…"}</p>`;
+    return `<div class="modal-bg" data-action="chat-close-bg"><div class="modal chat-modal stack"><div class="card-head" style="margin:0"><div><h2>先生どうしの連絡</h2><span class="faint" style="font-size:.8rem">この練習試合の主催と顧問・コーチだけが見られます(選手には見えません)</span></div><button class="btn btn-ghost btn-sm" data-action="chat-close">閉じる</button></div>
+    <div class="chat-msgs" data-part="chat">${msgs}</div>
+    ${t.err ? `<div class="confirm perr">${esc(t.err)}</div>` : ""}
+    <div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+    <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="2" maxlength="300" placeholder="連絡を書く(300文字まで)"></textarea><button class="btn btn-primary" type="submit" ${t.busy ? "disabled" : ""}>送る</button></form></div></div>`;
+  }
+  async function sendChat(e, body) {
+    const c = cloud(),
+      t = T[e.id];
+    body = String(body || "").trim();
+    if (!c || !t || t.busy || !body) return false;
+    if (body.length > 300) {
+      t.err = "300文字までにしてください";
+      App.render();
+      return false;
+    }
+    t.busy = true;
+    t.err = "";
+    const { error } = await c.client.rpc("chat_post", { p_owner: ownerOf(e), p_event: e.id, p_body: body });
+    t.busy = false;
+    if (error) {
+      t.err = /too many/.test(error.message || "") ? "続けて送りすぎです。少し待ってください" : "送れませんでした。電波の状態を確かめてください";
+      App.render();
+      return false;
+    }
+    await loadChat(e);
+    App.render();
+    const box = document.querySelector(".chat-msgs");
+    if (box) box.scrollTop = box.scrollHeight;
+    return true;
+  }
+  Object.assign(F, {
+    chat: async (f) => {
+      const e = App.ev();
+      if (!e) return;
+      const v = f.elements.body.value;
+      f.elements.body.value = "";
+      if (!(await sendChat(e, v))) {
+        const x = document.getElementById("chat-body");
+        if (x && !x.value) x.value = v;
+      }
+      const x = document.getElementById("chat-body");
+      if (x) x.focus();
+    },
+  });
+
 
   Object.assign(A, {
     "coach-join-open": () => {
@@ -196,9 +363,43 @@
       C.open = false;
       App.render();
     },
-    "coach-ev": (b) => {
-      const x = (C.list || [])[Number(b.dataset.i)];
-      if (x) openCoachEvent(x);
+    "chat-open": () => {
+      const e = App.ev();
+      if (!e) return;
+      const t = chatState(e);
+      t.open = true;
+      t.err = "";
+      markRead(e);
+      App.render();
+      loadChat(e);
+      const box = document.querySelector(".chat-msgs");
+      if (box) box.scrollTop = box.scrollHeight;
+    },
+    "chat-close": () => {
+      const e = App.ev();
+      if (e && T[e.id]) T[e.id].open = false;
+      App.render();
+    },
+    "chat-close-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      const e = App.ev();
+      if (e && T[e.id]) T[e.id].open = false;
+      App.render();
+    },
+    "chat-quick": (b) => {
+      const e = App.ev();
+      if (e) sendChat(e, QUICK[Number(b.dataset.i)]);
+    },
+    "member-remove": async (b) => {
+      const c = cloud(),
+        e = App.ev();
+      if (!c || !e) return;
+      const x = ((M[e.id] && M[e.id].list) || []).find((y) => y.id === b.dataset.uid);
+      if (!App.askOk(`${(x && x.name) || "この先生"} を、この練習試合から外しますか？(入れた選手や点数は残ります)`)) return;
+      const { error } = await c.client.from("event_coaches").delete().eq("owner", c.user.id).eq("event_id", e.id).eq("coach", b.dataset.uid);
+      if (error) return App.toast("外せませんでした。電波の状態を確かめてください");
+      App.toast("外しました");
+      loadMembers(e);
     },
     "coach-open": () => {
       S.open = true;

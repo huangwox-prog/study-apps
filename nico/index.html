@@ -3888,6 +3888,39 @@ details[open] > summary {
   .mtable tr.row-live td,.mtable tr.row-live td:first-child,.mtable tr.row-live td:last-child{box-shadow:none;background:transparent;border-radius:0}
   .mtable tr.row-live{background:rgba(255,138,0,.09);box-shadow:inset 0 0 0 2px #ff8a00;border-radius:10px}
 }
+/* 共同開催: 一覧の印・参加している先生・先生どうしの連絡 */
+.chip-cohost{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:700;font-size:.74rem;padding:2px 8px;border-radius:999px;display:inline-block;margin:4px 0 0}
+.event-card.is-cohost{box-shadow:inset 4px 0 0 var(--accent)}
+.members{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0}
+.mem{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:1px solid var(--hairline);background:var(--surface-strong);font-size:.86rem;font-weight:650}
+.mem small{font-weight:500;color:var(--text-secondary);font-size:.72rem}
+.mem-owner{border-color:var(--accent)}
+.mem-x{border:0;background:none;color:var(--text-tertiary);font-size:1rem;line-height:1;padding:0 0 0 4px;cursor:pointer}
+.chat-btn{position:relative}
+.chat-badge{display:inline-block;min-width:1.4em;padding:0 5px;margin-left:6px;border-radius:999px;background:#e5484d;color:#fff;font-size:.74rem;line-height:1.4em;text-align:center}
+.chat-modal{width:min(560px,100%);max-height:min(86vh,760px);display:flex;flex-direction:column}
+.chat-msgs{flex:1 1 auto;min-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid var(--hairline);border-radius:12px;background:var(--surface)}
+.chat-msg{max-width:85%;align-self:flex-start}
+.chat-msg.mine{align-self:flex-end}
+.chat-meta{font-size:.74rem;color:var(--text-secondary);display:flex;gap:8px}
+.chat-msg.mine .chat-meta{justify-content:flex-end}
+.chat-body{padding:8px 12px;border-radius:14px;background:var(--surface-strong);border:1px solid var(--hairline);white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-msg.mine .chat-body{background:color-mix(in srgb,var(--accent) 16%,var(--surface-strong));border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.chat-quick{display:flex;flex-wrap:wrap;gap:6px}
+.chip-btn{border:1px solid var(--hairline);background:var(--surface-strong);border-radius:999px;padding:5px 10px;font-size:.8rem;cursor:pointer;color:var(--ink-text)}
+.chat-form{display:flex;gap:8px;align-items:flex-end}
+.chat-form textarea{flex:1;min-width:0;resize:vertical}
+.acct-nick{margin-left:6px;font-weight:600;opacity:.85}
+.nick-form{gap:6px}
+.nick-form .input{flex:1;min-width:0}
+@media (max-width:640px){.acct-nick{display:none}}
+.mem{color:var(--ink-text)}
+.mem{background:rgba(255,255,255,.08);border-color:var(--ink-border);color:var(--ink-text)}
+.mem small{color:var(--ink-text-2)}
+.mem-owner{border-color:#7b8cff}
+.mem-x{color:var(--ink-text-2)}
+.chip-btn{color:var(--text)}
+.hero .chip-cohost{color:#c3ccff;background:rgba(123,140,255,.22)}
 
 </style></head>
 <body>
@@ -4363,6 +4396,16 @@ const Core = (() => {
       }
     });
     return changed;
+  }
+
+  /* 点数・コート・試合中・保存時刻を除いた「組み立て」(選手・回転・設定)。ほかの人が組み立てを変えたかを見る */
+  function structKey(d) {
+    if (!d) return "null";
+    return JSON.stringify(d, function (k, v) {
+      if (k === "updatedAt" || k === "id" && this === d) return undefined;
+      if (this && Array.isArray(this.a) && Array.isArray(this.b) && (k === "g" || k === "win" || k === "ct" || k === "live")) return undefined;
+      return v;
+    });
   }
 
   /* ---------- 順位 (BWF 一般競技規程 16.2) ---------- */
@@ -5826,6 +5869,7 @@ const Core = (() => {
     sideLevel,
     pOutcome,
     mergeShared,
+    structKey,
     pPlaced,
     pHistory,
     pMatchCost,
@@ -5907,33 +5951,82 @@ if (typeof module !== "undefined") module.exports = Core;
 
   /* Store が使う形(collection / doc / get / set / delete / onSnapshot)で Supabase の表を読み書きする */
   function makeDb(client, uid) {
-    const fetchRow = async (table, id) => {
-      const { data, error } = await client.from(table).select("id,data").eq("user_id", uid).eq("id", id).maybeSingle();
+    /* events は、自分の行と、顧問・コーチとして入っている行が読める(RLS)。owner = その行の持ち主 */
+    const isEv = (t) => t === "events";
+    /* 共同開催の SQL(cohost.sql)をまだ流していないときは rev の列が無い。そのときは前と同じ読み方にもどす */
+    let hasRev = true;
+    const noCol = (error) => error && (error.code === "42703" || /column .*rev/i.test(error.message || ""));
+    const cols = (table) => (isEv(table) ? (hasRev ? "id,data,rev,user_id" : "id,data,user_id") : "id,data");
+    const fetchRow = async (table, id, owner = uid) => {
+      const go = () => client.from(table).select(cols(table)).eq("user_id", owner).eq("id", id).maybeSingle();
+      let { data, error } = await go();
+      if (noCol(error) && hasRev) {
+        hasRev = false;
+        ({ data, error } = await go());
+      }
       if (error) throw error;
       return data;
     };
-    return {
+    const subscribed = new Set();
+    const api = {
+      watch() {},
+      uid,
+      client,
       collection(table) {
         return {
           async get() {
-            const { data, error } = await client.from(table).select("id,data").eq("user_id", uid);
+            const go = () => {
+              let qy = client.from(table).select(cols(table));
+              if (!isEv(table)) qy = qy.eq("user_id", uid);
+              return qy;
+            };
+            let { data, error } = await go();
+            if (noCol(error) && hasRev) {
+              hasRev = false;
+              ({ data, error } = await go());
+            }
             if (error) throw error;
-            return { docs: (data || []).map((r) => ({ id: r.id, exists: true, data: () => r.data })) };
+            return {
+              docs: (data || []).map((r) => ({
+                id: r.id,
+                exists: true,
+                rev: r.rev,
+                owner: r.user_id || uid,
+                data: () => r.data,
+              })),
+            };
           },
-          doc(id) {
+          doc(id, owner = uid) {
             return {
               async get() {
-                const r = await fetchRow(table, id);
-                return { exists: !!r, data: () => (r ? r.data : undefined) };
+                const r = await fetchRow(table, id, owner);
+                return { exists: !!r, rev: r ? r.rev : null, data: () => (r ? r.data : undefined) };
               },
-              async set(obj) {
+              /* rev を渡すと「その版のままなら書く」。ほかの人が先に書いていたら { ok:false } */
+              async set(obj, opt = {}) {
+                const now = new Date().toISOString();
+                if ((opt.rev != null && hasRev) || owner !== uid) {
+                  const { data, error } = await client
+                    .from(table)
+                    .update({ data: obj, updated_at: now })
+                    .eq("user_id", owner)
+                    .eq("id", id)
+                    .eq("rev", opt.rev == null ? -1 : opt.rev)
+                    .select("rev");
+                  if (error) throw error;
+                  const row = (data || [])[0];
+                  if (row) return { ok: true, rev: row.rev };
+                  if (owner !== uid) return { ok: false };
+                  // 自分の行がまだ無い(消したあと等)ときだけ、新しく作る
+                  const cur = await fetchRow(table, id);
+                  if (cur) return { ok: false };
+                }
                 const { error } = await client
                   .from(table)
-                  .upsert(
-                    { user_id: uid, id, data: obj, updated_at: new Date().toISOString() },
-                    { onConflict: "user_id,id" }
-                  );
+                  .upsert({ user_id: uid, id, data: obj, updated_at: now }, { onConflict: "user_id,id" });
                 if (error) throw error;
+                const r = isEv(table) ? await fetchRow(table, id) : null;
+                return { ok: true, rev: r ? r.rev : null };
               },
               async delete() {
                 const { error } = await client.from(table).delete().eq("user_id", uid).eq("id", id);
@@ -5941,21 +6034,24 @@ if (typeof module !== "undefined") module.exports = Core;
               },
             };
           },
-          /* ほかの端末で変えたら、こちらにも映す。大きいデータは通知に中身が載らないことがあるので、そのときは読み直す */
+          /* ほかの端末・ほかの先生が変えたら、こちらにも映す。大きいデータは通知に中身が載らないことがあるので、そのときは読み直す */
           onSnapshot(cb, onErr) {
             const send = async (type, row) => {
               if (!row || !row.id) return;
-              let data = row.data;
+              let data = row.data,
+                rev = row.rev;
+              const owner = row.user_id || uid;
               if (type !== "removed" && (data === undefined || data === null)) {
                 try {
-                  const r = await fetchRow(table, row.id);
+                  const r = await fetchRow(table, row.id, owner);
                   if (!r) return;
                   data = r.data;
+                  rev = r.rev;
                 } catch (e) {
                   return;
                 }
               }
-              cb({ docChanges: () => [{ type, doc: { id: row.id, data: () => data } }] });
+              cb({ docChanges: () => [{ type, doc: { id: row.id, owner, rev, data: () => data } }] });
             };
             client
               .channel("clear-" + table + "-" + uid)
@@ -5972,10 +6068,28 @@ if (typeof module !== "undefined") module.exports = Core;
               .subscribe((status) => {
                 if (status === "CHANNEL_ERROR" && onErr) onErr();
               });
+            /* ほかの先生の練習試合(顧問・コーチとして入っているもの)も見張る */
+            api.watch = (id, owner) => {
+              const k = owner + "/" + id;
+              if (owner === uid || subscribed.has(k)) return;
+              subscribed.add(k);
+              client
+                .channel("clear-co-" + k)
+                .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter: "id=eq." + id }, (p) => {
+                  if (p.new && p.new.user_id === owner) send("modified", p.new);
+                })
+                .subscribe();
+            };
           },
         };
       },
+      async rpc(fn, args) {
+        const { data, error } = await client.rpc(fn, args || {});
+        if (error) throw error;
+        return data;
+      },
     };
+    return api;
   }
 
   const Cloud = (window.Cloud = {
@@ -6040,7 +6154,8 @@ if (typeof module !== "undefined") module.exports = Core;
             setTimeout(() => window.App && App.toast && App.toast("メールの確認が終わりました。ログインしています"), 900);
           if (location.hash && /access_token|type=/.test(location.hash))
             history.replaceState(null, "", here() + location.search);
-          resolve(makeDb(client, session.user.id));
+          const db = makeDb(client, session.user.id);
+          this.ensureNick().then(() => resolve(db));
         };
         client.auth.onAuthStateChange((event, session) => {
           // この中で Supabase の別の呼び出しを待つと止まることがあるので、次の順番に回す
@@ -6095,13 +6210,41 @@ if (typeof module !== "undefined") module.exports = Core;
     /* 有料会員かどうか(Stripe をつないだあとで使う。今は読むだけ) */
     async loadProfile() {
       if (!this.client || !this.user) return null;
-      const { data } = await this.client
-        .from("profiles")
-        .select("is_subscribed,subscription_status,current_period_end")
-        .eq("id", this.user.id)
-        .maybeSingle();
+      const go = (c) => this.client.from("profiles").select(c).eq("id", this.user.id).maybeSingle();
+      let { data, error } = await go("is_subscribed,subscription_status,current_period_end,nickname");
+      if (error && (error.code === "42703" || /nickname/.test(error.message || ""))) {
+        ({ data, error } = await go("is_subscribed,subscription_status,current_period_end")); // cohost.sql をまだ流していない
+        if (!error) {
+          this.profile = data || null;
+          throw new Error("no nickname column");
+        }
+      }
+      if (error) throw error;
       this.profile = data || null;
       return this.profile;
+    },
+    nickname() {
+      return (this.profile && this.profile.nickname) || "";
+    },
+    /* ニックネームは必須。まだ無い人は、使い始める前に決めてもらう */
+    async ensureNick() {
+      try {
+        await this.loadProfile();
+      } catch (e) {
+        return; // 読めないとき(電波・準備前)は止めない
+      }
+      if (this.nickname()) return;
+      await new Promise((res) => {
+        UI.nickDone = res;
+        UI.show("nick");
+      });
+    },
+    async setNickname(name) {
+      const nn = String(name || "").trim();
+      const { error } = await this.client.rpc("set_nickname", { p_name: nn });
+      if (error) throw error;
+      this.profile = Object.assign({}, this.profile || {}, { nickname: nn });
+      return nn;
     },
   });
 
@@ -6129,17 +6272,20 @@ if (typeof module !== "undefined") module.exports = Core;
       const email = `<label class="field"><span>メールアドレス</span><input class="input" type="email" name="email" autocomplete="email" required value="${esc(this.email)}"></label>`;
       const pass = (ac, label = "パスワード") =>
         `<label class="field"><span>${label}</span><input class="input" type="password" name="password" autocomplete="${ac}" minlength="8" required></label>`;
+      const nick = `<label class="field"><span>ニックネーム(ほかの先生に見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" required placeholder="例: 山田(西高)" value="${esc(this.nick || "")}"></label>`;
       const dis = this.busy ? "disabled" : "";
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
       if (this.mode === "login")
         body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
       else if (this.mode === "signup")
-        body = `<h2>新規登録</h2>${msg}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
+        body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
         body = `<h2>パスワードの再設定</h2>${msg}<p class="faint" style="margin:0">登録したメールアドレスに、再設定のリンクを送ります。</p>${email}<button class="btn btn-primary" type="submit" ${dis}>リンクを送る</button><div class="auth-links">${link("login", "ログインに戻る")}</div>`;
       else if (this.mode === "newpass")
         body = `<h2>新しいパスワード</h2>${msg}${pass("new-password", "新しいパスワード(8文字以上)")}<button class="btn btn-primary" type="submit" ${dis}>変更してはじめる</button>`;
+      else if (this.mode === "nick")
+        body = `<h2>ニックネームを決めてください</h2>${msg}<p class="faint" style="margin:0">いっしょに練習試合を開くとき、ほかの先生に「だれが入っているか」として見えます。あとで変えられます。</p>${nick}<button class="btn btn-primary" type="submit" ${dis}>決定してはじめる</button>`;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
@@ -6170,6 +6316,12 @@ if (typeof module !== "undefined") module.exports = Core;
         em = f.elements.email,
         pw = f.elements.password;
       if (em) this.email = em.value.trim();
+      const nk = f.elements.nick;
+      if (nk) this.nick = nk.value.trim();
+      if (nk && (!this.nick || this.nick.length > 20)) {
+        this.show(this.mode, "ニックネームを入れてください(20文字まで)", "err");
+        return;
+      }
       if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
         this.show(this.mode, "メールアドレスを入れてください", "err");
         return;
@@ -6188,7 +6340,7 @@ if (typeof module !== "undefined") module.exports = Core;
           const { data, error } = await c.auth.signUp({
             email: this.email,
             password: pw.value,
-            options: { emailRedirectTo: here() },
+            options: { emailRedirectTo: here(), data: { nickname: this.nick } },
           });
           if (error) throw error;
           // メールの確認がいる設定なら、session は空で返る
@@ -6206,6 +6358,11 @@ if (typeof module !== "undefined") module.exports = Core;
             `${this.email} に再設定のリンクを送りました。メールのリンクを押して、新しいパスワードを決めてください。`,
             "ok"
           );
+        } else if (this.mode === "nick") {
+          await Cloud.setNickname(this.nick);
+          const done = this.nickDone;
+          this.nickDone = null;
+          if (done) done();
         } else if (this.mode === "newpass") {
           const { error } = await c.auth.updateUser({ password: pw.value });
           if (error) throw error;
@@ -7166,12 +7323,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     currentId = id;
   };
 
-  function toast(msg) {
+  function toast(msg, ms = 2800) {
     const t = $("#toast");
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+    toastTimer = setTimeout(() => t.classList.remove("show"), ms);
   }
   App.toast = toast;
 
@@ -7222,9 +7379,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return {};
       }
     },
+    /* ほかの先生の練習試合(顧問・コーチとして入っているもの)。id → 主催の人の id */
+    owner: new Map(),
+    rev: new Map(), // id → サーバーの版番号(だれかが保存するたびに増える)
+    foreign(id) {
+      return this.owner.has(id);
+    },
     lsWrite() {
       try {
-        localStorage.setItem(this.lsKey, JSON.stringify(events));
+        const mine = {};
+        Object.keys(events).forEach((k) => {
+          if (!this.owner.has(k)) mine[k] = events[k];
+        });
+        localStorage.setItem(this.lsKey, JSON.stringify(mine));
       } catch (e) {}
     },
     /* ログイン前にこの端末に保存していたデータのうち、まだアカウントに無いもの */
@@ -7252,9 +7419,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         try {
           const snap = await this.db.collection("events").get();
           const out = {};
+          const me = this.db.uid;
           for (const d of snap.docs) {
             if (!d.exists) continue;
             const raw = d.data();
+            if (d.rev != null) this.rev.set(d.id, d.rev);
+            if (me && d.owner && d.owner !== me) {
+              if (out[d.id]) continue; // 同じ id が自分にもある(まず無い)ときは自分のを使う
+              this.owner.set(d.id, d.owner);
+              out[d.id] = Object.assign(Core.migrate(raw), { id: d.id });
+              this.base.set(d.id, clone(out[d.id]));
+              continue;
+            }
+            this.owner.delete(d.id);
             if (raw.v !== Core.SCHEMA) {
               try {
                 const b = await this.db.collection("backups").doc(d.id).get();
@@ -7311,21 +7488,60 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       const stamp = this.pending.get(id);
       this.writing.add(id);
+      const owner = this.owner.get(id);
       try {
-        /* 練習試合は、保存の直前にサーバーの最新を読み、選手が入れた点数・コートを消さないように取り込む */
-        if (e.mode === "practice" && this.cloud && this.base.has(id)) {
-          try {
-            const snap = await this.db.collection("events").doc(id).get();
-            if (snap.exists && Core.mergeShared(e, snap.data(), this.base.get(id))) {
-              this.lsWrite();
-              render();
-            }
-          } catch (x) {}
+        /* だれか(ほかの先生・選手・ほかの端末)が先に保存していたら、サーバーの最新と合わせてから書く。
+           点数・コート・試合中は両方の分を残す。組み立て(選手・回転・設定)を両方が変えていたら、
+           後から保存した方(こちら)をやめて最新にし、「やり直してください」と出す */
+        let conflict = false,
+          wrote = false;
+        for (let tries = 0; tries < 5; tries++) {
+          let cur = events[id];
+          if (!cur) break;
+          const known = this.rev.has(id) ? this.rev.get(id) : null;
+          if (this.cloud && this.base.has(id) && (known == null || tries > 0 || cur.mode === "practice")) {
+            try {
+              const snap = await this.db.collection("events").doc(id, owner).get();
+              if (snap.exists && (snap.rev == null || snap.rev !== known)) {
+                const S = Object.assign(Core.migrate(snap.data()), { id }),
+                  B = this.base.get(id);
+                // 読みこみで足される決まった項目(学年など)で違って見えないように、同じ形にそろえてから比べる
+                const K = (x) => Core.structKey(Object.assign(Core.migrate(clone(x)), { id }));
+                if (K(S) === K(B)) {
+                  if (Core.mergeShared(cur, S, B)) this.lsWrite();
+                } else {
+                  const mineChanged = K(cur) !== K(B);
+                  const R = clone(S);
+                  Core.mergeShared(R, cur, B); // こちらで入れた点数などは残す
+                  if (mineChanged) conflict = true;
+                  events[id] = cur = R;
+                  this.lsWrite();
+                }
+                if (snap.rev != null) this.rev.set(id, snap.rev);
+                this.base.set(id, clone(S));
+                render();
+              } else if (!snap.exists && owner) {
+                // 主催が消したか、外された
+                delete events[id];
+                this.owner.delete(id);
+                this.pending.delete(id);
+                render();
+                toast("この練習試合は、主催の先生が消したか、参加が外されました");
+                return;
+              }
+            } catch (x) {}
+          }
+          const sent = clone(cur);
+          const res = await this.db.collection("events").doc(id, owner).set(sent, this.cloud ? { rev: this.rev.has(id) ? this.rev.get(id) : null } : undefined);
+          if (res && res.ok === false) continue; // 読んでから書くまでのあいだに、だれかが書いた。もう一度
+          if (res && res.rev != null) this.rev.set(id, res.rev);
+          this.base.set(id, clone(sent));
+          wrote = true;
+          break;
         }
-        /* 送った形をそのまま覚える(送っているあいだに顧問・コーチが打った分は、まだサーバーにない) */
-        const sent = clone(e);
-        await this.db.collection("events").doc(id).set(sent);
-        this.base.set(id, clone(sent));
+        if (!wrote && events[id]) throw new Error("busy");
+        if (conflict)
+          toast("ほかの先生が先に変えていたので、最新にしました。もう一度やり直してください", 6000);
         this.gen.set(id, (this.gen.get(id) || 0) + 1);
         if (this.pending.get(id) === stamp) this.pending.delete(id);
         setSave(this.pending.size ? "saving" : "saved");
@@ -7340,6 +7556,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     async remove(id) {
       this.lsWrite();
       if (!this.db) return;
+      if (this.owner.has(id)) {
+        const owner = this.owner.get(id);
+        this.owner.delete(id);
+        try {
+          const { error } = await this.db.client.from("event_coaches").delete().eq("owner", owner).eq("event_id", id).eq("coach", this.db.uid);
+          if (error) throw error;
+        } catch (e) {
+          toast("抜けたことを保存できませんでした");
+        }
+        return;
+      }
       try {
         await this.db.collection("events").doc(id).delete();
       } catch (e) {
@@ -7347,7 +7574,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     },
     /* サーバーから読んだ形を画面に入れる。こちらが新しければ、選手が入れた点数・コートだけ取り込む。入れたら true */
-    apply(id, d) {
+    apply(id, d, rev) {
+      if (rev != null) this.rev.set(id, rev);
       const prev = this.base.get(id);
       let changed = false;
       if (!events[id] || (d.updatedAt || 0) >= (events[id].updatedAt || 0)) {
@@ -7371,10 +7599,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           if (this.pending.has(id) || this.writing.has(id)) return;
           const g0 = this.gen.get(id) || 0;
           try {
-            const snap = await this.db.collection("events").doc(id).get();
+            const snap = await this.db.collection("events").doc(id, this.owner.get(id)).get();
+            if (!snap.exists && this.owner.has(id) && !this.pending.has(id) && !this.writing.has(id)) {
+              delete events[id];
+              this.owner.delete(id);
+              if (currentId === id) {
+                currentId = null;
+                ui.view = "home";
+              }
+              toast("この練習試合は、主催の先生が消したか、参加が外されました");
+              render();
+              return;
+            }
             if (!snap.exists || this.pending.has(id) || this.writing.has(id)) return;
             if ((this.gen.get(id) || 0) !== g0) return this.refresh(id);
-            if (this.apply(id, Object.assign(Core.migrate(snap.data()), { id }))) {
+            if (this.apply(id, Object.assign(Core.migrate(snap.data()), { id }), snap.rev)) {
               this.lsWrite();
               render();
             }
@@ -7397,6 +7636,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               }
               return;
             }
+            if (ch.doc.owner && this.db.uid && ch.doc.owner !== this.db.uid && this.owner.get(id) !== ch.doc.owner) return;
             const d = Object.assign(Core.migrate(ch.doc.data()), { id });
             /* 練習試合(選手も書きこむ)は、届いた中身を信じずにサーバーの最新を読み直す。
                遅れて届いた古い知らせで、顧問・コーチがいま保存した点数を前の値にもどさないため */
@@ -7404,7 +7644,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               this.refresh(id);
               return;
             }
-            if (this.apply(id, d)) changed = true;
+            if (this.apply(id, d, ch.doc.rev)) changed = true;
           });
           if (changed) {
             if (!events[currentId]) {
@@ -7416,6 +7656,33 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         },
         () => {}
       );
+      this.watchForeign();
+      /* ほかの先生の練習試合は、知らせが届かないこともあるので、ときどき読み直す */
+      setInterval(() => {
+        if (document.visibilityState === "hidden") return;
+        this.owner.forEach((o, id) => this.refresh(id));
+      }, 15000);
+    },
+    /* 顧問・コーチ用コードで入った練習試合を、自分の一覧に足す。足せたら true */
+    async addForeign(owner, id) {
+      if (!this.db || !this.cloud) return false;
+      try {
+        const snap = await this.db.collection("events").doc(id, owner).get();
+        if (!snap.exists) return false;
+        const d = Object.assign(Core.migrate(snap.data()), { id });
+        this.owner.set(id, owner);
+        if (snap.rev != null) this.rev.set(id, snap.rev);
+        this.base.set(id, clone(d));
+        events[id] = d;
+        if (this.db.watch) this.db.watch(id, owner);
+        render();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    watchForeign() {
+      if (this.db && this.db.watch) this.owner.forEach((o, id) => this.db.watch(id, o));
     },
   };
   App.Store = Store;
@@ -7560,7 +7827,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // 選手の追加・マイ選手の登録の欄を守る(登録したら名前は空にしてから描き直す)
     /* 入力の控えは、欄がいったん消えても(「名簿を貼り付け」を見てもどる など)覚えておく。試合ごとに分ける */
     const dk = (f) => f + ":" + (ui.view === "event" ? currentId : ui.view);
-    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"]').forEach((f) => {
+    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"],form.add-form[data-form="chat"]').forEach((f) => {
       draftCache[dk(f.dataset.form)] = [...f.elements]
         .filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file")
         .map((x) => [x.name, x.value]);
@@ -7589,6 +7856,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     }
     scrollTo(0, keepY);
+    const cm = document.querySelector(".chat-msgs");
+    if (cm) cm.scrollTop = cm.scrollHeight;
   }
   function pageHTML(e) {
     return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>`;
@@ -7632,10 +7901,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!C) return "";
     if (C.guest || !C.user)
       return `<button class="acct acct-off" data-action="go-login" title="ログインすると、PCとスマホで同じデータを使えます"><span class="acct-ic" aria-hidden="true">!</span><span><b>ログインしていません</b><small>この端末だけに保存</small></span></button>`;
-    const em = C.user.email || "";
-    return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中</b><small>${esc(em)}</small></span></button>${
+    const em = C.user.email || "",
+      nn = C.nickname ? C.nickname() : "";
+    return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中${nn ? `<span class="acct-nick">${esc(nn)}</span>` : ""}</b><small>${esc(em)}</small></span></button>${
       ui.acctOpen
-        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(em)}</b><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
+        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "(ニックネームなし)")}</b><span class="faint">${esc(em)}</span>${
+            ui.nickEdit
+              ? `<form class="row nick-form" data-form="nick"><input class="input" name="nick" id="nick-in" maxlength="20" required value="${esc(nn)}" aria-label="ニックネーム"><button class="btn btn-primary btn-sm" type="submit">決定</button></form>`
+              : `<button class="btn btn-ghost btn-sm" data-action="nick-edit">ニックネームを変える</button>`
+          }<span class="faint">ニックネームは、いっしょに練習試合を開くほかの先生に見えます。データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
     }</span>`;
   }
@@ -7708,11 +7982,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       : "";
     return `<section class="stack">${imp}<div class="account-box faint"><span>ログイン中:${esc(window.Cloud.user.email || "")}</span><button class="link-btn" data-action="logout">ログアウト</button></div></section>`;
   }
+  /* ほかの先生が主催の練習試合(顧問・コーチとして入っている)の印 */
+  const hostTag = (x) => {
+    if (!Store.foreign(x.id)) return "";
+    const n = App.ownerName ? App.ownerName(x.id) : "";
+    return `<span class="chip chip-cohost">共同開催・主催 ${esc(n || "ほかの先生")}</span>`;
+  };
   function eventCardHTML(x) {
+    const fo = Store.foreign(x.id);
     if (ui.confirmDel === x.id)
-      return `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
+      return fo
+        ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の先生の試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
+        : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
     const t = Core.totals(x);
-    return `<div class="card event-card"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span><b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${TRASH} 削除</button></div>`;
+    return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
   }
   function createHTML(mode) {
     const dbl = mode !== "practice";
@@ -7754,7 +8037,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
     const body = (App.views[ui.tab] || (() => ""))(e);
     return `${heroHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
-    ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}`;
+    ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}${App.chatModalHTML ? App.chatModalHTML(e) : ""}`;
   }
   function heroHTML(e) {
     const t = Core.totals(e);
@@ -7781,6 +8064,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>
+    ${hostTag(e)}${App.membersHTML ? App.membersHTML(e) : ""}
     <div class="hero-actions"><button class="btn btn-excel btn-sm" data-action="toggle-export">Excelに貼り付け</button>${App.shareBtn ? App.shareBtn(e) : ""}</div>
     ${ui.showSettings ? settingsHTML(e) : ""}</section>`;
   }
@@ -7788,7 +8072,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
     <label>点数 <select class="select" data-change="ev-points">${[21, 15, 11].map((p) => `<option ${e.points === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
-    ${ui.confirm === "del-event" ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>` : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを削除</button>`}</div>`;
+    ${
+      Store.foreign(e.id)
+        ? ui.confirm === "del-event"
+          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>この練習試合から抜けます(主催の先生の試合は消えません)。</b><button class="btn btn-del btn-sm" data-action="del-event">抜ける</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
+          : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">この練習試合から抜ける</button>`
+        : ui.confirm === "del-event"
+          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
+          : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを削除</button>`
+    }</div>`;
   }
 
   /* ============ 選手の詳細(学年・県・ブロック) ============ */
@@ -8380,6 +8672,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       render();
     },
     "join-code": () => window.Share && window.Share.open(""),
+    "nick-edit": () => {
+      ui.nickEdit = true;
+      render();
+      const x = document.getElementById("nick-in");
+      if (x) x.focus();
+    },
     "acct-menu": () => {
       ui.acctOpen = !ui.acctOpen;
       render();
@@ -8406,9 +8704,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const id = b.dataset.id;
       delete events[id];
       ui.confirmDel = null;
+      const fo = Store.foreign(id);
       Store.remove(id);
       render();
-      toast("削除しました");
+      toast(fo ? "抜けました" : "削除しました");
     },
     "pick-mode": (b) => {
       if (isGuest() && !guestMakeLeft()) {
@@ -8437,9 +8736,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       delete events[id];
       currentId = null;
       Object.assign(ui, { view: "home", confirm: null, showSettings: false });
+      const fo = Store.foreign(id);
       Store.remove(id);
       render();
-      toast("削除しました");
+      toast(fo ? "抜けました" : "削除しました");
     },
     cancel: () => {
       ui.confirm = null;
@@ -8742,6 +9042,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     },
   });
   Object.assign(F, {
+    nick: async (f) => {
+      const v = String(f.elements.nick.value || "").trim();
+      if (!v || v.length > 20) return toast("ニックネームを入れてください(20文字まで)");
+      try {
+        await window.Cloud.setNickname(v);
+        ui.nickEdit = false;
+        render();
+        toast("ニックネームを変えました");
+      } catch (e) {
+        toast("変えられませんでした。電波の状態を確かめてください");
+      }
+    },
     create: (f) => {
       if (isGuest() && !guestMakeLeft()) {
         guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
@@ -12565,9 +12877,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   };
 
   /* ログインしていないとき(この端末だけに保存)も出して、押したらログインを案内する。claude.ai 版(Cloud がない)では出さない */
+  const isForeign = (e) => !!(e && App.Store && App.Store.foreign(e.id));
   App.shareBtn = (e) =>
     window.Cloud && e.mode === "practice"
-      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button><button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`
+      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button>${isForeign(e) ? "" : `<button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`}`
       : "";
 
   App.shareHTML = (e) => {
@@ -12581,8 +12894,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <p style="margin:0">選手が自分のスマホで点数を入れる「選手用コード・QRコード」は、ログインすると使えます。点数をインターネット上で受け渡すためです。</p>
       <p class="faint" style="margin:0">いまの試合はこの端末だけに保存されています。ログインしたあと、はじめの画面の下の「アカウントに取り込む」を押すと、この試合もそのまま使えます。</p>
       <button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div></div>`;
+    const fo = isForeign(e);
     let body;
     if (S.loading) body = `<p class="faint" style="margin:0">読み込み中…</p>`;
+    else if (!S.code && fo)
+      body = `<p style="margin:0">主催の先生が選手用コードを止めています。使うときは、主催の先生に頼んでください。</p>`;
     else if (!S.code)
       body = `<p style="margin:0">コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。</p>
       <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
@@ -12592,13 +12908,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ${S.enabled ? "" : `<div class="confirm"><b>止めています。</b>このコードでは今は入れません。</div>`}
       <div class="share-url faint">${esc(joinUrl(S.code))}</div>
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
-      <div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`;
+      ${fo ? "" : `<div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`}`;
     if (S.big && S.code && S.enabled)
       return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
     <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p>
-    ${coachHTML()}</div></div>`;
+    ${fo ? "" : coachHTML()}</div></div>`;
   };
   /* 顧問・コーチ用コード: ほかの学校の顧問・コーチが、自分のアカウントで入って、自分のマイ選手を入れる・成績を見る・点数を入れる */
   function coachHTML(alone) {
@@ -12628,6 +12944,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     S.loading = true;
     S.err = "";
     App.render();
+    if (isForeign(e)) {
+      C.list = null;
+      await loadCoachEvents();
+      const x = (C.list || []).find((y) => y.event === e.id && y.owner === App.Store.owner.get(e.id));
+      S.loading = false;
+      S.code = x && x.share ? x.share : null;
+      S.enabled = true;
+      return App.render();
+    }
     const { data, error } = await c.client.from("shares").select("code,enabled").eq("event_id", e.id).maybeSingle();
     S.loading = false;
     if (error) S.err = "読み込めませんでした。電波の状態を確かめてください。";
@@ -12660,14 +12985,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     } catch (x) {}
     if (C.list === null) setTimeout(loadCoachEvents, 0);
-    const items = (C.list || [])
-      .map(
-        (x, i) =>
-          `<button class="card event-card coach-ev" data-action="coach-ev" data-i="${i}"><span class="badge">顧問・コーチで参加</span><b>${esc(x.name || "練習試合")}</b><span class="faint">${esc(x.date || "")}${x.share ? "" : " · 主催の顧問・コーチが選手用コードを止めています"}</span></button>`
-      )
-      .join("");
-    return `<button class="card rs-home rs-home-btn" data-action="coach-join-open"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(ほかの学校の顧問・コーチ)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで、自分のマイ選手を入れる・成績を見る</span></span><span class="rs-home-go">›</span></button>
-    ${items ? `<section class="stack"><h3>顧問・コーチとして参加している練習試合</h3><div class="event-grid">${items}</div></section>` : ""}
+    return `<button class="card rs-home rs-home-btn" data-action="coach-join-open"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の先生からもらった8桁のコードで入ると、主催の先生と同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>
     ${
       C.open
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close">やめる</button></div>
@@ -12706,15 +13024,176 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       C.pend = "";
       C.list = null;
       await loadCoachEvents();
-      const x = (C.list || []).find((y) => y.owner === data.owner && y.event === data.event);
-      App.toast("顧問・コーチとして参加しました");
-      if (x) openCoachEvent(x);
+      const ok = await App.Store.addForeign(data.owner, data.event);
+      if (!ok) {
+        C.err = "参加はできましたが、練習試合を読み込めませんでした。開き直してください";
+        C.open = true;
+        return App.render();
+      }
+      App.toast("参加しました。主催の先生と同じように使えます");
+      App.A["open-event"]({ dataset: { id: data.event } });
     },
   });
-  function openCoachEvent(x) {
-    if (!x.share) return App.toast("主催の顧問・コーチが選手用コードを止めているので、今は開けません");
-    window.Share && window.Share.open(x.share, { owner: x.owner, event: x.event, name: x.name, mine: x.mine || [] });
+  /* 主催の先生のニックネーム(一覧の「共同開催・主催 ○○」) */
+  App.ownerName = (id) => {
+    const o = App.Store && App.Store.owner.get(id);
+    const x = (C.list || []).find((y) => y.event === id && y.owner === o);
+    return x ? x.owner_name || "" : "";
+  };
+
+  /* ============ 参加している先生(主催と顧問・コーチ) ============ */
+  const M = {}; // id → { list, at, loading }
+  async function loadMembers(e) {
+    const c = cloud();
+    if (!c || !e) return;
+    const k = e.id,
+      St = App.Store,
+      owner = St.foreign(k) ? St.owner.get(k) : c.user.id;
+    M[k] = Object.assign(M[k] || {}, { loading: true });
+    const { data, error } = await c.client.rpc("event_members", { p_owner: owner, p_event: k });
+    M[k] = { list: error ? M[k].list || null : data || [], at: Date.now(), loading: false, owner };
+    App.render();
   }
+  App.membersHTML = (e) => {
+    const c = cloud();
+    if (!c || !e || e.mode !== "practice") return "";
+    const m = M[e.id];
+    if (!m || (!m.loading && Date.now() - (m.at || 0) > 60000)) setTimeout(() => loadMembers(e), 0);
+    const list = (m && m.list) || [];
+    if (list.length < 2) return ""; // 主催だけのときは出さない
+    const me = c.user.id,
+      mine = m.owner === me;
+    const chip = (x) =>
+      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "(名前なし)")}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
+    return `<div class="members"><span class="faint">参加している先生 ${list.length}人</span>${list.map(chip).join("")}${chatBtn(e)}</div>`;
+  };
+
+  /* ============ 先生どうしの連絡(チャット) ============ */
+  const T = {}; // id → { msgs, last, open, busy, err, timer }
+  const QUICK = ["自分のチームの選手を追加してください", "追加できました", "回転を作りました", "点数を入れ終わりました", "了解です"];
+  const ownerOf = (e) => (App.Store.foreign(e.id) ? App.Store.owner.get(e.id) : cloud() && cloud().user.id);
+  const readKey = (e) => "nico-chat-read:" + (cloud() ? cloud().user.id : "") + ":" + ownerOf(e) + "/" + e.id;
+  const lastRead = (e) => {
+    try {
+      return Number(localStorage.getItem(readKey(e)) || 0);
+    } catch (x) {
+      return 0;
+    }
+  };
+  function chatState(e) {
+    const t = (T[e.id] = T[e.id] || { msgs: [], last: 0, open: false, busy: false, err: "", loaded: false });
+    if (!t.timer) {
+      const tick = () => {
+        const cur = App.ev();
+        if (!cur || cur.id !== e.id || !cloud()) {
+          t.timer = null;
+          return;
+        }
+        if (document.visibilityState !== "hidden") loadChat(cur);
+        t.timer = setTimeout(tick, t.open ? 5000 : 20000);
+      };
+      t.timer = setTimeout(tick, 0);
+    }
+    return t;
+  }
+  async function loadChat(e) {
+    const c = cloud(),
+      t = T[e.id];
+    if (!c || !t || t.loading) return;
+    t.loading = true;
+    const { data, error } = await c.client.rpc("chat_get", { p_owner: ownerOf(e), p_event: e.id, p_after: t.last });
+    t.loading = false;
+    if (error) return;
+    t.loaded = true;
+    const nu = (data || []).filter((m) => m.id > t.last);
+    if (!nu.length) return;
+    t.msgs = t.msgs.concat(nu).slice(-300);
+    t.last = t.msgs[t.msgs.length - 1].id;
+    if (t.open) markRead(e);
+    redrawChat();
+  }
+  function markRead(e) {
+    const t = T[e.id];
+    if (!t) return;
+    try {
+      localStorage.setItem(readKey(e), String(t.last));
+    } catch (x) {}
+  }
+  function redrawChat() {
+    if (document.querySelector('[data-part="chat"]') || document.querySelector('[data-part="chatbtn"]')) App.renderPart();
+    else App.render();
+    const box = document.querySelector(".chat-msgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+  function chatBtn(e) {
+    const t = chatState(e),
+      me = cloud().user.id,
+      unread = t.msgs.filter((m) => m.id > lastRead(e) && m.by !== me).length;
+    return `<span data-part="chatbtn"><button class="btn btn-secondary btn-sm chat-btn" data-action="chat-open">先生どうしの連絡${unread ? `<span class="chat-badge">${unread}</span>` : ""}</button></span>`;
+  }
+  const hhmm = (at) => {
+    const d = new Date(at);
+    return isNaN(d) ? "" : `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  App.chatModalHTML = (e) => (cloud() && e ? chatHTML(e) : "");
+  function chatHTML(e) {
+    const t = T[e.id];
+    if (!t || !t.open) return "";
+    const me = cloud().user.id;
+    const msgs = t.msgs.length
+      ? t.msgs
+          .map(
+            (m) =>
+              `<div class="chat-msg ${m.by === me ? "mine" : ""}"><div class="chat-meta">${esc(m.name || "(名前なし)")}<span>${esc(hhmm(m.at))}</span></div><div class="chat-body">${esc(m.body)}</div></div>`
+          )
+          .join("")
+      : `<p class="faint" style="margin:auto;text-align:center">${t.loaded ? "まだ連絡はありません。<br>下のボタンや入力欄から送れます。" : "読み込み中…"}</p>`;
+    return `<div class="modal-bg" data-action="chat-close-bg"><div class="modal chat-modal stack"><div class="card-head" style="margin:0"><div><h2>先生どうしの連絡</h2><span class="faint" style="font-size:.8rem">この練習試合の主催と顧問・コーチだけが見られます(選手には見えません)</span></div><button class="btn btn-ghost btn-sm" data-action="chat-close">閉じる</button></div>
+    <div class="chat-msgs" data-part="chat">${msgs}</div>
+    ${t.err ? `<div class="confirm perr">${esc(t.err)}</div>` : ""}
+    <div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+    <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="2" maxlength="300" placeholder="連絡を書く(300文字まで)"></textarea><button class="btn btn-primary" type="submit" ${t.busy ? "disabled" : ""}>送る</button></form></div></div>`;
+  }
+  async function sendChat(e, body) {
+    const c = cloud(),
+      t = T[e.id];
+    body = String(body || "").trim();
+    if (!c || !t || t.busy || !body) return false;
+    if (body.length > 300) {
+      t.err = "300文字までにしてください";
+      App.render();
+      return false;
+    }
+    t.busy = true;
+    t.err = "";
+    const { error } = await c.client.rpc("chat_post", { p_owner: ownerOf(e), p_event: e.id, p_body: body });
+    t.busy = false;
+    if (error) {
+      t.err = /too many/.test(error.message || "") ? "続けて送りすぎです。少し待ってください" : "送れませんでした。電波の状態を確かめてください";
+      App.render();
+      return false;
+    }
+    await loadChat(e);
+    App.render();
+    const box = document.querySelector(".chat-msgs");
+    if (box) box.scrollTop = box.scrollHeight;
+    return true;
+  }
+  Object.assign(F, {
+    chat: async (f) => {
+      const e = App.ev();
+      if (!e) return;
+      const v = f.elements.body.value;
+      f.elements.body.value = "";
+      if (!(await sendChat(e, v))) {
+        const x = document.getElementById("chat-body");
+        if (x && !x.value) x.value = v;
+      }
+      const x = document.getElementById("chat-body");
+      if (x) x.focus();
+    },
+  });
+
 
   Object.assign(A, {
     "coach-join-open": () => {
@@ -12728,9 +13207,43 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       C.open = false;
       App.render();
     },
-    "coach-ev": (b) => {
-      const x = (C.list || [])[Number(b.dataset.i)];
-      if (x) openCoachEvent(x);
+    "chat-open": () => {
+      const e = App.ev();
+      if (!e) return;
+      const t = chatState(e);
+      t.open = true;
+      t.err = "";
+      markRead(e);
+      App.render();
+      loadChat(e);
+      const box = document.querySelector(".chat-msgs");
+      if (box) box.scrollTop = box.scrollHeight;
+    },
+    "chat-close": () => {
+      const e = App.ev();
+      if (e && T[e.id]) T[e.id].open = false;
+      App.render();
+    },
+    "chat-close-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      const e = App.ev();
+      if (e && T[e.id]) T[e.id].open = false;
+      App.render();
+    },
+    "chat-quick": (b) => {
+      const e = App.ev();
+      if (e) sendChat(e, QUICK[Number(b.dataset.i)]);
+    },
+    "member-remove": async (b) => {
+      const c = cloud(),
+        e = App.ev();
+      if (!c || !e) return;
+      const x = ((M[e.id] && M[e.id].list) || []).find((y) => y.id === b.dataset.uid);
+      if (!App.askOk(`${(x && x.name) || "この先生"} を、この練習試合から外しますか？(入れた選手や点数は残ります)`)) return;
+      const { error } = await c.client.from("event_coaches").delete().eq("owner", c.user.id).eq("event_id", e.id).eq("coach", b.dataset.uid);
+      if (error) return App.toast("外せませんでした。電波の状態を確かめてください");
+      App.toast("外しました");
+      loadMembers(e);
     },
     "coach-open": () => {
       S.open = true;

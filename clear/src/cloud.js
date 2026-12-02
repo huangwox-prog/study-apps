@@ -55,33 +55,82 @@
 
   /* Store が使う形(collection / doc / get / set / delete / onSnapshot)で Supabase の表を読み書きする */
   function makeDb(client, uid) {
-    const fetchRow = async (table, id) => {
-      const { data, error } = await client.from(table).select("id,data").eq("user_id", uid).eq("id", id).maybeSingle();
+    /* events は、自分の行と、顧問・コーチとして入っている行が読める(RLS)。owner = その行の持ち主 */
+    const isEv = (t) => t === "events";
+    /* 共同開催の SQL(cohost.sql)をまだ流していないときは rev の列が無い。そのときは前と同じ読み方にもどす */
+    let hasRev = true;
+    const noCol = (error) => error && (error.code === "42703" || /column .*rev/i.test(error.message || ""));
+    const cols = (table) => (isEv(table) ? (hasRev ? "id,data,rev,user_id" : "id,data,user_id") : "id,data");
+    const fetchRow = async (table, id, owner = uid) => {
+      const go = () => client.from(table).select(cols(table)).eq("user_id", owner).eq("id", id).maybeSingle();
+      let { data, error } = await go();
+      if (noCol(error) && hasRev) {
+        hasRev = false;
+        ({ data, error } = await go());
+      }
       if (error) throw error;
       return data;
     };
-    return {
+    const subscribed = new Set();
+    const api = {
+      watch() {},
+      uid,
+      client,
       collection(table) {
         return {
           async get() {
-            const { data, error } = await client.from(table).select("id,data").eq("user_id", uid);
+            const go = () => {
+              let qy = client.from(table).select(cols(table));
+              if (!isEv(table)) qy = qy.eq("user_id", uid);
+              return qy;
+            };
+            let { data, error } = await go();
+            if (noCol(error) && hasRev) {
+              hasRev = false;
+              ({ data, error } = await go());
+            }
             if (error) throw error;
-            return { docs: (data || []).map((r) => ({ id: r.id, exists: true, data: () => r.data })) };
+            return {
+              docs: (data || []).map((r) => ({
+                id: r.id,
+                exists: true,
+                rev: r.rev,
+                owner: r.user_id || uid,
+                data: () => r.data,
+              })),
+            };
           },
-          doc(id) {
+          doc(id, owner = uid) {
             return {
               async get() {
-                const r = await fetchRow(table, id);
-                return { exists: !!r, data: () => (r ? r.data : undefined) };
+                const r = await fetchRow(table, id, owner);
+                return { exists: !!r, rev: r ? r.rev : null, data: () => (r ? r.data : undefined) };
               },
-              async set(obj) {
+              /* rev を渡すと「その版のままなら書く」。ほかの人が先に書いていたら { ok:false } */
+              async set(obj, opt = {}) {
+                const now = new Date().toISOString();
+                if ((opt.rev != null && hasRev) || owner !== uid) {
+                  const { data, error } = await client
+                    .from(table)
+                    .update({ data: obj, updated_at: now })
+                    .eq("user_id", owner)
+                    .eq("id", id)
+                    .eq("rev", opt.rev == null ? -1 : opt.rev)
+                    .select("rev");
+                  if (error) throw error;
+                  const row = (data || [])[0];
+                  if (row) return { ok: true, rev: row.rev };
+                  if (owner !== uid) return { ok: false };
+                  // 自分の行がまだ無い(消したあと等)ときだけ、新しく作る
+                  const cur = await fetchRow(table, id);
+                  if (cur) return { ok: false };
+                }
                 const { error } = await client
                   .from(table)
-                  .upsert(
-                    { user_id: uid, id, data: obj, updated_at: new Date().toISOString() },
-                    { onConflict: "user_id,id" }
-                  );
+                  .upsert({ user_id: uid, id, data: obj, updated_at: now }, { onConflict: "user_id,id" });
                 if (error) throw error;
+                const r = isEv(table) ? await fetchRow(table, id) : null;
+                return { ok: true, rev: r ? r.rev : null };
               },
               async delete() {
                 const { error } = await client.from(table).delete().eq("user_id", uid).eq("id", id);
@@ -89,21 +138,24 @@
               },
             };
           },
-          /* ほかの端末で変えたら、こちらにも映す。大きいデータは通知に中身が載らないことがあるので、そのときは読み直す */
+          /* ほかの端末・ほかの先生が変えたら、こちらにも映す。大きいデータは通知に中身が載らないことがあるので、そのときは読み直す */
           onSnapshot(cb, onErr) {
             const send = async (type, row) => {
               if (!row || !row.id) return;
-              let data = row.data;
+              let data = row.data,
+                rev = row.rev;
+              const owner = row.user_id || uid;
               if (type !== "removed" && (data === undefined || data === null)) {
                 try {
-                  const r = await fetchRow(table, row.id);
+                  const r = await fetchRow(table, row.id, owner);
                   if (!r) return;
                   data = r.data;
+                  rev = r.rev;
                 } catch (e) {
                   return;
                 }
               }
-              cb({ docChanges: () => [{ type, doc: { id: row.id, data: () => data } }] });
+              cb({ docChanges: () => [{ type, doc: { id: row.id, owner, rev, data: () => data } }] });
             };
             client
               .channel("clear-" + table + "-" + uid)
@@ -120,10 +172,28 @@
               .subscribe((status) => {
                 if (status === "CHANNEL_ERROR" && onErr) onErr();
               });
+            /* ほかの先生の練習試合(顧問・コーチとして入っているもの)も見張る */
+            api.watch = (id, owner) => {
+              const k = owner + "/" + id;
+              if (owner === uid || subscribed.has(k)) return;
+              subscribed.add(k);
+              client
+                .channel("clear-co-" + k)
+                .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter: "id=eq." + id }, (p) => {
+                  if (p.new && p.new.user_id === owner) send("modified", p.new);
+                })
+                .subscribe();
+            };
           },
         };
       },
+      async rpc(fn, args) {
+        const { data, error } = await client.rpc(fn, args || {});
+        if (error) throw error;
+        return data;
+      },
     };
+    return api;
   }
 
   const Cloud = (window.Cloud = {
@@ -188,7 +258,8 @@
             setTimeout(() => window.App && App.toast && App.toast("メールの確認が終わりました。ログインしています"), 900);
           if (location.hash && /access_token|type=/.test(location.hash))
             history.replaceState(null, "", here() + location.search);
-          resolve(makeDb(client, session.user.id));
+          const db = makeDb(client, session.user.id);
+          this.ensureNick().then(() => resolve(db));
         };
         client.auth.onAuthStateChange((event, session) => {
           // この中で Supabase の別の呼び出しを待つと止まることがあるので、次の順番に回す
@@ -243,13 +314,41 @@
     /* 有料会員かどうか(Stripe をつないだあとで使う。今は読むだけ) */
     async loadProfile() {
       if (!this.client || !this.user) return null;
-      const { data } = await this.client
-        .from("profiles")
-        .select("is_subscribed,subscription_status,current_period_end")
-        .eq("id", this.user.id)
-        .maybeSingle();
+      const go = (c) => this.client.from("profiles").select(c).eq("id", this.user.id).maybeSingle();
+      let { data, error } = await go("is_subscribed,subscription_status,current_period_end,nickname");
+      if (error && (error.code === "42703" || /nickname/.test(error.message || ""))) {
+        ({ data, error } = await go("is_subscribed,subscription_status,current_period_end")); // cohost.sql をまだ流していない
+        if (!error) {
+          this.profile = data || null;
+          throw new Error("no nickname column");
+        }
+      }
+      if (error) throw error;
       this.profile = data || null;
       return this.profile;
+    },
+    nickname() {
+      return (this.profile && this.profile.nickname) || "";
+    },
+    /* ニックネームは必須。まだ無い人は、使い始める前に決めてもらう */
+    async ensureNick() {
+      try {
+        await this.loadProfile();
+      } catch (e) {
+        return; // 読めないとき(電波・準備前)は止めない
+      }
+      if (this.nickname()) return;
+      await new Promise((res) => {
+        UI.nickDone = res;
+        UI.show("nick");
+      });
+    },
+    async setNickname(name) {
+      const nn = String(name || "").trim();
+      const { error } = await this.client.rpc("set_nickname", { p_name: nn });
+      if (error) throw error;
+      this.profile = Object.assign({}, this.profile || {}, { nickname: nn });
+      return nn;
     },
   });
 
@@ -277,17 +376,20 @@
       const email = `<label class="field"><span>メールアドレス</span><input class="input" type="email" name="email" autocomplete="email" required value="${esc(this.email)}"></label>`;
       const pass = (ac, label = "パスワード") =>
         `<label class="field"><span>${label}</span><input class="input" type="password" name="password" autocomplete="${ac}" minlength="8" required></label>`;
+      const nick = `<label class="field"><span>ニックネーム(ほかの先生に見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" required placeholder="例: 山田(西高)" value="${esc(this.nick || "")}"></label>`;
       const dis = this.busy ? "disabled" : "";
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
       if (this.mode === "login")
         body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
       else if (this.mode === "signup")
-        body = `<h2>新規登録</h2>${msg}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
+        body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
         body = `<h2>パスワードの再設定</h2>${msg}<p class="faint" style="margin:0">登録したメールアドレスに、再設定のリンクを送ります。</p>${email}<button class="btn btn-primary" type="submit" ${dis}>リンクを送る</button><div class="auth-links">${link("login", "ログインに戻る")}</div>`;
       else if (this.mode === "newpass")
         body = `<h2>新しいパスワード</h2>${msg}${pass("new-password", "新しいパスワード(8文字以上)")}<button class="btn btn-primary" type="submit" ${dis}>変更してはじめる</button>`;
+      else if (this.mode === "nick")
+        body = `<h2>ニックネームを決めてください</h2>${msg}<p class="faint" style="margin:0">いっしょに練習試合を開くとき、ほかの先生に「だれが入っているか」として見えます。あとで変えられます。</p>${nick}<button class="btn btn-primary" type="submit" ${dis}>決定してはじめる</button>`;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
@@ -318,6 +420,12 @@
         em = f.elements.email,
         pw = f.elements.password;
       if (em) this.email = em.value.trim();
+      const nk = f.elements.nick;
+      if (nk) this.nick = nk.value.trim();
+      if (nk && (!this.nick || this.nick.length > 20)) {
+        this.show(this.mode, "ニックネームを入れてください(20文字まで)", "err");
+        return;
+      }
       if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
         this.show(this.mode, "メールアドレスを入れてください", "err");
         return;
@@ -336,7 +444,7 @@
           const { data, error } = await c.auth.signUp({
             email: this.email,
             password: pw.value,
-            options: { emailRedirectTo: here() },
+            options: { emailRedirectTo: here(), data: { nickname: this.nick } },
           });
           if (error) throw error;
           // メールの確認がいる設定なら、session は空で返る
@@ -354,6 +462,11 @@
             `${this.email} に再設定のリンクを送りました。メールのリンクを押して、新しいパスワードを決めてください。`,
             "ok"
           );
+        } else if (this.mode === "nick") {
+          await Cloud.setNickname(this.nick);
+          const done = this.nickDone;
+          this.nickDone = null;
+          if (done) done();
         } else if (this.mode === "newpass") {
           const { error } = await c.auth.updateUser({ password: pw.value });
           if (error) throw error;

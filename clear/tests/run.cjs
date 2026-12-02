@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   ok(true, "ホームの入口からログイン画面へ");
   await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "wrongpass"); await p.click("button[type=submit]");
   await p.waitForSelector(".auth-msg.err"); ok((await p.textContent(".auth-msg")).includes("違います"), "まちがったパスワード: 日本語のエラー");
-  await p.click('[data-auth-go="signup"]'); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
+  await p.click('[data-auth-go="signup"]'); await p.fill("input[name=nick]", "テスト"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
   await p.waitForSelector(".auth-msg"); ok((await p.textContent(".auth-msg")).includes("もう登録"), "登録済みメールで新規登録: 案内が出る");
   await p.click('[data-auth-go="login"]'); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
   await p.waitForSelector(".home-title"); ok(true, "ログインできた");

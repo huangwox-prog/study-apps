@@ -469,6 +469,16 @@ const Core = (() => {
     return changed;
   }
 
+  /* 点数・コート・試合中・保存時刻を除いた「組み立て」(選手・回転・設定)。ほかの人が組み立てを変えたかを見る */
+  function structKey(d) {
+    if (!d) return "null";
+    return JSON.stringify(d, function (k, v) {
+      if (k === "updatedAt" || k === "id" && this === d) return undefined;
+      if (this && Array.isArray(this.a) && Array.isArray(this.b) && (k === "g" || k === "win" || k === "ct" || k === "live")) return undefined;
+      return v;
+    });
+  }
+
   /* ---------- 順位 (BWF 一般競技規程 16.2) ---------- */
   function standings(e, league) {
     const em = entryMap(e);
@@ -1930,6 +1940,7 @@ const Core = (() => {
     sideLevel,
     pOutcome,
     mergeShared,
+    structKey,
     pPlaced,
     pHistory,
     pMatchCost,

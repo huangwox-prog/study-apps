@@ -3875,3 +3875,36 @@ details[open] > summary {
   .mtable tr.row-live td,.mtable tr.row-live td:first-child,.mtable tr.row-live td:last-child{box-shadow:none;background:transparent;border-radius:0}
   .mtable tr.row-live{background:rgba(255,138,0,.09);box-shadow:inset 0 0 0 2px #ff8a00;border-radius:10px}
 }
+/* 共同開催: 一覧の印・参加している先生・先生どうしの連絡 */
+.chip-cohost{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:700;font-size:.74rem;padding:2px 8px;border-radius:999px;display:inline-block;margin:4px 0 0}
+.event-card.is-cohost{box-shadow:inset 4px 0 0 var(--accent)}
+.members{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0}
+.mem{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:1px solid var(--hairline);background:var(--surface-strong);font-size:.86rem;font-weight:650}
+.mem small{font-weight:500;color:var(--text-secondary);font-size:.72rem}
+.mem-owner{border-color:var(--accent)}
+.mem-x{border:0;background:none;color:var(--text-tertiary);font-size:1rem;line-height:1;padding:0 0 0 4px;cursor:pointer}
+.chat-btn{position:relative}
+.chat-badge{display:inline-block;min-width:1.4em;padding:0 5px;margin-left:6px;border-radius:999px;background:#e5484d;color:#fff;font-size:.74rem;line-height:1.4em;text-align:center}
+.chat-modal{width:min(560px,100%);max-height:min(86vh,760px);display:flex;flex-direction:column}
+.chat-msgs{flex:1 1 auto;min-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid var(--hairline);border-radius:12px;background:var(--surface)}
+.chat-msg{max-width:85%;align-self:flex-start}
+.chat-msg.mine{align-self:flex-end}
+.chat-meta{font-size:.74rem;color:var(--text-secondary);display:flex;gap:8px}
+.chat-msg.mine .chat-meta{justify-content:flex-end}
+.chat-body{padding:8px 12px;border-radius:14px;background:var(--surface-strong);border:1px solid var(--hairline);white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-msg.mine .chat-body{background:color-mix(in srgb,var(--accent) 16%,var(--surface-strong));border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.chat-quick{display:flex;flex-wrap:wrap;gap:6px}
+.chip-btn{border:1px solid var(--hairline);background:var(--surface-strong);border-radius:999px;padding:5px 10px;font-size:.8rem;cursor:pointer;color:var(--ink-text)}
+.chat-form{display:flex;gap:8px;align-items:flex-end}
+.chat-form textarea{flex:1;min-width:0;resize:vertical}
+.acct-nick{margin-left:6px;font-weight:600;opacity:.85}
+.nick-form{gap:6px}
+.nick-form .input{flex:1;min-width:0}
+@media (max-width:640px){.acct-nick{display:none}}
+.mem{color:var(--ink-text)}
+.mem{background:rgba(255,255,255,.08);border-color:var(--ink-border);color:var(--ink-text)}
+.mem small{color:var(--ink-text-2)}
+.mem-owner{border-color:#7b8cff}
+.mem-x{color:var(--ink-text-2)}
+.chip-btn{color:var(--text)}
+.hero .chip-cohost{color:#c3ccff;background:rgba(123,140,255,.22)}

@@ -65,12 +65,12 @@
     currentId = id;
   };
 
-  function toast(msg) {
+  function toast(msg, ms = 2800) {
     const t = $("#toast");
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+    toastTimer = setTimeout(() => t.classList.remove("show"), ms);
   }
   App.toast = toast;
 
@@ -121,9 +121,19 @@
         return {};
       }
     },
+    /* ほかの先生の練習試合(顧問・コーチとして入っているもの)。id → 主催の人の id */
+    owner: new Map(),
+    rev: new Map(), // id → サーバーの版番号(だれかが保存するたびに増える)
+    foreign(id) {
+      return this.owner.has(id);
+    },
     lsWrite() {
       try {
-        localStorage.setItem(this.lsKey, JSON.stringify(events));
+        const mine = {};
+        Object.keys(events).forEach((k) => {
+          if (!this.owner.has(k)) mine[k] = events[k];
+        });
+        localStorage.setItem(this.lsKey, JSON.stringify(mine));
       } catch (e) {}
     },
     /* ログイン前にこの端末に保存していたデータのうち、まだアカウントに無いもの */
@@ -151,9 +161,19 @@
         try {
           const snap = await this.db.collection("events").get();
           const out = {};
+          const me = this.db.uid;
           for (const d of snap.docs) {
             if (!d.exists) continue;
             const raw = d.data();
+            if (d.rev != null) this.rev.set(d.id, d.rev);
+            if (me && d.owner && d.owner !== me) {
+              if (out[d.id]) continue; // 同じ id が自分にもある(まず無い)ときは自分のを使う
+              this.owner.set(d.id, d.owner);
+              out[d.id] = Object.assign(Core.migrate(raw), { id: d.id });
+              this.base.set(d.id, clone(out[d.id]));
+              continue;
+            }
+            this.owner.delete(d.id);
             if (raw.v !== Core.SCHEMA) {
               try {
                 const b = await this.db.collection("backups").doc(d.id).get();
@@ -210,21 +230,60 @@
       }
       const stamp = this.pending.get(id);
       this.writing.add(id);
+      const owner = this.owner.get(id);
       try {
-        /* 練習試合は、保存の直前にサーバーの最新を読み、選手が入れた点数・コートを消さないように取り込む */
-        if (e.mode === "practice" && this.cloud && this.base.has(id)) {
-          try {
-            const snap = await this.db.collection("events").doc(id).get();
-            if (snap.exists && Core.mergeShared(e, snap.data(), this.base.get(id))) {
-              this.lsWrite();
-              render();
-            }
-          } catch (x) {}
+        /* だれか(ほかの先生・選手・ほかの端末)が先に保存していたら、サーバーの最新と合わせてから書く。
+           点数・コート・試合中は両方の分を残す。組み立て(選手・回転・設定)を両方が変えていたら、
+           後から保存した方(こちら)をやめて最新にし、「やり直してください」と出す */
+        let conflict = false,
+          wrote = false;
+        for (let tries = 0; tries < 5; tries++) {
+          let cur = events[id];
+          if (!cur) break;
+          const known = this.rev.has(id) ? this.rev.get(id) : null;
+          if (this.cloud && this.base.has(id) && (known == null || tries > 0 || cur.mode === "practice")) {
+            try {
+              const snap = await this.db.collection("events").doc(id, owner).get();
+              if (snap.exists && (snap.rev == null || snap.rev !== known)) {
+                const S = Object.assign(Core.migrate(snap.data()), { id }),
+                  B = this.base.get(id);
+                // 読みこみで足される決まった項目(学年など)で違って見えないように、同じ形にそろえてから比べる
+                const K = (x) => Core.structKey(Object.assign(Core.migrate(clone(x)), { id }));
+                if (K(S) === K(B)) {
+                  if (Core.mergeShared(cur, S, B)) this.lsWrite();
+                } else {
+                  const mineChanged = K(cur) !== K(B);
+                  const R = clone(S);
+                  Core.mergeShared(R, cur, B); // こちらで入れた点数などは残す
+                  if (mineChanged) conflict = true;
+                  events[id] = cur = R;
+                  this.lsWrite();
+                }
+                if (snap.rev != null) this.rev.set(id, snap.rev);
+                this.base.set(id, clone(S));
+                render();
+              } else if (!snap.exists && owner) {
+                // 主催が消したか、外された
+                delete events[id];
+                this.owner.delete(id);
+                this.pending.delete(id);
+                render();
+                toast("この練習試合は、主催の先生が消したか、参加が外されました");
+                return;
+              }
+            } catch (x) {}
+          }
+          const sent = clone(cur);
+          const res = await this.db.collection("events").doc(id, owner).set(sent, this.cloud ? { rev: this.rev.has(id) ? this.rev.get(id) : null } : undefined);
+          if (res && res.ok === false) continue; // 読んでから書くまでのあいだに、だれかが書いた。もう一度
+          if (res && res.rev != null) this.rev.set(id, res.rev);
+          this.base.set(id, clone(sent));
+          wrote = true;
+          break;
         }
-        /* 送った形をそのまま覚える(送っているあいだに顧問・コーチが打った分は、まだサーバーにない) */
-        const sent = clone(e);
-        await this.db.collection("events").doc(id).set(sent);
-        this.base.set(id, clone(sent));
+        if (!wrote && events[id]) throw new Error("busy");
+        if (conflict)
+          toast("ほかの先生が先に変えていたので、最新にしました。もう一度やり直してください", 6000);
         this.gen.set(id, (this.gen.get(id) || 0) + 1);
         if (this.pending.get(id) === stamp) this.pending.delete(id);
         setSave(this.pending.size ? "saving" : "saved");
@@ -239,6 +298,17 @@
     async remove(id) {
       this.lsWrite();
       if (!this.db) return;
+      if (this.owner.has(id)) {
+        const owner = this.owner.get(id);
+        this.owner.delete(id);
+        try {
+          const { error } = await this.db.client.from("event_coaches").delete().eq("owner", owner).eq("event_id", id).eq("coach", this.db.uid);
+          if (error) throw error;
+        } catch (e) {
+          toast("抜けたことを保存できませんでした");
+        }
+        return;
+      }
       try {
         await this.db.collection("events").doc(id).delete();
       } catch (e) {
@@ -246,7 +316,8 @@
       }
     },
     /* サーバーから読んだ形を画面に入れる。こちらが新しければ、選手が入れた点数・コートだけ取り込む。入れたら true */
-    apply(id, d) {
+    apply(id, d, rev) {
+      if (rev != null) this.rev.set(id, rev);
       const prev = this.base.get(id);
       let changed = false;
       if (!events[id] || (d.updatedAt || 0) >= (events[id].updatedAt || 0)) {
@@ -270,10 +341,21 @@
           if (this.pending.has(id) || this.writing.has(id)) return;
           const g0 = this.gen.get(id) || 0;
           try {
-            const snap = await this.db.collection("events").doc(id).get();
+            const snap = await this.db.collection("events").doc(id, this.owner.get(id)).get();
+            if (!snap.exists && this.owner.has(id) && !this.pending.has(id) && !this.writing.has(id)) {
+              delete events[id];
+              this.owner.delete(id);
+              if (currentId === id) {
+                currentId = null;
+                ui.view = "home";
+              }
+              toast("この練習試合は、主催の先生が消したか、参加が外されました");
+              render();
+              return;
+            }
             if (!snap.exists || this.pending.has(id) || this.writing.has(id)) return;
             if ((this.gen.get(id) || 0) !== g0) return this.refresh(id);
-            if (this.apply(id, Object.assign(Core.migrate(snap.data()), { id }))) {
+            if (this.apply(id, Object.assign(Core.migrate(snap.data()), { id }), snap.rev)) {
               this.lsWrite();
               render();
             }
@@ -296,6 +378,7 @@
               }
               return;
             }
+            if (ch.doc.owner && this.db.uid && ch.doc.owner !== this.db.uid && this.owner.get(id) !== ch.doc.owner) return;
             const d = Object.assign(Core.migrate(ch.doc.data()), { id });
             /* 練習試合(選手も書きこむ)は、届いた中身を信じずにサーバーの最新を読み直す。
                遅れて届いた古い知らせで、顧問・コーチがいま保存した点数を前の値にもどさないため */
@@ -303,7 +386,7 @@
               this.refresh(id);
               return;
             }
-            if (this.apply(id, d)) changed = true;
+            if (this.apply(id, d, ch.doc.rev)) changed = true;
           });
           if (changed) {
             if (!events[currentId]) {
@@ -315,6 +398,33 @@
         },
         () => {}
       );
+      this.watchForeign();
+      /* ほかの先生の練習試合は、知らせが届かないこともあるので、ときどき読み直す */
+      setInterval(() => {
+        if (document.visibilityState === "hidden") return;
+        this.owner.forEach((o, id) => this.refresh(id));
+      }, 15000);
+    },
+    /* 顧問・コーチ用コードで入った練習試合を、自分の一覧に足す。足せたら true */
+    async addForeign(owner, id) {
+      if (!this.db || !this.cloud) return false;
+      try {
+        const snap = await this.db.collection("events").doc(id, owner).get();
+        if (!snap.exists) return false;
+        const d = Object.assign(Core.migrate(snap.data()), { id });
+        this.owner.set(id, owner);
+        if (snap.rev != null) this.rev.set(id, snap.rev);
+        this.base.set(id, clone(d));
+        events[id] = d;
+        if (this.db.watch) this.db.watch(id, owner);
+        render();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    watchForeign() {
+      if (this.db && this.db.watch) this.owner.forEach((o, id) => this.db.watch(id, o));
     },
   };
   App.Store = Store;
@@ -459,7 +569,7 @@
     // 選手の追加・マイ選手の登録の欄を守る(登録したら名前は空にしてから描き直す)
     /* 入力の控えは、欄がいったん消えても(「名簿を貼り付け」を見てもどる など)覚えておく。試合ごとに分ける */
     const dk = (f) => f + ":" + (ui.view === "event" ? currentId : ui.view);
-    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"]').forEach((f) => {
+    document.querySelectorAll('form.add-form[data-form="add-player"],form.add-form[data-form="rs-add"],form.add-form[data-form="chat"]').forEach((f) => {
       draftCache[dk(f.dataset.form)] = [...f.elements]
         .filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file")
         .map((x) => [x.name, x.value]);
@@ -488,6 +598,8 @@
       }
     }
     scrollTo(0, keepY);
+    const cm = document.querySelector(".chat-msgs");
+    if (cm) cm.scrollTop = cm.scrollHeight;
   }
   function pageHTML(e) {
     return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>`;
@@ -531,10 +643,15 @@
     if (!C) return "";
     if (C.guest || !C.user)
       return `<button class="acct acct-off" data-action="go-login" title="ログインすると、PCとスマホで同じデータを使えます"><span class="acct-ic" aria-hidden="true">!</span><span><b>ログインしていません</b><small>この端末だけに保存</small></span></button>`;
-    const em = C.user.email || "";
-    return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中</b><small>${esc(em)}</small></span></button>${
+    const em = C.user.email || "",
+      nn = C.nickname ? C.nickname() : "";
+    return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中${nn ? `<span class="acct-nick">${esc(nn)}</span>` : ""}</b><small>${esc(em)}</small></span></button>${
       ui.acctOpen
-        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(em)}</b><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
+        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "(ニックネームなし)")}</b><span class="faint">${esc(em)}</span>${
+            ui.nickEdit
+              ? `<form class="row nick-form" data-form="nick"><input class="input" name="nick" id="nick-in" maxlength="20" required value="${esc(nn)}" aria-label="ニックネーム"><button class="btn btn-primary btn-sm" type="submit">決定</button></form>`
+              : `<button class="btn btn-ghost btn-sm" data-action="nick-edit">ニックネームを変える</button>`
+          }<span class="faint">ニックネームは、いっしょに練習試合を開くほかの先生に見えます。データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
     }</span>`;
   }
@@ -607,11 +724,20 @@
       : "";
     return `<section class="stack">${imp}<div class="account-box faint"><span>ログイン中:${esc(window.Cloud.user.email || "")}</span><button class="link-btn" data-action="logout">ログアウト</button></div></section>`;
   }
+  /* ほかの先生が主催の練習試合(顧問・コーチとして入っている)の印 */
+  const hostTag = (x) => {
+    if (!Store.foreign(x.id)) return "";
+    const n = App.ownerName ? App.ownerName(x.id) : "";
+    return `<span class="chip chip-cohost">共同開催・主催 ${esc(n || "ほかの先生")}</span>`;
+  };
   function eventCardHTML(x) {
+    const fo = Store.foreign(x.id);
     if (ui.confirmDel === x.id)
-      return `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
+      return fo
+        ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の先生の試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
+        : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
     const t = Core.totals(x);
-    return `<div class="card event-card"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span><b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${TRASH} 削除</button></div>`;
+    return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
   }
   function createHTML(mode) {
     const dbl = mode !== "practice";
@@ -653,7 +779,7 @@
     if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
     const body = (App.views[ui.tab] || (() => ""))(e);
     return `${heroHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
-    ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}`;
+    ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}${App.chatModalHTML ? App.chatModalHTML(e) : ""}`;
   }
   function heroHTML(e) {
     const t = Core.totals(e);
@@ -680,6 +806,7 @@
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>
+    ${hostTag(e)}${App.membersHTML ? App.membersHTML(e) : ""}
     <div class="hero-actions"><button class="btn btn-excel btn-sm" data-action="toggle-export">Excelに貼り付け</button>${App.shareBtn ? App.shareBtn(e) : ""}</div>
     ${ui.showSettings ? settingsHTML(e) : ""}</section>`;
   }
@@ -687,7 +814,15 @@
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
     <label>点数 <select class="select" data-change="ev-points">${[21, 15, 11].map((p) => `<option ${e.points === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
-    ${ui.confirm === "del-event" ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>` : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを削除</button>`}</div>`;
+    ${
+      Store.foreign(e.id)
+        ? ui.confirm === "del-event"
+          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>この練習試合から抜けます(主催の先生の試合は消えません)。</b><button class="btn btn-del btn-sm" data-action="del-event">抜ける</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
+          : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">この練習試合から抜ける</button>`
+        : ui.confirm === "del-event"
+          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
+          : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを削除</button>`
+    }</div>`;
   }
 
   /* ============ 選手の詳細(学年・県・ブロック) ============ */
@@ -1279,6 +1414,12 @@
       render();
     },
     "join-code": () => window.Share && window.Share.open(""),
+    "nick-edit": () => {
+      ui.nickEdit = true;
+      render();
+      const x = document.getElementById("nick-in");
+      if (x) x.focus();
+    },
     "acct-menu": () => {
       ui.acctOpen = !ui.acctOpen;
       render();
@@ -1305,9 +1446,10 @@
       const id = b.dataset.id;
       delete events[id];
       ui.confirmDel = null;
+      const fo = Store.foreign(id);
       Store.remove(id);
       render();
-      toast("削除しました");
+      toast(fo ? "抜けました" : "削除しました");
     },
     "pick-mode": (b) => {
       if (isGuest() && !guestMakeLeft()) {
@@ -1336,9 +1478,10 @@
       delete events[id];
       currentId = null;
       Object.assign(ui, { view: "home", confirm: null, showSettings: false });
+      const fo = Store.foreign(id);
       Store.remove(id);
       render();
-      toast("削除しました");
+      toast(fo ? "抜けました" : "削除しました");
     },
     cancel: () => {
       ui.confirm = null;
@@ -1641,6 +1784,18 @@
     },
   });
   Object.assign(F, {
+    nick: async (f) => {
+      const v = String(f.elements.nick.value || "").trim();
+      if (!v || v.length > 20) return toast("ニックネームを入れてください(20文字まで)");
+      try {
+        await window.Cloud.setNickname(v);
+        ui.nickEdit = false;
+        render();
+        toast("ニックネームを変えました");
+      } catch (e) {
+        toast("変えられませんでした。電波の状態を確かめてください");
+      }
+    },
     create: (f) => {
       if (isGuest() && !guestMakeLeft()) {
         guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
