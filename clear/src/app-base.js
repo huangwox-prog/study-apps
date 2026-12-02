@@ -600,7 +600,51 @@
     scrollTo(0, keepY);
     const cm = document.querySelector(".chat-msgs");
     if (cm) cm.scrollTop = cm.scrollHeight;
+    syncHistory();
   }
+  /* スマホの「戻る」(左から右へのスワイプ・戻るボタン)で前の画面にもどれるように、画面が変わるたびに履歴に残す。
+     残さないと、QRコードやURLで開いた人が「戻る」を押すと、にこシステムから出てしまう */
+  let histKey = null,
+    popping = false;
+  const navKey = () => (ui.view === "event" && currentId && events[currentId] ? "e:" + currentId : ui.view === "roster" ? "roster" : "home");
+  function syncHistory() {
+    if (!ready) return;
+    const k = navKey();
+    if (histKey === null) {
+      histKey = k;
+      try {
+        history.replaceState(Object.assign({}, history.state || {}, { nico: k }), "");
+      } catch (x) {}
+      return;
+    }
+    if (k === histKey) return;
+    histKey = k;
+    if (popping) return;
+    try {
+      history.pushState({ nico: k }, "");
+    } catch (x) {}
+  }
+  addEventListener("popstate", (evt) => {
+    if (!ready) return;
+    const k = (evt.state && evt.state.nico) || "home";
+    Object.assign(ui, { confirm: null, confirmDel: null, copyText: null, createMode: null, acctOpen: false });
+    if (k.startsWith("e:") && events[k.slice(2)]) {
+      if (currentId !== k.slice(2)) {
+        currentId = k.slice(2);
+        ui.tab = "players";
+        ui.sel = [];
+      }
+      ui.view = "event";
+    } else if (k === "roster" && App.views.roster) ui.view = "roster";
+    else ui.view = "home";
+    popping = true;
+    try {
+      render();
+    } finally {
+      popping = false;
+    }
+    scrollTo(0, 0);
+  });
   function pageHTML(e) {
     return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>`;
   }
