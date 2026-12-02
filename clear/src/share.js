@@ -30,10 +30,12 @@
 .sh-page .hero-stats{gap:16px}
 .sh-page .card{padding:12px 10px}
 .sh-page .pgrid{gap:12px}
-/* スマホ: 1段目に 番号・コート・試合開始、2段目に 左の選手|点数|右の選手(ぎゅうぎゅうにしない) */
-.sh-page .pmatch{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:8px 8px;padding:10px 10px 12px;border-radius:16px}
-.sh-page .pmatch>*{grid-column:auto!important}
-.sh-page .pmatch>.pm-num,.sh-page .pmatch>.pm-extra{grid-column:1/-1!important}
+/* スマホ: 1段目に 番号・コート・試合開始、2段目に 左の選手|右の選手、3段目に点数(名前が1行に入るように) */
+.sh-page .pmatch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px 8px;padding:10px 10px 12px;border-radius:16px}
+.sh-page .pmatch>.pm-num,.sh-page .pmatch>.pm-extra,.sh-page .pmatch>.pm-mid{grid-column:1/-1!important}
+.sh-page .pmatch>.team.a{grid-column:1!important;grid-row:2}
+.sh-page .pmatch>.team.b{grid-column:2!important;grid-row:2}
+.sh-page .pmatch>.pm-mid{grid-row:3}
 .sh-page .pm-num{flex-direction:row!important;align-items:center;gap:8px;font-size:1.05rem;padding-bottom:6px;border-bottom:1px solid var(--hairline)}
 .sh-page .pm-num .court-in{order:2}.sh-page .pm-num .court-lb{order:1;font-size:.72rem;margin-left:6px}.sh-page .pm-num .live-btn{order:3;margin-left:auto;font-size:.8rem;padding:6px 12px}
 .sh-page .court-in{width:2.8em;height:2em;font-size:.9rem;border-radius:8px}
@@ -63,6 +65,7 @@
     err: "",
     busy: false,
     q: "",
+    sk: "", // 選手の画面: 学校でしぼる
     sview: "list", // 選手の画面: "list"(対戦・点数を入れる) / "sheet"(対戦結果の表)
     edit: null, // { r, m, g:[[x,y],...] }
     ask: false, // 「よろしいですか？」を出している
@@ -90,7 +93,8 @@
       games: d.games === 3 ? 3 : 1,
       points: Number(d.points) || 21,
       players: d.players || [],
-      practice: { rounds: d.rounds || [] },
+      // 回転の種類は届かないので、中身から決める(見出しの「シングルス」「ダブルス」を正しく)
+      practice: { rounds: (d.rounds || []).map((r) => (r.kind ? r : Object.assign({}, r, { kind: "mixed" }))) },
     };
   };
   function jaErr(err) {
@@ -254,8 +258,16 @@
         .join("")}</div>`;
     /* 探す: 空白・全角半角・カタカナひらがなの違いは気にしない(「結城心春」でも「結城 心春」が出る) */
     const qn = qNorm(q);
+    const skOn = !S.coach && S.sk;
     const hit = (m) =>
-      !qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)));
+      (!skOn || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === S.sk)) &&
+      (!qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn))));
+    const notFound = () =>
+      q
+        ? `「${esc(q)}」は見つかりませんでした。${skOn ? `(${esc(S.sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。`
+        : skOn
+          ? `${esc(S.sk)}の試合はまだありません。`
+          : "見つかりませんでした";
     const card = (r, m, mi) => {
       const o = Core.pOutcome(e, m),
         open = S.edit && S.edit.m === m.id && S.edit.r === r.id,
@@ -307,19 +319,30 @@
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
-      ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
+      ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search">${
+        !S.coach && SC.list.length > 1
+          ? `<label class="field sch-pick"><span>学校でしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
+          : ""
+      }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
       ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数を入れる</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">対戦結果の表</button></div>`}
-      <p class="faint" style="margin:0">${S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}</p></section>
+      <p class="faint" style="margin:0">${S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
         S.sview === "sheet" && !S.coach
           ? rs.length
             ? sheet()
             : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
-          : rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
+          : rounds || `<section class="card"><p class="sh-none">${rs.length && (q || skOn) ? notFound() : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
       }</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}</main>`;
     if (onlyList) return;
     bindPick(root);
+    const sks = document.getElementById("sh-sk");
+    if (sks)
+      sks.addEventListener("change", () => {
+        S.sk = sks.value;
+        S.edit = null;
+        draw();
+      });
     const qi = document.getElementById("sh-q");
     if (!qi) return bind(root); // コーチの成績の画面(検索の欄がない)
     /* 日本語入力の変換中は作り直さない(変換が切れるので)。確定したら絞り込む */
@@ -443,7 +466,8 @@
   function sheetBody(e) {
     if (!(window.App && App.sheetHTML)) return "";
     const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
-      qn = qNorm(S.q.trim());
+      qn = qNorm(S.q.trim()),
+      sk = S.sk || "";
     const ee = qn
       ? Object.assign({}, e, {
           practice: Object.assign({}, e.practice, {
@@ -457,8 +481,10 @@
           }),
         })
       : e;
-    let html = App.sheetHTML(ee, { noRank: true, q: "", sk: "" });
-    if (qn && !ee.practice.rounds.some((r) => r.matches.length)) return `<p class="faint" style="margin:0">見つかりませんでした</p>`;
+    let html = App.sheetHTML(ee, { noRank: true, q: "", sk });
+    const any = ee.practice.rounds.some((r) => r.matches.some((m) => !sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
+    if ((qn || sk) && !any)
+      return `<p class="sh-none">${qn ? `「${esc(S.q.trim())}」は見つかりませんでした。${sk ? `(${esc(sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。` : `${esc(sk)}の試合はまだありません。`}</p>`;
     html = html.replace(/ data-action="[^"]*"/g, "").replace(/<button class="plink([^"]*)"([^>]*)>([\s\S]*?)<\/button>/g, '<span class="plink$1">$3</span>');
     // 念のため: ランクの欄が混ざっていたら消す
     const box = document.createElement("div");
@@ -468,7 +494,7 @@
   }
   function printSheet(e) {
     const d = S.data || {};
-    const html = `<div class="pp"><div class="pp-head"><b>${esc(d.name || "練習試合")}</b><span>対戦結果${S.q.trim() ? ` · 「${esc(S.q.trim())}」` : ""}</span><span>${esc(d.date || "")}</span></div>${sheetBody(e)}</div>`;
+    const html = `<div class="pp"><div class="pp-head"><b>${esc(d.name || "練習試合")}</b><span>対戦結果${S.sk ? ` · ${esc(S.sk)}` : ""}${S.q.trim() ? ` · 「${esc(S.q.trim())}」` : ""}</span><span>${esc(d.date || "")}</span></div>${sheetBody(e)}</div>`;
     if (window.App) App.printOverride = html;
     const area = document.getElementById("print-area");
     if (area) area.innerHTML = html;

@@ -314,10 +314,10 @@
     });
     return out;
   }
-  function nameCellHTML(e, ids, win, SC) {
+  function nameCellHTML(e, ids, win, SC, side = "") {
     const pm = playerMap(e),
       list = ids.filter(Boolean);
-    return `<td class="sh-name ${win ? "sh-winname" : ""}">${win ? `<span class="sh-winmark">勝ち</span>` : ""}${list.map((id) => `<b><button class="plink ${SC.cls(pm[id].school)}" data-action="pplayer" data-id="${id}">${esc(pm[id].name || "(名前なし)")}</button></b>`).join("")}<span class="pschool">${esc(sideSch(e, list))}</span></td>`;
+    return `<td class="sh-name ${side} ${win ? "sh-winname" : ""}">${win ? `<span class="sh-winmark">勝ち</span>` : ""}${list.map((id) => `<b><button class="plink ${SC.cls(pm[id].school)}" data-action="pplayer" data-id="${id}">${esc(pm[id].name || "(名前なし)")}</button></b>`).join("")}<span class="pschool">${esc(sideSch(e, list))}</span></td>`;
   }
   /* opt.noRank: ランクの列を出さない(PDF・選手の画面。保護者や選手に渡すので、絶対に出さない)
      opt.q / opt.sk: 絞り込み(選手の画面は顧問・コーチの画面とは別の検索を使う) */
@@ -359,7 +359,7 @@
             ? `<div class="sh-g"><span class="${o.winner === "a" ? "w" : ""}">${o.winner === "a" ? "勝" : "負"}</span><i>−</i><span class="${o.winner === "b" ? "w" : ""}">${o.winner === "b" ? "勝" : "負"}</span></div>`
             : "";
         const lv = (ids) => rankCell(e, ids);
-        return `${head}<tr><td class="num">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num">${Core.roundNo(e, ri)}</td><td class="sh-gap" aria-hidden="true"></td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC)}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC)}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
+        return `${head}<tr class="sh-m"><td class="num sh-no">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num sh-rd">${Core.roundNo(e, ri)}</td><td class="sh-gap" aria-hidden="true"></td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC, "sh-a")}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC, "sh-b")}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
       })
       .join("");
     return `    

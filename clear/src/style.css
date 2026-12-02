@@ -4096,3 +4096,66 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
   .view-switch.seg button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:.8rem;white-space:normal;line-height:1.25}
 }
 @media (max-width:640px){.view-switch.seg button{word-break:keep-all;overflow-wrap:normal}}
+/* ---- 選手の画面(スマホ) ---- */
+.sh-none{margin:0;line-height:1.7}
+@media (max-width:640px){
+  /* 名前は1行で(6文字目で折り返さない) */
+  .sh-page .pmatch{column-gap:6px;padding:10px 8px}
+  .sh-page .member .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.8rem,3.9vw,.98rem);display:block}
+  .sh-page .member{min-width:0}
+  .sh-page .pm-mid{min-width:56px!important;padding:0 2px}
+  .sh-page .team{padding-left:4px!important;padding-right:4px}
+}
+/* 対戦結果の表(スマホ): 横にスライドしなくても全部見えるように、1試合を1枚のカードに */
+@media screen and (max-width:640px){
+  .sheet,.sheet tbody{display:block;width:100%}
+  .sheet thead{display:none}
+  .table-wrap:has(> .sheet){overflow:visible}
+  .sheet tr.sh-round{display:block}
+  .sheet tr.sh-round td{display:block;border:0;padding:10px 8px;border-radius:10px}
+  .sheet tr.sh-m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"no no rd" "a sc b";gap:4px 6px;padding:8px 2px 10px;border-bottom:1px solid var(--hairline)}
+  .sheet tr.sh-m td{display:block;border:0;padding:0;min-width:0;background-clip:padding-box}
+  .sheet .sh-no{grid-area:no;text-align:left;font-size:.78rem;color:var(--text-secondary);font-weight:700}
+  .sheet .sh-no::before{content:"試合 "}
+  .sheet .sh-rd{grid-area:rd;text-align:right;font-size:.78rem;color:var(--text-secondary)}
+  .sheet .sh-rd::after{content:"回転目"}
+  .sheet .sh-gap,.sheet .sh-id,.sheet .rk{display:none!important}
+  .sheet .sh-name.sh-a{grid-area:a;padding:6px 6px!important;border-radius:10px}
+  .sheet .sh-name.sh-b{grid-area:b;padding:6px 6px!important;border-radius:10px;text-align:right}
+  .sheet .sh-name{min-width:0}
+  .sheet .sh-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.8rem,3.8vw,.95rem)}
+  .sheet .sh-name.sh-b .sh-winmark{float:left;margin:0 6px 0 0}
+  .sheet .sh-sc{grid-area:sc;min-width:5.4em;align-self:center}
+  .sheet .sh-g{min-height:1.5em;font-size:.9rem}
+}
+@media (max-width:640px){
+  .sh-page .pmatch{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"num num" "a b" "mid mid" "ex ex"}
+  .sh-page .pmatch > .pm-num{grid-area:num}
+  .sh-page .pmatch > .team.a{grid-area:a}
+  .sh-page .pmatch > .team.b{grid-area:b}
+  .sh-page .pmatch > .pm-mid{grid-area:mid;justify-self:stretch;min-height:44px;border-top:1px dashed var(--hairline);padding-top:6px}
+  .sh-page .pmatch > .pm-extra{grid-area:ex}
+  .sh-page .member .pname{font-size:1rem}
+}
+@media (max-width:640px){
+  .sh-page .pmatch > .pm-num{grid-column:1 / -1 !important;grid-row:1}
+  .sh-page .pmatch > .team.a{grid-column:1 !important;grid-row:2}
+  .sh-page .pmatch > .team.b{grid-column:2 !important;grid-row:2;align-items:flex-end;text-align:right}
+  .sh-page .pmatch > .pm-mid{grid-column:1 / -1 !important;grid-row:3;justify-self:stretch}
+  .sh-page .pmatch > .pm-extra{grid-column:1 / -1 !important;grid-row:4}
+  /* 対戦結果: 「勝ち」は名前の上に(名前が切れないように) */
+  .sheet .sh-name .sh-winmark{float:none!important;display:inline-block;margin:0 0 3px!important}
+  .sheet .sh-name.sh-b{display:flex;flex-direction:column;align-items:flex-end}
+  .sheet .sh-name.sh-a{display:flex;flex-direction:column;align-items:flex-start}
+  .sheet .sh-name b{max-width:100%}
+}
+/* 選手の画面のカードは、どの幅でも「番号 / 左右の選手 / 点数」の3段。名前は1行 */
+.sh-page .pmatch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;column-gap:8px}
+.sh-page .pmatch > .pm-num{grid-column:1 / -1 !important;grid-row:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sh-page .pmatch > .team.a{grid-column:1 !important;grid-row:2;padding-left:6px!important}
+.sh-page .pmatch > .team.b{grid-column:2 !important;grid-row:2;align-items:flex-end;text-align:right}
+.sh-page .pmatch > .pm-mid{grid-column:1 / -1 !important;grid-row:3;justify-self:stretch;border-top:1px dashed var(--hairline);padding-top:6px}
+.sh-page .pmatch > .pm-extra{grid-column:1 / -1 !important;grid-row:4}
+.sh-page .team .member{display:block!important;min-width:0}
+.sh-page .member .pname{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-page .member .pschool{display:block}
