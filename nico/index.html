@@ -4088,6 +4088,16 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 .pair-suf{font-weight:600;font-size:.85em;color:var(--text-secondary)}
 /* 勝った側の水色(緑)の枠はなし(勝ち負けは真ん中の赤い点数で分かる) */
 .team.win{box-shadow:none}
+/* 対戦カードの「ペアの四角」(青い枠と青い地)をなくす。ペアをまとめて動かすつまみ(⠿)は残す */
+.team,.team.pair{border-color:transparent;background:transparent}
+/* マーキングはもっと薄く */
+.plink.is-mine,[data-pid].is-mine{background:rgba(255,200,0,.16);box-shadow:0 0 0 2px rgba(255,200,0,.16)}
+.member.is-mine{background:rgba(255,200,0,.07)}
+.is-mine-row td{background:rgba(255,200,0,.07)}
+@media (max-width:640px){.ptable.plist tr.is-mine-row{background:rgba(255,200,0,.07)}}
+:root[data-theme="dark"] .plink.is-mine,:root[data-theme="dark"] [data-pid].is-mine{background:rgba(255,200,0,.13);box-shadow:0 0 0 2px rgba(255,200,0,.13)}
+:root[data-theme="dark"] .member.is-mine{background:rgba(255,200,0,.05)}
+.team-grip{background:transparent}
 
 </style></head>
 <body>
