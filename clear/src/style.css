@@ -4091,3 +4091,8 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
   #print-area .stat-table td,#print-area .stat-table th{border:1px solid #888!important}
   #print-area .stat-table tr.sch-row td:first-child{box-shadow:none}
 }
+@media (max-width:640px){
+  .view-switch.seg{display:flex;width:100%;max-width:100%}
+  .view-switch.seg button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:.8rem;white-space:normal;line-height:1.25}
+}
+@media (max-width:640px){.view-switch.seg button{word-break:keep-all;overflow-wrap:normal}}

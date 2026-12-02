@@ -560,8 +560,8 @@
       return `<section class="card empty"><h2>まだ回転がありません</h2><p class="muted">「対戦」のタブで回転を作ると、ここに成績が出ます。</p><button class="btn btn-primary" data-action="tab" data-tab="rounds">対戦へ</button></section>`;
     const SC = App.schoolColors(e),
       views = [
-        ["singles", "シングルスの勝率"],
-        ["doubles", "ダブルスの勝率"],
+        ["singles", "シングルス<wbr>の勝率"],
+        ["doubles", "ダブルス<wbr>の勝率"],
         ["sheet", "対戦結果"],
       ];
     if (ui.pView === "players") ui.pView = "singles";
