@@ -3965,3 +3965,27 @@ body:has(.chat-fab) main.page{padding-bottom:96px}
 @media (max-width:640px){.chat-fab .chat-fab-s{display:inline;font-size:.95rem}}
 /* 「続きから」は横に3つまで */
 .event-grid{grid-template-columns:repeat(auto-fill,minmax(max(250px,calc((100% - 24px) / 3)),1fr))}
+/* 印刷・PDFには、ランクを絶対に出さない(保護者や選手に渡すため)。どの画面から印刷しても */
+@media print{
+  .rk,.lvpick,.lv,.lv-bar,.st-lv,.st-extra,.pair-rank-cell,.c-lv,.rs-tag{display:none!important}
+}
+/* 自分のチームの選手: 名前を薄く塗る(対戦・成績) */
+.plink.is-mine,[data-pid].is-mine{background:rgba(255,190,0,.32);border-radius:5px;box-shadow:0 0 0 2px rgba(255,190,0,.32)}
+.member.is-mine{background:rgba(255,190,0,.14);border-radius:8px}
+.is-mine-row td{background:rgba(255,190,0,.12)}
+.mine-chk{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--hairline);border-radius:999px;font-size:.8rem;cursor:pointer;white-space:nowrap;background:var(--surface-strong)}
+.mine-chk input{width:18px;height:18px;margin:0;accent-color:#e0a100}
+.mine-chk.on{border-color:#e0a100;background:rgba(255,190,0,.18);font-weight:700}
+th.c-mine{white-space:nowrap}
+@media print{.plink.is-mine,[data-pid].is-mine,.member.is-mine,.is-mine-row td{background:none!important;box-shadow:none!important}}
+/* 連絡のボタンを大きく(約1.7倍) */
+.chat-fab{padding:18px 30px;gap:12px;font-size:1.25rem;right:22px;bottom:22px}
+.chat-fab-ic{font-size:2rem}
+.chat-fab .chat-badge{font-size:1rem;min-width:1.7em;line-height:1.5em}
+@media (max-width:640px){.chat-fab{padding:16px 24px;right:16px;bottom:16px}.chat-fab .chat-fab-s{font-size:1.25rem}}
+body:has(.chat-fab) main.page{padding-bottom:130px}
+.plist .link-btn{white-space:nowrap}
+@media (max-width:640px){
+  .ptable.plist tr.is-mine-row{background:rgba(255,190,0,.13);border-radius:10px}
+  .ptable.plist tr.is-mine-row td{background:transparent}
+}

@@ -183,6 +183,21 @@
             out[d.id] = Object.assign(Core.migrate(raw), { id: d.id });
             this.base.set(d.id, clone(out[d.id]));
           }
+          /* 送る前に閉じた・読み込み直した変更(この端末には残っている)を、サーバーのものより優先して、あとで送る */
+          const dirty = this.dirtyRead(),
+            local = this.lsRead();
+          this.resume = [];
+          dirty.forEach((id) => {
+            const l = local[id];
+            if (!l || this.owner.has(id)) return;
+            if (!out[id] || (l.updatedAt || 0) > (out[id].updatedAt || 0)) {
+              out[id] = Object.assign(Core.migrate(l), { id });
+              this.resume.push(id);
+            }
+          });
+          if (this.resume.length)
+            setTimeout(() => this.resume.forEach((id) => events[id] && (this.pending.set(id, events[id].updatedAt), this.flush(id))), 300);
+          else this.dirtyWrite([]);
           return out;
         } catch (e) {
           this.db = null;
@@ -198,12 +213,33 @@
       });
       return out;
     },
+    /* まだサーバーに送っていない変更がある試合の id(この端末に残す。読み込み直しても失わないように) */
+    dirtyKey() {
+      return this.lsKey + ":dirty";
+    },
+    dirtyRead() {
+      try {
+        return JSON.parse(localStorage.getItem(this.dirtyKey()) || "[]") || [];
+      } catch (e) {
+        return [];
+      }
+    },
+    dirtyWrite(ids) {
+      try {
+        if (ids.length) localStorage.setItem(this.dirtyKey(), JSON.stringify(ids));
+        else localStorage.removeItem(this.dirtyKey());
+      } catch (e) {}
+    },
     save(e) {
       e.updatedAt = Date.now();
       this.lsWrite();
       if (!this.db) {
         setSave("local");
         return;
+      }
+      if (!this.owner.has(e.id)) {
+        const d = this.dirtyRead();
+        if (!d.includes(e.id)) this.dirtyWrite(d.concat(e.id));
       }
       const stamp = e.updatedAt;
       this.pending.set(e.id, stamp);
@@ -246,7 +282,9 @@
               const snap = await this.db.collection("events").doc(id, owner).get();
               if (snap.exists && (snap.rev == null || snap.rev !== known)) {
                 const S = Object.assign(Core.migrate(snap.data()), { id }),
-                  B = this.base.get(id);
+                  B = this.base.get(id),
+                  me = App.myKey(),
+                  myMt = cur.mt && cur.mt[me];
                 // 読みこみで足される決まった項目(学年など)で違って見えないように、同じ形にそろえてから比べる
                 const K = (x) => Core.structKey(Object.assign(Core.migrate(clone(x)), { id }));
                 if (K(S) === K(B)) {
@@ -259,6 +297,8 @@
                   events[id] = cur = R;
                   this.lsWrite();
                 }
+                // 「自分のチーム」の印: ほかの人の分はサーバーの最新、自分の分はこちら
+                cur.mt = Object.assign({}, S.mt || {}, myMt !== undefined ? { [me]: myMt } : {});
                 if (snap.rev != null) this.rev.set(id, snap.rev);
                 this.base.set(id, clone(S));
                 render();
@@ -285,7 +325,10 @@
         if (conflict)
           toast("ほかの顧問・コーチが先に変えていたので、最新にしました。もう一度やり直してください", 6000);
         this.gen.set(id, (this.gen.get(id) || 0) + 1);
-        if (this.pending.get(id) === stamp) this.pending.delete(id);
+        if (this.pending.get(id) === stamp) {
+          this.pending.delete(id);
+          if (wrote) this.dirtyWrite(this.dirtyRead().filter((x) => x !== id));
+        }
         setSave(this.pending.size ? "saving" : "saved");
       } catch (err) {
         this.pending.delete(id);
@@ -297,6 +340,7 @@
     },
     async remove(id) {
       this.lsWrite();
+      this.dirtyWrite(this.dirtyRead().filter((x) => x !== id));
       if (!this.db) return;
       if (this.owner.has(id)) {
         const owner = this.owner.get(id);
@@ -423,11 +467,22 @@
         return false;
       }
     },
+    /* 画面を閉じる・別のアプリに切りかえるときは、待たずにすぐ送る */
+    flushAll() {
+      this.pending.forEach((st, id) => {
+        clearTimeout(this.timers.get(id));
+        if (!this.writing.has(id)) this.flush(id);
+      });
+    },
     watchForeign() {
       if (this.db && this.db.watch) this.owner.forEach((o, id) => this.db.watch(id, o));
     },
   };
   App.Store = Store;
+  addEventListener("pagehide", () => Store.flushAll());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") Store.flushAll();
+  });
   let saveState = "saved";
   function setSave(s) {
     saveState = s;
@@ -599,6 +654,7 @@
       }
     }
     scrollTo(0, keepY);
+    markMine();
     const cm = document.querySelector(".chat-msgs");
     if (cm) cm.scrollTop = cm.scrollHeight;
     syncHistory();
@@ -663,7 +719,30 @@
       const nu = tmp.querySelector(`[data-part="${el.dataset.part}"]`);
       if (nu) el.innerHTML = nu.innerHTML;
     });
+    markMine();
   }
+  /* 自分のチームの選手(選手の一覧で「自分のチーム」にチェックした人)。顧問・コーチごとに別(共同開催でも、それぞれ自分の分だけ) */
+  const myKey = () => (Store.db && Store.db.uid) || "local";
+  App.myKey = myKey;
+  App.mineSet = (e) => new Set(((e && e.mt) || {})[myKey()] || []);
+  App.setMine = (e, ids, on) => {
+    const k = myKey(),
+      cur = new Set(((e.mt || {})[k]) || []);
+    ids.forEach((id) => (on ? cur.add(id) : cur.delete(id)));
+    e.mt = Object.assign({}, e.mt || {}, { [k]: [...cur] });
+  };
+  /* 対戦・成績の画面で、自分のチームの選手の名前を薄く塗る */
+  function markMine() {
+    const e = ui.view === "event" ? ev() : null;
+    const set = e && e.mode === "practice" ? App.mineSet(e) : new Set();
+    const app = root();
+    app.querySelectorAll(".plink[data-id], [data-pid]").forEach((n) => {
+      const id = n.dataset.pid || n.dataset.id;
+      n.classList.toggle("is-mine", set.has(id));
+    });
+    app.querySelectorAll(".member").forEach((m) => m.classList.toggle("is-mine", !!m.querySelector(".plink.is-mine")));
+  }
+  App.markMine = markMine;
   App.render = render;
   App.renderPart = renderPart;
   let ready = false;
@@ -927,7 +1006,8 @@
       dupNames[k] = (dupNames[k] || 0) + 1;
     });
     // 学校別(初期)のときは、学校ごとの見出しを入れる
-    const cols = (dbl ? 1 : 0) + 3 + (dbl ? 1 : 0) + (e.mode === "practice" ? 1 : 0) + 1,
+    const mine = App.mineSet(e);
+    const cols = (dbl ? 1 : 0) + 3 + (e.mode === "practice" ? 1 : 0) + (dbl ? 1 : 0) + (e.mode === "practice" ? 1 : 0) + 1,
       schoolN = {};
     e.players.forEach((p) => {
       const k = (p.school || "").trim();
@@ -943,10 +1023,11 @@
               `<tr class="school-head ${SC.cls(p.school)}"><td colspan="${cols}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span></td></tr>`)
             : "";
         const partner = Core.partnerOf(e, p.id);
-        return `${shead}<tr>${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
+        return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
       <td class="c-name ${SC.cls(p.school)}"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${p.id}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
       <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
       <td>${levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>
+      ${e.mode === "practice" ? `<td class="c-mine"><label class="mine-chk ${mine.has(p.id) ? "on" : ""}"><input type="checkbox" data-action="mine-toggle" data-id="${p.id}" ${mine.has(p.id) ? "checked" : ""} aria-label="${esc(p.name)} は自分のチームの選手"><span>自分のチーム</span></label></td>` : ""}
       ${dbl ? `<td>${partner ? `<span class="pairtag">${esc(pn(e, partner))}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
       ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : ""}
       <td><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${cols}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${n}" data-id="${p.id}"`)}</div></td></tr>` : ""}`;
@@ -976,7 +1057,7 @@
           })()
         : ""
     }
-    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校</th><th>ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
+    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校</th><th class="rk">ランク</th>${e.mode === "practice" ? `<th class="c-mine">自分の<br>チーム</th>` : ""}${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
     ${SC.list.length > 1 ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>` : ""}</section>
   ${dbl ? pairsCardHTML(e) : ""}${dbl && ui.sel.length ? pairBarHTML(e, selNames) : ""}`;
   }
@@ -1679,6 +1760,13 @@
       commit();
       render();
       toast(`${pn(e, a)}・${pn(e, b)} をペアにしました${r && r.broke.length ? "(前の組は解きました)" : ""}`);
+    },
+    "mine-toggle": (b) => {
+      const e = ev();
+      if (!e) return;
+      App.setMine(e, [b.dataset.id], !App.mineSet(e).has(b.dataset.id));
+      Store.save(e);
+      render();
     },
     "single-toggle": (b) => {
       const e = ev(),

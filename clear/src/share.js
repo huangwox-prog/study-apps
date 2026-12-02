@@ -63,6 +63,7 @@
     err: "",
     busy: false,
     q: "",
+    sview: "list", // 選手の画面: "list"(対戦・点数を入れる) / "sheet"(対戦結果の表)
     edit: null, // { r, m, g:[[x,y],...] }
     ask: false, // 「よろしいですか？」を出している
     timer: null,
@@ -296,6 +297,9 @@
           : "";
       })
       .join("");
+    /* 対戦結果の表(顧問・コーチの「成績 → 対戦結果」と同じ形)。ランクは絶対に出さない */
+    const sheet = () =>
+      `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e)}</section>`;
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
     root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button><div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
@@ -304,8 +308,15 @@
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
       ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search"><div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off"><button class="btn btn-secondary btn-sm" data-sh="reload" title="ほかの人が入れた点数を、いますぐ読み込みます(20秒ごとにも自動で読み込みます)">↻ 最新にする</button></div>
-      <p class="faint" style="margin:0">点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。</p></section>
-      <div id="sh-rounds" style="display:contents">${rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`}</div>`}
+      ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数を入れる</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">対戦結果の表</button></div>`}
+      <p class="faint" style="margin:0">${S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}</p></section>
+      <div id="sh-rounds" style="display:contents">${
+        S.sview === "sheet" && !S.coach
+          ? rs.length
+            ? sheet()
+            : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
+          : rounds || `<section class="card"><p class="faint" style="margin:0">${rs.length && q ? "見つかりませんでした" : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
+      }</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}</main>`;
     if (onlyList) return;
     bindPick(root);
@@ -427,6 +438,50 @@
     const left = rosterList().filter((p) => !inEvent(p)).length;
     return `<section class="card stack coach-bar"><div><b>顧問・コーチとして参加しています</b><span class="faint">自分のマイ選手を入れる・成績を見る・点数を入れることができます。対戦を組むのは主催の顧問・コーチです。</span></div>
     <div class="row"><button class="btn btn-primary btn-sm" data-sh="add-open">選手を入れる(名前・学校・ランク)</button><button class="btn btn-secondary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
+  }
+  /* 対戦結果の表(押せるところなし・ランクなし)。名前の検索は対戦の一覧と同じ決まり(空白・全角半角・カタカナひらがなを気にしない) */
+  function sheetBody(e) {
+    if (!(window.App && App.sheetHTML)) return "";
+    const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
+      qn = qNorm(S.q.trim());
+    const ee = qn
+      ? Object.assign({}, e, {
+          practice: Object.assign({}, e.practice, {
+            rounds: e.practice.rounds.map((r) =>
+              Object.assign({}, r, {
+                matches: r.matches.filter((m) =>
+                  m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)))
+                ),
+              })
+            ),
+          }),
+        })
+      : e;
+    let html = App.sheetHTML(ee, { noRank: true, q: "", sk: "" });
+    if (qn && !ee.practice.rounds.some((r) => r.matches.length)) return `<p class="faint" style="margin:0">見つかりませんでした</p>`;
+    html = html.replace(/ data-action="[^"]*"/g, "").replace(/<button class="plink([^"]*)"([^>]*)>([\s\S]*?)<\/button>/g, '<span class="plink$1">$3</span>');
+    // 念のため: ランクの欄が混ざっていたら消す
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    box.querySelectorAll(".rk").forEach((n) => n.remove());
+    return box.innerHTML;
+  }
+  function printSheet(e) {
+    const d = S.data || {};
+    const html = `<div class="pp"><div class="pp-head"><b>${esc(d.name || "練習試合")}</b><span>対戦結果${S.q.trim() ? ` · 「${esc(S.q.trim())}」` : ""}</span><span>${esc(d.date || "")}</span></div>${sheetBody(e)}</div>`;
+    if (window.App) App.printOverride = html;
+    const area = document.getElementById("print-area");
+    if (area) area.innerHTML = html;
+    document.body.classList.add("has-print");
+    const done = () => {
+      if (window.App) App.printOverride = null;
+      document.body.classList.remove("has-print");
+      removeEventListener("afterprint", done);
+    };
+    addEventListener("afterprint", done);
+    try {
+      window.print();
+    } catch (x) {}
   }
   function coachStatsHTML(e) {
     const html = window.App && App.coachStatsHTML ? App.coachStatsHTML(e) : "";
@@ -674,6 +729,12 @@
       return;
     }
     if (k === "reload") return load(S.code);
+    if (k === "sview") {
+      S.sview = b.dataset.v === "sheet" ? "sheet" : "list";
+      S.edit = null;
+      return draw();
+    }
+    if (k === "pdf") return printSheet(ev());
     if (k === "edit") {
       const m = findMatch(b.dataset.r, b.dataset.m);
       if (!m) return;

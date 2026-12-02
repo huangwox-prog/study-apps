@@ -307,11 +307,14 @@
   /* 名簿の人を試合に入れる(もう入っている人はとばす)。入れた人数 */
   function addFromRoster(e, ids) {
     let n = 0;
+    const mine = [];
     ids.forEach((id) => {
       const p = rp(id);
       if (!p || e.players.some((x) => x.rid === p.id)) return;
+      const nid = uid();
+      mine.push(nid);
       e.players.push({
-        id: uid(),
+        id: nid,
         rid: p.id,
         name: p.name,
         school: p.school,
@@ -323,6 +326,8 @@
       });
       n++;
     });
+    // マイ選手から入れた人は、はじめから「自分のチーム」にチェック
+    if (mine.length && App.setMine) App.setMine(e, mine, true);
     return n;
   }
   function pickHTML(e) {
