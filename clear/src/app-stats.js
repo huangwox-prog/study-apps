@@ -151,6 +151,47 @@
         .join("") || `<tr><td colspan="${6 + days.length + (opt.level ? 1 : 0)}" class="faint">見つかりませんでした</td></tr>`
     }</tbody></table></div>`;
   }
+  /* シングルスの勝率(1人ずつ)。シングルスの試合に出た人だけ。列: 全日・日ごと。勝率の高い順(同じなら勝ち数) */
+  function singlesTableHTML(e, opt = {}) {
+    const sk = schOf(e),
+      pm = playerMap(e),
+      SC = App.schoolColors(e),
+      days = daysOf(e).length > 1 ? daysOf(e) : [];
+    const map = new Map();
+    e.practice.rounds.forEach((r) =>
+      r.matches.forEach((m) => {
+        const a = m.a.filter(Boolean),
+          b = m.b.filter(Boolean);
+        if (a.length !== 1 || b.length !== 1) return;
+        const o = Core.pOutcome(e, m);
+        [["a", a[0]], ["b", b[0]]].forEach(([sd, id]) => {
+          if (!pm[id]) return;
+          const x = map.get(id) || { p: pm[id], games: 0, w: 0, l: 0, day: {} };
+          x.games++;
+          if (o.winner) {
+            const d = (x.day[r.day] = x.day[r.day] || { w: 0, l: 0 });
+            if (o.winner === sd) (x.w++, d.w++);
+            else (x.l++, d.l++);
+          }
+          map.set(id, x);
+        });
+      })
+    );
+    const rows = [...map.values()].filter((x) => App.qMatch(x.p) && (!sk || (x.p.school || "").trim() === sk));
+    const k = ui.sSort && days.some((d) => "d" + d === ui.sSort) ? ui.sSort : "all";
+    const getM = (x, kk) => (kk === "all" ? x : x.day[Number(kk.slice(1))] || { w: 0, l: 0 });
+    sortRows(rows, k, getM);
+    const th = (key, label) =>
+      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ssort" data-k="${key}">${label}${k === key ? " ▼" : ""}</button></th>`;
+    return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>選手</th><th>試合</th>${th("all", days.length ? "全日" : "勝率")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
+      rows
+        .map(
+          (x) =>
+            `<tr class="sch-row ${SC.cls(x.p.school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b>${esc(x.p.name)}</b>` : `<button class="plink" data-action="pplayer" data-id="${x.p.id}">${esc(x.p.name)}</button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.games}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
+        )
+        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "シングルスの試合はまだありません"}</td></tr>`
+    }</tbody></table></div>`;
+  }
   /* ダブルスのペアの勝率の一覧(全体・日ごと)。勝率の高い順 */
   function pairsTableHTML(e, opt = {}) {
     const sk = schOf(e),
@@ -180,13 +221,13 @@
     sortRows(rows, k, getM);
     const th = (key, label) =>
       opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ppsort" data-k="${key}">${label}${k === key ? " ▼" : ""}</button></th>`;
-    return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>ペア</th><th>試合</th>${th("all", "全体")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
+    return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>ペア</th><th>試合</th>${th("all", days.length ? "全日" : "勝率")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
       rows
         .map(
           (x) =>
-            `<tr class="sch-row ${SC.cls(pm[x.ids[0]].school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・")}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
+            `<tr class="sch-row ${SC.cls(pm[x.ids[0]].school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・")}<span class="pair-suf"> ペア</span></b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
-        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "まだ勝敗のついたダブルスの試合がありません"}</td></tr>`
+        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "ダブルスの試合はまだありません"}</td></tr>`
     }</tbody></table></div>`;
   }
   const sortBar = (e, withLevel) => {
@@ -519,21 +560,23 @@
       return `<section class="card empty"><h2>まだ回転がありません</h2><p class="muted">「対戦」のタブで回転を作ると、ここに成績が出ます。</p><button class="btn btn-primary" data-action="tab" data-tab="rounds">対戦へ</button></section>`;
     const SC = App.schoolColors(e),
       views = [
-        ["players", "選手の勝率"],
+        ["singles", "シングルス"],
+        ["doubles", "ダブルス"],
         ["sheet", "対戦結果"],
       ];
-    if (!views.some(([k]) => k === ui.pView)) ui.pView = "players";
+    if (ui.pView === "players") ui.pView = "singles";
+    if (!views.some(([k]) => k === ui.pView)) ui.pView = "singles";
     const sk = schOf(e);
     const body =
       ui.pView === "sheet"
         ? sheetViewHTML(e)
-        : `<section class="card st-card"><div class="card-head"><div><h2>選手の勝率</h2><p class="faint">学校に関係なく全員。見出しかボタンを押すと、その勝率の高い順(同じなら勝ち数の多い順)。試合がまだの人は「—」。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${playersTableHTML(e, { level: true })}</section>
-          <section class="card st-card"><div class="card-head"><div><h2>ダブルスのペアの勝率</h2><p class="faint">勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順になります。</p></div></div>${pairsTableHTML(e)}</section>`;
+        : ui.pView === "doubles"
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルス(ペアごとの勝率)</h2><p class="faint">ペアで何勝したか。勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。</p></div></div>${pairsTableHTML(e)}</section>`
+          : `<section class="card st-card"><div class="card-head"><div><h2>シングルス(1人ずつの勝率)</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${singlesTableHTML(e)}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校でしぼる(自校の結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校で探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
-    ${ui.pView === "players" ? sortBar(e, true) : ""}
     ${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>
     <div id="pstats-body" class="stack" data-part="pbody">${body}</div>${ui.pPlayer ? playerPageHTML(e, ui.pPlayer) : ""}`;
   }
@@ -553,6 +596,10 @@
     },
     psort: (b) => {
       ui.pSort = b.dataset.k;
+      render();
+    },
+    ssort: (b) => {
+      ui.sSort = b.dataset.k;
       render();
     },
     ppsort: (b) => {
@@ -580,11 +627,11 @@
       } else if (e.mode === "practice" && ui.tab === "pstats" && e.practice.rounds.length) {
         const box = document.createElement("div");
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)
-        box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : playersTableHTML(e, { level: false, print: true }) + `<h3 style="margin:12px 0 4px">ダブルスのペアの勝率</h3>` + pairsTableHTML(e, { print: true })}</div>`;
+        box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true }) : singlesTableHTML(e, { print: true })}</div>`;
         box.querySelectorAll(".rk").forEach((n) => n.remove());
         box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
         const sk = schOf(e),
-          ttl = ui.pView === "sheet" ? "対戦結果" : "選手の勝率";
+          ttl = ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルス(ペアごとの勝率)" : "シングルス(1人ずつの勝率)";
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
       }
     }

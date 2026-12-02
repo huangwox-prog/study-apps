@@ -4068,3 +4068,10 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 .chat-nick span{font-size:.82rem;color:var(--text-secondary)}
 .chat-nick-row{display:flex;gap:8px}
 .chat-nick-row .input{flex:1;min-width:0;height:44px;border-radius:22px;padding:0 16px}
+.mark-box{margin-top:14px;padding:12px 14px;border:1px dashed color-mix(in srgb,#e0a100 60%,transparent);border-radius:14px;background:rgba(255,190,0,.06);display:flex;flex-direction:column;gap:6px}
+.mark-box .school-legend{margin:0;gap:10px}
+.mark-sch{display:inline-flex;align-items:center;gap:6px}
+.school-head .mine-chk{margin-left:10px;vertical-align:middle}
+.pair-suf{font-weight:600;font-size:.85em;color:var(--text-secondary)}
+/* 勝った側の水色(緑)の枠はなし(勝ち負けは真ん中の赤い点数で分かる) */
+.team.win{box-shadow:none}

@@ -85,11 +85,12 @@ async function layout(p, label) {
     ok((await p.evaluate(() => App.ev().practice.rounds.length)) === 2, "2回転目も作れる");
     await p.evaluate(() => { App.ui.tab = "pstats"; App.render(); scrollTo(0, 0); });
     await p.waitForSelector(".wr-table");
-    ok((await p.$$eval(".wr-table", (t) => t[0].querySelectorAll("tbody tr").length)) === 12, "成績: 12人が並ぶ");
+    const want = await p.evaluate(() => { const s = new Set(); App.ev().practice.rounds.forEach((r) => r.matches.forEach((m) => { const a = m.a.filter(Boolean), b = m.b.filter(Boolean); if (a.length === 1 && b.length === 1) (s.add(a[0]), s.add(b[0])); })); return s.size; });
+    ok((await p.$$eval(".wr-table", (t) => t[0].querySelectorAll("tbody tr:not(:has(td[colspan]))").length)) === want, `成績(シングルス): シングルスに出た${want}人が並ぶ`);
     await layout(p, `${W} 成績`);
-    await p.click('.sort-bar [data-action="psort"][data-k="s"]'); await p.waitForTimeout(100);
+    await p.click('[data-action="pview"][data-view="doubles"]'); await p.waitForTimeout(100); await layout(p, `${W} 成績(ダブルス)`);
     await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(150);
-    ok((await p.evaluate(() => document.querySelector("#print-area").innerHTML.length)) > 1000, "成績をPDF用にできる");
+    ok((await p.evaluate(() => document.querySelector("#print-area").innerHTML.length)) > 300, "成績をPDF用にできる");
     await p.click('[data-action="pview"][data-view="sheet"]'); await p.waitForTimeout(100); await layout(p, `${W} 対戦結果`);
     await p.click('[data-action="share-open"]'); await p.waitForSelector('[data-action="share-new"]'); await p.click('[data-action="share-new"]'); await p.waitForSelector(".share-code");
     await layout(p, `${W} 選手用コード`);

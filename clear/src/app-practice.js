@@ -14,7 +14,7 @@
   Object.assign(ui, {
     pCardsOpen: true,
     pOpen: null,
-    pView: "players",
+    pView: "singles",
     pSort: "all",
     nextDay: null,
     nextRest: [],

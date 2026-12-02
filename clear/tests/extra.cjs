@@ -23,7 +23,7 @@ const srv = http.createServer((q, r) => { fs.readFile(path.join(__dirname, "site
   const rows = await p.$$eval(".st-row", (x) => x.length); ok(rows >= 1 && rows <= 3, `検索で絞れる(${name}: ${rows}試合)`);
   await p.click(".st-row .plink"); await p.waitForTimeout(200); ok(!!(await p.$(".modal")), "名前を押すと選手のページ");
   await p.click('[data-action="pplayer-close"]'); await p.fill("#q", ""); await p.waitForTimeout(200);
-  for (const v of ["players", "sheet"]) { await p.click(`[data-action="pview"][data-view="${v}"]`); await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(200); const h = await p.evaluate(() => document.querySelector("#print-area").innerHTML.length); ok(h > (v === "pairs" ? 200 : 1000), `PDF用(${v}) ${h}文字・紙の形のまま: ${await p.evaluate(() => !!document.querySelector("#print-area table"))}`); }
+  for (const v of ["singles", "doubles", "sheet"]) { await p.click(`[data-action="pview"][data-view="${v}"]`); await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(200); const h = await p.evaluate(() => document.querySelector("#print-area").innerHTML.length); ok(h > (v === "sheet" ? 1000 : 200), `PDF用(${v}) ${h}文字・紙の形のまま: ${await p.evaluate(() => !!document.querySelector("#print-area table"))}`); }
   ok(!(await p.$('[data-action="pview"][data-view="merge"]')), "「組み合わせ」の表はなくなった");
   // 学校でしぼる: 対戦結果のPDFは、その学校の選手が入った試合だけ
   const sk = await p.evaluate(() => App.schoolColors(App.ev()).list[0]);
@@ -33,12 +33,12 @@ const srv = http.createServer((q, r) => { fs.readFile(path.join(__dirname, "site
   ok(pr.n > 0 && pr.bad === 0 && pr.head.includes(sk), `学校でしぼると、PDFはその学校の試合だけ(${pr.n}行)`);
   const left = await p.evaluate((sk) => [...document.querySelectorAll("#print-area tbody tr:not(.sh-round)")].every((r) => (r.querySelectorAll(".sh-name")[0] || { textContent: "" }).textContent.includes(sk)), sk);
   ok(left, "しぼった学校が左側に出る");
-  await p.click('[data-action="pview"][data-view="players"]'); await p.waitForTimeout(100);
+  await p.click('[data-action="pview"][data-view="singles"]'); await p.waitForTimeout(100);
   const rk = await p.evaluate(() => [...document.querySelector(".rank-table").querySelectorAll("tbody tr")].map((r) => (r.querySelector(".rk-no") || { textContent: "" }).textContent));
-  ok(rk.length > 0, "全員の順位が出る " + rk.slice(0, 5).join(","));
+  ok(rk.length > 0, "シングルスの順位が出る " + rk.slice(0, 5).join(","));
   ok(!(await p.$('[data-action="psort"][data-k="few"]')), "「試合数の少ない順」はなくなった");
   await p.selectOption('select[data-change="pschool"]', ""); await p.waitForTimeout(100);
-  for (const k of ["s", "d", "all"]) { await p.click(`.sort-bar [data-action="psort"][data-k="${k}"]`); await p.waitForTimeout(100); }
-  ok(!!(await p.$(".wr-table th.sorted")), "選手の勝率: 並び順の列が色つきになる");
+  await p.click('[data-action="ssort"][data-k="all"]'); await p.waitForTimeout(100);
+  ok(!!(await p.$(".wr-table th.sorted")), "シングルス: 並び順の列が色つきになる");
   console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); await br.close(); srv.close();
 })();

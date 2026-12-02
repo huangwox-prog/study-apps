@@ -284,7 +284,7 @@
                 const S = Object.assign(Core.migrate(snap.data()), { id }),
                   B = this.base.get(id),
                   me = App.myKey(),
-                  myMt = cur.mt && cur.mt[me];
+                  myMs = cur.ms && cur.ms[me];
                 // 読みこみで足される決まった項目(学年など)で違って見えないように、同じ形にそろえてから比べる
                 const K = (x) => Core.structKey(Object.assign(Core.migrate(clone(x)), { id }));
                 if (K(S) === K(B)) {
@@ -298,7 +298,7 @@
                   this.lsWrite();
                 }
                 // 「自分のチーム」の印: ほかの人の分はサーバーの最新、自分の分はこちら
-                cur.mt = Object.assign({}, S.mt || {}, myMt !== undefined ? { [me]: myMt } : {});
+                cur.ms = Object.assign({}, S.ms || {}, myMs !== undefined ? { [me]: myMs } : {});
                 if (snap.rev != null) this.rev.set(id, snap.rev);
                 this.base.set(id, clone(S));
                 render();
@@ -724,13 +724,22 @@
   /* 自分のチームの選手(選手の一覧で「自分のチーム」にチェックした人)。顧問・コーチごとに別(共同開催でも、それぞれ自分の分だけ) */
   const myKey = () => (Store.db && Store.db.uid) || "local";
   App.myKey = myKey;
-  App.mineSet = (e) => new Set(((e && e.mt) || {})[myKey()] || []);
-  App.setMine = (e, ids, on) => {
+  /* マーキング: 学校ごとにチェック(e.ms = { 顧問・コーチの id: [学校名] })。チェックした学校の選手全員を薄く塗る */
+  App.markedSchools = (e) => new Set(((e && e.ms) || {})[myKey()] || []);
+  App.setMarkSchools = (e, schools, on) => {
     const k = myKey(),
-      cur = new Set(((e.mt || {})[k]) || []);
-    ids.forEach((id) => (on ? cur.add(id) : cur.delete(id)));
-    e.mt = Object.assign({}, e.mt || {}, { [k]: [...cur] });
+      cur = new Set(((e.ms || {})[k]) || []);
+    schools.forEach((s) => (on ? cur.add(s) : cur.delete(s)));
+    e.ms = Object.assign({}, e.ms || {}, { [k]: [...cur] });
   };
+  App.mineSet = (e) => {
+    const ss = App.markedSchools(e);
+    return new Set(ss.size ? ((e && e.players) || []).filter((p) => (p.school || "").trim() && ss.has(canonSchool(p.school))).map((p) => p.id) : []);
+  };
+  function markChk(e, s) {
+    const on = App.markedSchools(e).has(canonSchool(s));
+    return `<label class="mine-chk ${on ? "on" : ""}"><input type="checkbox" data-action="mark-school" data-s="${esc(canonSchool(s))}" ${on ? "checked" : ""} aria-label="${esc(s)} をマーキング"><span>マーキング</span></label>`;
+  }
   /* 対戦・成績の画面で、自分のチームの選手の名前を薄く塗る */
   function markMine() {
     const e = ui.view === "event" ? ev() : null;
@@ -991,6 +1000,7 @@
   /* ============ 選手・ペア ============ */
   const pairCapable = (e) => isDbl(e) || e.mode === "practice";
   const canonSchool = (s) => String(s || "").trim();
+  App.canonSchool = canonSchool;
   function playersHTML(e) {
     const dbl = isDbl(e),
       SC = schoolColors(e); // ペア・シングルスの操作は、ダブルスのリーグ戦・トーナメントの登録だけ。練習試合は、回転ごとの名簿(対戦タブ)で決める
@@ -1010,7 +1020,7 @@
     });
     // 学校別(初期)のときは、学校ごとの見出しを入れる
     const mine = App.mineSet(e);
-    const cols = (dbl ? 1 : 0) + 3 + (e.mode === "practice" ? 1 : 0) + (dbl ? 1 : 0) + (e.mode === "practice" ? 1 : 0) + 1,
+    const cols = (dbl ? 1 : 0) + 3 + (dbl ? 1 : 0) + (e.mode === "practice" ? 1 : 0) + 1,
       schoolN = {};
     e.players.forEach((p) => {
       const k = (p.school || "").trim();
@@ -1023,14 +1033,13 @@
         const shead =
           ui.plSort === "school" && sk0 !== lastSk
             ? ((lastSk = sk0),
-              `<tr class="school-head ${SC.cls(p.school)}"><td colspan="${cols}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span></td></tr>`)
+              `<tr class="school-head ${SC.cls(p.school)}"><td colspan="${cols}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span>${e.mode === "practice" && sk0 ? markChk(e, sk0) : ""}</td></tr>`)
             : "";
         const partner = Core.partnerOf(e, p.id);
         return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
       <td class="c-name ${SC.cls(p.school)}"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${p.id}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
       <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
       <td>${levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>
-      ${e.mode === "practice" ? `<td class="c-mine"><label class="mine-chk ${mine.has(p.id) ? "on" : ""}"><input type="checkbox" data-action="mine-toggle" data-id="${p.id}" ${mine.has(p.id) ? "checked" : ""} aria-label="${esc(p.name)} は自分のチームの選手"><span>自分のチーム</span></label></td>` : ""}
       ${dbl ? `<td>${partner ? `<span class="pairtag">${esc(pn(e, partner))}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
       ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : ""}
       <td><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${cols}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${n}" data-id="${p.id}"`)}</div></td></tr>` : ""}`;
@@ -1060,8 +1069,14 @@
           })()
         : ""
     }
-    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校</th><th class="rk">ランク</th>${e.mode === "practice" ? `<th class="c-mine">自分の<br>チーム</th>` : ""}${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
-    ${SC.list.length > 1 ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>` : ""}</section>
+    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校</th><th class="rk">ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
+    ${
+      e.mode === "practice" && SC.list.length
+        ? `<div class="mark-box"><b>マーキング</b><span class="faint">自分のチームの学校にチェックすると、その学校の選手全員が「対戦」「成績」で薄く塗られます(自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
+        : SC.list.length > 1
+          ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>`
+          : ""
+    }</section>
   ${dbl ? pairsCardHTML(e) : ""}${dbl && ui.sel.length ? pairBarHTML(e, selNames) : ""}`;
   }
   function pairBarHTML(e, names) {
@@ -1764,10 +1779,10 @@
       render();
       toast(`${pn(e, a)}・${pn(e, b)} をペアにしました${r && r.broke.length ? "(前の組は解きました)" : ""}`);
     },
-    "mine-toggle": (b) => {
+    "mark-school": (b) => {
       const e = ev();
       if (!e) return;
-      App.setMine(e, [b.dataset.id], !App.mineSet(e).has(b.dataset.id));
+      App.setMarkSchools(e, [b.dataset.s], !App.markedSchools(e).has(b.dataset.s));
       Store.save(e);
       render();
     },

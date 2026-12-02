@@ -326,8 +326,11 @@
       });
       n++;
     });
-    // マイ選手から入れた人は、はじめから「自分のチーム」にチェック
-    if (mine.length && App.setMine) App.setMine(e, mine, true);
+    // マイ選手から入れた人の学校は、はじめからマーキング
+    if (mine.length && App.setMarkSchools) {
+      const sc = [...new Set(e.players.filter((p) => mine.includes(p.id) && (p.school || "").trim()).map((p) => (App.canonSchool ? App.canonSchool(p.school) : p.school.trim())))];
+      if (sc.length) App.setMarkSchools(e, sc, true);
+    }
     return n;
   }
   function pickHTML(e) {

@@ -16,22 +16,22 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const levels = await P.evaluate(() => App.ev().players.map((p) => p.level));
   // 印刷の中身を作らせる(印刷の画面を開くときと同じ)
   const printed = async () => { await P.evaluate(() => dispatchEvent(new Event("beforeprint"))); return P.evaluate(() => ({ text: document.querySelector("#print-area").innerText, rk: document.querySelectorAll("#print-area .rk, #print-area .lvpick, #print-area .lv").length, ths: [...document.querySelectorAll("#print-area th")].map((t) => t.innerText.replace(/\s+/g, "")) })); };
-  for (const v of ["sheet", "players"]) {
+  for (const v of ["sheet", "singles", "doubles"]) {
     await P.evaluate((v) => { App.ui.tab = "pstats"; App.ui.pView = v; App.render(); }, v); await T();
     const onScreen = await P.evaluate(() => document.querySelector("main").innerText.includes("ランク"));
     await P.click('[data-action="print-practice"]'); await T();
     const pr = await printed();
-    ok(pr.text.length > 100, `PDF(${v === "sheet" ? "対戦結果" : "選手の勝率"}): 中身がある`);
-    ok(!pr.text.includes("ランク") && pr.rk === 0 && !pr.ths.includes("ランク"), `PDF(${v === "sheet" ? "対戦結果" : "選手の勝率"}): ランクの欄も文字も出ない(画面には${onScreen ? "出る" : "出ない"})`);
+    ok(pr.text.length > 100, `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}): 中身がある`);
+    ok(!pr.text.includes("ランク") && pr.rk === 0 && !pr.ths.includes("ランク"), `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}): ランクの欄も文字も出ない(画面には${onScreen ? "出る" : "出ない"})`);
     // 学校でしぼったとき
     await P.evaluate(() => { App.ui.pSchool = App.ev().players[0].school; App.render(); }); await T();
-    const pr2 = await printed(); ok(!pr2.text.includes("ランク") && pr2.rk === 0, `PDF(${v === "sheet" ? "対戦結果" : "選手の勝率"}・学校でしぼる): ランクは出ない`);
+    const pr2 = await printed(); ok(!pr2.text.includes("ランク") && pr2.rk === 0, `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}・学校でしぼる): ランクは出ない`);
     await P.evaluate(() => { App.ui.pSchool = ""; App.render(); });
   }
   // どの画面から印刷しても(ブラウザの印刷ボタン): ランクの部分は印刷で消える
   await P.emulateMedia({ media: "print" });
   for (const [tab, label] of [["players", "選手"], ["rounds", "対戦"], ["pstats", "成績"]]) {
-    await P.evaluate((t) => { App.ui.tab = t; App.ui.pView = "players"; document.body.classList.remove("has-print"); App.render(); }, tab); await T();
+    await P.evaluate((t) => { App.ui.tab = t; App.ui.pView = "singles"; document.body.classList.remove("has-print"); App.render(); }, tab); await T();
     const vis = await P.evaluate(() => [...document.querySelectorAll("main .rk, main .lvpick, main .lv, main .st-lv, main .st-extra, main .pair-rank-cell")].filter((n) => getComputedStyle(n).display !== "none" && n.getClientRects().length).length);
     const txt = await P.evaluate(() => [...document.querySelectorAll("main th")].filter((t) => t.getClientRects().length && /ランク/.test(t.innerText)).length);
     ok(vis === 0 && txt === 0, `印刷(${label}の画面をそのまま): ランクは見えない`);

@@ -473,7 +473,7 @@ const Core = (() => {
   function structKey(d) {
     if (!d) return "null";
     return JSON.stringify(d, function (k, v) {
-      if (k === "updatedAt" || ((k === "id" || k === "mt") && this === d)) return undefined; // mt: 顧問・コーチそれぞれの「自分のチーム」の印(人ごとに別なので、ぶつからない)
+      if (k === "updatedAt" || ((k === "id" || k === "mt" || k === "ms") && this === d)) return undefined; // mt: 顧問・コーチそれぞれの「自分のチーム」の印(人ごとに別なので、ぶつからない)
       if (this && Array.isArray(this.a) && Array.isArray(this.b) && (k === "g" || k === "win" || k === "ct" || k === "live")) return undefined;
       return v;
     });
