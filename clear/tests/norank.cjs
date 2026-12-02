@@ -36,6 +36,18 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const txt = await P.evaluate(() => [...document.querySelectorAll("main th")].filter((t) => t.getClientRects().length && /ランク/.test(t.innerText)).length);
     ok(vis === 0 && txt === 0, `印刷(${label}の画面をそのまま): ランクは見えない`);
   }
+  // ダークの画面からPDFにしても、名前は濃い字(白い字で印刷されて読めなかった)・学校名は色を変える・試合番号と選手番号のあいだにすき間
+  await P.evaluate(() => { document.documentElement.dataset.theme = "dark"; App.ui.tab = "pstats"; App.ui.pView = "sheet"; App.render(); dispatchEvent(new Event("beforeprint")); }); await T();
+  const col = await P.evaluate(() => {
+    const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; };
+    const nm = document.querySelector("#print-area .sh-name b"), sc = document.querySelector("#print-area .sh-name .pschool");
+    return { name: lum(getComputedStyle(nm).color), school: getComputedStyle(sc).color, bg: [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join(" "), gap: document.querySelectorAll("#print-area .sh-gap").length };
+  });
+  ok(col.name < 0.25, `PDF(ダークの画面から): 名前は濃い字(明るさ ${col.name.toFixed(2)})`);
+  ok(col.school !== "rgb(17, 17, 17)" && !/rgba?\(1[5-9]\d, 1[5-9]\d, 1[5-9]\d/.test(col.school), "PDF: 学校名は薄くせず、色を変える " + col.school);
+  ok(/255, 255, 255/.test(col.bg) && !/rgb\(8, 9, 13\)/.test(col.bg), "PDF(ダークの画面から): 紙は白 " + col.bg);
+  ok(col.gap > 1, "PDF: 『試合番号・回転』と『選手番号』のあいだにすき間の列");
+  await P.evaluate(() => { document.documentElement.dataset.theme = "light"; });
   await P.emulateMedia({ media: "screen" });
 
   // 選手の画面(選手用コード)

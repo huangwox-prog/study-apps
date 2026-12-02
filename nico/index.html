@@ -4003,6 +4003,81 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
   .ptable.plist tr.is-mine-row td{background:transparent}
 }
 
+/* 印刷・PDFは、ダークの画面から出しても、いつも明るい色(白い紙に黒い字)。
+   ダークのままだと名前が白っぽい字で印刷されて、ほとんど読めなかった */
+@media print {
+  :root[data-theme="dark"], #print-area {
+    --bg: #f1f0ec;
+    --ink: #08090d;
+    --surface: rgba(255, 255, 255, 0.86);
+    --surface-strong: #fff;
+    --surface-soft: rgba(9, 10, 14, 0.035);
+    --text: #0b0c11;
+    --text-secondary: #4a4c54;
+    --text-tertiary: #656771;
+    --border: rgba(9, 10, 14, 0.14);
+    --border-soft: rgba(9, 10, 14, 0.09);
+    --hairline: rgba(9, 10, 14, 0.1);
+    --highlight: rgba(255, 255, 255, 0.9);
+    --arc-1: #2f4cf0;
+    --arc-2: #8134ea;
+    --arc-3: #08967e;
+    --arc-1-soft: rgba(47, 76, 240, 0.1);
+    --arc-2-soft: rgba(129, 52, 234, 0.1);
+    --arc-3-soft: rgba(8, 150, 126, 0.11);
+    --aurora: linear-gradient(115deg, var(--arc-1), var(--arc-2) 52%, var(--arc-3));
+    --accent: #2f4cf0;
+    --accent-hover: #2740d6;
+    --accent-soft: rgba(47, 76, 240, 0.1);
+    --accent-glow: rgba(47, 76, 240, 0.34);
+    --accent-text: #fff;
+    --lg-a: #2f4cf0;
+    --lg-b: #8134ea;
+    --lg-c: #057562;
+    --lg-d: #c2410c;
+    --lg-e: #c2255c;
+    --lg-f: #8f6400;
+    --lg-g: #0b7285;
+    --lg-h: #5f6470;
+    --on-lg: #fff;
+    --success: #186a46;
+    --success-soft: rgba(31, 125, 85, 0.12);
+    --warn: #8a5c12;
+    --warn-soft: rgba(154, 106, 31, 0.13);
+    --error: #b23b3b;
+    --error-soft: rgba(178, 59, 59, 0.11);
+    --ink-text: #f4f4f6;
+    --ink-text-2: #a9abb4;
+    --ink-text-3: #9799a3;
+    --ink-line: rgba(255, 255, 255, 0.14);
+    --ink-surface: rgba(255, 255, 255, 0.07);
+    --ink-border: rgba(255, 255, 255, 0.12);
+    --radius: 22px;
+    --radius-lg: 34px;
+    --arc-corner: 52px;
+    --shadow-sm: 0 1px 2px rgba(8, 9, 13, 0.06);
+    --shadow: 0 18px 40px -26px rgba(8, 9, 13, 0.5);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-fast: 0.2s;
+    --dur: 0.45s;
+    --font:
+    color-scheme: light;
+  }
+  #print-area { color: #111; background: #fff; }
+}
+/* 対戦結果: 「試合番号・回転」と「選手番号」のあいだにすき間(数字がつながって見えないように) */
+.sheet .sh-gap{width:10px;min-width:10px;padding:0!important;border:0!important;background:transparent!important}
+/* 名前は濃く、学校名は色を変えて(薄くしない) */
+.sheet .sh-name b,.sheet .sh-name .plink{color:var(--text)}
+.sheet .sh-name .pschool{color:var(--accent);font-weight:600;opacity:1}
+@media print{
+  #print-area .sheet .sh-gap{border:0!important;background:#fff!important}
+  #print-area .sheet .sh-name b,#print-area .sheet .sh-name b *{color:#111!important}
+  #print-area .sheet .sh-name .pschool{color:#2350a8!important;font-weight:600}
+}
+@media print{html{background:#fff!important}}
+@media print{html,:root,:root[data-theme="dark"]{background:#fff!important;color-scheme:light!important}}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -12277,7 +12352,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const head =
           ri !== last
             ? ((last = ri),
-              `<tr class="sh-round"><td colspan="${noRank ? 7 : 9}">${r.day}日目 ${Core.roundNo(e, ri)}回転目 · ${kindLabel(r)}</td></tr>`)
+              `<tr class="sh-round"><td colspan="${noRank ? 8 : 10}">${r.day}日目 ${Core.roundNo(e, ri)}回転目 · ${kindLabel(r)}</td></tr>`)
             : "";
         const gs = m.g.slice(0, e.games).filter((x) => x[0] != null || x[1] != null);
         const sc = gs.length
@@ -12291,11 +12366,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             ? `<div class="sh-g"><span class="${o.winner === "a" ? "w" : ""}">${o.winner === "a" ? "勝" : "負"}</span><i>−</i><span class="${o.winner === "b" ? "w" : ""}">${o.winner === "b" ? "勝" : "負"}</span></div>`
             : "";
         const lv = (ids) => rankCell(e, ids);
-        return `${head}<tr><td class="num">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num">${Core.roundNo(e, ri)}</td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC)}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC)}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
+        return `${head}<tr><td class="num">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num">${Core.roundNo(e, ri)}</td><td class="sh-gap" aria-hidden="true"></td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC)}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC)}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
       })
       .join("");
     return `    
-    <div class="table-wrap"><table class="sheet"><thead><tr><th>試合<br>番号</th><th>回転</th><th class="sh-id">選手<br>番号</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th>選手名<br>学校名</th><th>得点</th><th>選手名<br>学校名</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th class="sh-id">選手<br>番号</th></tr></thead><tbody>${body || `<tr><td colspan="${noRank ? 7 : 9}" class="faint">${qq || sk ? "見つかりませんでした" : "まだ試合がありません"}</td></tr>`}</tbody></table></div>`;
+    <div class="table-wrap"><table class="sheet"><thead><tr><th>試合<br>番号</th><th>回転</th><th class="sh-gap" aria-hidden="true"></th><th class="sh-id">選手<br>番号</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th>選手名<br>学校名</th><th>得点</th><th>選手名<br>学校名</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th class="sh-id">選手<br>番号</th></tr></thead><tbody>${body || `<tr><td colspan="${noRank ? 8 : 10}" class="faint">${qq || sk ? "見つかりませんでした" : "まだ試合がありません"}</td></tr>`}</tbody></table></div>`;
   }
   function listHTML(e) {
     const st = Core.pStats(e),

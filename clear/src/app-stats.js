@@ -304,7 +304,7 @@
         const head =
           ri !== last
             ? ((last = ri),
-              `<tr class="sh-round"><td colspan="${noRank ? 7 : 9}">${r.day}日目 ${Core.roundNo(e, ri)}回転目 · ${kindLabel(r)}</td></tr>`)
+              `<tr class="sh-round"><td colspan="${noRank ? 8 : 10}">${r.day}日目 ${Core.roundNo(e, ri)}回転目 · ${kindLabel(r)}</td></tr>`)
             : "";
         const gs = m.g.slice(0, e.games).filter((x) => x[0] != null || x[1] != null);
         const sc = gs.length
@@ -318,11 +318,11 @@
             ? `<div class="sh-g"><span class="${o.winner === "a" ? "w" : ""}">${o.winner === "a" ? "勝" : "負"}</span><i>−</i><span class="${o.winner === "b" ? "w" : ""}">${o.winner === "b" ? "勝" : "負"}</span></div>`
             : "";
         const lv = (ids) => rankCell(e, ids);
-        return `${head}<tr><td class="num">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num">${Core.roundNo(e, ri)}</td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC)}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC)}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
+        return `${head}<tr><td class="num">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num">${Core.roundNo(e, ri)}</td><td class="sh-gap" aria-hidden="true"></td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC)}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC)}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
       })
       .join("");
     return `    
-    <div class="table-wrap"><table class="sheet"><thead><tr><th>試合<br>番号</th><th>回転</th><th class="sh-id">選手<br>番号</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th>選手名<br>学校名</th><th>得点</th><th>選手名<br>学校名</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th class="sh-id">選手<br>番号</th></tr></thead><tbody>${body || `<tr><td colspan="${noRank ? 7 : 9}" class="faint">${qq || sk ? "見つかりませんでした" : "まだ試合がありません"}</td></tr>`}</tbody></table></div>`;
+    <div class="table-wrap"><table class="sheet"><thead><tr><th>試合<br>番号</th><th>回転</th><th class="sh-gap" aria-hidden="true"></th><th class="sh-id">選手<br>番号</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th>選手名<br>学校名</th><th>得点</th><th>選手名<br>学校名</th>${noRank ? "" : `<th class="rk">ランク</th>`}<th class="sh-id">選手<br>番号</th></tr></thead><tbody>${body || `<tr><td colspan="${noRank ? 8 : 10}" class="faint">${qq || sk ? "見つかりませんでした" : "まだ試合がありません"}</td></tr>`}</tbody></table></div>`;
   }
   function listHTML(e) {
     const st = Core.pStats(e),
