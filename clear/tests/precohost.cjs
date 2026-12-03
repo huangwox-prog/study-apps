@@ -19,6 +19,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(await P.evaluate(() => Object.values(JSON.parse(localStorage.getItem("__mockdb")).events).some((r) => r.user_id === "u-3" && r.data.players[0].name === "保存テスト")), "SQL前: サーバーに保存されている");
   await P.click(".event-open"); await P.waitForSelector(".hero");
   ok(await P.evaluate(() => App.ev().players[0].name === "保存テスト"), "SQL前: 読みこめる");
+  await P.waitForTimeout(1500); ok(!(await P.$(".bell-btn")), "SQL前: お知らせのベルは出ない(エラーも出ない)");
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
   console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
 })().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });

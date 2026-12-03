@@ -619,4 +619,143 @@
       }
     },
   });
+
+  /* ============ お知らせ(ベルのマーク) ============
+     顧問・コーチが参加した・抜けた・外された、顧問・コーチどうしの連絡が来た、を知らせる。
+     サーバーに notify.sql がまだないときは、ベルを出さない */
+  const N = { list: [], open: false, ok: false, timer: 0, loading: false };
+  const unreadN = () => N.list.filter((n) => !n.read).length;
+  const ago = (at) => {
+    const d = new Date(at);
+    if (isNaN(d)) return "";
+    const m = Math.floor((Date.now() - d) / 60000);
+    if (m < 1) return "いま";
+    if (m < 60) return m + "分前";
+    if (m < 60 * 24) return Math.floor(m / 60) + "時間前";
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+  };
+  const BELL_IC = { join: "👋", leave: "🚪", removed: "⚠️", chat: "💬" };
+  App.bellHTML = () => {
+    if (!cloud() || !N.ok) return "";
+    const u = unreadN();
+    return `<span class="bell-wrap" data-part="bell"><button class="bell-btn" data-action="bell-open" aria-expanded="${N.open}" aria-label="お知らせ${u ? `(未読 ${u}件)` : ""}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>${u ? `<span class="bell-badge">${u > 99 ? "99+" : u}</span>` : ""}</button>${
+      N.open
+        ? `<span class="bell-pop" role="dialog" aria-label="お知らせ"><span class="bell-head"><b>お知らせ</b><button class="btn btn-ghost btn-sm" data-action="bell-close">閉じる</button></span>${
+            N.list.length
+              ? `<span class="bell-list">${N.list
+                  .map(
+                    (n) =>
+                      `<button class="bell-item${!n.read || (N.fresh && N.fresh.has(n.id)) ? " is-new" : ""}" data-action="bell-go" data-id="${n.id}"><span class="bell-ic" aria-hidden="true">${BELL_IC[n.kind] || "🔔"}</span><span class="bell-txt">${esc(n.body)}<small>${esc(ago(n.at))}</small></span></button>`
+                  )
+                  .join("")}</span>`
+              : `<span class="bell-empty faint">お知らせはまだありません。<br>ほかの顧問・コーチが練習試合に参加したり、連絡が来たりすると、ここに出ます。</span>`
+          }</span>`
+        : ""
+    }</span>`;
+  };
+  async function loadNotices() {
+    const c = cloud();
+    if (!c || N.loading) return;
+    N.loading = true;
+    let r;
+    try {
+      r = await c.client.rpc("notices_get");
+    } catch (x) {
+      r = { error: x };
+    }
+    N.loading = false;
+    if (r.error) {
+      // まだサーバーに用意がない(notify.sql を流していない)ときは、ベルを出さない
+      if (/notices_get|function|schema cache|404/i.test((r.error && r.error.message) || "") || r.error.code === "PGRST202") {
+        if (N.ok) {
+          N.ok = false;
+          App.render();
+        }
+        N.dead = true;
+      }
+      return;
+    }
+    const list = Array.isArray(r.data) ? r.data : [];
+    const changed = !N.ok || JSON.stringify(list.map((n) => [n.id, n.read])) !== JSON.stringify(N.list.map((n) => [n.id, n.read]));
+    const before = unreadN();
+    N.ok = true;
+    N.list = list;
+    if (N.open && unreadN()) readNotices();
+    if (changed) {
+      if (document.querySelector('[data-part="bell"]')) App.renderPart();
+      else App.render();
+      const now = unreadN();
+      if (now > before && before >= 0 && N.seen) {
+        const top = list.find((n) => !n.read);
+        if (top) App.toast("🔔 " + top.body);
+      }
+    }
+    N.seen = true;
+  }
+  async function readNotices() {
+    const c = cloud();
+    if (!c || !unreadN()) return;
+    N.list.forEach((n) => (n.read = true));
+    try {
+      await c.client.rpc("notices_read");
+    } catch (x) {}
+  }
+  function startBell() {
+    if (N.timer || !cloud()) return;
+    const tick = () => {
+      if (N.dead || !cloud()) {
+        N.timer = 0;
+        return;
+      }
+      if (document.visibilityState !== "hidden") loadNotices();
+      N.timer = setTimeout(tick, 30000);
+    };
+    N.timer = setTimeout(tick, 300);
+    addEventListener("focus", () => !N.dead && loadNotices());
+  }
+  // ベルの外を押したら閉じる
+  document.addEventListener(
+    "click",
+    (ev) => {
+      if (N.open && !(ev.target.closest && ev.target.closest(".bell-wrap"))) {
+        N.open = false;
+        setTimeout(() => App.render(), 0);
+      }
+    },
+    true
+  );
+  App.bellStart = startBell;
+  App.bellReload = () => loadNotices();
+  if (window.Cloud) {
+    // ログインが終わるのを待ってから始める
+    const wait = () => (cloud() ? startBell() : setTimeout(wait, 1000));
+    setTimeout(wait, 500);
+  }
+  Object.assign(A, {
+    "bell-open": () => {
+      N.open = !N.open;
+      if (N.open) {
+        N.fresh = new Set(N.list.filter((n) => !n.read).map((n) => n.id)); // 開いているあいだは、新しかったものに色をつけたまま
+        readNotices();
+      }
+      App.render();
+      if (N.open) setTimeout(loadNotices, 50);
+    },
+    "bell-close": () => {
+      N.open = false;
+      App.render();
+    },
+    "bell-go": (b) => {
+      const n = N.list.find((x) => String(x.id) === b.dataset.id);
+      N.open = false;
+      if (!n || !n.event || !App.hasEvent(n.event)) {
+        App.render();
+        if (n && n.kind === "removed") App.toast("この練習試合からは外れています");
+        else if (n) App.toast("この練習試合は、もう一覧にありません");
+        return;
+      }
+      A["open-event"]({ dataset: { id: n.event } });
+      if (n.kind === "chat") A["chat-open"]();
+    },
+  });
 })();

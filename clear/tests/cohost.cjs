@@ -187,6 +187,23 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   await P.click('[data-action="chat-close"]');
   ok(!(await P.$(".chat-badge")), "主催: 読んだら未読の数は消える");
 
+  // ---- お知らせ(ベル) ----
+  await P.waitForSelector(".bell-btn");
+  ok((await P.textContent(".bell-badge")).trim() === "3", "ベル: 未読のお知らせの数が出る(参加1・連絡2)");
+  await P.click('[data-action="bell-open"]'); await P.waitForSelector(".bell-pop");
+  const bt = await P.textContent(".bell-list");
+  ok(bt.includes("すずき(北高) が「") && bt.includes("顧問・コーチとして参加しました"), "ベル: 『すずき(北高) が「…」に顧問・コーチとして参加しました』が出る");
+  ok(bt.includes("すずき(北高) から連絡") && bt.includes("自分のチームの選手を追加してください"), "ベル: 連絡が来たことも出る");
+  ok(!bt.includes("追加できました"), "ベル: 自分が書いた連絡は自分には知らせない");
+  if (W <= 640) ok(await P.evaluate(() => { const r = document.querySelector(".bell-pop").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), "ベル: スマホで画面からはみ出さない");
+  await shot("ベル");
+  await T(300); ok(!(await P.$(".bell-badge")), "ベル: 開いたら未読の数は消える");
+  ok((await db()).notices.filter((n) => n.user_id === "u-1").every((n) => n.read), "ベル: 開いたら読んだことになる(サーバー)");
+  await P.click('[data-action="home"]'); await T(300);
+  await P.click('[data-action="bell-open"]'); await P.click('.bell-item:has-text("から連絡")'); await P.waitForSelector(".chat-panel");
+  ok((await P.evaluate(() => App.ev() && App.ev().id)) === evId, "ベル: 連絡のお知らせを押すと、その練習試合と連絡が開く");
+  await P.click('[data-action="chat-close"]');
+
   // コーチの画面で返事が見える
   await login("c@example.com", "password2");
   ok((await P.textContent(`.event-card.is-cohost`)).includes("共同開催・主催 たなか"), "コーチ: 自分の一覧に『共同開催・主催 たなか』の印つきで出る");
@@ -207,6 +224,10 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok((await db()).events.find((r) => r.user_id === "u-1" && r.id === evId).data.players.some((p) => p.name === "北村 一"), "主催: 外してもコーチが入れた選手は残る");
   await login("c@example.com", "password2");
   ok(!(await P.$(`[data-action="open-event"][data-id="${evId}"]`)), "外されたコーチ: 一覧から消える");
+  await P.waitForSelector(".bell-badge"); await P.click('[data-action="bell-open"]');
+  ok((await P.textContent(".bell-list")).includes("あなたを外しました"), "ベル(コーチ): 外されたことが知らされる");
+  await P.click('.bell-item:has-text("あなたを外しました")'); await T(200);
+  ok(!(await P.$(".hero")) && (await toastText()).includes("外れています"), "ベル(コーチ): 外された試合のお知らせを押しても開かず、そう知らせる");
 
   // 入り直して、自分で抜ける
   await P.click('[data-action="coach-join-open"]'); await P.fill('form[data-form="coach-join"] input[name=code]', code); await P.click('form[data-form="coach-join"] button[type=submit]');
@@ -216,6 +237,9 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(!d.event_coaches.some((x) => x.coach === "u-2" && x.event_id === evId) && d.events.some((r) => r.user_id === "u-1" && r.id === evId), "コーチ: 抜けても主催の試合は消えない");
   await P.reload(); await P.waitForSelector(".make-grid");
   ok(!(await P.$(`[data-action="open-event"][data-id="${evId}"]`)), "コーチ: 抜けたら開き直しても出ない");
+  await login("t@example.com", "password1"); await P.waitForSelector(".bell-badge");
+  await P.click('[data-action="bell-open"]'); ok((await P.textContent(".bell-list")).includes("すずき(北高) が「") && (await P.textContent(".bell-list")).includes("から抜けました"), "ベル(主催): コーチが抜けたことが知らされる");
+  await P.click('[data-action="bell-close"]');
   ok(!(await P.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("__mockdb")).events.filter((r) => r.user_id === "u-2")).length)), "コーチ: 主催の試合が自分の試合として残らない");
 
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));

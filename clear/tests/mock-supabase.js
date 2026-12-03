@@ -4,6 +4,12 @@
   const DB = Object.assign({ roster: [], shares: [], coach_codes: [], event_coaches: [], profiles: {}, chat: [] }, DB0);
   DB.profiles = DB.profiles || {};
   DB.chat = DB.chat || [];
+  DB.notices = DB.notices || [];
+  // お知らせ(supabase/notify.sql と同じ決まり)
+  const who = (id) => ((DB.profiles[id] && DB.profiles[id].nickname) || "名前なし") + (DB.profiles[id] && DB.profiles[id].team ? "(" + DB.profiles[id].team + ")" : "");
+  const evName = (o, e) => { const r = DB.events.find((x) => x.user_id === o && x.id === e); return (r && r.data && r.data.name) || "練習試合"; };
+  const notify = (user, kind, body, owner, event_id) => { const id = DB.notices.reduce((m, x) => Math.max(m, x.id), 0) + 1; DB.notices.push({ id, user_id: user, kind, body, owner, event_id, at: new Date().toISOString(), read: false }); };
+  window.__notify = notify;
   if (!("u-1" in DB.profiles)) DB.profiles["u-1"] = { nickname: "たなか" };
   if (!("u-2" in DB.profiles)) DB.profiles["u-2"] = { nickname: "すずき" };
   DB.users["n@example.com"] = DB.users["n@example.com"] || { id: "u-3", pw: "password3" }; // ニックネームをまだ決めていない人
@@ -33,7 +39,8 @@
         if (table === "events") rows = rows.filter((r) => r.user_id === uidNow() || coachOf(r));
         rows.forEach((r) => { Object.assign(r, st.patch); if (table === "events") bump(r); }); persist();
         return { data: st.ret ? rows.map((r) => ({ rev: r.rev })) : null, error: null }; }
-      if (st.op === "delete") { if (table === "events") rows = rows.filter((r) => r.user_id === uidNow()); DB[table] = DB[table].filter((r) => !rows.includes(r)); persist(); return { data: null, error: null }; }
+      if (st.op === "delete") { if (table === "events") rows = rows.filter((r) => r.user_id === uidNow());
+        if (table === "event_coaches") rows.forEach((x) => { const ev = evName(x.owner, x.event_id); if (uidNow() === x.coach) notify(x.owner, "leave", who(x.coach) + " が「" + ev + "」から抜けました", x.owner, x.event_id); else notify(x.coach, "removed", "「" + ev + "」の主催の " + who(x.owner) + " が、あなたを外しました", x.owner, x.event_id); }); DB[table] = DB[table].filter((r) => !rows.includes(r)); persist(); return { data: null, error: null }; }
       const pick = (r) => (table === "shares" ? { code: r.code, enabled: r.enabled } : table === "events" ? { id: r.id, data: r.data, rev: r.rev || 0, user_id: r.user_id } : table === "event_coaches" ? { owner: r.owner, event_id: r.event_id, coach: r.coach } : { id: r.id, data: r.data });
       if (st.single) return { data: rows[0] ? pick(rows[0]) : null, error: null };
       return { data: rows.map(pick), error: null };
@@ -89,7 +96,7 @@
         if (fn === "coach_join") { if (!session) throw new Error("login required"); const uid = session.user.id; if (tries >= 10) throw new Error("too many tries");
           const k = /^[0-9]{8}$/.test(a.p_code) && DB.coach_codes.find((x) => x.code === a.p_code); if (!k) { tries++; return { data: null, error: null }; }
           if (k.user_id === uid) throw new Error("own event");
-          if (!DB.event_coaches.some((x) => x.owner === k.user_id && x.event_id === k.event_id && x.coach === uid)) DB.event_coaches.push({ owner: k.user_id, event_id: k.event_id, coach: uid });
+          if (!DB.event_coaches.some((x) => x.owner === k.user_id && x.event_id === k.event_id && x.coach === uid)) { DB.event_coaches.push({ owner: k.user_id, event_id: k.event_id, coach: uid }); notify(k.user_id, "join", who(uid) + " が「" + evName(k.user_id, k.event_id) + "」に顧問・コーチとして参加しました", k.user_id, k.event_id); }
           persist(); return { data: { owner: k.user_id, event: k.event_id }, error: null }; }
         if (fn === "coach_events") { if (!session) throw new Error("login required"); const uid = session.user.id;
           const out = DB.event_coaches.filter((x) => x.coach === uid).map((x) => { const ev = DB.events.find((r) => r.user_id === x.owner && r.id === x.event_id); const d = ev && ev.data; if (!d || d.mode !== "practice") return null;
@@ -117,7 +124,12 @@
         if (fn === "chat_get") { if (!member(a.p_owner, a.p_event)) throw new Error("not a member");
           return { data: DB.chat.filter((m) => m.owner === a.p_owner && m.event_id === a.p_event && m.id > (a.p_after || 0)).slice(-200).map((m) => ({ id: m.id, by: m.author, name: nick(m.author), team: team(m.author), body: m.body, at: m.at })), error: null }; }
         if (fn === "chat_post") { if (!member(a.p_owner, a.p_event)) throw new Error("not a member"); const b = String(a.p_body || "").trim(); if (!b || b.length > 300) throw new Error("bad body");
-          const id = DB.chat.reduce((m, x) => Math.max(m, x.id), 0) + 1; DB.chat.push({ id, owner: a.p_owner, event_id: a.p_event, author: session.user.id, body: b, at: new Date().toISOString() }); persist(); return { data: id, error: null }; }
+          const id = DB.chat.reduce((m, x) => Math.max(m, x.id), 0) + 1; DB.chat.push({ id, owner: a.p_owner, event_id: a.p_event, author: session.user.id, body: b, at: new Date().toISOString() });
+          { const msg = who(session.user.id) + " から連絡(「" + evName(a.p_owner, a.p_event) + "」): " + b.slice(0, 40) + (b.length > 40 ? "…" : ""); [a.p_owner].concat(DB.event_coaches.filter((x) => x.owner === a.p_owner && x.event_id === a.p_event).map((x) => x.coach)).filter((u, i, l) => u !== session.user.id && l.indexOf(u) === i).forEach((u) => notify(u, "chat", msg, a.p_owner, a.p_event)); } persist(); return { data: id, error: null }; }
+        if (fn === "notices_get" || fn === "notices_read") { if (localStorage.getItem("__nonotify") || localStorage.getItem("__nocohost")) return { data: null, error: { code: "PGRST202", message: "Could not find the function public." + fn } };
+          if (!session) throw new Error("login required"); const mine = DB.notices.filter((n) => n.user_id === session.user.id);
+          if (fn === "notices_read") { mine.forEach((n) => (n.read = true)); persist(); return { data: null, error: null }; }
+          return { data: mine.slice().sort((x, y) => y.id - x.id).slice(0, 50).map((n) => ({ id: n.id, kind: n.kind, body: n.body, owner: n.owner, event: n.event_id, at: n.at, read: n.read })), error: null }; }
         return { data: null, error: { message: "unknown function" } };
       } catch (e) { return { data: null, error: { message: e.message } }; }
     },
