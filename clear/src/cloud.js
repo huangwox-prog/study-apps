@@ -414,7 +414,7 @@
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
-      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}</div>${body}${legalLinks}</form></div>`;
+      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div>${body}${legalLinks}</form></div>`;
       const f = document.getElementById("auth-form");
       f.addEventListener("submit", (e) => {
         e.preventDefault();

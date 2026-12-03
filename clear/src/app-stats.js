@@ -357,7 +357,7 @@
               .join("")
           : o.winner
             ? `<div class="sh-g"><span class="${o.winner === "a" ? "w" : ""}">${o.winner === "a" ? "勝" : "負"}</span><i>−</i><span class="${o.winner === "b" ? "w" : ""}">${o.winner === "b" ? "勝" : "負"}</span></div>`
-            : "";
+            : `<span class="sh-yet">まだ</span>`;
         const lv = (ids) => rankCell(e, ids);
         return `${head}<tr class="sh-m"><td class="num sh-no">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num sh-rd">${Core.roundNo(e, ri)}</td><td class="sh-gap" aria-hidden="true"></td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC, "sh-a")}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC, "sh-b")}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
       })

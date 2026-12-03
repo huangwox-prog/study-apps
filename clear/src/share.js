@@ -23,6 +23,7 @@
 .sh-sum{padding:10px 12px;border-radius:12px;background:var(--surface-soft);font-variant-numeric:tabular-nums;font-size:1.15rem}
 .sh-flash{animation:shflash 3s ease-out 1}@keyframes shflash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .sh-search{position:sticky;top:0;z-index:6;box-shadow:0 8px 18px -14px rgba(0,0,0,.35)}
+@media (max-width:640px){.sh-search{position:static;box-shadow:none}} /* スマホでは上に貼りつけない(画面の3分の1をふさいでいた) */
 @media (max-width:640px){
 .sh-page{padding-left:10px;padding-right:10px}
 .sh-page .hero{padding:14px 16px;gap:6px}
@@ -210,7 +211,7 @@
     const root = into || app();
     if (!root) return;
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
-    const top = `<div class="sh-top"><button class="lockup sh-logo" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(72) : "<span>にこシステム</span>"}</button><button class="link-btn" data-sh="home">はじめの画面へ</button></div>`;
+    const top = `<div class="sh-top"><button class="lockup sh-logo" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(72) : "<span>にこシステム</span>"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<button class="link-btn" data-sh="home">はじめの画面へ</button></div>`;
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">試合コードで参加</h2>${msg}
@@ -262,8 +263,11 @@
     const hit = (m) =>
       (!skOn || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === S.sk)) &&
       (!qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn))));
+    const restHit = q ? e.players.filter((p) => qNorm(p.name).includes(qn) && (!skOn || (p.school || "").trim() === S.sk)) : [];
     const notFound = () =>
-      q
+      q && restHit.length
+        ? `${restHit.slice(0, 3).map((p) => `<b>${esc(p.name)}</b>`).join("、")}${restHit.length > 3 ? " ほか" : ""} は、まだ試合に入っていません(休み)。`
+        : q
         ? `「${esc(q)}」は見つかりませんでした。${skOn ? `(${esc(S.sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。`
         : skOn
           ? `${esc(S.sk)}の試合はまだありません。`
@@ -314,7 +318,7 @@
       `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e)}</section>`;
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button><div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
+    root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
@@ -376,8 +380,8 @@
   function names(pm, ids) {
     return (ids || [])
       .filter(Boolean)
-      .map((id) => esc(pm[id] ? pm[id].name : "?"))
-      .join("・");
+      .map((id) => `<span class="nw">${esc(pm[id] ? pm[id].name : "?")}</span>`)
+      .join("<br>"); // 1人1行(名前の途中で折り返さない)
   }
   /* 本当にありえない点数だけ止める(サーバーの share_score と同じ決まり)。途中の点数・片方だけ・勝負がつく前でも入れてよい */
   function check(e, g) {
@@ -436,7 +440,7 @@
       <div class="sh-btns"><button class="btn btn-secondary" data-sh="cancel">やめる(いまのまま)</button>${btn("force", "上書きする")}</div></div></div>`;
     const had = (x.base || []).some((g) => g && (g[0] != null || g[1] != null));
     return `<div class="modal-bg"><div class="modal stack sh-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sh-ask">
-      <h3 id="sh-ask">この記録を更新します。<br>よろしいですか？</h3>${head}
+      <h3 id="sh-ask">${had ? "この記録を更新します。" : "この点数を記録します。"}<br>よろしいですか？</h3>${head}
       ${had ? `<div class="sh-sum"><span class="faint">前の点数</span><br>${esc(gTxt(x.base))}</div>` : ""}
       <div class="sh-sum">${had ? `<span class="faint">新しい点数</span><br>` : ""}${sum || "点数を消します"}</div>
       ${had ? `<p class="faint" style="margin:0">前の点数は書きかわります。</p>` : ""}${err}
@@ -666,7 +670,26 @@
     const boxes = [...root.querySelectorAll(".pm-extra .score")],
       pts = S.data ? ev().points : 21,
       cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;
+    /* 勝ち負けが決まったら(2ゲーム先取で2-0など)、残りのゲームは飛ばして「記録する」へ */
+    const decided = () => {
+      if (!S.data) return false;
+      const g = [];
+      for (let k = 0; k < boxes.length; k += 2) {
+        const a = boxes[k].value === "" ? null : Number(boxes[k].value),
+          b = boxes[k + 1] && boxes[k + 1].value !== "" ? Number(boxes[k + 1].value) : null;
+        g.push([a, b]);
+      }
+      try {
+        return !!Core.pOutcome(ev(), { a: ["x"], b: ["y"], g }).winner;
+      } catch (x) {
+        return false;
+      }
+    };
     const next = (i) => {
+      if (i % 2 === 1 && decided()) {
+        const sv = root.querySelector('.pm-extra [data-sh="save"]');
+        if (sv) return sv.focus();
+      }
       const n = boxes[i + 1];
       if (!n) return;
       n.focus();
@@ -686,6 +709,7 @@
           return;
         }
         if (inp.value !== v) inp.value = v;
+        if (!S.edit || !S.edit.g[+inp.dataset.g]) return; // 閉じたあと(画面を作り直したとき)に届いた知らせは無視
         S.edit.g[+inp.dataset.g][+inp.dataset.s] = v === "" ? null : Number(v);
         if ((document.activeElement === inp || inp._adv) && done(v)) {
           inp._adv = false;

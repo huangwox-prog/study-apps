@@ -4174,6 +4174,14 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 .sh-page .member .pschool{display:block}
 /* 対戦の表: 名前の途中で折り返さない(人と人のあいだでだけ折り返す) */
 .mtable [data-pid]{white-space:nowrap}
+/* 試用期間中(ロゴの横に大きく) */
+.trial-badge{display:inline-flex;align-items:center;align-self:center;padding:6px 14px;border-radius:999px;background:#ff8a00;color:#fff;font-weight:800;font-size:1rem;letter-spacing:.04em;white-space:nowrap;box-shadow:0 2px 10px rgba(255,138,0,.35);margin-left:8px;flex:none}
+.auth-brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sh-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+@media (max-width:640px){.trial-badge{font-size:.9rem;padding:5px 11px;margin-left:4px}}
+/* 選手の画面: 確認の名前は1人1行 / 対戦結果のまだの試合 */
+.nw{white-space:nowrap}
+.sh-yet{font-size:.8rem;color:var(--text-tertiary);font-weight:600}
 
 </style></head>
 <body>
@@ -6563,7 +6571,7 @@ if (typeof module !== "undefined") module.exports = Core;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
-      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}</div>${body}${legalLinks}</form></div>`;
+      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div>${body}${legalLinks}</form></div>`;
       const f = document.getElementById("auth-form");
       f.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -6675,6 +6683,7 @@ if (typeof module !== "undefined") module.exports = Core;
 .sh-sum{padding:10px 12px;border-radius:12px;background:var(--surface-soft);font-variant-numeric:tabular-nums;font-size:1.15rem}
 .sh-flash{animation:shflash 3s ease-out 1}@keyframes shflash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .sh-search{position:sticky;top:0;z-index:6;box-shadow:0 8px 18px -14px rgba(0,0,0,.35)}
+@media (max-width:640px){.sh-search{position:static;box-shadow:none}} /* スマホでは上に貼りつけない(画面の3分の1をふさいでいた) */
 @media (max-width:640px){
 .sh-page{padding-left:10px;padding-right:10px}
 .sh-page .hero{padding:14px 16px;gap:6px}
@@ -6862,7 +6871,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const root = into || app();
     if (!root) return;
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
-    const top = `<div class="sh-top"><button class="lockup sh-logo" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(72) : "<span>にこシステム</span>"}</button><button class="link-btn" data-sh="home">はじめの画面へ</button></div>`;
+    const top = `<div class="sh-top"><button class="lockup sh-logo" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(72) : "<span>にこシステム</span>"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<button class="link-btn" data-sh="home">はじめの画面へ</button></div>`;
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">試合コードで参加</h2>${msg}
@@ -6914,8 +6923,11 @@ if (typeof module !== "undefined") module.exports = Core;
     const hit = (m) =>
       (!skOn || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === S.sk)) &&
       (!qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn))));
+    const restHit = q ? e.players.filter((p) => qNorm(p.name).includes(qn) && (!skOn || (p.school || "").trim() === S.sk)) : [];
     const notFound = () =>
-      q
+      q && restHit.length
+        ? `${restHit.slice(0, 3).map((p) => `<b>${esc(p.name)}</b>`).join("、")}${restHit.length > 3 ? " ほか" : ""} は、まだ試合に入っていません(休み)。`
+        : q
         ? `「${esc(q)}」は見つかりませんでした。${skOn ? `(${esc(S.sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。`
         : skOn
           ? `${esc(S.sk)}の試合はまだありません。`
@@ -6966,7 +6978,7 @@ if (typeof module !== "undefined") module.exports = Core;
       `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e)}</section>`;
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button><div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
+    root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
@@ -7028,8 +7040,8 @@ if (typeof module !== "undefined") module.exports = Core;
   function names(pm, ids) {
     return (ids || [])
       .filter(Boolean)
-      .map((id) => esc(pm[id] ? pm[id].name : "?"))
-      .join("・");
+      .map((id) => `<span class="nw">${esc(pm[id] ? pm[id].name : "?")}</span>`)
+      .join("<br>"); // 1人1行(名前の途中で折り返さない)
   }
   /* 本当にありえない点数だけ止める(サーバーの share_score と同じ決まり)。途中の点数・片方だけ・勝負がつく前でも入れてよい */
   function check(e, g) {
@@ -7088,7 +7100,7 @@ if (typeof module !== "undefined") module.exports = Core;
       <div class="sh-btns"><button class="btn btn-secondary" data-sh="cancel">やめる(いまのまま)</button>${btn("force", "上書きする")}</div></div></div>`;
     const had = (x.base || []).some((g) => g && (g[0] != null || g[1] != null));
     return `<div class="modal-bg"><div class="modal stack sh-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sh-ask">
-      <h3 id="sh-ask">この記録を更新します。<br>よろしいですか？</h3>${head}
+      <h3 id="sh-ask">${had ? "この記録を更新します。" : "この点数を記録します。"}<br>よろしいですか？</h3>${head}
       ${had ? `<div class="sh-sum"><span class="faint">前の点数</span><br>${esc(gTxt(x.base))}</div>` : ""}
       <div class="sh-sum">${had ? `<span class="faint">新しい点数</span><br>` : ""}${sum || "点数を消します"}</div>
       ${had ? `<p class="faint" style="margin:0">前の点数は書きかわります。</p>` : ""}${err}
@@ -7318,7 +7330,26 @@ if (typeof module !== "undefined") module.exports = Core;
     const boxes = [...root.querySelectorAll(".pm-extra .score")],
       pts = S.data ? ev().points : 21,
       cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;
+    /* 勝ち負けが決まったら(2ゲーム先取で2-0など)、残りのゲームは飛ばして「記録する」へ */
+    const decided = () => {
+      if (!S.data) return false;
+      const g = [];
+      for (let k = 0; k < boxes.length; k += 2) {
+        const a = boxes[k].value === "" ? null : Number(boxes[k].value),
+          b = boxes[k + 1] && boxes[k + 1].value !== "" ? Number(boxes[k + 1].value) : null;
+        g.push([a, b]);
+      }
+      try {
+        return !!Core.pOutcome(ev(), { a: ["x"], b: ["y"], g }).winner;
+      } catch (x) {
+        return false;
+      }
+    };
     const next = (i) => {
+      if (i % 2 === 1 && decided()) {
+        const sv = root.querySelector('.pm-extra [data-sh="save"]');
+        if (sv) return sv.focus();
+      }
       const n = boxes[i + 1];
       if (!n) return;
       n.focus();
@@ -7338,6 +7369,7 @@ if (typeof module !== "undefined") module.exports = Core;
           return;
         }
         if (inp.value !== v) inp.value = v;
+        if (!S.edit || !S.edit.g[+inp.dataset.g]) return; // 閉じたあと(画面を作り直したとき)に届いた知らせは無視
         S.edit.g[+inp.dataset.g][+inp.dataset.s] = v === "" ? null : Number(v);
         if ((document.activeElement === inp || inp._adv) && done(v)) {
           inp._adv = false;
@@ -7654,6 +7686,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const askOk = (m) => (window.claude && typeof window.claude.use === "function" ? true : confirm(m));
   const App = (window.App = {
     LOGO,
+    /* 試用期間中の印(ロゴの横に大きく)。正式に始めたら TRIAL を false にする */
+    TRIAL: true,
+    trialBadge: () => (App.TRIAL ? `<span class="trial-badge" title="いまは試用期間中です。無料で使えます">試用期間中</span>` : ""),
     askOk,
     A: {},
     Ch: {},
@@ -8391,7 +8426,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
             .join("")}</select>`
         : "";
-    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${sel}
+    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${App.trialBadge()}${sel}
     <div class="nav-right">${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
@@ -12546,7 +12581,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               .join("")
           : o.winner
             ? `<div class="sh-g"><span class="${o.winner === "a" ? "w" : ""}">${o.winner === "a" ? "勝" : "負"}</span><i>−</i><span class="${o.winner === "b" ? "w" : ""}">${o.winner === "b" ? "勝" : "負"}</span></div>`
-            : "";
+            : `<span class="sh-yet">まだ</span>`;
         const lv = (ids) => rankCell(e, ids);
         return `${head}<tr class="sh-m"><td class="num sh-no">${mi + 1}${dup ? `<small class="sh-dup">かぶり</small>` : ""}</td><td class="num sh-rd">${Core.roundNo(e, ri)}</td><td class="sh-gap" aria-hidden="true"></td><td class="sh-id num">${idStack(m.a.map((id) => id && no[id]))}</td>${noRank ? "" : `<td class="num rk">${lv(m.a)}</td>`}${nameCellHTML(e, m.a, o.winner === "a", SC, "sh-a")}<td class="sh-sc num">${sc}</td>${nameCellHTML(e, m.b, o.winner === "b", SC, "sh-b")}${noRank ? "" : `<td class="num rk">${lv(m.b)}</td>`}<td class="sh-id num">${idStack(m.b.map((id) => id && no[id]))}</td></tr>`;
       })

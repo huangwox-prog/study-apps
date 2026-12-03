@@ -61,7 +61,8 @@ const U = "http://localhost:8771/clear/cloud.html";
     const v = await S.$$eval(".pm-extra .score", (a) => a.slice(0, 2).map((x) => x.value).join("-"));
     ok(v === "15-10", "選手: 「点数を入れる」をもう一度押しても数字が消えない " + v); }
   await S.click('[data-sh="save"]'); await S.waitForSelector(".sh-confirm");
-  ok((await S.textContent(".sh-confirm")).includes("この記録を更新します。よろしいですか？"), "選手: 「この記録を更新します。よろしいですか？」が出る");
+  ok((await S.textContent(".sh-confirm")).includes("この点数を記録します。よろしいですか？"), "選手: はじめて記録するときは「この点数を記録します。よろしいですか？」");
+  ok(await S.evaluate(() => [...document.querySelectorAll(".sh-confirm .sh-names .nw")].every((n) => n.getClientRects().length === 1)), "選手: 確認の名前は途中で折り返さない(1人1行)");
   await S.screenshot({ path: "share-confirm-390.png" });
   await S.click('[data-sh="no"]'); await S.waitForTimeout(200);
   const g0 = await S.evaluate(([r, m]) => __mockdb.events.flatMap((e) => e.data.practice ? e.data.practice.rounds : []).find((x) => x.id === r).matches.find((x) => x.id === m).g, [first.r, first.m]);
@@ -73,6 +74,13 @@ const U = "http://localhost:8771/clear/cloud.html";
   const g1 = await S.evaluate(([r, m]) => __mockdb.events.flatMap((e) => e.data.practice ? e.data.practice.rounds : []).find((x) => x.id === r).matches.find((x) => x.id === m).g, [first.r, first.m]);
   ok(JSON.stringify(g1[0]) === "[15,10]" && (await S.evaluate(() => 1)), "選手: 「はい」で記録される " + JSON.stringify(g1));
   ok((await S.textContent("#toast")).includes("記録しました"), "選手: 記録しましたと出る");
+  // もう一度変えるときは「更新します」
+  await S.click(`.pm-mid[data-m="${first.m}"]`); await S.waitForTimeout(150);
+  { const ii = await S.$$(".pm-extra .score"); await ii[0].fill("15"); await ii[1].fill("8"); }
+  await S.click('[data-sh="save"]'); await S.waitForSelector(".sh-confirm");
+  ok((await S.textContent(".sh-confirm")).includes("この記録を更新します。よろしいですか？") && (await S.textContent(".sh-confirm")).includes("前の点数"), "選手: 記録ずみを変えるときは「この記録を更新します」と前の点数");
+  await S.click('[data-sh="no"]'); await S.waitForTimeout(150);
+  await S.evaluate(() => { window.confirm = () => true; }); await S.click('[data-sh="cancel"]'); await S.waitForTimeout(150);
   ok((await S.textContent(`.pm-mid[data-m="${first.m}"]`)).replace(/\s/g, "").includes("15-10"), "選手: 画面に点数が出る");
   // 片方だけの点数も入れられる
   await S.click(`.pm-mid[data-m="${first.m}"]`); await S.waitForSelector(".pm-extra .score");

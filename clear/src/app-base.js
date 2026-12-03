@@ -25,6 +25,9 @@
   const askOk = (m) => (window.claude && typeof window.claude.use === "function" ? true : confirm(m));
   const App = (window.App = {
     LOGO,
+    /* 試用期間中の印(ロゴの横に大きく)。正式に始めたら TRIAL を false にする */
+    TRIAL: true,
+    trialBadge: () => (App.TRIAL ? `<span class="trial-badge" title="いまは試用期間中です。無料で使えます">試用期間中</span>` : ""),
     askOk,
     A: {},
     Ch: {},
@@ -762,7 +765,7 @@
             .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
             .join("")}</select>`
         : "";
-    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${sel}
+    return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${App.trialBadge()}${sel}
     <div class="nav-right">${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */

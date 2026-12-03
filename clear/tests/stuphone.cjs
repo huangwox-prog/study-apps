@@ -7,13 +7,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
 (async () => {
   const W = Number(process.argv[2] || 390);
   const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: W, height: 844 }, isMobile: W < 700, hasTouch: W < 700 })).newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
+  const P = await (await br.newContext({ viewport: { width: W, height: 844 }, isMobile: W < 700, hasTouch: W < 700 })).newPage(); const errs = []; P.on("pageerror", (e) => { errs.push(e.message); if (process.env.DBG) console.log(e.stack); });
   const T = (ms = 400) => P.waitForTimeout(ms);
   await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForSelector("#auth-form");
   await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]"); await P.waitForSelector(".make-grid");
   await P.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await T(1200);
   // 長い名前の人を入れておく
-  await P.evaluate(() => { const e = App.ev(); e.players[0].name = "ふじた ひなたろう"; e.players[1].name = "長谷川 健太郎"; App.Store.save(e); }); await P.evaluate(async () => { const S = App.Store, id = App.ev().id; clearTimeout(S.timers.get(id)); await S.flush(id); });
+  await P.evaluate(() => { const e = App.ev(); e.players[0].name = "ふじた ひなたろう"; e.players[1].name = "長谷川 健太郎"; e.practice.rounds[0].matches[0].g = []; e.players.push({ id: "rest1", name: "休み 太郎", school: "西高", level: 3, grade: 0, pref: "", block: "", single: false }); App.Store.save(e); }); await P.evaluate(async () => { const S = App.Store, id = App.ev().id; clearTimeout(S.timers.get(id)); await S.flush(id); });
   await P.click('[data-action="share-open"]'); await T(); if (await P.$('[data-action="share-new"]')) { await P.click('[data-action="share-new"]'); await T(); }
   const code = (await P.textContent(".share-code:not(.coach)")).replace(/\D/g, "");
   await P.evaluate(() => localStorage.removeItem("__mocksess"));
@@ -23,12 +23,22 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   let c = await cut(); ok(c.length === 0, `対戦の一覧: 名前が切れない・折り返さない(1行) ${c.slice(0, 3).join(",")}`);
   ok(await P.evaluate(() => [...document.querySelectorAll(".sh-page .pname")].filter((n) => n.getClientRects().length).every((n) => n.getClientRects().length === 1 && n.getBoundingClientRect().height < 30)), "対戦の一覧: 名前は1行");
   ok(!(await over()), "対戦の一覧: 横にはみ出さない");
+  ok(await P.isVisible(".nav .trial-badge") && (await P.textContent(".nav .trial-badge")).includes("試用期間中"), "ロゴの横に『試用期間中』");
+  if (W < 700) ok(await P.evaluate(() => getComputedStyle(document.querySelector(".sh-search")).position !== "sticky"), "スマホ: 検索の欄は上に貼りつかない(画面をふさがない)");
+  // 点数: 2-0 で勝ちが決まったら、第3ゲームは飛ばして「記録する」へ
+  await P.evaluate(() => { const b = [...document.querySelectorAll(".pmatch")].find((m) => !m.classList.contains("is-done")); b.querySelector(".pm-mid").click(); });
+  await T(200); await P.keyboard.type("155157"); await T(150);
+  ok(await P.evaluate(() => document.activeElement && document.activeElement.dataset.sh === "save"), "点数: 2-0 で決まったら『記録する』に移る(第3ゲームに行かない)");
+  await P.evaluate(() => { window.confirm = () => true; document.querySelector('[data-sh="cancel"]').click(); }); await T(200);
   // 検索
   ok(!(await P.$('.qbox [data-sh="reload"]')), "検索の欄の横に『最新にする』は無い(まぎらわしいので)");
   await P.fill("#sh-q", "おおた"); await T();
   ok(await P.evaluate(() => [...document.querySelectorAll("#sh-rounds .pmatch")].length > 0 && [...document.querySelectorAll("#sh-rounds .pmatch")].every((m) => m.innerText.includes("おおた"))), "検索: 『おおた』でその人の試合だけ出る");
   await P.fill("#sh-q", "太田"); await T();
   const nf = await P.textContent("#sh-rounds"); ok(nf.includes("「太田」は見つかりませんでした") && nf.includes("同じ書き方"), "検索: 見つからないときは、入れた文字と『同じ書き方で』の案内が出る");
+  // 試合に入っていない(休みの)人を探したとき
+  await P.fill("#sh-q", "休み"); await T();
+  ok((await P.textContent("#sh-rounds")).includes("休み 太郎 は、まだ試合に入っていません(休み)"), "検索: 試合に入っていない人は『まだ試合に入っていません(休み)』");
   await P.fill("#sh-q", ""); await T();
   // 学校でしぼる
   ok(await P.isVisible("#sh-sk"), "選手の画面: 『学校でしぼる』がある");
