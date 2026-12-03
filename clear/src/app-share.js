@@ -636,7 +636,7 @@
   };
   const BELL_IC = { join: "👋", leave: "🚪", removed: "⚠️", chat: "💬" };
   App.bellHTML = () => {
-    if (!cloud() || !N.ok) return "";
+    if (!cloud()) return ""; // サーバーの用意がまだでも、ベルは出しておく(中は「まだありません」)
     const u = unreadN();
     return `<span class="bell-wrap" data-part="bell"><button class="bell-btn" data-action="bell-open" aria-expanded="${N.open}" aria-label="お知らせ${u ? `(未読 ${u}件)` : ""}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>${u ? `<span class="bell-badge">${u > 99 ? "99+" : u}</span>` : ""}</button>${
       N.open
