@@ -776,7 +776,7 @@
             .join("")}</select>`
         : "";
     return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${App.trialBadge()}${sel}
-    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-action="report-open" aria-label="不具合・要望を送る" title="不具合・要望を送る">✉<span class="tt"> 不具合・要望</span></button>` : ""}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
+    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-action="report-open" aria-label="不具合・要望・アイデアを送る" title="不具合・要望・アイデアを送る">✉<span class="tt"> 不具合・要望・アイデア</span></button>` : ""}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
   /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
@@ -824,7 +824,7 @@
       ["idea", "要望(こうしてほしい)"],
       ["other", "その他"],
     ];
-    return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望を送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
+    return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
     <div class="report-intro"><p>にこシステムは、いま個人で開発中のアプリです。</p><p>「ここが動かない」「こうなったら使いやすい」「こんな機能がほしい」など、気づいたことがあれば、どんな小さなことでもどんどん送ってください。いただいた声は、なるべく反映します。</p><p>よりよいアプリにするために、ぜひ開発にご協力ください。</p></div>
     <div class="row report-kinds" role="radiogroup" aria-label="種類">${kinds
       .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${v}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
@@ -911,7 +911,7 @@
   /* 規約などへのリンク(はじめの画面のいちばん下) */
   function legalFooter() {
     const u = "https://huangwox-prog.github.io/study-apps/loveall/";
-    return `<p class="legal-foot"><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望を送る</button>` : ""}</p>`;
+    return `<p class="legal-foot"><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望・アイデアを送る</button>` : ""}</p>`;
   }
   /* ログインしているときだけ:アカウントとログアウト、ログイン前のデータの取り込み */
   function accountHTML() {
