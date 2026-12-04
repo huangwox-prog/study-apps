@@ -5621,3 +5621,104 @@ th.c-mine {
   }
 }
 /* トーナメント表の線は押せないように(試合の丸を押したつもりが線に当たって開かない、を防ぐ) */
+/* 顧問・コーチの参加の申請: 主催に大きく知らせる */
+.req-banner {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius) var(--radius) var(--radius) var(--arc-corner);
+  padding: clamp(16px, 2.4vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 0 0 6px var(--accent-soft);
+  animation: req-in 0.4s ease-out;
+}
+@keyframes req-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+.req-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.req-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.req-head b {
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem);
+  color: var(--accent);
+}
+.req-head span:not(.req-ic) {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.req-ic {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  animation: req-ring 1.6s ease-in-out 2;
+}
+@keyframes req-ring {
+  0%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(-14deg); }
+  20%, 40% { transform: rotate(14deg); }
+  50% { transform: rotate(0); }
+}
+.req-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.req-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-soft);
+}
+.req-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.req-who b {
+  font-size: 1.05rem;
+}
+.req-who span {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+.req-btns {
+  display: flex;
+  gap: 8px;
+}
+.req-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1.5px dashed var(--border);
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: reduce) {
+  .req-banner,
+  .req-ic {
+    animation: none;
+  }
+}

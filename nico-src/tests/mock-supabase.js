@@ -5,6 +5,7 @@
   DB.profiles = DB.profiles || {};
   DB.chat = DB.chat || [];
   DB.notices = DB.notices || [];
+  DB.coach_requests = DB.coach_requests || [];
   // お知らせ(supabase/notify.sql と同じ決まり)
   const who = (id) => ((DB.profiles[id] && DB.profiles[id].nickname) || "名前なし") + (DB.profiles[id] && DB.profiles[id].team ? "(" + DB.profiles[id].team + ")" : "");
   const evName = (o, e) => { const r = DB.events.find((x) => x.user_id === o && x.id === e); return (r && r.data && r.data.name) || "練習試合"; };
@@ -100,8 +101,27 @@
         if (fn === "coach_join") { if (!session) throw new Error("login required"); const uid = session.user.id; if (tries >= 10) throw new Error("too many tries");
           const k = /^[0-9]{8}$/.test(a.p_code) && DB.coach_codes.find((x) => x.code === a.p_code); if (!k) { tries++; return { data: null, error: null }; }
           if (k.user_id === uid) throw new Error("own event");
+          const noAp = localStorage.getItem("__noapprove") || localStorage.getItem("__nocohost");
+          if (!noAp && !DB.event_coaches.some((x) => x.owner === k.user_id && x.event_id === k.event_id && x.coach === uid)) {
+            // supabase/approve.sql と同じ決まり: 申請にして、主催の許可を待つ
+            const mineR = DB.coach_requests.filter((x) => x.coach === uid), has = DB.coach_requests.some((x) => x.owner === k.user_id && x.event_id === k.event_id && x.coach === uid);
+            if (mineR.length >= 10 && !has) throw new Error("too many requests");
+            if (!has) { DB.coach_requests.push({ owner: k.user_id, event_id: k.event_id, coach: uid, at: new Date().toISOString() }); notify(k.user_id, "request", who(uid) + " が「" + evName(k.user_id, k.event_id) + "」に顧問・コーチとして参加したいと申請しています", k.user_id, k.event_id); }
+            persist(); return { data: { owner: k.user_id, event: k.event_id, pending: true, name: evName(k.user_id, k.event_id), owner_name: who(k.user_id) }, error: null }; }
           if (!DB.event_coaches.some((x) => x.owner === k.user_id && x.event_id === k.event_id && x.coach === uid)) { DB.event_coaches.push({ owner: k.user_id, event_id: k.event_id, coach: uid }); notify(k.user_id, "join", who(uid) + " が「" + evName(k.user_id, k.event_id) + "」に顧問・コーチとして参加しました", k.user_id, k.event_id); }
           persist(); return { data: { owner: k.user_id, event: k.event_id }, error: null }; }
+        if (["coach_requests_get", "coach_decide", "coach_request_cancel"].includes(fn) && (localStorage.getItem("__noapprove") || localStorage.getItem("__nocohost"))) return { data: null, error: { code: "PGRST202", message: "Could not find the function public." + fn } };
+        if (fn === "coach_requests_get") { if (!session) throw new Error("login required"); const uid = session.user.id;
+          return { data: { incoming: DB.coach_requests.filter((r) => r.owner === uid).map((r) => ({ event: r.event_id, coach: r.coach, who: who(r.coach), name: evName(r.owner, r.event_id), at: r.at })),
+            outgoing: DB.coach_requests.filter((r) => r.coach === uid).map((r) => ({ owner: r.owner, event: r.event_id, who: who(r.owner), name: evName(r.owner, r.event_id), at: r.at })) }, error: null }; }
+        if (fn === "coach_decide") { if (!session) throw new Error("login required"); const uid = session.user.id;
+          const i = DB.coach_requests.findIndex((r) => r.owner === uid && r.event_id === a.p_event && r.coach === a.p_coach); if (i < 0) return { data: false, error: null };
+          DB.coach_requests.splice(i, 1); const ev = evName(uid, a.p_event);
+          if (a.p_ok) { if (!DB.event_coaches.some((x) => x.owner === uid && x.event_id === a.p_event && x.coach === a.p_coach)) { DB.event_coaches.push({ owner: uid, event_id: a.p_event, coach: a.p_coach }); notify(uid, "join", who(a.p_coach) + " が「" + ev + "」に顧問・コーチとして参加しました", uid, a.p_event); }
+            notify(a.p_coach, "approved", "「" + ev + "」の主催の " + who(uid) + " が、参加を許可しました", uid, a.p_event); }
+          else notify(a.p_coach, "rejected", "「" + ev + "」への参加は、主催の " + who(uid) + " に断られました", uid, a.p_event);
+          persist(); return { data: true, error: null }; }
+        if (fn === "coach_request_cancel") { if (!session) throw new Error("login required"); DB.coach_requests = DB.coach_requests.filter((r) => !(r.owner === a.p_owner && r.event_id === a.p_event && r.coach === session.user.id)); persist(); return { data: null, error: null }; }
         if (fn === "coach_events") { if (!session) throw new Error("login required"); const uid = session.user.id;
           const out = DB.event_coaches.filter((x) => x.coach === uid).map((x) => { const ev = DB.events.find((r) => r.user_id === x.owner && r.id === x.event_id); const d = ev && ev.data; if (!d || d.mode !== "practice") return null;
             let s = DB.shares.find((y) => y.user_id === x.owner && y.event_id === x.event_id); if (!s) { s = { code: code8(), user_id: x.owner, event_id: x.event_id, enabled: true }; DB.shares.push(s); }

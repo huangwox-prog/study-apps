@@ -11,7 +11,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const T = (ms = 400) => P.waitForTimeout(ms);
   const view = () => P.evaluate(() => (window.App && App.ui ? App.ui.view : document.querySelector(".sh-page") ? "student" : "other"));
   const login = async (em, pw) => { await P.evaluate(() => localStorage.removeItem("__mocksess")); await P.goto(U); await P.waitForSelector("#auth-form"); await P.fill("input[name=email]", em); await P.fill("input[name=password]", pw); await P.click("button[type=submit]"); await P.waitForSelector(".make-grid"); };
-  await P.goto("about:blank"); await P.goto(U); await P.evaluate(() => localStorage.clear());
+  await P.goto("about:blank"); await P.goto(U); await P.evaluate(() => (localStorage.clear(), localStorage.setItem("__noapprove", "1")));
   await login("t@example.com", "password1");
   await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await T(1200);
   // 主催: 戻るで、試合 → はじめの画面

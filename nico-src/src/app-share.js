@@ -191,6 +191,8 @@
         const m = (error && error.message) || "";
         C.err = /own event/.test(m)
           ? "これはあなたが作った練習試合のコードです。自分の試合は、はじめの画面の「続きから」で開けます"
+          : /too many requests/.test(m)
+            ? "許可を待っている申請が多すぎます。前の申請を取り消すか、許可されるまで待ってください"
           : /too many/.test(m)
             ? "まちがいが続いたので、しばらく入れません。10分ほど待ってください"
             : error
@@ -200,6 +202,12 @@
       }
       C.open = false;
       C.pend = "";
+      if (data.pending) {
+        // approve.sql を流したあと: 主催が許可するまで待つ
+        await loadRequests();
+        App.toast("参加を申請しました。主催の顧問・コーチが許可すると、練習試合が開けるようになります");
+        return App.render();
+      }
       C.list = null;
       await loadCoachEvents();
       const ok = await App.Store.addForeign(data.owner, data.event);
@@ -620,6 +628,89 @@
     },
   });
 
+  /* ============ 顧問・コーチの参加の申請(主催が許可してから入れる) ============
+     サーバーに approve.sql がまだないときは、何も出さない(コードを入れるとすぐ参加できる、今までどおり) */
+  const R = { inc: [], out: [], ok: false, busy: "", loading: false };
+  const rkey = (x) => (x.owner || "") + "|" + x.event + "|" + (x.coach || "");
+  async function loadRequests() {
+    const c = cloud();
+    if (!c || R.loading || R.dead) return;
+    R.loading = true;
+    let r;
+    try {
+      r = await c.client.rpc("coach_requests_get");
+    } catch (x) {
+      r = { error: x };
+    }
+    R.loading = false;
+    if (r.error) {
+      if (/coach_requests_get|function|schema cache|404/i.test((r.error && r.error.message) || "") || r.error.code === "PGRST202") R.dead = true;
+      return;
+    }
+    const d = r.data || {};
+    const inc = Array.isArray(d.incoming) ? d.incoming : [],
+      out = Array.isArray(d.outgoing) ? d.outgoing : [];
+    const changed = !R.ok || JSON.stringify([inc.map(rkey), out.map(rkey)]) !== JSON.stringify([R.inc.map(rkey), R.out.map(rkey)]);
+    R.ok = true;
+    R.inc = inc;
+    R.out = out;
+    if (changed) App.render();
+  }
+  App.reqReload = () => loadRequests();
+  /* 画面のいちばん上に出す、大きめの知らせ */
+  App.reqBannerHTML = () => {
+    if (!cloud() || !R.ok) return "";
+    let h = "";
+    if (R.inc.length)
+      h += `<section class="req-banner" role="alert"><div class="req-head"><span class="req-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg></span><div><b>参加の申請が来ています(${R.inc.length}件)</b><span>顧問・コーチ用コードを入れた人です。知っている人なら「許可する」を押してください。許可するまで、その人は練習試合を見られません。</span></div></div>
+      <div class="req-list">${R.inc
+        .map(
+          (x) =>
+            `<div class="req-item"><div class="req-who"><b>${esc(x.who || "名前なし")}</b><span>「${esc(x.name || "練習試合")}」に参加したい</span></div><div class="req-btns"><button class="btn btn-primary" data-action="req-ok" data-e="${esc(x.event)}" data-c="${esc(x.coach)}" ${R.busy ? "disabled" : ""}>許可する</button><button class="btn btn-secondary" data-action="req-no" data-e="${esc(x.event)}" data-c="${esc(x.coach)}" ${R.busy ? "disabled" : ""}>断る</button></div></div>`
+        )
+        .join("")}</div></section>`;
+    if (R.out.length)
+      h += `<section class="req-wait"><b>参加の申請中(${R.out.length}件)</b>${R.out
+        .map(
+          (x) =>
+            `<div class="req-item"><div class="req-who"><span>「${esc(x.name || "練習試合")}」(主催 ${esc(x.who || "")})の許可を待っています</span></div><button class="btn btn-ghost btn-sm" data-action="req-cancel" data-o="${esc(x.owner)}" data-e="${esc(x.event)}">取り消す</button></div>`
+        )
+        .join("")}</section>`;
+    return h;
+  };
+  async function decide(b, okv) {
+    const c = cloud();
+    if (!c || R.busy) return;
+    const ev = b.dataset.e,
+      co = b.dataset.c,
+      x = R.inc.find((y) => y.event === ev && y.coach === co);
+    R.busy = "1";
+    App.render();
+    const { data, error } = await c.client.rpc("coach_decide", { p_event: ev, p_coach: co, p_ok: okv });
+    R.busy = "";
+    if (error) {
+      App.toast("できませんでした。電波の状態を確かめてください");
+      return App.render();
+    }
+    R.inc = R.inc.filter((y) => !(y.event === ev && y.coach === co));
+    App.toast(!data ? "この申請は、もう取り消されていました" : okv ? `${(x && x.who) || "その人"} の参加を許可しました` : "断りました");
+    App.render();
+    loadRequests();
+  }
+  Object.assign(A, {
+    "req-ok": (b) => decide(b, true),
+    "req-no": (b) => decide(b, false),
+    "req-cancel": async (b) => {
+      const c = cloud();
+      if (!c) return;
+      const { error } = await c.client.rpc("coach_request_cancel", { p_owner: b.dataset.o, p_event: b.dataset.e });
+      if (error) return App.toast("取り消せませんでした。電波の状態を確かめてください");
+      R.out = R.out.filter((y) => !(y.owner === b.dataset.o && y.event === b.dataset.e));
+      App.toast("申請を取り消しました");
+      App.render();
+    },
+  });
+
   /* ============ お知らせ(ベルのマーク) ============
      顧問・コーチが参加した・抜けた・外された、顧問・コーチどうしの連絡が来た、を知らせる。
      サーバーに notify.sql がまだないときは、ベルを出さない */
@@ -634,7 +725,7 @@
     if (m < 60 * 24) return Math.floor(m / 60) + "時間前";
     return `${d.getMonth() + 1}月${d.getDate()}日`;
   };
-  const BELL_IC = { join: "👋", leave: "🚪", removed: "⚠️", chat: "💬" };
+  const BELL_IC = { join: "👋", leave: "🚪", removed: "⚠️", chat: "💬", request: "🙋", approved: "✅", rejected: "✋" };
   App.bellHTML = () => {
     if (!cloud()) return ""; // サーバーの用意がまだでも、ベルは出しておく(中は「まだありません」)
     const u = unreadN();
@@ -676,6 +767,14 @@
       return;
     }
     const list = Array.isArray(r.data) ? r.data : [];
+    loadRequests();
+    list
+      .filter((n) => n.kind === "approved" && !n.read && n.owner && n.event && !App.hasEvent(n.event) && !(N.added || (N.added = new Set())).has(n.id))
+      .forEach((n) => {
+        N.added.add(n.id);
+        C.list = null;
+        App.Store.addForeign(n.owner, n.event).then(() => loadCoachEvents());
+      });
     const changed = !N.ok || JSON.stringify(list.map((n) => [n.id, n.read])) !== JSON.stringify(N.list.map((n) => [n.id, n.read]));
     const before = unreadN();
     N.ok = true;

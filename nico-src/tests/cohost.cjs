@@ -22,7 +22,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   const toastText = () => P.textContent("#toast");
   const shot = (n) => (process.env.SHOTS ? P.screenshot({ path: `${process.env.SHOTS}/${W}_${n}.png` }) : null);
 
-  await P.goto(U); await P.evaluate(() => localStorage.clear());
+  await P.goto(U); await P.evaluate(() => (localStorage.clear(), localStorage.setItem("__noapprove", "1")));
 
   // ---- ニックネーム(登録のときは必須)・アカウントの設定(ニックネーム・チーム・学校名) ----
   await P.goto(U); await P.waitForSelector("#auth-form");
