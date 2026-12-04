@@ -2583,6 +2583,31 @@ details[open] > summary {
   color: var(--text-secondary);
   font-size: 0.88rem;
 }
+/* 対戦表(PC・ノートPC): 離れて見ても名前が読めるように大きく */
+@media (min-width: 641px) {
+  .mtable {
+    font-size: clamp(1.05rem, 0.8rem + 0.55vw, 1.35rem);
+  }
+  .mtable th {
+    font-size: 0.8rem;
+  }
+  .mtable td {
+    padding: 14px 10px;
+  }
+  .mtable .mt-court {
+    font-size: 1.5em;
+  }
+  .mtable .mt-sch {
+    font-size: 0.8em;
+  }
+  .mtable .kind {
+    font-size: 0.7em;
+    padding: 3px 12px;
+  }
+  .mtable .court-in {
+    font-size: 0.85em;
+  }
+}
 .kind {
   display: inline-block;
   padding: 2px 10px;
@@ -2671,28 +2696,95 @@ details[open] > summary {
 }
 .make-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
 }
 .make-card {
+  --mk: var(--arc-1);
+  --mk-soft: var(--arc-1-soft);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
   text-align: left;
-  padding: 20px 22px;
+  padding: 0 0 22px;
+  overflow: hidden;
   border-radius: var(--radius) var(--radius) var(--radius) var(--arc-corner);
   background: var(--surface-strong);
   border: 2px solid var(--border-soft);
   box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.make-card.mk-league {
+  --mk: var(--arc-2);
+  --mk-soft: var(--arc-2-soft);
+}
+.make-card.mk-tournament {
+  --mk: var(--arc-3);
+  --mk-soft: var(--arc-3-soft);
+}
+.mk-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  height: clamp(96px, 9vw, 132px);
+  margin-bottom: 14px;
+  background: var(--mk-soft);
+  color: var(--mk);
+}
+.mk-art svg {
+  height: 58%;
+  width: auto;
 }
 .make-card b {
-  font-size: 1.2rem;
+  font-size: clamp(1.2rem, 1rem + 0.5vw, 1.45rem);
+  padding: 0 22px;
+}
+.mk-desc {
+  padding: 0 22px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
 }
 .make-card:hover {
-  border-color: var(--accent);
+  border-color: var(--mk);
   transform: translateY(-2px);
   box-shadow: var(--shadow);
+}
+@media (max-width: 640px) {
+  .make-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .make-card {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    align-items: center;
+    padding: 0 14px 0 0;
+    border-radius: var(--radius);
+  }
+  .mk-art {
+    grid-row: 1 / 3;
+    height: 100%;
+    min-height: 76px;
+    margin: 0;
+  }
+  .make-card b,
+  .mk-desc {
+    padding: 0;
+  }
+  .make-card b {
+    align-self: end;
+    font-size: 1.1rem;
+  }
+  .mk-desc {
+    align-self: start;
+    font-size: 0.82rem;
+    padding-bottom: 10px;
+  }
 }
 .back-btn {
   display: inline-flex;
@@ -3604,6 +3696,7 @@ details[open] > summary {
   place-items: center;
   border-radius: 50% 50% 50% 14px;
   background: var(--accent-soft);
+  color: var(--accent);
 }
 .rs-home-go {
   margin-left: auto;
@@ -9992,7 +10085,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
   const joinCard = () =>
     window.Share
-      ? `<button class="card rs-home rs-home-btn" data-action="join-code"><span class="rs-home-ico" aria-hidden="true">📱</span><span><b>試合コードで参加(選手の方)</b><span class="faint">8桁のコードかQRコードで、対戦表を見る・点数を入れる</span></span><span class="rs-home-go">›</span></button>`
+      ? `<button class="card rs-home rs-home-btn" data-action="join-code"><span class="rs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4M17 21h.01"/></svg></span><span><b>試合コードで参加(選手の方)</b><span class="faint">8桁のコードかQRコードで、対戦表を見る・点数を入れる</span></span><span class="rs-home-go">›</span></button>`
       : "";
   function acctHTML() {
     const C = window.Cloud;
@@ -10088,11 +10181,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   // ---- src/base/40-home.js: はじめの画面・有料化前のデータ・規約のリンク。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ はじめの画面 ============ */
+  /* 作るものの選択カード: 1行の説明と、形が分かる小さな図(色は currentColor = カードごとの色) */
+  const MAKE_DESC = {
+    practice: "来た人だけで、回転ごとに組み合わせを自動で作る",
+    league: "総当たりの対戦表と、規程どおりの順位",
+    tournament: "シードつきの組み合わせ表と、3位決定戦",
+  };
+  const MAKE_ART = {
+    practice: `<svg viewBox="0 0 120 64" fill="none"><g fill="currentColor"><rect x="4" y="6" width="40" height="12" rx="6" opacity=".9"/><rect x="76" y="6" width="40" height="12" rx="6" opacity=".45"/><rect x="4" y="26" width="40" height="12" rx="6" opacity=".45"/><rect x="76" y="26" width="40" height="12" rx="6" opacity=".9"/><rect x="4" y="46" width="40" height="12" rx="6" opacity=".9"/><rect x="76" y="46" width="40" height="12" rx="6" opacity=".45"/></g><path d="M52 12h16M52 32h16M52 52h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>`,
+    league: `<svg viewBox="0 0 120 64" fill="none"><g stroke="currentColor" stroke-width="1.5" opacity=".45"><path d="M28 4h80v56H28zM28 18h80M28 32h80M28 46h80M48 4v56M68 4v56M88 4v56"/></g><g fill="currentColor"><rect x="28" y="4" width="20" height="14" opacity=".9"/><rect x="48" y="18" width="20" height="14" opacity=".9"/><rect x="68" y="32" width="20" height="14" opacity=".9"/><rect x="88" y="46" width="20" height="14" opacity=".9"/><circle cx="14" cy="11" r="4"/><circle cx="14" cy="25" r="4" opacity=".7"/><circle cx="14" cy="39" r="4" opacity=".5"/><circle cx="14" cy="53" r="4" opacity=".3"/></g></svg>`,
+    tournament: `<svg viewBox="0 0 120 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24v12H4M4 26h24v12H4M28 12h20v20H28M48 22h20" opacity=".5"/><path d="M116 6H92v12h24M116 26H92v12h24M92 12H72v20h20M72 22H68" opacity=".5"/><path d="M4 46h24v12H4M28 52h20M116 46H92v12h24M92 52H72" opacity=".5"/><circle cx="60" cy="22" r="7" fill="currentColor" stroke="none"/></svg>`,
+  };
   function homeHTML() {
     const list = sortedEvents();
     if (ui.createMode) return createHTML(ui.createMode);
     const makeGrid = `<div class="make-grid">${Object.entries(MODES)
-      .map(([k, [n]]) => `<button class="make-card" data-action="pick-mode" data-mode="${k}"><b>${n}</b></button>`)
+      .map(([k, [n]]) => `<button class="make-card mk-${k}" data-action="pick-mode" data-mode="${k}"><span class="mk-art" aria-hidden="true">${MAKE_ART[k] || ""}</span><b>${n}</b><span class="mk-desc">${MAKE_DESC[k] || ""}</span></button>`)
       .join("")}</div>`;
     if (isGuest()) {
       const left = guestMakeLeft(),
@@ -14861,7 +14965,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (isGuest())
       return `<section class="card rs-home"><h3 style="margin:0">マイ選手</h3><p class="faint" style="margin:4px 0 0">ログインすると使えます。</p></section>`;
     const n = activePlayers().length;
-    return `<button class="card rs-home rs-home-btn" data-action="roster-open"><span class="rs-home-ico" aria-hidden="true">👥</span><span><b>マイ選手</b>${n ? `<span class="faint">${n}人</span>` : ""}</span><span class="rs-home-go">›</span></button>`;
+    return `<button class="card rs-home rs-home-btn" data-action="roster-open"><span class="rs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17.5 14.6c2.3.3 3.7 2 4 4.4"/></svg></span><span><b>マイ選手</b>${n ? `<span class="faint">${n}人</span>` : ""}</span><span class="rs-home-go">›</span></button>`;
   };
 
   /* ============ 名簿の画面 ============ */

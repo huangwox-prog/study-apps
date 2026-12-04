@@ -179,7 +179,7 @@
   /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
   const joinCard = () =>
     window.Share
-      ? `<button class="card rs-home rs-home-btn" data-action="join-code"><span class="rs-home-ico" aria-hidden="true">📱</span><span><b>試合コードで参加(選手の方)</b><span class="faint">8桁のコードかQRコードで、対戦表を見る・点数を入れる</span></span><span class="rs-home-go">›</span></button>`
+      ? `<button class="card rs-home rs-home-btn" data-action="join-code"><span class="rs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4M17 21h.01"/></svg></span><span><b>試合コードで参加(選手の方)</b><span class="faint">8桁のコードかQRコードで、対戦表を見る・点数を入れる</span></span><span class="rs-home-go">›</span></button>`
       : "";
   function acctHTML() {
     const C = window.Cloud;
