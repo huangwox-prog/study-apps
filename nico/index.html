@@ -6254,7 +6254,7 @@ if (typeof module !== "undefined") module.exports = Core;
 .auth-msg{font-size:.86rem;padding:8px 12px;border-radius:12px;background:var(--surface-soft);color:var(--text-secondary)}
 .auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}
 .auth-guest{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--hairline);text-align:center}
-.auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}
+.auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}.auth-made{font-size:.8rem;color:var(--text-tertiary)}
 .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 0;font-size:.78rem}.auth-legal a{color:var(--text-tertiary)}
 .account-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
 .auth-cap{display:flex;justify-content:center;min-height:65px}
@@ -6737,7 +6737,7 @@ if (typeof module !== "undefined") module.exports = Core;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
-      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div><p class="auth-tag">バドミントン部の顧問・コーチ向け。練習試合・合同練習・リーグ戦・トーナメントの組み合わせを、ランクと学校を見て自動で作ります。<a href="${LEGAL}" target="_blank" rel="noopener">くわしく見る</a></p>${body}${legalLinks}</form></div>`;
+      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div><p class="auth-tag">バドミントン部の顧問・コーチ向け。練習試合・合同練習・リーグ戦・トーナメントの組み合わせを、ランクと学校を見て自動で作ります。<a href="${LEGAL}" target="_blank" rel="noopener">くわしく見る</a><br><span class="auth-made">山形の高校生が、バドミントン部の顧問の先生と一緒に開発しています。</span></p>${body}${legalLinks}</form></div>`;
       const f = document.getElementById("auth-form");
       f.addEventListener("submit", (e) => {
         e.preventDefault();
