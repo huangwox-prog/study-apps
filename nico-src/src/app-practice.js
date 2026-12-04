@@ -19,6 +19,7 @@
     nextDay: null,
     nextRest: [],
     pPlayer: null,
+    pPair: null,
     ask: null,
   });
 
@@ -625,7 +626,7 @@
   function searchHTML(e, SC) {
     const q = ui.q,
       hits = q ? e.players.filter(App.qMatch) : [];
-    return `<div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(q)}" placeholder="名前・学校で探す" autocomplete="off" aria-label="名前・学校で探す"><button class="btn btn-ghost btn-sm" data-action="qclear" ${q ? "" : "hidden"}>消す</button></div>
+    return `<div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(q)}" placeholder="名前・学校・チームで探す" autocomplete="off" aria-label="名前・学校・チームで探す"><button class="btn btn-ghost btn-sm" data-action="qclear" ${q ? "" : "hidden"}>消す</button></div>
     <div data-part="qhits">${
       q && hits.length && hits.length <= 6
         ? hits
@@ -747,7 +748,7 @@
     <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>
     ${warn.length ? `<div class="confirm"><b>確認:</b><span>${warn.join(" ")}休みの人は、表の枠の外に出ます。</span></div>` : ""}
     <div class="row"><button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校でペアを自動作成</button><button class="btn btn-secondary btn-sm" data-action="all-single">ペアになっていない人を、全員シングルスに</button><button class="btn btn-ghost btn-sm" data-action="all-out">全員を「出場しない」に戻す</button></div>
-    <div class="table-wrap"><table class="ptable roster"><thead><tr><th>選ぶ</th><th>名前</th><th>学校</th><th class="rk">ランク</th><th>出場形式</th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="table-wrap"><table class="ptable roster"><thead><tr><th>選ぶ</th><th>名前</th><th>学校・チーム</th><th class="rk">ランク</th><th>出場形式</th></tr></thead><tbody>${body}</tbody></table></div>
     ${e.pairs.length ? `<div class="row">${e.pairs.map((pr, i) => `<span class="pairchip" style="--pc:var(--lg-${"abcdefgh"[i % 8]})"><span class="pairlabel">ペア${Core.LETTERS[i % 26]}</span> ${esc(pn(e, pr.a))}・${esc(pn(e, pr.b))}<button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${pr.id}">解除</button></span>`).join("")}</div>` : ""}
     ${(() => {
       const sg = rows.filter((p) => playMode(e, p) === "single"),
@@ -1098,7 +1099,24 @@
     },
     pplayer: (b) => {
       ui.pPlayer = b.dataset.id;
+      ui.pPair = null;
       render();
+    },
+    /* ダブルスの勝率: ペアの名前を押すと、そのペアの試合の一覧 */
+    ppair: (b) => {
+      ui.pPair = b.dataset.ids;
+      ui.pPlayer = null;
+      render();
+    },
+    "ppair-close": () => {
+      ui.pPair = null;
+      render();
+    },
+    "ppair-close-bg": (b, evt) => {
+      if (evt.target === b) {
+        ui.pPair = null;
+        render();
+      }
     },
     "pplayer-close": () => {
       ui.pPlayer = null;
@@ -1475,6 +1493,9 @@
         render();
       } else if (ui.pPlayer) {
         ui.pPlayer = null;
+        render();
+      } else if (ui.pPair) {
+        ui.pPair = null;
         render();
       } else if (ui.pOpen) {
         ui.pOpen = null;

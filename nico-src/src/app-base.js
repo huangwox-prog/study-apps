@@ -752,6 +752,7 @@
     const on = App.markedSchools(e).has(canonSchool(s));
     return `<label class="mine-chk ${on ? "on" : ""}"><input type="checkbox" data-action="mark-school" data-s="${esc(canonSchool(s))}" ${on ? "checked" : ""} aria-label="${esc(s)} をマーキング"><span>マーキング</span></label>`;
   }
+  App.markChk = markChk;
   /* 対戦・成績の画面で、自分のチームの選手の名前を薄く塗る */
   function markMine() {
     const e = ui.view === "event" ? ev() : null;
@@ -970,13 +971,13 @@
       e.mode === "practice"
         ? [
             [e.players.length, "選手"],
-            [new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean)).size, "学校"],
+            [new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean)).size, "学校・チーム"],
             [e.practice.rounds.length, (() => { const n = new Set(e.practice.rounds.map((r) => r.day)).size; return n > 1 ? `回転(${n}日の合計)` : "回転"; })()],
             [`${t.finished}/${t.total}`, "試合 終了/全体"],
           ]
         : [
             [n, unitWord(e)],
-            [new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean)).size, "学校"],
+            [new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean)).size, "学校・チーム"],
             [
               e.mode === "league" ? e.leagues.length : e.bracket ? Core.bracketMatches(Core.bracketState(e)).length : 0,
               e.mode === "league" ? "リーグ" : "試合",
@@ -1076,7 +1077,7 @@
         const partner = Core.partnerOf(e, p.id);
         return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
       <td class="c-name ${SC.cls(p.school)}"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${p.id}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
-      <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
+      <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校・チーム">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
       <td>${levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>
       ${dbl ? `<td>${partner ? `<span class="pairtag">${esc(pn(e, partner))}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
       ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : ""}
@@ -1090,7 +1091,7 @@
     ${
       ui.addMode === "one"
         ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label>
-      <label class="field"><span>学校</span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off"></label>
+      <label class="field"><span>学校・チーム</span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off"></label>
       <div class="field"><span>ランク</span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div><button class="btn btn-primary" type="submit">追加</button>
       ${ui.detailMode ? `<div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${n}" id="new-${n}"`)}</div></div>` : ""}</form>`
         : pasteHTML(e)
@@ -1107,10 +1108,10 @@
           })()
         : ""
     }
-    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校</th><th class="rk">ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
+    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校・チーム</th><th class="rk">ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
     ${
       e.mode === "practice" && SC.list.length
-        ? `<div class="mark-box"><b>マーキング</b><span class="faint">自分のチームの学校にチェックすると、その学校の選手全員が「対戦」「成績」で薄く塗られます(自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
+        ? `<div class="mark-box"><b>マーキング</b><span class="faint">自分の学校・チームにチェックすると、その選手全員が「対戦」「成績」で薄く塗られます(自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
         : SC.list.length > 1
           ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>`
           : ""
@@ -1162,7 +1163,7 @@
   const IMP_ROLES = [
     ["name", "名前"],
     ["name2", "2人目(1行1ペアのとき)"],
-    ["school", "学校"],
+    ["school", "学校・チーム"],
     ["level", "ランク(1〜5)"],
     ["rank", "部内順位(1が強い)"],
     ["skip", "使わない"],

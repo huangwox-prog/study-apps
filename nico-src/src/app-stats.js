@@ -89,7 +89,7 @@
     )}${box(
       "👥 ダブルスで一番勝ったペア",
       dTop.length
-        ? dTop.map((x) => `<div class="best-n"><b>${esc(x.ids.map((id) => pm[id].name).join("・"))}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span><span class="best-s">${x.w}勝${x.l}敗 · ${x.rate == null ? "—" : x.rate + "%"}</span></div>`).join("")
+        ? dTop.map((x) => `<div class="best-n"><button class="plink pair-link" data-action="ppair" data-ids="${x.ids.join("+")}">${x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・")}</button><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span><span class="best-s">${x.w}勝${x.l}敗 · ${x.rate == null ? "—" : x.rate + "%"}</span></div>`).join("")
         : `<span class="faint">まだダブルスで勝ったペアはいません</span>`
     )}</div>`;
   }
@@ -225,7 +225,7 @@
       rows
         .map(
           (x) =>
-            `<tr class="sch-row ${SC.cls(pm[x.ids[0]].school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・")}<span class="pair-suf"> ペア</span></b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
+            `<tr class="sch-row ${SC.cls(pm[x.ids[0]].school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${opt.print ? x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・") : `<button class="plink pair-link" data-action="ppair" data-ids="${x.ids.join("+")}">${x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・")}</button>`}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
         .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "ダブルスの試合はまだありません"}</td></tr>`
     }</tbody></table></div>`;
@@ -297,6 +297,42 @@
         : ""
     }
     <div class="table-wrap"><table><tbody>${rows || `<tr><td class="faint">まだ回転がありません</td></tr>`}</tbody></table></div></div></div>`;
+  }
+
+  /* ペアごとのページ(ダブルスの勝率でペアの名前を押すと開く): その2人で組んだ試合の相手・点数・勝ち負け */
+  function pairPageHTML(e, key) {
+    const pm = playerMap(e),
+      ids = String(key || "").split("+").filter((id) => pm[id]);
+    if (ids.length !== 2) return "";
+    const same = (side) => {
+      const x = side.filter(Boolean);
+      return x.length === 2 && ids.every((id) => x.includes(id));
+    };
+    let w = 0,
+      l = 0,
+      games = 0;
+    const rows = [];
+    e.practice.rounds.forEach((r, ri) =>
+      r.matches.forEach((m) => {
+        const s = same(m.a) ? "a" : same(m.b) ? "b" : "";
+        if (!s) return;
+        games++;
+        const o = Core.pOutcome(e, m),
+          opp = m[s === "a" ? "b" : "a"].filter(Boolean);
+        if (o.winner) o.winner === s ? w++ : l++;
+        const score = (m.g || [])
+          .filter((x) => x[0] != null || x[1] != null)
+          .map(([x, y]) => (s === "a" ? `${x ?? ""}-${y ?? ""}` : `${y ?? ""}-${x ?? ""}`))
+          .join(" / ");
+        rows.push(
+          `<tr><td>${Core.roundTitle(e, ri)}</td><td>vs ${opp.map((x) => `<button class="plink" data-action="pplayer" data-id="${x}">${esc(pn(e, x))}</button>`).join("・") || `<span class="faint">(空き)</span>`}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num">${score}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`
+        );
+      })
+    );
+    const rate = w + l ? Math.round((w / (w + l)) * 100) + "%" : "—";
+    return `<div class="modal-bg" data-action="ppair-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${ids.map((id) => esc(pm[id].name)).join("・")}</h2><p class="faint">${esc([...new Set(ids.map((id) => pm[id].school).filter(Boolean))].join("・"))}</p></div><button class="btn btn-ghost btn-sm" data-action="ppair-close">閉じる</button></div>
+    <div class="row"><span class="chip">${games}試合</span><span class="chip chip-ok">${w}勝</span><span class="chip">${l}敗</span><span class="chip chip-live">勝率 ${rate}</span></div>
+    <div class="table-wrap"><table><tbody>${rows.join("") || `<tr><td class="faint">このペアの試合はまだありません</td></tr>`}</tbody></table></div></div></div>`;
   }
 
   /* ---------- 成績 ---------- */
@@ -571,14 +607,14 @@
       ui.pView === "sheet"
         ? sheetViewHTML(e)
         : ui.pView === "doubles"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。</p></div></div>${pairsTableHTML(e)}</section>`
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。</p></div></div>${pairsTableHTML(e)}</section>`
           : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。</p></div></div>${singlesTableHTML(e)}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
-    ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校でしぼる(自校の結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
-    <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校で探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
-    ${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>
-    <div id="pstats-body" class="stack" data-part="pbody">${body}</div>${ui.pPlayer ? playerPageHTML(e, ui.pPlayer) : ""}`;
+    ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
+    <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
+    ${SC.list.length ? `<div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>${App.markChk ? App.markChk(e, s) : ""}</span>`).join("")}</div><p class="faint" style="margin:0;font-size:.85rem">「マーキング」にチェックすると、その学校・チームの選手の名前が薄く塗られます(自分の画面だけ)。</p>` : ""}</section>
+    <div id="pstats-body" class="stack" data-part="pbody">${body}</div>${ui.pPlayer ? playerPageHTML(e, ui.pPlayer) : ""}${ui.pPair ? pairPageHTML(e, ui.pPair) : ""}`;
   }
   App.playerPageHTML = playerPageHTML;
   App.views.pstats = pstatsHTML;

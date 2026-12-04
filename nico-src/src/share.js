@@ -325,9 +325,9 @@
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
       ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search">${
         !S.coach && SC.list.length > 1
-          ? `<label class="field sch-pick"><span>学校でしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
+          ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
-      }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校で探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
+      }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
       ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数を入れる</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">対戦結果の表</button></div>`}
       <p class="faint" style="margin:0">${S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
@@ -541,7 +541,7 @@
       sc = S.addSchool ?? ((R && R.school) || "");
     return `<div class="modal-bg"><form class="modal stack" id="sh-add"><div class="card-head" style="margin:0"><div><h2>選手を入れる</h2><p class="faint" style="margin:0">名前・学校・ランクを入れて「入れる」。続けて何人でも入れられます。</p></div><button type="button" class="btn btn-ghost btn-sm" data-sh="add-close">閉じる</button></div>
     <label class="field"><span>名前</span><input class="input" name="name" id="sh-add-name" maxlength="30" autocomplete="off" required></label>
-    <label class="field"><span>学校</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(sc)}"></label>
+    <label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(sc)}"></label>
     <div class="field"><span>ランク(5がいちばん強い)</span><span class="lvpick">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === (S.addLv || 3) ? "cur" : ""}" data-sh="add-lv" data-lv="${i}">${i}</button>`).join("")}</span></div>
     ${S.addMsg ? `<p class="note" style="margin:0">${esc(S.addMsg)}</p>` : ""}
     <button class="btn btn-primary" type="submit">入れる</button></form></div>`;

@@ -193,11 +193,11 @@
     const shown = q ? list.filter((p) => p.name.includes(q) || p.school.includes(q)) : list;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員を登録する</h2></div></div>
     <form class="add-form" data-form="rs-add"><label class="field"><span>名前</span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label>
-      <label class="field"><span>学校</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(roster.school)}"></label>
+      <label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(roster.school)}"></label>
       <label class="field"><span>学年</span><select class="select" name="grade">${GRADES.map((g, i) => `<option value="${i}" ${i === (ui.rsGrade || 0) ? "selected" : ""}>${i ? g : "—"}</option>`).join("")}</select></label>
       <div class="field"><span>ランク</span>${App.levelPicker(`data-action="rs-new-level"`, ui.rsLevel || 3)}</div><button class="btn btn-primary" type="submit">登録</button></form></section>
     <section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員 ${list.length}人</h2></div></div>
-      ${list.length > 6 ? `<div class="qbox"><input class="input" type="search" data-change="rs-q" value="${esc(q)}" placeholder="名前・学校で探す"></div>` : ""}
+      ${list.length > 6 ? `<div class="qbox"><input class="input" type="search" data-change="rs-q" value="${esc(q)}" placeholder="名前・学校・チームで探す"></div>` : ""}
       ${
         shown.length
           ? `<div class="rs-grid">${shown
@@ -225,7 +225,7 @@
     <div class="rs-stats"><div><b>${t.events}</b><span>出場</span></div><div><b>${t.games}</b><span>試合</span></div><div><b>${t.w}<small>勝</small>${t.l}<small>敗</small></b><span>勝敗</span></div><div><b>${t.rate == null ? "—" : t.rate + "%"}</b><span>勝率</span></div></div>
     ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.e.name)}</b> <span class="faint">${esc(last.e.date || "")} · ${MODE[last.e.mode] || ""}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
     <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${p.id}" style="margin-top:10px">
-      <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>学校</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
+      <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
       <label class="field"><span>学年</span><select class="select" name="grade">${GRADES.map((g, i) => `<option value="${i}" ${i === p.grade ? "selected" : ""}>${i ? g : "—"}</option>`).join("")}</select></label></div>
       <div class="field"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${p.id}"`, p.level)}</div>
       <label class="field"><span>ひとことメモ(部員の一覧に出ます。例: ペア たなか / 左きき)</span><input class="input" name="tag" maxlength="40" value="${esc(p.tag || "")}" placeholder="例: ペア たなか"></label>
