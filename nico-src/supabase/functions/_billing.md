@@ -14,3 +14,10 @@ Secrets(Edge Functions → Secrets)。値はすべて持ち主が自分で入れ
 
 Stripe の Webhook の送り先: `https://wcpksigsukcpljazeomp.supabase.co/functions/v1/stripe-webhook`
 送るイベント: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+
+## いまの設定(2026-12-04、テストモード=サンドボックス)
+- Stripe のサンドボックス(`acct_1UiRnNFS5ogG7RKW`)に商品「にこシステム 有料会員」月500円(`price_1UiukOFS5ogG7RKWDKWG169y`)。
+- Webhook の送り先「elegant-breeze」(`we_1UiulzFS5ogG7RKWEIRZ2a1H`)。4つのイベント。
+- Supabase の Secrets: `STRIPE_SECRET_KEY`(sk_test)・`STRIPE_WEBHOOK_SECRET`・`STRIPE_PRICE`・`APP_URL` は入れた。初期メンバー価格はまだ。
+- カスタマーポータルの設定は、Stripe の画面で作らなくても、`billing-portal` が最初に呼ばれたときに作る。
+- 本番(お金を本当にもらう)にするとき: Stripe の本人確認と口座 → 本番の商品・Webhook を作り直す → Secrets を本番の鍵に入れ替える → `BILLING_ON = true`。

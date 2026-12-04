@@ -26,6 +26,20 @@ Deno.serve(async (req) => {
   const { data: prof } = await admin.from("profiles").select("stripe_customer_id").eq("id", user.id).maybeSingle();
   if (!prof || !prof.stripe_customer_id) return json({ error: "no customer" }, 404);
   const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
-  const s = await stripe.billingPortal.sessions.create({ customer: prof.stripe_customer_id, return_url: app, locale: "ja" });
+  // 解約ページの設定がまだなければ作る(解約・カードの変更・領収書。解約は期間の終わりに)
+  const conf = await stripe.billingPortal.configurations.list({ active: true, limit: 1 });
+  let confId = conf.data.length ? conf.data[0].id : "";
+  if (!confId) {
+    const c = await stripe.billingPortal.configurations.create({
+      business_profile: { headline: "にこシステム お支払い・解約の管理" },
+      features: {
+        subscription_cancel: { enabled: true, mode: "at_period_end", cancellation_reason: { enabled: true, options: ["too_expensive", "unused", "missing_features", "other"] } },
+        payment_method_update: { enabled: true },
+        invoice_history: { enabled: true },
+      },
+    });
+    confId = c.id;
+  }
+  const s = await stripe.billingPortal.sessions.create({ customer: prof.stripe_customer_id, configuration: confId, return_url: app, locale: "ja" });
   return json({ url: s.url });
 });
