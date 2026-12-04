@@ -3,7 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 let withKey = false;
 const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; }
-  let b = d; if (withKey && f.endsWith(".html")) b = Buffer.from(String(d).replace('const TURNSTILE_SITE_KEY = ""', 'const TURNSTILE_SITE_KEY = "1x00000000000000000000AA"'));
+  let b = d; if (f.endsWith(".html")) b = Buffer.from(String(d).replace(/const TURNSTILE_SITE_KEY = "[^"]*"/, withKey ? 'const TURNSTILE_SITE_KEY = "1x00000000000000000000AA"' : 'const TURNSTILE_SITE_KEY = ""'));
   r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(b); }); }).listen(8784);
 const U = "http://localhost:8784/clear/cloud.html";
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };

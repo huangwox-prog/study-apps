@@ -346,5 +346,6 @@
 - 特商法の表示・最終確認画面などがそろってから `BILLING_ON = true` にする。
 
 ## ロボット対策(Cloudflare Turnstile、2026-12-04)
+- 12/4: Cloudflare に「nico-system login」(huangwox-prog.github.io)を作り、サイトキーを貼った。テストのページ(prepare.mjs)ではサイトキーを空にする。
 - `cloud.js` の `TURNSTILE_SITE_KEY` にサイトキーを貼ると、ログイン・新規登録・パスワード再設定に確認が出て、Supabase に札(captchaToken)を付けて送る。空のあいだは出さない。
 - 貼ったら Supabase の Authentication → Attack Protection で Turnstile をオンにして、秘密キーを入れる(持ち主が入れる)。順番は「サイトキーを貼って公開 → Supabase をオン」。逆だとログインできなくなる。

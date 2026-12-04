@@ -10,7 +10,7 @@ mkdirSync(out, { recursive: true });
 const cloudPath = join(root, "src", "cloud.js"), real = readFileSync(cloudPath, "utf8");
 const build = () => { execSync("node build.mjs", { cwd: root }); return readFileSync(join(root, "nico-new", "index.html"), "utf8"); };
 try {
-  writeFileSync(cloudPath, real.replace(/const SUPABASE_URL = "[^"]*";/, 'const SUPABASE_URL = "https://x.supabase.co";').replace(/const SUPABASE_ANON_KEY = "[^"]*";/, 'const SUPABASE_ANON_KEY = "test";'));
+  writeFileSync(cloudPath, real.replace(/const SUPABASE_URL = "[^"]*";/, 'const SUPABASE_URL = "https://x.supabase.co";').replace(/const SUPABASE_ANON_KEY = "[^"]*";/, 'const SUPABASE_ANON_KEY = "test";').replace(/const TURNSTILE_SITE_KEY = "[^"]*";/, 'const TURNSTILE_SITE_KEY = "";')); // ロボット対策は captcha.cjs だけで試す
   const cloudHtml = build();
   writeFileSync(join(out, "cloud.html"), cloudHtml.replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>', '<script src="/mock-supabase.js"></script>'));
   // remote.html: mock-server.cjs につなぐ版(何台のブラウザからでも同じデータ)

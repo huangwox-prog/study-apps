@@ -6207,7 +6207,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const BILLING_ON = false;
   /* ロボットによる大量登録を防ぐ確認(Cloudflare Turnstile)。Cloudflare の「サイトキー」(公開してよい方)を貼る。
    空のあいだは出さない。貼ったら Supabase の Authentication → Attack Protection でも Turnstile をオンにして、秘密キーを入れる */
-  const TURNSTILE_SITE_KEY = "";
+  const TURNSTILE_SITE_KEY = "0x4AAAAAAGfm-bXrFXTM5b0i";
   const GUEST_KEY = "clear-guest";
 
   const esc = (s) =>
