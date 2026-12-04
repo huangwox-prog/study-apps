@@ -27,6 +27,8 @@
     LOGO,
     /* 試用期間中の印(ロゴの横に大きく)。正式に始めたら TRIAL を false にする */
     TRIAL: true,
+    /* 有料化の日(例 "2027-04-01")。入れると、それより前の試合を「有料化前のデータ」に折りたたむ。空のあいだは何もしない */
+    LAUNCH: "",
     trialBadge: () => (App.TRIAL ? `<span class="trial-badge" title="いまは試用期間中です。無料で使えます">試用期間中</span>` : ""),
     askOk,
     A: {},
@@ -857,7 +859,13 @@
     <label class="field"><span>チーム・学校名(なくてもOK・30文字まで)</span><input class="input" name="team" id="set-team" maxlength="30" autocomplete="organization" placeholder="例: 西高校 バドミントン部" value="${esc(C.team())}"></label>
     <p class="faint" style="margin:0;font-size:.85rem">いっしょに練習試合を開く(共同開催)ほかの顧問・コーチに、「参加している顧問・コーチ」と「顧問・コーチどうしの連絡」で見えます。選手には見えません。</p>
     <p class="faint" style="margin:0;font-size:.85rem">メールアドレス: ${esc(C.user.email || "")}</p>
-    <button class="btn btn-primary" type="submit">保存する</button></form></div>`;
+    <button class="btn btn-primary" type="submit">保存する</button>
+    <details class="acct-danger"${ui.delOpen ? " open" : ""}><summary data-action="acct-del-toggle">アカウントを削除する</summary>
+    <div class="stack" style="gap:.5rem;margin-top:.5rem"><p style="margin:0">アカウントと、アカウントに保存したデータ(作った試合・マイ選手・選手用コード・顧問・コーチどうしのつながり)が、すべて消えます。<b>元には戻せません。</b></p>
+    ${C.profile && C.profile.stripe_customer_id ? `<p style="margin:0">有料会員の場合は、その場で解約されます(このあとの請求は止まります。残りの日数分の返金はありません)。</p>` : ""}
+    <p class="faint" style="margin:0;font-size:.85rem">残しておきたい結果は、先に各試合の「Excelにコピー」で取っておいてください。</p>
+    <label class="field"><span>消してよければ「削除」と入れてください</span><input class="input" id="del-word" autocomplete="off" placeholder="削除"></label>
+    <button type="button" class="btn btn-danger" data-action="acct-delete" ${ui.delBusy ? "disabled" : ""}>${ui.delBusy ? "削除しています…" : "アカウントを削除する"}</button></div></details></form></div>`;
   }
   function isDark() {
     const t = document.documentElement.dataset.theme;
@@ -901,12 +909,31 @@
     }
     ${accountHTML()}${legalFooter()}`;
     }
+    const old = list.filter(isLegacy),
+      cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
     return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button></p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
-    ${list.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${list.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cur.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
+  }
+  /* 有料化前のデータ: App.LAUNCH より前に作って、それから使っていない自分の試合。折りたたんでおき、開けば見られる。「取り込む」で上の一覧に戻す */
+  function launchTs() {
+    const t = App.LAUNCH ? Date.parse(App.LAUNCH + "T00:00:00+09:00") : NaN;
+    return isNaN(t) ? 0 : t;
+  }
+  function isLegacy(x) {
+    const t = launchTs();
+    if (!t || !x || x.legacyIn || x.guestSample || Store.foreign(x.id)) return false;
+    return (x.date || "") < App.LAUNCH && (x.updatedAt || 0) < t;
+  }
+  function legacyHTML(old) {
+    return `<details class="card legacy"${ui.legacyOpen ? " open" : ""}><summary data-action="legacy-toggle"><b>有料化前のデータ</b><span class="faint">(${old.length}件)</span></summary>
+    <div class="stack" style="margin-top:.75rem"><p class="faint" style="margin:0">有料化の前に作った試合を、ここにまとめています。消えてはいません。押せば今までどおり開けます。続けて使うものは「上の一覧に戻す」を押してください。</p>
+    <div class="row"><button class="btn btn-ghost btn-sm" data-action="legacy-in-all">全部を上の一覧に戻す</button></div>
+    <div class="event-grid">${old.map((x) => `<div class="legacy-item">${eventCardHTML(x)}<button class="btn btn-ghost btn-sm" data-action="legacy-in" data-id="${esc(x.id)}">上の一覧に戻す</button></div>`).join("")}</div></div></details>`;
   }
   /* 規約などへのリンク(はじめの画面のいちばん下) */
   function legalFooter() {
@@ -1636,6 +1663,54 @@
       const x = document.getElementById("set-nick");
       if (x) x.focus();
     },
+    "legacy-toggle": (b, evt) => {
+      if (evt) evt.preventDefault();
+      ui.legacyOpen = !ui.legacyOpen;
+      render();
+    },
+    "legacy-in": (b) => {
+      const x = events[b.dataset.id];
+      if (!x) return;
+      x.legacyIn = true;
+      Store.save(x);
+      render();
+      toast("上の一覧に戻しました");
+    },
+    "legacy-in-all": () => {
+      const l = Object.values(events).filter(isLegacy);
+      l.forEach((x) => {
+        x.legacyIn = true;
+        Store.save(x);
+      });
+      render();
+      toast(`${l.length} 件を上の一覧に戻しました`);
+    },
+    "acct-del-toggle": (b, evt) => {
+      if (evt) evt.preventDefault();
+      ui.delOpen = !ui.delOpen;
+      render();
+    },
+    "acct-delete": async () => {
+      const C = window.Cloud,
+        w = document.getElementById("del-word");
+      if (!C || ui.delBusy) return;
+      if (!w || w.value.trim() !== "削除") {
+        toast("消すときは「削除」と入れてください");
+        if (w) w.focus();
+        return;
+      }
+      if (Store.pending.size && !askOk("まだ保存が終わっていない変更があります。このまま削除しますか？")) return;
+      ui.delBusy = true;
+      render();
+      try {
+        await C.deleteAccount();
+      } catch (e) {
+        ui.delBusy = false;
+        render();
+        const m = String((e && e.message) || "");
+        toast(m === "billing" ? "お支払いを止められなかったので、削除していません。少し時間をおいてもう一度試してください" : "削除できませんでした。電波の状態を確かめてください");
+      }
+    },
     "bill-start": () => billGo("startCheckout"),
     "bill-portal": () => billGo("openPortal"),
     "report-open": () => {
@@ -1656,12 +1731,14 @@
     },
     "acct-set-close": () => {
       ui.acctSet = false;
+      ui.delOpen = false;
       render();
       dropDraft("acct-set");
     },
     "acct-set-bg": (b, evt) => {
       if (evt && evt.target !== b) return;
       ui.acctSet = false;
+      ui.delOpen = false;
       render();
       dropDraft("acct-set");
     },

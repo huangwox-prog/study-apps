@@ -4201,3 +4201,11 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 @media (max-width:640px){.nav .theme-btn,.nav .report-btn{padding:6px 9px}}
 @media (max-width:380px){.nav .report-btn{display:none}}
 .acct-bill{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+/* アカウントを削除する(アカウントの設定のいちばん下) */
+.acct-danger{border-top:1px solid var(--border);padding-top:.75rem;margin-top:.25rem}
+.acct-danger summary{cursor:pointer;color:var(--error);font-size:.9rem;width:max-content}
+.acct-danger .btn-danger{border:1px solid var(--error)}
+/* 有料化前のデータ(折りたたみ) */
+.legacy summary{cursor:pointer;display:flex;gap:.5rem;align-items:baseline}
+.legacy-item{display:flex;flex-direction:column;gap:.35rem}
+.legacy-item>.btn{align-self:flex-start}

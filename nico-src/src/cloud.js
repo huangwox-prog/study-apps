@@ -326,7 +326,17 @@
                   : "メールのリンクを開けませんでした。メールアドレスとパスワードでログインしてみてください。",
                 "err"
               );
-            } else if (ALLOW_GUEST && this.isGuestSaved())
+            } else if ((() => {
+              try {
+                const d = sessionStorage.getItem("nico-deleted");
+                sessionStorage.removeItem("nico-deleted");
+                return d;
+              } catch (e) {
+                return null;
+              }
+            })())
+              UI.show("login", "アカウントを削除しました。これまでありがとうございました。", "ok");
+            else if (ALLOW_GUEST && this.isGuestSaved())
               UI.guest(); // 前に「ログインせずに使う」を選んだ端末は、そのまま開く
             else {
               let want = false;
@@ -394,6 +404,29 @@
       }
       if (!data || !data.url || !/^https:\/\/(checkout|billing)\.stripe\.com\//.test(data.url)) throw new Error("bad url");
       location.href = data.url;
+    },
+    /* アカウントを削除する(supabase/functions/account-delete)。この端末の控えも消して、ログインの画面に戻る */
+    async deleteAccount() {
+      if (!this.client || !this.user) throw new Error("login");
+      const id = this.user.id;
+      const { error } = await this.client.functions.invoke("account-delete", { body: { confirm: "削除" } });
+      if (error) {
+        let m = "";
+        try {
+          m = (await error.context.json()).error || "";
+        } catch (e) {}
+        throw new Error(m || error.message || "error");
+      }
+      try {
+        Object.keys(localStorage)
+          .filter((k) => k.endsWith(":" + id) || k.includes(":" + id + ":"))
+          .forEach((k) => localStorage.removeItem(k));
+        sessionStorage.setItem("nico-deleted", "1");
+      } catch (e) {}
+      try {
+        await this.client.auth.signOut({ scope: "local" });
+      } catch (e) {}
+      location.reload();
     },
     /* 顧問・コーチ用コードで参加したい(ログインのあと、コードを入れる画面を出す) */
     wantCoach() {
@@ -604,4 +637,41 @@
       }
     },
   };
+
+  /* ============ 画面のエラーを自動で知らせる(supabase/error-report.sql) ============
+   使っている人の画面で起きたエラーを、持ち主に送る(メールで届く)。1回開くあいだに3件まで。
+   電波・拡張機能・ブラウザのよくある無害なものは送らない */
+  const errSent = new Set();
+  function sendError(msg, stack, src) {
+    try {
+      const C = window.Cloud;
+      if (!C || !C.client || errSent.size >= 3) return;
+      const m = String(msg || "").trim();
+      if (!m || /^Script error\.?$/i.test(m) || /ResizeObserver loop|Failed to fetch|NetworkError|Load failed|network|AbortError|The user aborted|turnstile|chrome-extension|moz-extension/i.test(m)) return;
+      if (src && !String(src).startsWith(location.origin)) return; // ほかのサイト・拡張機能のもの
+      if (/chrome-extension:|moz-extension:|safari-extension:/i.test(String(stack || ""))) return;
+      const key = m.slice(0, 200);
+      if (errSent.has(key)) return;
+      errSent.add(key);
+      const A = window.App,
+        u = A && A.ui;
+      const where = u ? `画面: ${u.view || ""}${u.tab ? " / " + u.tab : ""}` : "";
+      const body = [m, String(stack || "").split("\n").slice(0, 12).join("\n"), where, location.pathname].filter(Boolean).join("\n").slice(0, 2000);
+      C.client.rpc("send_error", { p_body: body, p_page: location.pathname.slice(0, 200), p_ua: String(navigator.userAgent || "").slice(0, 300) }).then(
+        () => {},
+        () => {}
+      );
+    } catch (e) {}
+  }
+  window.addEventListener("error", (e) => {
+    if (!e || !e.message) return; // 画像が読めない などは送らない
+    sendError(e.message, e.error && e.error.stack, e.filename);
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    const r = e && e.reason;
+    if (!r) return;
+    // サーバーの返事(Supabase のエラー)やログインまわりは、画面の不具合ではないので送らない
+    if (r && (r.code || r.status || r.__isAuthError)) return;
+    sendError((r && r.message) || String(r), r && r.stack, "");
+  });
 })();

@@ -69,6 +69,7 @@
         if (fn === "send_report") { if (localStorage.getItem("__noreport")) return { data: null, error: { code: "PGRST202", message: "Could not find the function public.send_report" } };
           if (!["bug", "idea", "other"].includes(a.p_kind) || !String(a.p_body || "").trim()) throw new Error("bad body");
           (DB.reports = DB.reports || []).push({ user_id: session ? session.user.id : null, kind: a.p_kind, body: a.p_body.trim(), page: a.p_page, contact: a.p_contact || null, ua: a.p_ua }); persist(); return { data: null, error: null }; }
+        if (fn === "send_error") { (DB.reports = DB.reports || []).push({ user_id: session ? session.user.id : null, kind: "error", body: String(a.p_body || ""), page: a.p_page, ua: a.p_ua }); persist(); return { data: null, error: null }; }
         if (fn === "share_create") { if (!session) throw new Error("login required"); const uid = session.user.id; if (!DB.events.some((r) => r.user_id === uid && r.id === a.p_event)) throw new Error("event not found");
           DB.shares = DB.shares.filter((x) => !(x.user_id === uid && x.event_id === a.p_event)); let c; do c = String(Math.floor(Math.random() * 1e8)).padStart(8, "0"); while (DB.shares.some((x) => x.code === c));
           DB.shares.push({ code: c, user_id: uid, event_id: a.p_event, enabled: true }); persist(); return { data: c, error: null }; }
@@ -138,9 +139,15 @@
     },
     channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
     // 課金の Edge Function のかわり(本物は Stripe の画面の URL を返す)
-    functions: { async invoke(fn) { if (!session) return { data: null, error: { message: "401", context: { json: async () => ({ error: "login" }) } } };
+    functions: { async invoke(fn, opt) { if (!session) return { data: null, error: { message: "401", context: { json: async () => ({ error: "login" }) } } };
       const p = DB.profiles[session.user.id] || {}; (DB.billCalls = DB.billCalls || []).push(fn); persist();
       if (fn === "billing-checkout") { if (p.is_subscribed) return { data: null, error: { message: "409", context: { json: async () => ({ error: "already" }) } } }; p.stripe_customer_id = p.stripe_customer_id || "cus_test"; DB.profiles[session.user.id] = p; persist(); return { data: { url: "https://checkout.stripe.com/c/pay/test" }, error: null }; }
+      if (fn === "account-delete") { if (!opt || !opt.body || opt.body.confirm !== "削除") return { data: null, error: { message: "400", context: { json: async () => ({ error: "confirm" }) } } };
+        if (localStorage.getItem("__delfail")) return { data: null, error: { message: "502", context: { json: async () => ({ error: "billing" }) } } };
+        const id = session.user.id; DB.deleted = (DB.deleted || []).concat([{ id, sub: !!p.stripe_customer_id }]);
+        Object.keys(DB.users).forEach((e) => { if (DB.users[e].id === id) delete DB.users[e]; }); delete DB.profiles[id];
+        DB.events = DB.events.filter((r) => r.user_id !== id); DB.shares = DB.shares.filter((r) => r.user_id !== id); if (DB.roster) DB.roster = DB.roster.filter((r) => r.user_id !== id);
+        persist(); return { data: { ok: true }, error: null }; }
       if (fn === "billing-portal") return p.stripe_customer_id ? { data: { url: "https://billing.stripe.com/p/session/test" }, error: null } : { data: null, error: { message: "404", context: { json: async () => ({ error: "no customer" }) } } };
       return { data: null, error: { message: "unknown" } }; } },
     auth: {

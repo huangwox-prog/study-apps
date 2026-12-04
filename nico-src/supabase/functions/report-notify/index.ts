@@ -9,7 +9,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6";
 
-const KIND: Record<string, string> = { bug: "不具合", idea: "要望", other: "その他" };
+const KIND: Record<string, string> = { bug: "不具合", idea: "要望・アイデア", other: "その他", error: "自動のエラー" };
 
 Deno.serve(async () => {
   const user = Deno.env.get("GMAIL_USER"),
@@ -31,7 +31,7 @@ Deno.serve(async () => {
       await mail.sendMail({
         from: `にこシステム <${user}>`,
         to,
-        subject: `【にこシステム】${kind}の報告が届きました`,
+        subject: r.kind === "error" ? `【にこシステム】画面でエラーが起きました` : `【にこシステム】${kind}の報告が届きました`,
         text: [
           `種類: ${kind}`,
           `日時: ${when}`,
