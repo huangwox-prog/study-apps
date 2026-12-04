@@ -1,0 +1,436 @@
+  // ---- src/base/60-players.js: 選手の詳細・選手とペア・名簿の貼り付け。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
+  /* ============ 選手の詳細(学年・県・ブロック) ============ */
+  const PREFS =
+    "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(
+      " "
+    );
+  const BLOCKS = ["北海道", "東北", "関東", "北信越", "東海", "近畿", "中国", "四国", "九州"];
+  const detailLists = () =>
+    `<datalist id="prefs">${PREFS.map((s) => `<option value="${s}">`).join("")}</datalist><datalist id="blocks">${BLOCKS.map((s) => `<option value="${s}">`).join("")}</datalist>`;
+  const gradeOptions = (v) =>
+    `<option value="0">—</option>${[1, 2, 3, 4, 5, 6].map((g) => `<option value="${g}" ${Number(v) === g ? "selected" : ""}>${g}年</option>`).join("")}`;
+  const detailText = (p) => [p.grade ? `${p.grade}年` : "", p.pref || "", p.block || ""].filter(Boolean).join("・");
+  function detailFields(p, attr) {
+    const f = (name, label, list, ph) =>
+      `<label class="field"><span>${label}</span><input class="input" ${attr(name)} list="${list}" maxlength="12" autocomplete="off" placeholder="${ph}" value="${esc(p[name] || "")}"></label>`;
+    return `<label class="field"><span>学年</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "ブロック", "blocks", "例: 東北")}`;
+  }
+
+  /* 県・ブロックは、同じ高校なら同じ。1人に入れたら、同じ学校の全員に自動で入れる */
+  const sameSchool = (e, p) =>
+    (p.school || "").trim()
+      ? e.players.filter((q) => q.id !== p.id && (q.school || "").trim() === p.school.trim())
+      : [];
+  function shareSchool(e, p, key) {
+    const list = sameSchool(e, p);
+    list.forEach((q) => (q[key] = p[key] || ""));
+    return list;
+  }
+
+  /* ============ 選手・ペア ============ */
+  const pairCapable = (e) => isDbl(e) || e.mode === "practice";
+  const canonSchool = (s) => String(s || "").trim();
+  App.canonSchool = canonSchool;
+  function playersHTML(e) {
+    const dbl = isDbl(e),
+      SC = schoolColors(e); // ペア・シングルスの操作は、ダブルスのリーグ戦・トーナメントの登録だけ。練習試合は、回転ごとの名簿(対戦タブ)で決める
+    const cnt = Core.pCum(e),
+      last = cnt.length ? cnt[cnt.length - 1] : {};
+    const list = keepOrder(
+      `players:${e.id}:${ui.plSort}`,
+      e.players,
+      ui.plSort === "school"
+        ? (a, b) => a.school.localeCompare(b.school, "ja") || b.level - a.level
+        : (a, b) => b.level - a.level || a.school.localeCompare(b.school, "ja")
+    );
+    const dupNames = {};
+    e.players.forEach((p) => {
+      const k = `${p.name}|${p.school}`;
+      dupNames[k] = (dupNames[k] || 0) + 1;
+    });
+    // 学校別(初期)のときは、学校ごとの見出しを入れる
+    const mine = App.mineSet(e);
+    const cols = (dbl ? 1 : 0) + 3 + (dbl ? 1 : 0) + (e.mode === "practice" ? 1 : 0) + 1,
+      schoolN = {};
+    e.players.forEach((p) => {
+      const k = (p.school || "").trim();
+      schoolN[k] = (schoolN[k] || 0) + 1;
+    });
+    let lastSk = null;
+    const rows = list
+      .map((p) => {
+        const sk0 = (p.school || "").trim();
+        const shead =
+          ui.plSort === "school" && sk0 !== lastSk
+            ? ((lastSk = sk0),
+              `<tr class="school-head ${SC.cls(p.school)}"><td colspan="${cols}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span>${e.mode === "practice" && sk0 ? markChk(e, sk0) : ""}</td></tr>`)
+            : "";
+        const partner = Core.partnerOf(e, p.id);
+        return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
+      <td class="c-name ${SC.cls(p.school)}"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${p.id}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
+      <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校・チーム">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
+      <td>${levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>
+      ${dbl ? `<td>${partner ? `<span class="pairtag">${esc(pn(e, partner))}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
+      ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : ""}
+      <td><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${cols}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${n}" data-id="${p.id}"`)}</div></td></tr>` : ""}`;
+      })
+      .join("");
+    const selNames = ui.sel.map((id) => esc(pn(e, id)));
+    return `<section class="card"><div class="card-head"><div><h2>${isDbl(e) ? "ペアを作る" : "選手を入れる"}</h2><p class="faint">ランクは 1〜5(5 がいちばん強い)。${dbl ? "ペアは、一覧から2人を選んで作ります。" : ""}</p></div>
+      <div class="row"><button type="button" class="onoff ${ui.detailMode ? "is-on" : ""}" data-action="detail-mode" role="switch" aria-checked="${!!ui.detailMode}" aria-label="詳細設定">詳細設定<span class="onoff-track"><i></i></span><b>${ui.detailMode ? "オン" : "オフ"}</b></button><div class="seg" role="group"><button class="${ui.addMode === "one" ? "on" : ""}" data-action="add-mode" data-k="one">1人ずつ</button><button class="${ui.addMode === "paste" ? "on" : ""}" data-action="add-mode" data-k="paste">名簿を貼り付け</button></div>${App.rosterPickBtn ? App.rosterPickBtn(e) : ""}</div></div>
+    ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
+    ${
+      ui.addMode === "one"
+        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label>
+      <label class="field"><span>学校・チーム</span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off"></label>
+      <div class="field"><span>ランク</span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div><button class="btn btn-primary" type="submit">追加</button>
+      ${ui.detailMode ? `<div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${n}" id="new-${n}"`)}</div></div>` : ""}</form>`
+        : pasteHTML(e)
+    }
+    ${detailLists()}<datalist id="schools">${SC.list.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></section>
+  <section class="card"><div class="card-head"><div><h2>登録 ${e.players.length}人</h2></div>
+      <div class="seg"><button class="${ui.plSort === "level" ? "on" : ""}" data-action="plsort" data-k="level">ランク順</button><button class="${ui.plSort === "school" ? "on" : ""}" data-action="plsort" data-k="school">学校順</button></div></div>
+    ${
+      dbl && e.players.length > 1
+        ? (() => {
+            const unp = Core.unpairedPlayers(e).length;
+            if (e.pairs.length && !unp) return "";
+            return `<div class="confirm" style="background:var(--accent-soft);margin-bottom:12px;flex-direction:column;align-items:flex-start"><b style="color:var(--accent)">ペアの作り方${unp && e.pairs.length ? `(まだペアになっていない人が ${unp}人います)` : ""}</b><span>① 下の一覧で、組ませたい2人の左の □ にチェックを入れる。<br>② 画面の下に出る「この2人をペアにする」を押す。</span>${e.mode === "practice" ? `<span>③ ダブルスに出ない人は、その人の行の右の「シングルスで出る」を押す(何人かまとめるときは、チェックを入れて下のボタン)。</span>` : ""}${e.mode === "practice" ? `<button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校で自動作成</button>` : ""}</div>`;
+          })()
+        : ""
+    }
+    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校・チーム</th><th class="rk">ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
+    ${
+      e.mode === "practice" && SC.list.length
+        ? `<div class="mark-box"><b>マーキング</b><span class="faint">自分の学校・チームにチェックすると、その選手全員が「対戦」「成績」で薄く塗られます(自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
+        : SC.list.length > 1
+          ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>`
+          : ""
+    }</section>
+  ${dbl ? pairsCardHTML(e) : ""}${dbl && ui.sel.length ? pairBarHTML(e, selNames) : ""}`;
+  }
+  function pairBarHTML(e, names) {
+    if (ui.confirm && ui.confirm.startsWith("cross:")) {
+      const [a, b] = ui.sel,
+        A = playerMap(e)[a],
+        B = playerMap(e)[b];
+      return `<div class="pairbar"><span><b>学校がちがうペアです。</b> ${esc(pn(e, a))}(${esc(A.school || "学校なし")}) と ${esc(pn(e, b))}(${esc(B.school || "学校なし")}) で、よいですか？</span><span class="row"><button class="btn btn-primary btn-sm" data-action="pair-go">この組でよい</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span></div>`;
+    }
+    return `<div class="pairbar"><span>${ui.sel.length === 1 ? `${names[0]} と組む人をもう1人選んでください` : `${names[0]} と ${names[1]}`}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="pair-go" ${ui.sel.length === 2 ? "" : "disabled"}>この2人をペアにする</button>${e.mode === "practice" ? `<button class="btn btn-secondary btn-sm" data-action="sel-single">選んだ${ui.sel.length}人をシングルスで出す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="sel-clear">選び直す</button></span></div>`;
+  }
+  function pairsCardHTML(e) {
+    const unp = Core.unpairedPlayers(e);
+    const rows = e.pairs
+      .map((pr) => {
+        const A = playerMap(e)[pr.a],
+          B = playerMap(e)[pr.b],
+          lv = Core.pairLevel(e, pr),
+          cross = Core.isCrossSchool(e, pr);
+        return `<div class="pair-row"><div class="pname">${esc(A.name)}・${esc(B.name)}<span class="pschool">${esc(Core.schoolsOf(A, B))}${cross ? " (学校がちがう)" : ""} · ペアのランク</span></div>
+      <span class="pair-lv"><button data-action="pair-lv" data-id="${pr.id}" data-d="-1" aria-label="ペアのランクを下げる">−</button><output>${lvTxt(lv)}</output><button data-action="pair-lv" data-id="${pr.id}" data-d="1" aria-label="ペアのランクを上げる">＋</button></span>
+      <button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${pr.id}">解除</button></div>`;
+      })
+      .join("");
+    return `<section class="card"><div class="card-head"><div><h2>ペア ${e.pairs.length}組</h2><p class="faint">${isDbl(e) ? "リーグ戦・トーナメントには、ペアが出ます。" : "毎回組み替えでも、ここに作ったペアは崩しません。固定のときは、このペアで組みます。"}</p></div>
+      ${e.mode === "practice" ? `<button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校で自動作成</button>` : ""}</div>
+    ${rows || `<p class="muted" style="margin:0">まだペアがありません。上の一覧で2人にチェックを入れてください。</p>`}
+    ${
+      e.mode === "practice" && e.players.some((p) => p.single)
+        ? `<p style="margin:12px 0 0"><span class="chip chip-live">シングルスで出る ${e.players.filter((p) => p.single).length}人</span> ${e.players
+            .filter((p) => p.single)
+            .map((p) => esc(p.name))
+            .join("、")}</p>`
+        : ""
+    }
+    ${isDbl(e) && unp.length ? `<p class="faint" style="margin:12px 0 0"><span class="chip chip-warn">ペアなし ${unp.length}人</span> ${unp.map((p) => esc(p.name)).join("、")}</p>` : ""}</section>`;
+  }
+
+  /* ---- 名簿の貼り付け(1行に1ペア / 1行に1人 のどちらでも) ---- */
+  const PAIR_SEP = /[・\/／&＆]/;
+  const toHalf = (s) =>
+    String(s || "")
+      .replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
+      .trim();
+  const IMP_ROLES = [
+    ["name", "名前"],
+    ["name2", "2人目(1行1ペアのとき)"],
+    ["school", "学校・チーム"],
+    ["level", "ランク(1〜5)"],
+    ["rank", "部内順位(1が強い)"],
+    ["skip", "使わない"],
+  ];
+  const IMP_KW = [
+    [/2人目|パートナー|相方/, "name2"],
+    [/名前|氏名|選手|プレーヤー|プレイヤー|ペア|1人目|^name$/i, "name"],
+    [/学校|所属|チーム|校名|団体|クラブ/, "school"],
+    [/ランク|レベル|強さ|^level$/i, "level"],
+    [/順位|ランキング|序列/, "rank"],
+    [/^no\.?$|番号|学年|^年$|^組$|ふりがな|フリガナ|よみ|かな|性別|備考|学籍|^#$/i, "skip"],
+  ];
+  const SCHOOL_RE = /(高校|高等学校|高|中学校|中学|中|学園|学院|大学|小学校|小)$/;
+  function parseTable(text) {
+    const lines = text.replace(/\r\n?/g, "\n").split("\n"),
+      tab = lines.some((l) => l.includes("\t"));
+    return lines
+      .map((l) => l.split(tab ? "\t" : ",").map((c) => c.trim().replace(/^"(.*)"$/, "$1")))
+      .filter((r) => r.some((c) => c !== ""));
+  }
+  const roleOfHeader = (h) => {
+    for (const [re, r] of IMP_KW) if (re.test(h)) return r;
+    return null;
+  };
+  function guessRoles(rows, header) {
+    const width = Math.max(...rows.map((r) => r.length)),
+      body = header ? rows.slice(1) : rows,
+      roles = new Array(width).fill(null),
+      taken = (r) => roles.includes(r);
+    if (header)
+      rows[0].forEach((h, j) => {
+        let r = roleOfHeader(h);
+        if (r === "name" && taken("name")) r = !taken("name2") ? "name2" : "skip";
+        else if (r && r !== "skip" && taken(r)) r = "skip";
+        roles[j] = r;
+      });
+    for (let j = 0; j < width; j++) {
+      if (roles[j]) continue;
+      const vals = body.map((r) => (r[j] || "").trim()).filter(Boolean);
+      if (!vals.length) {
+        roles[j] = "skip";
+        continue;
+      }
+      const nums = vals.map((v) => (/^[0-9０-９]+$/.test(v) ? parseInt(toHalf(v), 10) : null));
+      if (nums.every((n) => n !== null)) {
+        /* 数字の列:1〜5 だけならランク(3,4,5 のように順に並んでいてもランク)。
+           1,2,3… と1から順に並ぶ通し番号らしい列が、ほかのランクらしい列と並んでいたら、通し番号のほうはとばす */
+        const fromOne = vals.length > 2 && nums.every((n, i) => n === i + 1),
+          in5 = nums.every((n) => n >= 1 && n <= RANK_MAX),
+          in10 = nums.every((n) => n >= 1 && n <= 10),
+          otherRank = () =>
+            Array.from({ length: width }, (_, k) => k).some((k) => {
+              if (k === j || roles[k]) return false;
+              const v2 = body.map((r) => (r[k] || "").trim()).filter(Boolean);
+              return v2.length && v2.every((v) => /^[0-9０-９]+$/.test(v) && +toHalf(v) >= 1 && +toHalf(v) <= 10);
+            });
+        if (taken("level") || (fromOne && otherRank())) roles[j] = "skip";
+        else if (in5 || (in10 && !fromOne)) roles[j] = "level";
+        else roles[j] = "skip";
+        continue;
+      }
+      const schoolish = vals.filter((v) => SCHOOL_RE.test(v)).length >= vals.length * 0.6,
+        repeats = vals.length >= 3 && new Set(vals).size < vals.length * 0.8;
+      if ((schoolish || repeats) && !taken("school")) roles[j] = "school";
+      else if (!taken("name")) roles[j] = "name";
+      else if (!taken("name2")) roles[j] = "name2";
+      else if (!taken("school")) roles[j] = "school";
+      else roles[j] = "skip";
+    }
+    return roles;
+  }
+  function analyzeImport(text) {
+    if (!text.trim()) return null;
+    if (!/[\t,]/.test(text)) return { text, free: true, layout: "auto" };
+    const rows = parseTable(text);
+    if (!rows.length) return null;
+    const header =
+      rows.length > 1 && rows[0].some((c) => roleOfHeader(c)) && !rows[0].some((c) => /^[0-9０-９]+$/.test(c.trim()));
+    return { text, free: false, rows, header, roles: guessRoles(rows, header), layout: "auto" };
+  }
+  const lvOf = (v, ten) => {
+    v = parseInt(toHalf(v), 10);
+    return v ? (ten ? to5(v) : clamp(v, 1, RANK_MAX)) : 3;
+  };
+  /* 貼り付けの1行(自由な書き方)→ { names:[…], school, level } */
+  function parseLine(line, layout) {
+    const sep = line.includes("\t") || line.includes(",") || line.includes("、");
+    let cols = line.includes("\t")
+      ? line.split("\t")
+      : line.includes(",")
+        ? line.split(",")
+        : line.includes("、")
+          ? line.split("、")
+          : line.trim().split(/\s{2,}|　+/);
+    if (cols.length === 1) cols = line.trim().split(/\s+/);
+    cols = cols.map((c) => c.trim()).filter((c, i) => c !== "" || i < 2);
+    if (!cols[0] || /^(名前|氏名|選手|ペア|1人目)/.test(cols[0])) return null;
+    let level = 3;
+    const last = String(cols[cols.length - 1]);
+    if (cols.length >= 2 && /^[0-9０-９]+$/.test(last)) {
+      level = lvOf(last, parseInt(toHalf(last), 10) > RANK_MAX);
+      cols = cols.slice(0, -1);
+    }
+    const looksPair =
+      PAIR_SEP.test(cols[0]) ||
+      (sep && cols.length >= 3 && !SCHOOL_RE.test(cols[1]) && SCHOOL_RE.test(cols[2])) ||
+      (!sep &&
+        cols.length >= 4 &&
+        !SCHOOL_RE.test(cols[1]) &&
+        SCHOOL_RE.test(cols[cols.length - 1]) &&
+        layout === "pair");
+    const asPair = layout === "pair" ? true : layout === "one" ? false : looksPair;
+    if (asPair) {
+      let names,
+        school = "";
+      if (PAIR_SEP.test(cols[0])) {
+        names = cols[0].split(PAIR_SEP).map((s) => s.trim());
+        school = cols.slice(1).join(" ");
+      } else if (sep && cols.length >= 3) {
+        names = [cols[0], cols[1] || ""];
+        school = cols[2] || "";
+      } else if (sep) {
+        const t = cols[0].split(/[\s　]+/).filter(Boolean);
+        names = t.length === 4 ? [t.slice(0, 2).join(" "), t.slice(2).join(" ")] : [t[0], t.slice(1).join(" ")];
+        school = cols[1] || "";
+      } else {
+        const nm = cols.length >= 3 ? cols.slice(0, -1) : cols;
+        school = cols.length >= 3 ? cols[cols.length - 1] : "";
+        names = nm.length === 4 ? [nm.slice(0, 2).join(" "), nm.slice(2).join(" ")] : [nm[0], nm.slice(1).join(" ")];
+      }
+      return { names: names.slice(0, 2).filter((x) => x !== undefined), school, level };
+    }
+    let name,
+      school = "";
+    if (cols.length >= 3 && !sep) {
+      school = cols[cols.length - 1];
+      name = cols.slice(0, -1).join(" ");
+    } else {
+      name = cols[0];
+      school = cols[1] || "";
+    }
+    return { names: [name], school, level };
+  }
+  /* 取り込む行を作る。{ rows:[{names,school,level}], empty, dup } */
+  function buildImport(e) {
+    const imp = ui.imp;
+    if (!imp) return { rows: [], empty: 0, dup: 0 };
+    let rows;
+    if (imp.free)
+      rows = imp.text
+        .split(/\r?\n/)
+        .filter((l) => l.trim())
+        .map((l) => parseLine(l, imp.layout))
+        .filter(Boolean);
+    else {
+      const body = imp.header ? imp.rows.slice(1) : imp.rows,
+        ci = Object.fromEntries(["name", "name2", "school", "level", "rank"].map((r) => [r, imp.roles.indexOf(r)]));
+      if (ci.name < 0) return { rows: [], empty: 0, dup: 0, noName: true };
+      const ten = ci.level >= 0 && body.some((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX),
+        n = body.length;
+      imp.tenScaled = ten;
+      rows = body.map((r) => {
+        let names = [(r[ci.name] || "").trim()];
+        const n2 = ci.name2 >= 0 ? (r[ci.name2] || "").trim() : "";
+        if (imp.layout !== "one") {
+          if (n2) names.push(n2);
+          else if (imp.layout === "pair" || (imp.layout === "auto" && PAIR_SEP.test(names[0])))
+            names = names[0]
+              .split(PAIR_SEP)
+              .map((s) => s.trim())
+              .slice(0, 2);
+        }
+        let level = 3;
+        if (ci.level >= 0) level = lvOf(r[ci.level], ten);
+        else if (ci.rank >= 0) {
+          const v = parseInt(toHalf(r[ci.rank]), 10);
+          if (v) level = clamp(RANK_MAX - Math.floor(((v - 1) * RANK_MAX) / Math.max(n, 1)), 1, RANK_MAX);
+        }
+        return { names, school: ci.school >= 0 ? (r[ci.school] || "").trim() : "", level };
+      });
+    }
+    const norm = (s) => s.replace(/[\s　]+/g, "");
+    const have = new Set(e.players.map((p) => norm(p.name) + "|" + canonSchool(p.school)));
+    let empty = 0,
+      dup = 0;
+    const out = [];
+    rows.forEach((r) => {
+      if (!r.names[0]) {
+        empty++;
+        return;
+      }
+      const keys = r.names.filter(Boolean).map((nm) => norm(nm) + "|" + canonSchool(r.school));
+      if (keys.some((k) => have.has(k))) {
+        dup++;
+        return;
+      }
+      keys.forEach((k) => have.add(k));
+      out.push(r);
+    });
+    return { rows: out, empty, dup };
+  }
+  function pasteHTML(e) {
+    return `<textarea class="input" id="paste-box" data-input="paste" rows="6" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.86rem" placeholder="Excel から行を選んでコピーして貼り付け。1行に1人でも、1行に1ペアでも読めます。&#10;山田 太郎　東高　3&#10;山田・佐藤　東高　4">${esc(ui.imp ? ui.imp.text : "")}</textarea><div id="import-preview">${importPreviewHTML(e)}</div>`;
+  }
+  function importPreviewHTML(e) {
+    const imp = ui.imp;
+    if (!imp) return "";
+    const res = buildImport(e),
+      pairs = res.rows.filter((r) => r.names.length === 2).length,
+      ones = res.rows.length - pairs;
+    const sample = res.rows
+      .slice(0, 3)
+      .map((r) => `${esc(r.names.join("・"))}(${esc(r.school) || "学校なし"}・ランク${r.level})`)
+      .join("、");
+    const notes = [
+      res.dup ? `もう入っている ${res.dup}行はとばします` : "",
+      !imp.free && imp.tenScaled
+        ? "ランクに6以上があるので、10段階とみなして5段階に直しています(ちがうときは、ランクの列を1〜5にしてください)"
+        : "",
+      res.empty ? `名前が空の ${res.empty}行はとばします` : "",
+    ]
+      .filter(Boolean)
+      .join(" / ");
+    let table = "";
+    if (!imp.free) {
+      const width = Math.max(...imp.rows.map((r) => r.length));
+      const sel = (j) =>
+        `<select class="select imp-role ${imp.roles[j] === "skip" ? "is-skip" : ""}" data-change="imp-role" data-col="${j}" aria-label="${j + 1}列目は何か">${IMP_ROLES.map(([r, l]) => `<option value="${r}" ${imp.roles[j] === r ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+      const shown = imp.rows.slice(0, imp.header ? 7 : 6);
+      table = `<div class="table-wrap"><table class="imp-table"><thead><tr>${Array.from({ length: width }, (_, j) => `<th>${sel(j)}</th>`).join("")}</tr></thead><tbody>${shown.map((r, i) => `<tr class="${imp.header && i === 0 ? "is-head" : ""}">${Array.from({ length: width }, (_, j) => `<td class="${imp.roles[j] === "skip" ? "is-skip" : ""}">${esc(r[j] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      ${imp.rows.length > shown.length ? `<p class="faint" style="margin:0">ほか ${imp.rows.length - shown.length} 行</p>` : ""}<label class="check"><input type="checkbox" data-change="imp-header" ${imp.header ? "checked" : ""}>1行目は見出し(取り込まない)</label>`;
+    }
+    const lay = `<div class="seg"><button class="${imp.layout === "auto" ? "on" : ""}" data-action="imp-layout" data-k="auto">自動</button><button class="${imp.layout === "one" ? "on" : ""}" data-action="imp-layout" data-k="one">1行に1人</button>${pairCapable(e) ? `<button class="${imp.layout === "pair" ? "on" : ""}" data-action="imp-layout" data-k="pair">1行に1ペア</button>` : ""}</div>`;
+    return `<div class="imp-box">${lay}${table}${res.noName ? `<p class="imp-warn">「名前」の列を1つ選んでください。</p>` : `<p style="margin:0"><b>${ones}人${pairs ? ` + ペア${pairs}組(${pairs * 2}人)` : ""}</b> を取り込みます${sample ? `:${sample}${res.rows.length > 3 ? " …" : ""}` : ""}</p>`}
+    ${notes ? `<p class="faint" style="margin:0">${notes}</p>` : ""}<div class="row"><button class="btn btn-primary" data-action="imp-go" ${res.rows.length ? "" : "disabled"}>取り込む</button><button class="btn btn-ghost btn-sm" data-action="imp-clear">やめる</button></div></div>`;
+  }
+  function importGo(e) {
+    const res = buildImport(e);
+    if (isGuest()) {
+      const n = res.rows.reduce((t, r) => t + (r.names.length === 2 && r.names[1] ? 2 : 1), 0),
+        left = guestLeft(e);
+      if (n > left) {
+        guestNeedLogin(
+          left ? `追加できるのはあと${left}人です(取り込もうとしたのは${n}人)` : `人の追加は${GUEST_ADDS}人までです`
+        );
+        return;
+      }
+      e.guestAdds = (e.guestAdds || 0) + n;
+    }
+    res.rows.forEach((r) => {
+      const mk = (nm, school) => {
+        const p = { id: uid(), name: nm, school: school || "", level: r.level };
+        e.players.push(p);
+        return p;
+      };
+      // 「東高・西高」のように2校書いてあれば、それぞれの学校にする
+      const [s1, s2] = (r.school || "").includes("・")
+        ? r.school.split("・").map((x) => x.trim())
+        : [r.school, r.school];
+      const a = mk(r.names[0], s1);
+      if (r.names.length === 2 && r.names[1]) {
+        const b = mk(r.names[1], s2 || s1);
+        e.pairs.push({ id: uid(), a: a.id, b: b.id, level: r.level });
+      }
+    });
+    ui.imp = null;
+    commit();
+    render();
+    toast(`${res.rows.length}行を取り込みました${res.dup ? `(${res.dup}行はとばしました)` : ""}`);
+  }
+  Object.assign(App, { pairCapable, importGo, importPreviewHTML, analyzeImport });
+  App.pairBarFor = (e) =>
+    ui.sel.length
+      ? pairBarHTML(
+          e,
+          ui.sel.map((id) => esc(pn(e, id)))
+        )
+      : "";
+

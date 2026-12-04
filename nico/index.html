@@ -12,6 +12,7 @@
 <meta property="og:site_name" content="にこシステム">
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://huangwox-prog.github.io/study-apps/nico/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"にこシステム","alternateName":"にこシステム バドミントン対戦表メーカー","applicationCategory":"SportsApplication","operatingSystem":"Web","url":"https://huangwox-prog.github.io/study-apps/nico/","description":"バドミントン部の顧問・コーチ向け。練習試合・合同練習・リーグ戦・トーナメントの組み合わせを、ランクと学校を見て自動で作る。選手はコードで点数を入れられ、成績も自動で集計。","inLanguage":"ja","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
 <style>
 /* CLEAR — 紙と墨の地、オーロラ(群青→菫→翠)、左下だけ大きく丸いカード */
 :root {
@@ -6253,6 +6254,7 @@ if (typeof module !== "undefined") module.exports = Core;
 .auth-msg{font-size:.86rem;padding:8px 12px;border-radius:12px;background:var(--surface-soft);color:var(--text-secondary)}
 .auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}
 .auth-guest{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--hairline);text-align:center}
+.auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}
 .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 0;font-size:.78rem}.auth-legal a{color:var(--text-tertiary)}
 .account-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
 .auth-cap{display:flex;justify-content:center;min-height:65px}
@@ -6735,7 +6737,7 @@ if (typeof module !== "undefined") module.exports = Core;
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
-      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div>${body}${legalLinks}</form></div>`;
+      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div><p class="auth-tag">バドミントン部の顧問・コーチ向け。練習試合・合同練習・リーグ戦・トーナメントの組み合わせを、ランクと学校を見て自動で作ります。<a href="${LEGAL}" target="_blank" rel="noopener">くわしく見る</a></p>${body}${legalLinks}</form></div>`;
       const f = document.getElementById("auth-form");
       f.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -7892,7 +7894,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* ============================================================
-   にこシステム 画面 (app-base) — 土台・保存・はじめの画面・選手とペア・取り込み・Excel
+   にこシステム 画面の土台 — 保存・はじめの画面・選手とペア・取り込み・Excel
+   src/base/ の 00〜90 を名前の順につなげて、1つの (() => { ... })() になる(変数は全部のファイルで共通)
    ============================================================ */
 (() => {
   "use strict";
@@ -7973,6 +7976,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   App.toast = toast;
 
+  // ---- src/base/10-store.js: 保存(この端末・アカウント・同時に変えたとき)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 保存 ============
    まず、古い形のデータの控えを残してから新しい形(v2)に移す。控えは消さない */
   const Store = {
@@ -8427,6 +8431,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       (a, b) => (b.date || "").localeCompare(a.date || "") || (b.updatedAt || 0) - (a.updatedAt || 0)
     );
 
+  // ---- src/base/20-names.js: 呼び名・小さな部品(ランクの選び方・並び順を保つ)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 呼び名 ============ */
   const MODES = {
     practice: ["練習試合"],
@@ -8497,6 +8502,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   Object.assign(App, { levelBar, levelPicker, keepOrder, keepInPlace });
 
+  // ---- src/base/30-render.js: 描画の入口・上のバー・アカウント・報告フォーム・アカウントの設定。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 描画の入口 ============ */
   const root = () => $("#app");
   const draftCache = {};
@@ -8771,6 +8777,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } catch (e) {}
   }
 
+  // ---- src/base/40-home.js: はじめの画面・有料化前のデータ・規約のリンク。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ はじめの画面 ============ */
   function homeHTML() {
     const list = sortedEvents();
@@ -8881,6 +8888,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
   }
 
+  // ---- src/base/50-event.js: 作ったものの画面(見出し・タブ)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 作ったものの画面 ============ */
   function tabsFor(e) {
     if (e.mode === "practice")
@@ -8952,6 +8960,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }</div>`;
   }
 
+  // ---- src/base/60-players.js: 選手の詳細・選手とペア・名簿の貼り付け。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 選手の詳細(学年・県・ブロック) ============ */
   const PREFS =
     "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(
@@ -9387,6 +9396,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         )
       : "";
 
+  // ---- src/base/70-excel.js: Excelへのコピー。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ Excelへのコピー ============ */
   const xlGames = (e, games) => {
     const out = [];
@@ -9476,6 +9486,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   App.copyTables = copyTables;
 
+  // ---- src/base/80-actions.js: ボタンを押したとき(App.A)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 操作(ボタン・入力) ============ */
   const A = App.A,
     Ch = App.Ch,
@@ -9920,6 +9931,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       $("#import-preview").innerHTML = importPreviewHTML(ev());
     },
   });
+  // ---- src/base/82-changes.js: 入力を変えたとき(App.Ch)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   Object.assign(Ch, {
     "ev-name": (t) => {
       const e = ev();
@@ -10013,6 +10025,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       $("#import-preview").innerHTML = importPreviewHTML(ev());
     },
   });
+  // ---- src/base/84-forms.js: フォームを送ったとき(App.F)・ほかのファイルに渡すもの。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   Object.assign(F, {
     report: async (f) => {
       const r = ui.report;
@@ -10121,6 +10134,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     THEME_KEY,
   });
 
+  // ---- src/base/90-boot.js: 起動。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 起動 ============ */
   App.boot = async () => {
     try {

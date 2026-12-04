@@ -1,0 +1,445 @@
+  // ---- src/base/80-actions.js: ボタンを押したとき(App.A)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
+  /* ============ 操作(ボタン・入力) ============ */
+  const A = App.A,
+    Ch = App.Ch,
+    F = App.F;
+  function newEvent(mode, name, type) {
+    if (isGuest() && !guestMakeLeft()) {
+      guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
+      return;
+    }
+    const e = Core.blankEvent({
+      id: uid(),
+      name: name || "名前なし",
+      mode,
+      type: mode === "practice" ? "singles" : type,
+    });
+    if (mode === "practice") {
+      e.games = 3;
+      e.points = 15;
+    }
+    if (isGuest()) {
+      /* ログインせずに作った試合(人数の制限なし)。作った数を覚えておく */
+      e.guestMade = true;
+      try {
+        localStorage.setItem(GUEST_MADE_KEY, String(guestMade() + 1));
+      } catch (x) {}
+    }
+    events[e.id] = e;
+    currentId = e.id;
+    ui.view = "event";
+    ui.tab = "players";
+    ui.createMode = null;
+    Store.save(e);
+    render();
+    scrollTo(0, 0);
+  }
+  App.newEvent = newEvent;
+  Object.assign(A, {
+    tab: (b) => {
+      ui.tab = b.dataset.tab;
+      ui.orders = {};
+      ui.sel = [];
+      ui.confirm = null;
+      render();
+    },
+    home: () => {
+      Object.assign(ui, { view: "home", createMode: null, confirm: null, copyText: null });
+      render();
+      scrollTo(0, 0);
+    },
+    theme: () => {
+      setTheme(isDark() ? "light" : "dark");
+      render();
+    },
+    "open-event": (b) => {
+      currentId = b.dataset.id;
+      ui.view = "event";
+      ui.confirmDel = null;
+      ui.orders = {};
+      ui.tab = "players";
+      ui.sel = [];
+      ui.imp = null;
+      render();
+      scrollTo(0, 0);
+    },
+    "del-home": (b) => {
+      ui.confirmDel = b.dataset.id;
+      render();
+    },
+    "del-home-no": () => {
+      ui.confirmDel = null;
+      render();
+    },
+    "join-code": () => window.Share && window.Share.open(""),
+    "acct-settings": () => {
+      ui.acctSet = true;
+      ui.acctOpen = false;
+      render();
+      const x = document.getElementById("set-nick");
+      if (x) x.focus();
+    },
+    "legacy-toggle": (b, evt) => {
+      if (evt) evt.preventDefault();
+      ui.legacyOpen = !ui.legacyOpen;
+      render();
+    },
+    "legacy-in": (b) => {
+      const x = events[b.dataset.id];
+      if (!x) return;
+      x.legacyIn = true;
+      Store.save(x);
+      render();
+      toast("上の一覧に戻しました");
+    },
+    "legacy-in-all": () => {
+      const l = Object.values(events).filter(isLegacy);
+      l.forEach((x) => {
+        x.legacyIn = true;
+        Store.save(x);
+      });
+      render();
+      toast(`${l.length} 件を上の一覧に戻しました`);
+    },
+    "acct-del-toggle": (b, evt) => {
+      if (evt) evt.preventDefault();
+      ui.delOpen = !ui.delOpen;
+      render();
+    },
+    "acct-delete": async () => {
+      const C = window.Cloud,
+        w = document.getElementById("del-word");
+      if (!C || ui.delBusy) return;
+      if (!w || w.value.trim() !== "削除") {
+        toast("消すときは「削除」と入れてください");
+        if (w) w.focus();
+        return;
+      }
+      if (Store.pending.size && !askOk("まだ保存が終わっていない変更があります。このまま削除しますか？")) return;
+      ui.delBusy = true;
+      render();
+      try {
+        await C.deleteAccount();
+      } catch (e) {
+        ui.delBusy = false;
+        render();
+        const m = String((e && e.message) || "");
+        toast(m === "billing" ? "お支払いを止められなかったので、削除していません。少し時間をおいてもう一度試してください" : "削除できませんでした。電波の状態を確かめてください");
+      }
+    },
+    "bill-start": () => billGo("startCheckout"),
+    "bill-portal": () => billGo("openPortal"),
+    "report-open": () => {
+      ui.report = { kind: "bug", body: "", contact: "", where: reportWhere(ui.view === "event" ? ev() : null) };
+      ui.acctOpen = false;
+      render();
+      const x = document.getElementById("report-body");
+      if (x) x.focus();
+    },
+    "report-close": () => {
+      ui.report = null;
+      render();
+    },
+    "report-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      ui.report = null;
+      render();
+    },
+    "acct-set-close": () => {
+      ui.acctSet = false;
+      ui.delOpen = false;
+      render();
+      dropDraft("acct-set");
+    },
+    "acct-set-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      ui.acctSet = false;
+      ui.delOpen = false;
+      render();
+      dropDraft("acct-set");
+    },
+    "acct-menu": () => {
+      ui.acctOpen = !ui.acctOpen;
+      render();
+    },
+    logout: () => {
+      ui.acctOpen = false;
+      if (Store.pending.size && !askOk("まだ保存が終わっていない変更があります。ログアウトしますか？")) return;
+      window.Cloud && window.Cloud.signOut();
+    },
+    "go-login": () => {
+      window.Cloud && window.Cloud.goLogin();
+    },
+    "import-local": () => {
+      const loc = Store.localOnly();
+      if (!loc.length) return;
+      loc.forEach((x) => {
+        events[x.id] = x;
+        Store.save(x);
+      });
+      render();
+      toast(`${loc.length} 件を取り込みました`);
+    },
+    "del-home-yes": (b) => {
+      const id = b.dataset.id;
+      delete events[id];
+      ui.confirmDel = null;
+      const fo = Store.foreign(id);
+      Store.remove(id);
+      render();
+      toast(fo ? "抜けました" : "削除しました");
+    },
+    "pick-mode": (b) => {
+      if (isGuest() && !guestMakeLeft()) {
+        guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
+        return;
+      }
+      ui.createMode = b.dataset.mode;
+      render();
+      scrollTo(0, 0);
+    },
+    "cancel-create": () => {
+      ui.createMode = null;
+      render();
+    },
+    "toggle-settings": () => {
+      ui.showSettings = !ui.showSettings;
+      ui.confirm = null;
+      render();
+    },
+    "ask-del-event": () => {
+      ui.confirm = "del-event";
+      render();
+    },
+    "del-event": () => {
+      const id = currentId;
+      delete events[id];
+      currentId = null;
+      Object.assign(ui, { view: "home", confirm: null, showSettings: false });
+      const fo = Store.foreign(id);
+      Store.remove(id);
+      render();
+      toast(fo ? "抜けました" : "削除しました");
+    },
+    cancel: () => {
+      ui.confirm = null;
+      render();
+    },
+    "toggle-export": () => {
+      ui.exportOpen = !ui.exportOpen;
+      ui.copyText = null;
+      render();
+    },
+    "close-copy": () => {
+      ui.copyText = null;
+      render();
+    },
+    "x-copy": () => {
+      const e = ev();
+      copyTables(exportBlocks(e), "表");
+    },
+    sample: (b) => {
+      const s = App.makeSample(b.dataset.type);
+      if (isGuest()) s.guestSample = true;
+      events[s.id] = s;
+      currentId = s.id;
+      ui.view = "event";
+      ui.tab = s.mode === "practice" ? (s.practice.rounds.length ? "pstats" : "players") : "matches";
+      Store.save(s);
+      render();
+      scrollTo(0, 0);
+    },
+    "add-mode": (b) => {
+      ui.addMode = b.dataset.k;
+      render();
+    },
+    "new-level": (b) => {
+      ui.newLevel = Number(b.dataset.lv);
+      b.closest(".lvpick")
+        .querySelectorAll(".lv-b")
+        .forEach((x) => {
+          const on = Number(x.dataset.lv) === ui.newLevel;
+          x.classList.toggle("cur", on);
+          x.setAttribute("aria-pressed", String(on));
+        });
+    },
+    "set-level": (b) => {
+      const p = playerMap(ev())[b.dataset.id];
+      if (p) {
+        p.level = Number(b.dataset.lv);
+        commit();
+        keepInPlace(b, render);
+      }
+    },
+    "detail-mode": () => {
+      ui.detailMode = !ui.detailMode;
+      if (!ui.detailMode) ui.detailId = null;
+      render();
+    },
+    "p-detail": (b) => {
+      ui.detailId = ui.detailId === b.dataset.id ? null : b.dataset.id;
+      render();
+    },
+    plsort: (b) => {
+      ui.plSort = b.dataset.k === "school" ? "school" : "level";
+      ui.orders = {};
+      render();
+    },
+    "del-player": (b) => {
+      const e = ev(),
+        id = b.dataset.id,
+        p = playerMap(e)[id];
+      if (!p) return;
+      const used =
+        e.practice.rounds.some((r) => Core.pPlaced(r).includes(id)) ||
+        Object.keys(e.results).some((k) => k.split("__").includes(id));
+      if (
+        used &&
+        !askOk(`${p.name} は試合に入っています。削除すると、その試合の組み合わせや結果も消えます。削除しますか？`)
+      )
+        return;
+      e.players = e.players.filter((x) => x.id !== id);
+      e.pairs = e.pairs.filter((x) => x.a !== id && x.b !== id);
+      ui.sel = ui.sel.filter((x) => x !== id);
+      e.practice.rounds.forEach((r) => {
+        const drop = (list) => (list || []).filter((x) => x !== id);
+        r.autoRest = drop(r.autoRest);
+        r.toSingles = drop(r.toSingles);
+        r.out = drop(r.out);
+        r.left = drop(r.left);
+        r.restInfo = (r.restInfo || []).map((x) => ({ ...x, ids: drop(x.ids) })).filter((x) => x.ids.length);
+        r.rest = r.rest.filter((x) => x !== id);
+        r.matches.forEach((m) => {
+          m.a = m.a.map((x) => (x === id ? null : x));
+          m.b = m.b.map((x) => (x === id ? null : x));
+        });
+      });
+      e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id);
+      const ids = new Set(Core.entries(e).map((x) => x.id));
+      e.leagues.forEach((l) => (l.ids = l.ids.filter((x) => ids.has(x))));
+      e.bracket = e.bracket && e.bracket.slots.some((s) => s && !ids.has(s)) ? null : e.bracket;
+      commit();
+      render();
+    },
+    sel: (b) => {
+      const id = b.dataset.id,
+        i = ui.sel.indexOf(id);
+      if (i >= 0) ui.sel.splice(i, 1);
+      else {
+        if (ui.sel.length >= 2) ui.sel.shift();
+        ui.sel.push(id);
+      }
+      ui.confirm = null;
+      render();
+    },
+    "sel-clear": () => {
+      ui.sel = [];
+      ui.confirm = null;
+      render();
+    },
+    "pair-go": () => {
+      const e = ev();
+      if (ui.sel.length !== 2) return;
+      const [a, b] = ui.sel;
+      if (!ui.confirm && Core.isCrossSchool(e, { a, b })) {
+        ui.confirm = "cross:" + a;
+        render();
+        return;
+      }
+      const r = Core.makePair(e, a, b);
+      ui.sel = [];
+      ui.confirm = null;
+      commit();
+      render();
+      toast(`${pn(e, a)}・${pn(e, b)} をペアにしました${r && r.broke.length ? "(前の組は解きました)" : ""}`);
+    },
+    "mark-school": (b) => {
+      const e = ev();
+      if (!e) return;
+      App.setMarkSchools(e, [b.dataset.s], !App.markedSchools(e).has(b.dataset.s));
+      Store.save(e);
+      render();
+    },
+    "single-toggle": (b) => {
+      const e = ev(),
+        id = b.dataset.id,
+        p = playerMap(e)[id];
+      if (!p) return;
+      if (p.single) {
+        Core.setSingle(e, [id], false);
+        commit();
+        render();
+        toast(`${p.name} は、シングルスで出ないようにしました`);
+        return;
+      }
+      const pr = Core.pairOfPlayer(e, id);
+      if (
+        pr &&
+        !askOk(
+          `${p.name} は、${pn(e, pr.a === id ? pr.b : pr.a)} とペアになっています。ペアを解除して、シングルスで出ますか？`
+        )
+      )
+        return;
+      Core.setSingle(e, [id], true);
+      commit();
+      render();
+      toast(`${p.name} を、シングルスで出る人にしました${pr ? "(ペアは解除しました)" : ""}`);
+    },
+    "sel-single": () => {
+      const e = ev(),
+        ids = ui.sel.slice();
+      if (!ids.length) return;
+      const paired = ids.filter((id) => Core.pairOfPlayer(e, id));
+      if (
+        paired.length &&
+        !askOk(`ペアになっている人が ${paired.length}人います。ペアを解除して、シングルスで出ますか？`)
+      )
+        return;
+      Core.setSingle(e, ids, true);
+      ui.sel = [];
+      ui.confirm = null;
+      commit();
+      render();
+      toast(`${ids.length}人を、シングルスで出る人にしました`);
+    },
+    "pair-del": (b) => {
+      Core.removePair(ev(), b.dataset.id);
+      const e = ev();
+      e.leagues.forEach((l) => (l.ids = l.ids.filter((x) => x !== b.dataset.id)));
+      commit();
+      render();
+    },
+    "pair-lv": (b) => {
+      const e = ev(),
+        pr = e.pairs.find((x) => x.id === b.dataset.id);
+      if (!pr) return;
+      pr.level = Core.clamp(Core.roundHalf(Core.pairLevel(e, pr) + Number(b.dataset.d)), 1, RANK_MAX);
+      commit();
+      keepInPlace(b, render);
+    },
+    "auto-pairs": () => {
+      const e = ev();
+      /* 「シングルスで出る」と決めた人と、まだ決めていない人がまざっているときは、シングルスの人も組むか聞く
+         (2回転目で新しく入れた人だけ組みたいのに、前の回転でシングルスにした人まで組まれてしまうのを防ぐ) */
+      const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b])),
+        free = e.players.filter((p) => !inP.has(p.id) && (p.school || "").trim()),
+        sg = free.filter((p) => p.single);
+      let keepSingles = false;
+      if (e.mode === "practice" && sg.length && sg.length < free.length)
+        keepSingles = !askOk(`シングルスで出る人(${sg[0].name}${sg.length > 1 ? ` ほか${sg.length - 1}人` : ""})も、ペアにしますか？\n「OK」でペアにします。「キャンセル」なら、シングルスのまま残して、ほかの人だけでペアを作ります。`);
+      const n = Core.autoPairs(e, { keepSingles });
+      commit();
+      render();
+      toast(n ? `${n}組のペアを作りました` : "作れるペアがありません(同じ学校で2人以上の人がいません)");
+    },
+    "imp-go": () => importGo(ev()),
+    "imp-clear": () => {
+      ui.imp = null;
+      render();
+    },
+    "imp-layout": (b) => {
+      if (!ui.imp) return;
+      ui.imp.layout = b.dataset.k;
+      $("#import-preview").innerHTML = importPreviewHTML(ev());
+    },
+  });

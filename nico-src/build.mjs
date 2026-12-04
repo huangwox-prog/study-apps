@@ -1,7 +1,7 @@
 // build.ps1 と同じ作り方を Node で行う(PowerShell が無い環境用)
 // 使い方: node build.mjs        → nico-new/index.html と nico-new/artifact.html を作る
 //         node build.mjs --root → ../nico/index.html(公開ページ)と ../clear/index.html(古いアドレスの転送)を直接上書きする(artifact.html は nico-new/ に作る)
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +9,8 @@ const root = dirname(fileURLToPath(import.meta.url));
 const src = join(root, "src"), out = join(root, "nico-new");
 mkdirSync(out, { recursive: true });
 const rd = (n) => readFileSync(join(src, n), "utf8");
-const css = rd("style.css"), core = rd("core.js"), a = rd("app-base.js"), b = rd("app-league.js"), c = rd("app-practice.js"), st = rd("app-stats.js"), d = rd("app-roster.js"), cloud = rd("cloud.js"), share = rd("share.js"), qr = rd("vendor-qrcode.js"), ash = rd("app-share.js"), head = rd("head.html").trim();
+// 画面の土台(前の app-base.js)は src/base/ に機能ごとに分けてある。名前の順につなげて1つの (() => { ... })() にもどす
+const css = rd("style.css"), core = rd("core.js"), a = readdirSync(join(src, "base")).filter((n) => n.endsWith(".js")).sort().map((n) => rd("base/" + n)).join(""), b = rd("app-league.js"), c = rd("app-practice.js"), st = rd("app-stats.js"), d = rd("app-roster.js"), cloud = rd("cloud.js"), share = rd("share.js"), qr = rd("vendor-qrcode.js"), ash = rd("app-share.js"), head = rd("head.html").trim();
 
 // 公開ページ用:ログイン(Supabase)の部品を入れる。claude.ai 版には入れない
 const page = (withCloud) => `<!doctype html>

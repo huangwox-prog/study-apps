@@ -1,0 +1,111 @@
+  // ---- src/base/40-home.js: はじめの画面・有料化前のデータ・規約のリンク。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
+  /* ============ はじめの画面 ============ */
+  function homeHTML() {
+    const list = sortedEvents();
+    if (ui.createMode) return createHTML(ui.createMode);
+    const makeGrid = `<div class="make-grid">${Object.entries(MODES)
+      .map(([k, [n]]) => `<button class="make-card" data-action="pick-mode" data-mode="${k}"><b>${n}</b></button>`)
+      .join("")}</div>`;
+    if (isGuest()) {
+      const left = guestMakeLeft(),
+        mine = list.filter((x) => x.guestMade || x.guestSample),
+        old = list.filter((x) => !x.guestMade && !x.guestSample);
+      return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    <section class="guest-bar"><div><b>ログインせずに使っています</b><span>${
+      !GUEST_LIMITS
+        ? "データはこの端末だけに保存されます。ログインすると、PCとスマホで同じデータを使えて、マイ選手・選手用コードも使えます。"
+        : left
+          ? `ログインしなくても、あと${left}試合作れます(この端末だけに保存)。`
+          : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
+    }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
+    ${left ? makeGrid : ""}
+    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
+    ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${
+      old.length
+        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます${GUEST_LIMITS ? `(人の追加は${GUEST_ADDS}人まで)` : ""}。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
+      <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
+        : ""
+    }
+    ${accountHTML()}${legalFooter()}`;
+    }
+    const old = list.filter(isLegacy),
+      cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
+    return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    ${makeGrid}
+    <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button></p>
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
+    ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cur.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${old.length ? legacyHTML(old) : ""}
+    ${accountHTML()}${legalFooter()}`;
+  }
+  /* 有料化前のデータ: App.LAUNCH より前に作って、それから使っていない自分の試合。折りたたんでおき、開けば見られる。「取り込む」で上の一覧に戻す */
+  function launchTs() {
+    const t = App.LAUNCH ? Date.parse(App.LAUNCH + "T00:00:00+09:00") : NaN;
+    return isNaN(t) ? 0 : t;
+  }
+  function isLegacy(x) {
+    const t = launchTs();
+    if (!t || !x || x.legacyIn || x.guestSample || Store.foreign(x.id)) return false;
+    return (x.date || "") < App.LAUNCH && (x.updatedAt || 0) < t;
+  }
+  function legacyHTML(old) {
+    return `<details class="card legacy"${ui.legacyOpen ? " open" : ""}><summary data-action="legacy-toggle"><b>有料化前のデータ</b><span class="faint">(${old.length}件)</span></summary>
+    <div class="stack" style="margin-top:.75rem"><p class="faint" style="margin:0">有料化の前に作った試合を、ここにまとめています。消えてはいません。押せば今までどおり開けます。続けて使うものは「上の一覧に戻す」を押してください。</p>
+    <div class="row"><button class="btn btn-ghost btn-sm" data-action="legacy-in-all">全部を上の一覧に戻す</button></div>
+    <div class="event-grid">${old.map((x) => `<div class="legacy-item">${eventCardHTML(x)}<button class="btn btn-ghost btn-sm" data-action="legacy-in" data-id="${esc(x.id)}">上の一覧に戻す</button></div>`).join("")}</div></div></details>`;
+  }
+  /* 規約などへのリンク(はじめの画面のいちばん下) */
+  function legalFooter() {
+    const u = "https://huangwox-prog.github.io/study-apps/loveall/";
+    return `<p class="legal-foot"><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望・アイデアを送る</button>` : ""}</p>`;
+  }
+  /* ログインしているときだけ:アカウントとログアウト、ログイン前のデータの取り込み */
+  function accountHTML() {
+    if (window.Cloud && window.Cloud.guest) return ""; // 案内は、はじめの画面の上(guest-bar)に出している
+    if (!Store.cloud || !window.Cloud || !window.Cloud.user) return "";
+    const loc = Store.localOnly();
+    const imp = loc.length
+      ? `<div class="card stack"><b>この端末に、ログイン前のデータが ${loc.length} 件あります</b><span class="faint">${loc
+          .slice(0, 5)
+          .map((x) => esc(x.name || "(名前なし)"))
+          .join(
+            "、"
+          )}${loc.length > 5 ? " ほか" : ""}</span><div class="row"><button class="btn btn-primary btn-sm" data-action="import-local">アカウントに取り込む</button></div><span class="faint">取り込むと、ほかの端末(スマホなど)からも見られます。この端末の元のデータは消えません。</span></div>`
+      : "";
+    return `<section class="stack">${imp}<div class="account-box faint"><span>ログイン中:${esc(window.Cloud.user.email || "")}</span><button class="link-btn" data-action="logout">ログアウト</button></div></section>`;
+  }
+  /* ほかの顧問・コーチが主催の練習試合(顧問・コーチとして入っている)の印 */
+  const hostTag = (x) => {
+    if (!Store.foreign(x.id)) {
+      const n = App.cohostCount ? App.cohostCount(x.id) : 0;
+      return n ? `<span class="chip chip-cohost">共同開催・顧問・コーチ ${n}人が参加</span>` : "";
+    }
+    const n = App.ownerName ? App.ownerName(x.id) : "";
+    return `<span class="chip chip-cohost">共同開催・主催 ${esc(n || "ほかの顧問・コーチ")}</span>`;
+  };
+  function eventCardHTML(x) {
+    const fo = Store.foreign(x.id);
+    if (ui.confirmDel === x.id)
+      return fo
+        ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の顧問・コーチの試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
+        : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
+    const t = Core.totals(x);
+    return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
+  }
+  function createHTML(mode) {
+    const dbl = mode !== "practice";
+    return `<button class="back-btn" data-action="cancel-create"><span>‹</span>戻る</button>
+    <form class="card stack" data-form="create"><h2>${MODES[mode][0]}を作る</h2>
+      <label class="field"><span>名前</span><input class="input" name="name" maxlength="60" placeholder="例:春の部内戦" required></label>
+      ${
+        dbl
+          ? `<div class="field"><span>種目</span><div class="choice-grid two">
+        <label class="choice"><input type="radio" name="type" value="singles" checked><b>シングルス</b><span class="faint">1人ずつ</span></label>
+        <label class="choice"><input type="radio" name="type" value="doubles"><b>ダブルス</b><span class="faint">2人を選んでペアにする</span></label></div></div>`
+          : `<p class="faint" style="margin:0">練習試合は、回転ごとにシングルスかダブルスを選べます。</p>`
+      }
+      <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
+  }
+
