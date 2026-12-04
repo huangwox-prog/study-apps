@@ -4209,3 +4209,13 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 .legacy summary{cursor:pointer;display:flex;gap:.5rem;align-items:baseline}
 .legacy-item{display:flex;flex-direction:column;gap:.35rem}
 .legacy-item>.btn{align-self:flex-start}
+/* コート番号の欄: 空のときは「コート」と薄く出す(スマホでは表の見出しが見えないため) */
+.court-in::placeholder{font-size:.62rem;font-weight:600;color:var(--text-secondary);opacity:.7;text-transform:none}
+/* 試合カードの「左が勝ち/右が勝ち」: スマホでは上下に並ぶので「上/下」と出す */
+.w-narrow{display:none}
+@media (max-width:640px){.w-wide{display:none}.w-narrow{display:inline}}
+/* トーナメント表: スマホでは横に動かす案内を出す */
+.bracket-hint{display:none;margin:0 0 6px;font-size:.82rem}
+@media (max-width:640px){.bracket-hint{display:block}}
+/* トーナメント表の線は押せないように(試合の丸を押したつもりが線に当たって開かない、を防ぐ) */
+.bracket-svg .bl{pointer-events:none}

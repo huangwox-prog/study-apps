@@ -2002,8 +2002,16 @@
       keepInPlace(b, render);
     },
     "auto-pairs": () => {
-      const e = ev(),
-        n = Core.autoPairs(e);
+      const e = ev();
+      /* 「シングルスで出る」と決めた人と、まだ決めていない人がまざっているときは、シングルスの人も組むか聞く
+         (2回転目で新しく入れた人だけ組みたいのに、前の回転でシングルスにした人まで組まれてしまうのを防ぐ) */
+      const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b])),
+        free = e.players.filter((p) => !inP.has(p.id) && (p.school || "").trim()),
+        sg = free.filter((p) => p.single);
+      let keepSingles = false;
+      if (e.mode === "practice" && sg.length && sg.length < free.length)
+        keepSingles = !askOk(`シングルスで出る人(${sg[0].name}${sg.length > 1 ? ` ほか${sg.length - 1}人` : ""})も、ペアにしますか？\n「OK」でペアにします。「キャンセル」なら、シングルスのまま残して、ほかの人だけでペアを作ります。`);
+      const n = Core.autoPairs(e, { keepSingles });
       commit();
       render();
       toast(n ? `${n}組のペアを作りました` : "作れるペアがありません(同じ学校で2人以上の人がいません)");

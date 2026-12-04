@@ -523,7 +523,7 @@
         ? `<span class="faint" style="font-size:.7rem">${(() => {
             const v = ids[0] && ids[1] ? Core.pairRank(e, ids[0], ids[1]) : null;
             return v != null
-              ? `${reg ? "登録ペア · " : ""}ペアのランク ${lvTxt(v)}`
+              ? `${reg ? "登録ペア · " : ""}<span style="white-space:nowrap">ペアのランク ${lvTxt(v)}</span>`
               : ids[0] && ids[1]
                 ? "この回転だけのペア"
                 : "";
@@ -566,7 +566,7 @@
             bad = Core.gameWarn(e, x, y);
           return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}"><span>-</span><input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}"></div>`;
         }).join("")}
-      <div class="row"><button class="qwin ${o.winner === "a" ? "on" : ""}" data-action="pqwin" ${cur} data-w="a">${o.winner === "a" ? "○ " : ""}左が勝ち</button><button class="qwin ${o.winner === "b" ? "on" : ""}" data-action="pqwin" ${cur} data-w="b">${o.winner === "b" ? "○ " : ""}右が勝ち</button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
+      <div class="row"><button class="qwin ${o.winner === "a" ? "on" : ""}" data-action="pqwin" ${cur} data-w="a"><span>${o.winner === "a" ? "○ " : ""}<span class="w-wide">左</span><span class="w-narrow">上</span>が勝ち</span></button><button class="qwin ${o.winner === "b" ? "on" : ""}" data-action="pqwin" ${cur} data-w="b"><span>${o.winner === "b" ? "○ " : ""}<span class="w-wide">右</span><span class="w-narrow">下</span>が勝ち</span></button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
     return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}</span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
@@ -773,7 +773,7 @@
     const rows = r.matches
       .map((m, i) => {
         const dbl = m.a.length === 2;
-        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in" id="ctt-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${i + 1}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
+        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in" id="ctt-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${i + 1}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
       })
       .join("");
     const info = (r.restInfo || [])

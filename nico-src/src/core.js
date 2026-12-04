@@ -2,7 +2,7 @@
    にこシステム 計算部 (core)  — 画面(DOM)には一切触らない。
    データ v2:
      players[]  { id, name, school, level(1〜5), grade(学年 0=なし,1〜6), pref(県), block(ブロック) } … 選手は1人ずつ
-     pairs[]    { id, a, b, level(1〜5) }                … 2人をつなぐ記録。level はペアのランク(自分で決める。初めは3)
+     pairs[]    { id, a, b, level(1〜5) }                … 2人をつなぐ記録。level はペアのランク(初めは2人の平均。そのあとは自分で決める)
      pairMemo   { "idA|idB の鍵": level }                … 解いたペアのランクの控え(組み直しても、過去の回転でも同じランクを使う)
      リーグ戦・トーナメントの「出場単位(entry)」 = シングルスは選手、ダブルスはペア(id で呼ぶ)
      練習試合の試合の側 = 選手idの配列(1人 or 2人)。2人のときは登録ペアがあればそれを使う
@@ -66,6 +66,11 @@ const Core = (() => {
   function pairLevel(e, pr) {
     return pr.level != null ? pr.level : 3;
   }
+  /* 初めて組んだペアのランク: 2人のランクの平均(四捨五入)。そのあとはペアごとに決める(1人のランクを変えても動かない) */
+  function startLevel(A, B) {
+    const v = ((A && A.level) || 3) + ((B && B.level) || 3);
+    return Math.min(5, Math.max(1, Math.round(v / 2)));
+  }
   /* 2人(a, b)の「ペアのランク」。今ペアなら登録の値、前にペアだった2人は控えの値、ペアにしたことがなければ null */
   function pairRank(e, a, b) {
     const pr = e.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
@@ -95,7 +100,7 @@ const Core = (() => {
     rememberPairs(e, broke);
     e.pairs = e.pairs.filter((p) => !broke.includes(p));
     const memo = pairRank(e, a, b);
-    const pair = { id: uid(), a, b, level: memo == null ? 3 : memo };
+    const pair = { id: uid(), a, b, level: memo == null ? startLevel(pm[a], pm[b]) : memo };
     pm[a].single = false;
     pm[b].single = false; // ペアに入る人は、シングルスで出る印をはずす
     e.pairs.push(pair);
@@ -1069,19 +1074,19 @@ const Core = (() => {
     }
     return out;
   }
-  /* 固定ペアを自動で作る:同じ学校の中でランクが近い人どうし。余った人はペアなし。登録済みのペアはそのまま */
-  function autoPairs(e) {
+  /* 固定ペアを自動で作る:同じ学校の中でランクが近い人どうし。余った人はペアなし。登録済みのペアはそのまま。keepSingles なら、シングルスで出る人も組まない */
+  function autoPairs(e, opt = {}) {
     const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b]));
     const near = !!(e.practice && e.practice.nearGrade); // 近い学年どうしを組むときは、学年の順に並べてから組む
     const left = e.players
-      .filter((p) => !inP.has(p.id) && (p.school || "").trim())
+      .filter((p) => !inP.has(p.id) && !(opt.keepSingles && p.single) && (p.school || "").trim()) // keepSingles: 「シングルスで出る」人は組まない
       .sort((a, b) => (near ? (b.grade || 0) - (a.grade || 0) : 0) || b.level - a.level);
     const made = [];
     for (let i = 0; i < left.length; i++) {
       const j = left.findIndex((q, k) => k > i && q.school.trim() === left[i].school.trim());
       if (j > 0) {
         const memo = pairRank(e, left[i].id, left[j].id);
-        made.push({ id: uid(), a: left[i].id, b: left[j].id, level: memo == null ? 3 : memo });
+        made.push({ id: uid(), a: left[i].id, b: left[j].id, level: memo == null ? startLevel(left[i], left[j]) : memo });
         left[i].single = false;
         left[j].single = false; // ペアに入る人は、シングルスで出る印をはずす(残っていると試合に入らない)
         left.splice(j, 1);

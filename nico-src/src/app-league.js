@@ -382,7 +382,7 @@
     if (!st) return head;
     const matches = Core.bracketMatches(st),
       sel = ui.bmatch ? Core.findNode(st, ui.bmatch) : null;
-    return `${head}<section class="card"><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>${sel && sel.real ? bpanelHTML(e, st, sel) : ""}
+    return `${head}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>${sel && sel.real ? bpanelHTML(e, st, sel) : ""}
     <section class="card"><div class="card-head"><div><h2>試合の一覧</h2><p class="faint">押すと点数を入れる欄が開きます。</p></div></div><div class="bm-list">${matches
       .map((n) => {
         const A_ = sideName(e, n, 0),

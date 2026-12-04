@@ -4224,6 +4224,16 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 .legacy summary{cursor:pointer;display:flex;gap:.5rem;align-items:baseline}
 .legacy-item{display:flex;flex-direction:column;gap:.35rem}
 .legacy-item>.btn{align-self:flex-start}
+/* コート番号の欄: 空のときは「コート」と薄く出す(スマホでは表の見出しが見えないため) */
+.court-in::placeholder{font-size:.62rem;font-weight:600;color:var(--text-secondary);opacity:.7;text-transform:none}
+/* 試合カードの「左が勝ち/右が勝ち」: スマホでは上下に並ぶので「上/下」と出す */
+.w-narrow{display:none}
+@media (max-width:640px){.w-wide{display:none}.w-narrow{display:inline}}
+/* トーナメント表: スマホでは横に動かす案内を出す */
+.bracket-hint{display:none;margin:0 0 6px;font-size:.82rem}
+@media (max-width:640px){.bracket-hint{display:block}}
+/* トーナメント表の線は押せないように(試合の丸を押したつもりが線に当たって開かない、を防ぐ) */
+.bracket-svg .bl{pointer-events:none}
 
 </style></head>
 <body>
@@ -4234,7 +4244,7 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
    にこシステム 計算部 (core)  — 画面(DOM)には一切触らない。
    データ v2:
      players[]  { id, name, school, level(1〜5), grade(学年 0=なし,1〜6), pref(県), block(ブロック) } … 選手は1人ずつ
-     pairs[]    { id, a, b, level(1〜5) }                … 2人をつなぐ記録。level はペアのランク(自分で決める。初めは3)
+     pairs[]    { id, a, b, level(1〜5) }                … 2人をつなぐ記録。level はペアのランク(初めは2人の平均。そのあとは自分で決める)
      pairMemo   { "idA|idB の鍵": level }                … 解いたペアのランクの控え(組み直しても、過去の回転でも同じランクを使う)
      リーグ戦・トーナメントの「出場単位(entry)」 = シングルスは選手、ダブルスはペア(id で呼ぶ)
      練習試合の試合の側 = 選手idの配列(1人 or 2人)。2人のときは登録ペアがあればそれを使う
@@ -4298,6 +4308,11 @@ const Core = (() => {
   function pairLevel(e, pr) {
     return pr.level != null ? pr.level : 3;
   }
+  /* 初めて組んだペアのランク: 2人のランクの平均(四捨五入)。そのあとはペアごとに決める(1人のランクを変えても動かない) */
+  function startLevel(A, B) {
+    const v = ((A && A.level) || 3) + ((B && B.level) || 3);
+    return Math.min(5, Math.max(1, Math.round(v / 2)));
+  }
   /* 2人(a, b)の「ペアのランク」。今ペアなら登録の値、前にペアだった2人は控えの値、ペアにしたことがなければ null */
   function pairRank(e, a, b) {
     const pr = e.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
@@ -4327,7 +4342,7 @@ const Core = (() => {
     rememberPairs(e, broke);
     e.pairs = e.pairs.filter((p) => !broke.includes(p));
     const memo = pairRank(e, a, b);
-    const pair = { id: uid(), a, b, level: memo == null ? 3 : memo };
+    const pair = { id: uid(), a, b, level: memo == null ? startLevel(pm[a], pm[b]) : memo };
     pm[a].single = false;
     pm[b].single = false; // ペアに入る人は、シングルスで出る印をはずす
     e.pairs.push(pair);
@@ -5301,19 +5316,19 @@ const Core = (() => {
     }
     return out;
   }
-  /* 固定ペアを自動で作る:同じ学校の中でランクが近い人どうし。余った人はペアなし。登録済みのペアはそのまま */
-  function autoPairs(e) {
+  /* 固定ペアを自動で作る:同じ学校の中でランクが近い人どうし。余った人はペアなし。登録済みのペアはそのまま。keepSingles なら、シングルスで出る人も組まない */
+  function autoPairs(e, opt = {}) {
     const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b]));
     const near = !!(e.practice && e.practice.nearGrade); // 近い学年どうしを組むときは、学年の順に並べてから組む
     const left = e.players
-      .filter((p) => !inP.has(p.id) && (p.school || "").trim())
+      .filter((p) => !inP.has(p.id) && !(opt.keepSingles && p.single) && (p.school || "").trim()) // keepSingles: 「シングルスで出る」人は組まない
       .sort((a, b) => (near ? (b.grade || 0) - (a.grade || 0) : 0) || b.level - a.level);
     const made = [];
     for (let i = 0; i < left.length; i++) {
       const j = left.findIndex((q, k) => k > i && q.school.trim() === left[i].school.trim());
       if (j > 0) {
         const memo = pairRank(e, left[i].id, left[j].id);
-        made.push({ id: uid(), a: left[i].id, b: left[j].id, level: memo == null ? 3 : memo });
+        made.push({ id: uid(), a: left[i].id, b: left[j].id, level: memo == null ? startLevel(left[i], left[j]) : memo });
         left[i].single = false;
         left[j].single = false; // ペアに入る人は、シングルスで出る印をはずす(残っていると試合に入らない)
         left.splice(j, 1);
@@ -9880,8 +9895,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       keepInPlace(b, render);
     },
     "auto-pairs": () => {
-      const e = ev(),
-        n = Core.autoPairs(e);
+      const e = ev();
+      /* 「シングルスで出る」と決めた人と、まだ決めていない人がまざっているときは、シングルスの人も組むか聞く
+         (2回転目で新しく入れた人だけ組みたいのに、前の回転でシングルスにした人まで組まれてしまうのを防ぐ) */
+      const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b])),
+        free = e.players.filter((p) => !inP.has(p.id) && (p.school || "").trim()),
+        sg = free.filter((p) => p.single);
+      let keepSingles = false;
+      if (e.mode === "practice" && sg.length && sg.length < free.length)
+        keepSingles = !askOk(`シングルスで出る人(${sg[0].name}${sg.length > 1 ? ` ほか${sg.length - 1}人` : ""})も、ペアにしますか？\n「OK」でペアにします。「キャンセル」なら、シングルスのまま残して、ほかの人だけでペアを作ります。`);
+      const n = Core.autoPairs(e, { keepSingles });
       commit();
       render();
       toast(n ? `${n}組のペアを作りました` : "作れるペアがありません(同じ学校で2人以上の人がいません)");
@@ -10503,7 +10526,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!st) return head;
     const matches = Core.bracketMatches(st),
       sel = ui.bmatch ? Core.findNode(st, ui.bmatch) : null;
-    return `${head}<section class="card"><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>${sel && sel.real ? bpanelHTML(e, st, sel) : ""}
+    return `${head}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>${sel && sel.real ? bpanelHTML(e, st, sel) : ""}
     <section class="card"><div class="card-head"><div><h2>試合の一覧</h2><p class="faint">押すと点数を入れる欄が開きます。</p></div></div><div class="bm-list">${matches
       .map((n) => {
         const A_ = sideName(e, n, 0),
@@ -11577,7 +11600,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ? `<span class="faint" style="font-size:.7rem">${(() => {
             const v = ids[0] && ids[1] ? Core.pairRank(e, ids[0], ids[1]) : null;
             return v != null
-              ? `${reg ? "登録ペア · " : ""}ペアのランク ${lvTxt(v)}`
+              ? `${reg ? "登録ペア · " : ""}<span style="white-space:nowrap">ペアのランク ${lvTxt(v)}</span>`
               : ids[0] && ids[1]
                 ? "この回転だけのペア"
                 : "";
@@ -11620,7 +11643,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             bad = Core.gameWarn(e, x, y);
           return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}"><span>-</span><input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}"></div>`;
         }).join("")}
-      <div class="row"><button class="qwin ${o.winner === "a" ? "on" : ""}" data-action="pqwin" ${cur} data-w="a">${o.winner === "a" ? "○ " : ""}左が勝ち</button><button class="qwin ${o.winner === "b" ? "on" : ""}" data-action="pqwin" ${cur} data-w="b">${o.winner === "b" ? "○ " : ""}右が勝ち</button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
+      <div class="row"><button class="qwin ${o.winner === "a" ? "on" : ""}" data-action="pqwin" ${cur} data-w="a"><span>${o.winner === "a" ? "○ " : ""}<span class="w-wide">左</span><span class="w-narrow">上</span>が勝ち</span></button><button class="qwin ${o.winner === "b" ? "on" : ""}" data-action="pqwin" ${cur} data-w="b"><span>${o.winner === "b" ? "○ " : ""}<span class="w-wide">右</span><span class="w-narrow">下</span>が勝ち</span></button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
     return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}</span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
@@ -11827,7 +11850,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const rows = r.matches
       .map((m, i) => {
         const dbl = m.a.length === 2;
-        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in" id="ctt-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${i + 1}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
+        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in" id="ctt-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${i + 1}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
       })
       .join("");
     const info = (r.restInfo || [])
@@ -12803,6 +12826,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           b = m.b.filter(Boolean);
         if (a.length !== 1 || b.length !== 1) return;
         const o = Core.pOutcome(e, m);
+        if (!o.winner) return; // 終わった試合だけ数える(ダブルスの表と同じ。まだの試合を「試合」に数えない)
         [["a", a[0]], ["b", b[0]]].forEach(([sd, id]) => {
           if (!pm[id]) return;
           const x = map.get(id) || { p: pm[id], games: 0, w: 0, l: 0, day: {} };
@@ -12828,7 +12852,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           (x) =>
             `<tr class="sch-row ${SC.cls(x.p.school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b>${esc(x.p.name)}</b>` : `<button class="plink" data-action="pplayer" data-id="${x.p.id}">${esc(x.p.name)}</button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.games}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
-        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "シングルスの試合はまだありません"}</td></tr>`
+        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "終わったシングルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
   /* ダブルスのペアの勝率の一覧(全体・日ごと)。勝率の高い順 */
@@ -12866,7 +12890,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           (x) =>
             `<tr class="sch-row ${SC.cls(pm[x.ids[0]].school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${opt.print ? x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・") : `<button class="plink pair-link" data-action="ppair" data-ids="${x.ids.join("+")}">${x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・")}</button>`}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
-        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "ダブルスの試合はまだありません"}</td></tr>`
+        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
   const sortBar = (e, withLevel) => {
@@ -12911,12 +12935,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           o = Core.pOutcome(e, m),
           mate = m[s].filter((x) => x && x !== id),
           opp = m[s === "a" ? "b" : "a"].filter(Boolean);
-        return `<tr><td>${Core.roundTitle(e, ri)}</td><td>${mate.length ? `ペア ${esc(mate.map((x) => pn(e, x)).join(""))}<br>` : ""}vs ${esc(opp.map((x) => pn(e, x)).join("・"))}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num">${m.g
+        return `<tr><td style="white-space:nowrap">${Core.roundTitle(e, ri)}</td><td>${mate.length ? `ペア ${esc(mate.map((x) => pn(e, x)).join(""))}<br>` : ""}vs ${esc(opp.map((x) => pn(e, x)).join("・"))}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num" style="white-space:nowrap">${m.g
           .filter((x) => x[0] != null || x[1] != null)
           .map(([x, y]) => (s === "a" ? `${x ?? ""}-${y ?? ""}` : `${y ?? ""}-${x ?? ""}`))
-          .join(
-            " / "
-          )}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`;
+          .join("<br>")}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`;
       })
       .join("");
     return `<div class="modal-bg" data-action="pplayer-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${esc(p.name)}</h2><p class="faint">${esc(p.school)}<span class="rk"> · ランク ${p.level}</span></p></div><button class="btn btn-ghost btn-sm" data-action="pplayer-close">閉じる</button></div>
@@ -12962,9 +12984,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const score = (m.g || [])
           .filter((x) => x[0] != null || x[1] != null)
           .map(([x, y]) => (s === "a" ? `${x ?? ""}-${y ?? ""}` : `${y ?? ""}-${x ?? ""}`))
-          .join(" / ");
+          .join("<br>"); // 1ゲームずつ行を分ける(スマホで点数の途中で折り返さない)
         rows.push(
-          `<tr><td>${Core.roundTitle(e, ri)}</td><td>vs ${opp.map((x) => `<button class="plink" data-action="pplayer" data-id="${x}">${esc(pn(e, x))}</button>`).join("・") || `<span class="faint">(空き)</span>`}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num">${score}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`
+          `<tr><td style="white-space:nowrap">${Core.roundTitle(e, ri)}</td><td>vs ${opp.map((x) => `<button class="plink" data-action="pplayer" data-id="${x}">${esc(pn(e, x))}</button>`).join("・") || `<span class="faint">(空き)</span>`}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num" style="white-space:nowrap">${score}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`
         );
       })
     );

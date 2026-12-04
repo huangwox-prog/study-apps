@@ -164,6 +164,7 @@
           b = m.b.filter(Boolean);
         if (a.length !== 1 || b.length !== 1) return;
         const o = Core.pOutcome(e, m);
+        if (!o.winner) return; // 終わった試合だけ数える(ダブルスの表と同じ。まだの試合を「試合」に数えない)
         [["a", a[0]], ["b", b[0]]].forEach(([sd, id]) => {
           if (!pm[id]) return;
           const x = map.get(id) || { p: pm[id], games: 0, w: 0, l: 0, day: {} };
@@ -189,7 +190,7 @@
           (x) =>
             `<tr class="sch-row ${SC.cls(x.p.school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b>${esc(x.p.name)}</b>` : `<button class="plink" data-action="pplayer" data-id="${x.p.id}">${esc(x.p.name)}</button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.games}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
-        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "シングルスの試合はまだありません"}</td></tr>`
+        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "終わったシングルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
   /* ダブルスのペアの勝率の一覧(全体・日ごと)。勝率の高い順 */
@@ -227,7 +228,7 @@
           (x) =>
             `<tr class="sch-row ${SC.cls(pm[x.ids[0]].school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${opt.print ? x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・") : `<button class="plink pair-link" data-action="ppair" data-ids="${x.ids.join("+")}">${x.ids.map((id) => `<span data-pid="${id}">${esc(pm[id].name)}</span>`).join("・")}</button>`}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
-        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "ダブルスの試合はまだありません"}</td></tr>`
+        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
   const sortBar = (e, withLevel) => {
@@ -272,12 +273,10 @@
           o = Core.pOutcome(e, m),
           mate = m[s].filter((x) => x && x !== id),
           opp = m[s === "a" ? "b" : "a"].filter(Boolean);
-        return `<tr><td>${Core.roundTitle(e, ri)}</td><td>${mate.length ? `ペア ${esc(mate.map((x) => pn(e, x)).join(""))}<br>` : ""}vs ${esc(opp.map((x) => pn(e, x)).join("・"))}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num">${m.g
+        return `<tr><td style="white-space:nowrap">${Core.roundTitle(e, ri)}</td><td>${mate.length ? `ペア ${esc(mate.map((x) => pn(e, x)).join(""))}<br>` : ""}vs ${esc(opp.map((x) => pn(e, x)).join("・"))}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num" style="white-space:nowrap">${m.g
           .filter((x) => x[0] != null || x[1] != null)
           .map(([x, y]) => (s === "a" ? `${x ?? ""}-${y ?? ""}` : `${y ?? ""}-${x ?? ""}`))
-          .join(
-            " / "
-          )}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`;
+          .join("<br>")}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`;
       })
       .join("");
     return `<div class="modal-bg" data-action="pplayer-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${esc(p.name)}</h2><p class="faint">${esc(p.school)}<span class="rk"> · ランク ${p.level}</span></p></div><button class="btn btn-ghost btn-sm" data-action="pplayer-close">閉じる</button></div>
@@ -323,9 +322,9 @@
         const score = (m.g || [])
           .filter((x) => x[0] != null || x[1] != null)
           .map(([x, y]) => (s === "a" ? `${x ?? ""}-${y ?? ""}` : `${y ?? ""}-${x ?? ""}`))
-          .join(" / ");
+          .join("<br>"); // 1ゲームずつ行を分ける(スマホで点数の途中で折り返さない)
         rows.push(
-          `<tr><td>${Core.roundTitle(e, ri)}</td><td>vs ${opp.map((x) => `<button class="plink" data-action="pplayer" data-id="${x}">${esc(pn(e, x))}</button>`).join("・") || `<span class="faint">(空き)</span>`}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num">${score}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`
+          `<tr><td style="white-space:nowrap">${Core.roundTitle(e, ri)}</td><td>vs ${opp.map((x) => `<button class="plink" data-action="pplayer" data-id="${x}">${esc(pn(e, x))}</button>`).join("・") || `<span class="faint">(空き)</span>`}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num" style="white-space:nowrap">${score}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`
         );
       })
     );
