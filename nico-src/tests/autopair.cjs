@@ -14,6 +14,11 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     e.players = [mk("A", "西", 5), mk("B", "西", 4), mk("C", "西", 2), mk("D", "西", 1), mk("E", "東", 5), mk("F", "東", 4), mk("G", "東", 2), mk("H", "東", 1)]; App.commit(); App.ui.tab = "rounds"; App.render(); });
   // C・D・G・H はシングルス
   await P.evaluate(() => { const e = App.ev(); Core.setSingle(e, ["xC", "xD", "xG", "xH"], true); App.commit(); App.render(); });
+  const opts = await P.$$eval('[data-change="p-tol"] option', (a) => a.map((x) => x.value + ":" + x.textContent));
+  ok(opts.join(",") === "0:前後0まで(同じランクだけ),1:前後1まで,2:前後2まで", "ランク差の上限に「前後0まで」がある " + opts.join(","));
+  await P.selectOption('[data-change="p-tol"]', "0"); await P.waitForTimeout(200);
+  ok(await P.evaluate(() => App.ev().practice.tol === 0), "「前後0まで」を選ぶと保存される");
+  await P.selectOption('[data-change="p-tol"]', "1"); await P.waitForTimeout(200);
   await P.click('#first-round [data-action="auto-pairs"]'); await P.waitForTimeout(300);
   let st = await P.evaluate(() => ({ pairs: App.ev().pairs.map((p) => [p.a, p.b].sort().join("+") + "=" + p.level), sg: App.ev().players.filter((p) => p.single).length }));
   ok(st.pairs.join(",") === "xA+xB=5,xE+xF=5" && st.sg === 4, "自動ペア: 「キャンセル」ならシングルスの人は残す・ペアのランクは2人の平均 " + st.pairs.join(","));

@@ -1440,7 +1440,7 @@ const Core = (() => {
         if (d > tol)
           out.push({
             lv: "warn",
-            t: `ランク差 ${Math.round(d * 10) / 10}(設定は${tol === 0 ? "同じランクだけ" : `前後${tol}まで`})`,
+            t: `ランク差 ${Math.round(d * 10) / 10}(設定は${tol === 0 ? "前後0まで" : `前後${tol}まで`})`,
           });
         if (e.practice.avoidSchool) {
           const same = [];
