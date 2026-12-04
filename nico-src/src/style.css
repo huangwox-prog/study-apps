@@ -4200,3 +4200,4 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 .report-kind{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 @media (max-width:640px){.nav .theme-btn,.nav .report-btn{padding:6px 9px}}
 @media (max-width:380px){.nav .report-btn{display:none}}
+.acct-bill{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}

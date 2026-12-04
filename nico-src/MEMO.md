@@ -333,3 +333,18 @@
 - `clear/index.html` だけは残している(前に配った …/study-apps/clear/ のQRコード・リンクを nico/ へ送るため)。`node build.mjs --root` がこれも作り直す。
 - 上のメモの「`clear/…`」は、今は「`nico-src/…`」のこと。
 - Gmail への知らせ(2026-12-04):報告が増えると、トリガー `reports_ping`(`supabase/notify-mail.sql`、pg_net)が Edge Function `report-notify`(`supabase/functions/report-notify/index.ts`)を呼ぶ。関数は `claim_reports()` でまだ知らせていない報告を取り出し、Gmail(465番)で持ち主へ送る。Secrets は `GMAIL_USER`・`NOTIFY_TO`・`GMAIL_APP_PASSWORD`。関数の「Verify JWT」はオフ(中身は表から読むので、勝手に呼ばれてもメールは増えない)。
+
+## バックアップ(2026-12-04)
+- `.github/workflows/nico-backup.yml` が毎週日曜 3:17 に Supabase を書き出す(public の全部と、auth.users・auth.identities の中身)。暗号化(AES256)して、その実行の Artifacts に90日置く。手で動かすときは Actions → nico-backup → Run workflow。
+- Secrets(GitHub の Settings → Secrets and variables → Actions)は持ち主が入れる: `SUPABASE_DB_URL`(Supabase → Connect → Session pooler の接続文字列)、`BACKUP_PASSPHRASE`(合言葉。忘れると戻せない)。
+- 戻し方: Artifact をダウンロード → `gpg -d nico-backup-YYYYMMDD.tar.gz.gpg | tar -xz` → `public.sql` を SQL Editor か `psql` で流す。
+- 公開リポジトリなので、暗号化していないデータは絶対に置かない。
+
+## 課金(Stripe、2026-12-04、まだ公開していない)
+- Edge Functions: `billing-checkout`(申し込み)・`billing-portal`(解約・カード変更)・`stripe-webhook`(会員の状態を書く。ここだけ)。説明と Secrets は `supabase/functions/_billing.md`。
+- 画面: アカウントのメニューの中。`cloud.js` の `BILLING_ON` が false のあいだは出さない。テストは URL に `?billing=1` を付けて開く(その端末だけ)。
+- 特商法の表示・最終確認画面などがそろってから `BILLING_ON = true` にする。
+
+## ロボット対策(Cloudflare Turnstile、2026-12-04)
+- `cloud.js` の `TURNSTILE_SITE_KEY` にサイトキーを貼ると、ログイン・新規登録・パスワード再設定に確認が出て、Supabase に札(captchaToken)を付けて送る。空のあいだは出さない。
+- 貼ったら Supabase の Authentication → Attack Protection で Turnstile をオンにして、秘密キーを入れる(持ち主が入れる)。順番は「サイトキーを貼って公開 → Supabase をオン」。逆だとログインできなくなる。

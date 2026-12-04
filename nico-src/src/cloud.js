@@ -13,6 +13,12 @@
   /* true のあいだは、ログイン画面に「ログインせずに使う」を出す(今までの使い方。データはその端末だけ)。
    前から使っている人が締め出されないようにするための一時的な入口。有料だけにするときに false にする */
   const ALLOW_GUEST = true;
+  /* 有料会員の申し込み・解約の画面を出すか。特商法の表示などがそろうまでは false。
+   テストするときだけ、URL に ?billing=1 を付けて開くと出る(その端末だけ) */
+  const BILLING_ON = false;
+  /* ロボットによる大量登録を防ぐ確認(Cloudflare Turnstile)。Cloudflare の「サイトキー」(公開してよい方)を貼る。
+   空のあいだは出さない。貼ったら Supabase の Authentication → Attack Protection でも Turnstile をオンにして、秘密キーを入れる */
+  const TURNSTILE_SITE_KEY = "";
   const GUEST_KEY = "clear-guest";
 
   const esc = (s) =>
@@ -35,11 +41,13 @@
 .auth-guest{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--hairline);text-align:center}
 .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 0;font-size:.78rem}.auth-legal a{color:var(--text-tertiary)}
 .account-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
+.auth-cap{display:flex;justify-content:center;min-height:65px}
 `;
 
   /* Supabase のエラーを日本語に */
   function jaError(err) {
     const m = String((err && (err.message || err.error_description)) || err || "");
+    if (/captcha/i.test(m)) return "ロボットでないかの確認がうまくいきませんでした。少し待ってからもう一度押してください";
     if (/Invalid login credentials/i.test(m)) return "メールアドレスかパスワードが違います";
     if (/Email not confirmed/i.test(m)) return "メールの確認がまだです。届いたメールのリンクを押してください";
     if (/already registered|already been registered|User already exists/i.test(m))
@@ -263,6 +271,26 @@
           this.loadProfile()
             .then(() => window.App && App.render && App.render())
             .catch(() => {});
+          // Stripe の支払い画面から戻ってきたとき。会員の状態は Stripe の知らせで少し遅れて変わるので、何回か読み直す
+          const bm = /[?&]billing=(done|cancel)\b/.exec(location.search);
+          if (bm) {
+            history.replaceState(null, "", here() + location.search.replace(/[?&]billing=(done|cancel)\b/, "").replace(/^&/, "?") + location.hash);
+            const say = (t) => setTimeout(() => window.App && App.toast && App.toast(t), 900);
+            if (bm[1] === "cancel") say("お申し込みは取り消しました(料金はかかっていません)");
+            else {
+              say("お申し込みありがとうございます。反映まで少し待ってください");
+              let n = 0;
+              const again = () =>
+                this.loadProfile()
+                  .then((p) => {
+                    window.App && App.render && App.render();
+                    if (p && p.is_subscribed) window.App && App.toast && App.toast("有料会員になりました");
+                    else if (++n < 8) setTimeout(again, 2500);
+                  })
+                  .catch(() => {});
+              setTimeout(again, 2000);
+            }
+          }
         };
         client.auth.onAuthStateChange((event, session) => {
           // この中で Supabase の別の呼び出しを待つと止まることがあるので、次の順番に回す
@@ -324,7 +352,7 @@
     /* 有料会員かどうか(Stripe をつないだあとで使う。今は読むだけ) */
     async loadProfile() {
       if (!this.client || !this.user) return null;
-      const base = "is_subscribed,subscription_status,current_period_end";
+      const base = "is_subscribed,subscription_status,current_period_end,stripe_customer_id";
       // team.sql・cohost.sql をまだ流していないときは、その列なしで読む
       for (const c of [base + ",nickname,team", base + ",nickname", base]) {
         const { data, error } = await this.client.from("profiles").select(c).eq("id", this.user.id).maybeSingle();
@@ -335,6 +363,37 @@
         if (!(error.code === "42703" || /column/i.test(error.message || ""))) throw error;
       }
       return null;
+    },
+    /* 課金(Stripe)。申し込み・解約の画面を出すか */
+    billingOn() {
+      if (BILLING_ON) return true;
+      try {
+        if (/[?&]billing=1\b/.test(location.search)) localStorage.setItem("nico-billing-test", "1");
+        return localStorage.getItem("nico-billing-test") === "1";
+      } catch (e) {
+        return false;
+      }
+    },
+    /* 有料会員になる: Stripe の支払い画面へ(supabase/functions/billing-checkout) */
+    async startCheckout() {
+      return this._billing("billing-checkout");
+    },
+    /* お支払い・解約の管理: Stripe のカスタマーポータルへ(supabase/functions/billing-portal) */
+    async openPortal() {
+      return this._billing("billing-portal");
+    },
+    async _billing(fn) {
+      if (!this.client || !this.user) throw new Error("login");
+      const { data, error } = await this.client.functions.invoke(fn, { body: {} });
+      if (error) {
+        let m = "";
+        try {
+          m = (await error.context.json()).error || "";
+        } catch (e) {}
+        throw new Error(m || error.message || "error");
+      }
+      if (!data || !data.url || !/^https:\/\/(checkout|billing)\.stripe\.com\//.test(data.url)) throw new Error("bad url");
+      location.href = data.url;
     },
     /* 顧問・コーチ用コードで参加したい(ログインのあと、コードを入れる画面を出す) */
     wantCoach() {
@@ -416,12 +475,14 @@
       const dis = this.busy ? "disabled" : "";
       const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
       let body = "";
+      const capBox = TURNSTILE_SITE_KEY ? `<div class="auth-cap" id="auth-cap"></div>` : "";
+      this.captcha = "";
       if (this.mode === "login")
-        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
+        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}${capBox}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
       else if (this.mode === "signup")
-        body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p><button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
+        body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p>${capBox}<button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
-        body = `<h2>パスワードの再設定</h2>${msg}<p class="faint" style="margin:0">登録したメールアドレスに、再設定のリンクを送ります。</p>${email}<button class="btn btn-primary" type="submit" ${dis}>リンクを送る</button><div class="auth-links">${link("login", "ログインに戻る")}</div>`;
+        body = `<h2>パスワードの再設定</h2>${msg}<p class="faint" style="margin:0">登録したメールアドレスに、再設定のリンクを送ります。</p>${email}${capBox}<button class="btn btn-primary" type="submit" ${dis}>リンクを送る</button><div class="auth-links">${link("login", "ログインに戻る")}</div>`;
       else if (this.mode === "newpass")
         body = `<h2>新しいパスワード</h2>${msg}${pass("new-password", "新しいパスワード(8文字以上)")}<button class="btn btn-primary" type="submit" ${dis}>変更してはじめる</button>`;
       else if (this.mode === "sent")
@@ -450,9 +511,36 @@
       if (j) j.addEventListener("click", () => window.Share.open(""));
       const g = f.querySelector("[data-auth-guest]");
       if (g) g.addEventListener("click", () => this.guest && this.guest());
+      if (capBox) this.mountCaptcha();
       const first = f.querySelector("input");
       if (first && !first.value) first.focus();
       else if (f.elements.password) f.elements.password.focus();
+    },
+    /* Cloudflare Turnstile(ロボットでないかの確認)。たいていは何もしなくても自動で終わる */
+    mountCaptcha() {
+      const go = () => {
+        const box = document.getElementById("auth-cap");
+        if (!box || !window.turnstile) return;
+        this.capId = window.turnstile.render(box, {
+          sitekey: TURNSTILE_SITE_KEY,
+          language: "ja",
+          callback: (t) => (this.captcha = t),
+          "expired-callback": () => (this.captcha = ""),
+          "error-callback": () => (this.captcha = ""),
+        });
+      };
+      if (window.turnstile) return go();
+      window.__tsReady = go;
+      if (!document.getElementById("ts-script")) {
+        const sc = document.createElement("script");
+        sc.id = "ts-script";
+        sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsReady";
+        sc.async = true;
+        document.head.appendChild(sc);
+      }
+    },
+    capOpts() {
+      return TURNSTILE_SITE_KEY ? { captchaToken: this.captcha } : {};
     },
     async submit(f) {
       if (this.busy) return;
@@ -474,17 +562,21 @@
         this.show(this.mode, "パスワードは8文字以上にしてください", "err");
         return;
       }
+      if (TURNSTILE_SITE_KEY && ["login", "signup", "reset"].includes(this.mode) && !this.captcha) {
+        this.show(this.mode, "ロボットでないかの確認が終わるまで、少し待ってからもう一度押してください", "err");
+        return;
+      }
       this.busy = true;
       f.querySelector("button[type=submit]").disabled = true;
       try {
         if (this.mode === "login") {
-          const { error } = await c.auth.signInWithPassword({ email: this.email, password: pw.value });
+          const { error } = await c.auth.signInWithPassword({ email: this.email, password: pw.value, options: this.capOpts() });
           if (error) throw error; // 成功したら onAuthStateChange が続きを始める
         } else if (this.mode === "signup") {
           const { data, error } = await c.auth.signUp({
             email: this.email,
             password: pw.value,
-            options: { emailRedirectTo: here(), data: { nickname: this.nick } },
+            options: Object.assign({ emailRedirectTo: here(), data: { nickname: this.nick } }, this.capOpts()),
           });
           if (error) throw error;
           // メールの確認がいる設定なら、session は空で返る
@@ -495,7 +587,7 @@
               "ok"
             );
         } else if (this.mode === "reset") {
-          const { error } = await c.auth.resetPasswordForEmail(this.email, { redirectTo: here() });
+          const { error } = await c.auth.resetPasswordForEmail(this.email, Object.assign({ redirectTo: here() }, this.capOpts()));
           if (error) throw error;
           this.show(
             "sent",

@@ -33,7 +33,7 @@
           ((localStorage.getItem("__nocohost") || localStorage.getItem("__noteam")) && table === "profiles" && /team/.test(st.cols || "")))
         return { data: null, error: { code: "42703", message: "column does not exist" } };
       if (table === "profiles") { const id = (st.filters.find(([k]) => k === "id") || [])[1]; const p = id === uidNow() ? DB.profiles[id] || null : null;
-        const d = p ? { is_subscribed: false, nickname: p.nickname || null, team: p.team || null } : null; return { data: st.single ? d : d ? [d] : [], error: null }; }
+        const d = p ? { is_subscribed: !!p.is_subscribed, subscription_status: p.subscription_status || null, current_period_end: p.current_period_end || null, stripe_customer_id: p.stripe_customer_id || null, nickname: p.nickname || null, team: p.team || null } : null; return { data: st.single ? d : d ? [d] : [], error: null }; }
       let rows = DB[table].filter((r) => canSee(table, r) && st.filters.every(([k, v]) => r[k] === v));
       if (st.op === "update") {
         if (table === "events") rows = rows.filter((r) => r.user_id === uidNow() || coachOf(r));
@@ -137,12 +137,18 @@
       } catch (e) { return { data: null, error: { message: e.message } }; }
     },
     channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
+    // 課金の Edge Function のかわり(本物は Stripe の画面の URL を返す)
+    functions: { async invoke(fn) { if (!session) return { data: null, error: { message: "401", context: { json: async () => ({ error: "login" }) } } };
+      const p = DB.profiles[session.user.id] || {}; (DB.billCalls = DB.billCalls || []).push(fn); persist();
+      if (fn === "billing-checkout") { if (p.is_subscribed) return { data: null, error: { message: "409", context: { json: async () => ({ error: "already" }) } } }; p.stripe_customer_id = p.stripe_customer_id || "cus_test"; DB.profiles[session.user.id] = p; persist(); return { data: { url: "https://checkout.stripe.com/c/pay/test" }, error: null }; }
+      if (fn === "billing-portal") return p.stripe_customer_id ? { data: { url: "https://billing.stripe.com/p/session/test" }, error: null } : { data: null, error: { message: "404", context: { json: async () => ({ error: "no customer" }) } } };
+      return { data: null, error: { message: "unknown" } }; } },
     auth: {
       onAuthStateChange(f) { subs.push(f); setTimeout(() => f("INITIAL_SESSION", session), 0); return { data: { subscription: { unsubscribe() {} } } }; },
       async getSession() { return { data: { session } }; },
-      async signInWithPassword({ email, password }) { const u = DB.users[email]; if (!u || u.pw !== password) return { error: { message: "Invalid login credentials" } }; session = { user: { id: u.id, email } }; localStorage.setItem("__mocksess", JSON.stringify(session)); emit("SIGNED_IN", session); return { data: { session }, error: null }; },
-      async signUp({ email, options }) { window.__lastSignUp = { email, nickname: options && options.data && options.data.nickname }; if (DB.users[email]) return { data: {}, error: { message: "User already registered" } }; return { data: { session: null }, error: null }; },
-      async resetPasswordForEmail() { return { error: null }; },
+      async signInWithPassword({ email, password, options }) { window.__lastCaptcha = options && options.captchaToken; const u = DB.users[email]; if (!u || u.pw !== password) return { error: { message: "Invalid login credentials" } }; session = { user: { id: u.id, email } }; localStorage.setItem("__mocksess", JSON.stringify(session)); emit("SIGNED_IN", session); return { data: { session }, error: null }; },
+      async signUp({ email, options }) { window.__lastCaptcha = options && options.captchaToken; window.__lastSignUp = { email, nickname: options && options.data && options.data.nickname }; if (DB.users[email]) return { data: {}, error: { message: "User already registered" } }; return { data: { session: null }, error: null }; },
+      async resetPasswordForEmail(e, o) { window.__lastCaptcha = o && o.captchaToken; return { error: null }; },
       async updateUser() { return { error: null }; },
       async signOut() { session = null; localStorage.removeItem("__mocksess"); emit("SIGNED_OUT", null); },
     },

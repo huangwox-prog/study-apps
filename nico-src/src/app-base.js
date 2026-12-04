@@ -794,9 +794,19 @@
       tm = C.team ? C.team() : "";
     return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中${nn ? `<span class="acct-nick">${esc(nn)}</span>` : ""}</b><small>${esc(em)}</small></span></button>${
       ui.acctOpen
-        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "ニックネームなし")}${tm ? `<small class="acct-team">${esc(tm)}</small>` : ""}</b><span class="faint">${esc(em)}</span><button class="btn btn-ghost btn-sm" data-action="acct-settings">アカウントの設定(ニックネーム・チーム名)</button><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
+        ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "ニックネームなし")}${tm ? `<small class="acct-team">${esc(tm)}</small>` : ""}</b><span class="faint">${esc(em)}</span><button class="btn btn-ghost btn-sm" data-action="acct-settings">アカウントの設定(ニックネーム・チーム名)</button><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span>${billingHTML(C)}<button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
     }</span>`;
+  }
+  /* 有料会員(Stripe)。申し込み・解約はStripeの画面でする。会員の状態はStripeの知らせ(Webhook)だけが書き換える */
+  function billingHTML(C) {
+    if (!C.billingOn || !C.billingOn()) return "";
+    const p = C.profile || {},
+      st = String(p.subscription_status || ""),
+      end = p.current_period_end ? new Date(p.current_period_end).toLocaleDateString("ja-JP") : "";
+    if (p.is_subscribed)
+      return `<span class="acct-bill"><b>有料会員です</b><span class="faint">${st.includes(":canceling") ? `解約済み(${esc(end)}まで使えます)` : end ? `次の更新日: ${esc(end)}` : ""}</span><button class="btn btn-ghost btn-sm" data-action="bill-portal" ${ui.billBusy ? "disabled" : ""}>お支払い・解約の管理</button></span>`;
+    return `<span class="acct-bill"><span class="faint">${st && st !== "canceled" ? "お支払いが確認できていません" : "無料で使っています"}</span><button class="btn btn-primary btn-sm" data-action="bill-start" ${ui.billBusy ? "disabled" : ""}>有料会員になる(月500円)</button>${p.stripe_customer_id ? `<button class="btn btn-ghost btn-sm" data-action="bill-portal" ${ui.billBusy ? "disabled" : ""}>お支払いの履歴・カードの変更</button>` : ""}</span>`;
   }
   /* 不具合・要望を送る(supabase/report.sql)。どの画面から送ったかは自動で付ける */
   function reportWhere(e) {
@@ -823,6 +833,20 @@
     ${C.user ? "" : `<label class="field"><span>返事の連絡先(なくてもOK・メールなど)</span><input class="input" name="contact" maxlength="100" autocomplete="email" value="${esc(r.contact || "")}"></label>`}
     <p class="faint" style="margin:0;font-size:.85rem">送った画面: ${esc(r.where || reportWhere(e))}(自動で付きます)。名前などの個人情報は、なるべく書かないでください。</p>
     <div class="row"><button class="btn btn-primary" type="submit" ${r.sending ? "disabled" : ""}>${r.sending ? "送っています…" : "送る"}</button></div></form></div>`;
+  }
+  async function billGo(fn) {
+    const C = window.Cloud;
+    if (!C || ui.billBusy) return;
+    ui.billBusy = true;
+    render();
+    try {
+      await C[fn]();
+    } catch (e) {
+      ui.billBusy = false;
+      render();
+      const m = String((e && e.message) || "");
+      toast(m === "already" ? "もう有料会員です" : m === "not configured" ? "お支払いの準備中です" : "お支払いの画面を開けませんでした");
+    }
   }
   /* アカウントの設定: ニックネーム(必須)・チーム・学校名(なくてもOK)。いっしょに練習試合を開くほかの顧問・コーチに見える */
   function acctSetHTML() {
@@ -1612,6 +1636,8 @@
       const x = document.getElementById("set-nick");
       if (x) x.focus();
     },
+    "bill-start": () => billGo("startCheckout"),
+    "bill-portal": () => billGo("openPortal"),
     "report-open": () => {
       ui.report = { kind: "bug", body: "", contact: "", where: reportWhere(ui.view === "event" ? ev() : null) };
       ui.acctOpen = false;
