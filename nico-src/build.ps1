@@ -1,7 +1,7 @@
-# build: src/* -> clear-new/index.html (ASCII comments only; PS 5.1 reads UTF-8 without BOM as ANSI)
+# build: src/* -> nico-new/index.html (ASCII comments only; PS 5.1 reads UTF-8 without BOM as ANSI)
 param([string]$root = (Get-Location).Path)
 $src = Join-Path $root "src"
-$out = Join-Path $root "clear-new"
+$out = Join-Path $root "nico-new"
 New-Item -ItemType Directory -Force $out | Out-Null
 $rd = { param($n) [IO.File]::ReadAllText((Join-Path $src $n), [Text.Encoding]::UTF8) }
 $css = & $rd "style.css"; $core = & $rd "core.js"; $a = & $rd "app-base.js"; $b = & $rd "app-league.js"; $c = & $rd "app-practice.js"; $st = & $rd "app-stats.js"; $d = & $rd "app-roster.js"; $cloud = & $rd "cloud.js"; $share = & $rd "share.js"; $qr = & $rd "vendor-qrcode.js"; $ash = & $rd "app-share.js"; $head = (& $rd "head.html").Trim()

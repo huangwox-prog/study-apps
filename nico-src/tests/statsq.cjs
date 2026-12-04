@@ -2,7 +2,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => { const br = await chromium.launch({ executablePath: process.env.CHROME || undefined }); const p = await br.newPage({ viewport: { width: 1280, height: 1000 } }); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file:///home/claude/study-apps/clear/tests/site/clear/plain.html"); await p.waitForTimeout(400);
+  await p.goto("file:///home/claude/study-apps/nico-src/tests/site/clear/plain.html"); await p.waitForTimeout(400);
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
   await p.evaluate(() => { App.ui.tab = "pstats"; App.render(); }); await p.waitForSelector(".wr-table");
   const info = await p.evaluate(() => { const e = App.ev(); return { r: e.practice.rounds.length, fin: e.practice.rounds.every((r) => r.matches.every((m) => Core.pOutcome(e, m).winner)), days: [...new Set(e.practice.rounds.map((r) => r.day))].join(",") }; });

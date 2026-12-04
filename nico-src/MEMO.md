@@ -13,7 +13,7 @@
 | 作り直しの部品 | `src/`(下の「ファイルの分け方」)と `build.ps1` / `build.mjs` |
 
 - 反映の状況(2026-11-13): claude.ai 版も GitHub 版も、作り直し版に更新済み。GitHub へは、git が無いPCだったので、ブラウザの「Upload files」で `index.html`・`MEMO.md`・`build.ps1`・`確認表.md`(`clear/`)と `src/`(`clear/src/`)を上げた。
-- `build.ps1 -root <フォルダ>` が `src/*` を `clear-new/index.html`(と claude.ai 用の `artifact.html`)に1ファイルにまとめる。PowerShell 5.1 は BOM なしの UTF-8 を ANSI で読むので、`build.ps1` の中は ASCII だけにする。
+- `build.ps1 -root <フォルダ>` が `src/*` を `nico-new/index.html`(と claude.ai 用の `artifact.html`)に1ファイルにまとめる。PowerShell 5.1 は BOM なしの UTF-8 を ANSI で読むので、`build.ps1` の中は ASCII だけにする。
 - `src/test.html` をブラウザで開くと、計算部のテスト(36件)が走る。タイトルが `PASS n` になれば通っている。
 - GitHub 版の保存先はブラウザ(localStorage、キー `arca-league-v1`)。claude.ai 版は claude.ai の db(`events` コレクション、1件=1つ)。中身は同じ。直したら両方に反映する。
 - 保存キー `arca-league-v1` / `arca-league-theme` は旧名のまま変えない(変えると今までのデータが読めなくなる)。
@@ -193,7 +193,7 @@
 - プライバシーポリシーの「運営用のアカウントには2段階認証」は、Gmail(sumatchi408)・GitHub(2026-11-28)とも設定済み。
 
 ## claude.ai 版の出し直し(2026-11-28)
-- `node build.mjs` が `clear-new/artifact-doc.html` も作る。これを claude.ai 版(slug `2eefc904-caf9-41b1-94a4-54c90cfa0108`、短いURLは `6oAYFc7wQDsfhPSrSaPSWK`、題名は2026-11-28に「ラブオール」)の `index.html` として出し直す(`<!DOCTYPE html>` が無いと受け付けない)。題名は「スマッチ」に変えた。
+- `node build.mjs` が `nico-new/artifact-doc.html` も作る。これを claude.ai 版(slug `2eefc904-caf9-41b1-94a4-54c90cfa0108`、短いURLは `6oAYFc7wQDsfhPSrSaPSWK`、題名は2026-11-28に「ラブオール」)の `index.html` として出し直す(`<!DOCTYPE html>` が無いと受け付けない)。題名は「スマッチ」に変えた。
 - 2026-11-28 の時点で、claude.ai 版も GitHub 版と同じ中身(部員名簿・成績の画面・整理・規約へのリンク)。claude.ai 版の部員名簿は、claude.ai の db の `roster` コレクションに保存される。
 
 ## 選手用コード(2026-11-28)
@@ -326,3 +326,8 @@
 - 届く先は Supabase の `reports` 表(Table Editor で見る)。アプリからは `send_report` 関数で送るだけで、読めない。`done` 列は対応済みの印に使う。いたずら対策:全体で1分に30件、ログイン中の人は10分に10件まで。
 - 表と関数は `supabase/report.sql`(SQL Editor で1回流す)。流す前に公開しても、送ると「まだ送れません(準備中)」が出るだけで、書いた内容は消えない。
 - テストは `tests/report.cjs`。
+
+## フォルダの名前(2026-12-04)
+- ソースのフォルダを `clear/` から `nico-src/` に変えた(中身は同じ)。作った物の置き場も `clear-new/` → `nico-new/`。
+- `clear/index.html` だけは残している(前に配った …/study-apps/clear/ のQRコード・リンクを nico/ へ送るため)。`node build.mjs --root` がこれも作り直す。
+- 上のメモの「`clear/…`」は、今は「`nico-src/…`」のこと。

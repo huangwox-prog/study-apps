@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), out = join(here, "site", "clear");
 mkdirSync(out, { recursive: true });
 const cloudPath = join(root, "src", "cloud.js"), real = readFileSync(cloudPath, "utf8");
-const build = () => { execSync("node build.mjs", { cwd: root }); return readFileSync(join(root, "clear-new", "index.html"), "utf8"); };
+const build = () => { execSync("node build.mjs", { cwd: root }); return readFileSync(join(root, "nico-new", "index.html"), "utf8"); };
 try {
   writeFileSync(cloudPath, real.replace(/const SUPABASE_URL = "[^"]*";/, 'const SUPABASE_URL = "https://x.supabase.co";').replace(/const SUPABASE_ANON_KEY = "[^"]*";/, 'const SUPABASE_ANON_KEY = "test";'));
   const cloudHtml = build();

@@ -13,7 +13,7 @@
 - 複数校の顧問・コーチで共同開催(同じ画面を共有・連絡チャット・お知らせ)
 - シングルス・ダブルスの勝率と対戦結果、PDFで保存
 
-[開く](https://huangwox-prog.github.io/study-apps/nico/) ・ ソースは `clear/`
+[開く](https://huangwox-prog.github.io/study-apps/nico/) ・ ソースは `nico-src/`
 
 ## 学習アプリ
 
