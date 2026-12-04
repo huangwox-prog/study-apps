@@ -29,10 +29,12 @@ Deno.serve(async (req) => {
       subscription_status: sub.status + (sub.cancel_at_period_end ? ":canceling" : ""),
       current_period_end: end ? new Date(end * 1000).toISOString() : null,
     };
-    const { data } = await admin.from("profiles").update(row).eq("stripe_customer_id", customer).select("id");
+    const { data, error } = await admin.from("profiles").update(row).eq("stripe_customer_id", customer).select("id");
+    if (error) throw new Error("db: " + error.message); // 500 を返して、Stripe にもう一度送ってもらう
     // まだ customer が結びついていなければ、申し込みに付けた user_id で結ぶ
     if ((!data || !data.length) && sub.metadata && sub.metadata.user_id) {
-      await admin.from("profiles").update({ ...row, stripe_customer_id: customer }).eq("id", sub.metadata.user_id);
+      const { error: e2 } = await admin.from("profiles").update({ ...row, stripe_customer_id: customer }).eq("id", sub.metadata.user_id);
+      if (e2) throw new Error("db: " + e2.message);
     }
   };
   try {

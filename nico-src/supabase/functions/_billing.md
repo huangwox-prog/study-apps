@@ -19,5 +19,7 @@ Stripe の Webhook の送り先: `https://wcpksigsukcpljazeomp.supabase.co/funct
 - Stripe のサンドボックス(`acct_1UiRnNFS5ogG7RKW`)に商品「にこシステム 有料会員」月500円(`price_1UiukOFS5ogG7RKWDKWG169y`)。
 - Webhook の送り先「elegant-breeze」(`we_1UiulzFS5ogG7RKWEIRZ2a1H`)。4つのイベント。
 - Supabase の Secrets: `STRIPE_SECRET_KEY`(sk_test)・`STRIPE_WEBHOOK_SECRET`・`STRIPE_PRICE`・`APP_URL` は入れた。初期メンバー価格はまだ。
+- `supabase/billing.sql`(profiles を service_role が書き換える権限)を流してある。これがないと Webhook は 200 を返しても会員にならない(12/4 に見つけて直した)。
+- 12/4 にテストカードで申し込み → 有料会員になる → 「お支払い・解約の管理」で Stripe のポータルが開くところまで確認した。
 - カスタマーポータルの設定は、Stripe の画面で作らなくても、`billing-portal` が最初に呼ばれたときに作る。
 - 本番(お金を本当にもらう)にするとき: Stripe の本人確認と口座 → 本番の商品・Webhook を作り直す → Secrets を本番の鍵に入れ替える → `BILLING_ON = true`。

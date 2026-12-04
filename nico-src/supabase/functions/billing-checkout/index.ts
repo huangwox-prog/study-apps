@@ -33,7 +33,8 @@ Deno.serve(async (req) => {
   if (!customer) {
     const c = await stripe.customers.create({ email: user.email || undefined, metadata: { user_id: user.id } });
     customer = c.id;
-    await admin.from("profiles").upsert({ id: user.id, email: user.email, stripe_customer_id: customer });
+    const { error: e1 } = await admin.from("profiles").update({ stripe_customer_id: customer }).eq("id", user.id);
+    if (e1) return json({ error: "db: " + e1.message }, 500);
   }
   // 初期メンバー価格: EARLY_UNTIL より前に登録した人
   const early = Deno.env.get("STRIPE_PRICE_EARLY"),
