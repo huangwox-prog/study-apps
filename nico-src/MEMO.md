@@ -331,3 +331,4 @@
 - ソースのフォルダを `clear/` から `nico-src/` に変えた(中身は同じ)。作った物の置き場も `clear-new/` → `nico-new/`。
 - `clear/index.html` だけは残している(前に配った …/study-apps/clear/ のQRコード・リンクを nico/ へ送るため)。`node build.mjs --root` がこれも作り直す。
 - 上のメモの「`clear/…`」は、今は「`nico-src/…`」のこと。
+- Gmail への知らせ(2026-12-04):報告が増えると、トリガー `reports_ping`(`supabase/notify-mail.sql`、pg_net)が Edge Function `report-notify`(`supabase/functions/report-notify/index.ts`)を呼ぶ。関数は `claim_reports()` でまだ知らせていない報告を取り出し、Gmail(465番)で持ち主へ送る。Secrets は `GMAIL_USER`・`NOTIFY_TO`・`GMAIL_APP_PASSWORD`。関数の「Verify JWT」はオフ(中身は表から読むので、勝手に呼ばれてもメールは増えない)。
