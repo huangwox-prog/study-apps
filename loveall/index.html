@@ -24,14 +24,14 @@ a{color:inherit}
 img{max-width:100%;height:auto;display:block}
 .in{max-width:1440px;margin:0 auto;padding:0 var(--pad)}
 header.top{position:sticky;top:0;z-index:10;background:rgba(241,240,236,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:68px}
+header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:clamp(72px,7vw,104px)}
 .logo{display:flex;align-items:center;text-decoration:none;flex-shrink:0}
-.logo svg{height:44px!important}
-.nav{display:flex;align-items:center;gap:22px;font-size:.92rem}
+.logo svg{height:clamp(46px,4.6vw,72px)!important}
+.nav{display:flex;align-items:center;gap:22px;font-size:.98rem}
 .nav a.t{text-decoration:none;color:var(--sub)}
 .nav a.t:hover{color:var(--ink)}
 @media(max-width:820px){.nav a.t{display:none}}
-@media(max-width:480px){.logo svg{height:34px!important}.nav{gap:6px}.btn.sm{padding:7px 10px;font-size:.8rem}}
+@media(max-width:480px){.logo svg{height:38px!important}.nav{gap:6px}.btn.sm{padding:7px 10px;font-size:.8rem}}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);white-space:nowrap;font-size:.98rem}
 .btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.main:hover{background:var(--blue-d)}
@@ -147,6 +147,7 @@ footer a{color:var(--faint)}
   <a class="logo" href="./" aria-label="にこシステム"><svg class="nico-logo" height="58" style="height:58px;width:auto;display:block;color:#3046e8" viewBox="-2 16 394 140" fill="none" role="img" aria-label="にこシステム"><defs><mask id="nico-face" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="52"><rect width="40" height="52" fill="#fff"/><circle cx="15.6" cy="35.5" r="2" fill="#000"/><circle cx="24.4" cy="35.5" r="2" fill="#000"/><path d="M14 40.5c2.6 3.6 9.4 3.6 12 0" stroke="#000" stroke-width="2.5" stroke-linecap="round" fill="none"/></mask></defs><path d="M23.7 122.6C23.7 116.6 26.3 113.7 30.9 113.7C35.4 113.7 38.0 116.6 38.0 121.8V150.0H57.6V117.4C57.6 105.0 51.7 97.2 40.2 97.2C32.1 97.2 26.9 101.1 23.4 107.0V98.4H4.1V150.0H23.7Z M64.5 150.0H84.0V98.4H64.5ZM74.2 95.0C80.3 95.0 84.6 91.1 84.6 85.5C84.6 80.1 80.3 76.2 74.2 76.2C68.1 76.2 63.8 80.1 63.8 85.5C63.8 91.1 68.1 95.0 74.2 95.0Z M116.5 151.1C132.0 151.1 142.8 141.7 142.8 128.4H124.2C123.9 133.1 121.0 136.0 116.9 136.0C111.7 136.0 108.7 131.5 108.7 124.2C108.7 116.7 111.7 112.4 116.9 112.4C121.0 112.4 123.9 115.2 124.2 119.8H142.8C142.4 106.4 131.6 97.2 116.5 97.2C100.0 97.2 88.9 108.1 88.9 124.2C88.9 140.3 99.9 151.1 116.5 151.1Z" fill="currentColor"/><g transform="rotate(-12 178.0 120.1) translate(126.4 22.1) scale(2.5)"><path d="M3 2h34l-9 26H12z" fill="currentColor" opacity=".35"/><path d="M11 2l3 26M20 2v26M29 2l-3 26M6 12h28" stroke="currentColor" stroke-width="2.2" opacity=".6"/><path d="M11 27h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="38" r="12" fill="currentColor" mask="url(#nico-face)"/></g><path d="M234.8 150.3C240.2 150.3 243.3 147.7 243.3 143.7C243.3 140.1 240.4 138.2 236.8 137.4L234.8 136.9C232.9 136.4 231.3 135.7 231.3 134.1C231.3 132.7 232.6 131.6 234.9 131.6C237.1 131.6 238.5 132.6 238.7 134.3H243.0C242.9 130.5 239.7 127.8 234.9 127.8C230.2 127.8 226.7 130.5 226.7 134.4C226.7 137.6 228.9 139.4 232.6 140.3L235.0 140.9C237.4 141.5 238.8 142.2 238.8 143.7C238.8 145.4 237.2 146.5 234.8 146.5C232.4 146.5 230.6 145.4 230.5 143.2H226.1C226.2 147.8 229.6 150.3 234.8 150.3Z M260.8 150.0H265.3V141.7L273.2 128.1H268.0L264.4 134.9C263.9 135.9 263.5 136.8 263.1 138.0C262.6 136.8 262.2 135.9 261.7 134.9L258.0 128.1H252.7L260.8 141.7Z M291.4 150.3C296.7 150.3 299.8 147.7 299.8 143.7C299.8 140.1 297.0 138.2 293.3 137.4L291.3 136.9C289.5 136.4 287.9 135.7 287.9 134.1C287.9 132.7 289.1 131.6 291.4 131.6C293.7 131.6 295.1 132.6 295.2 134.3H299.5C299.5 130.5 296.3 127.8 291.5 127.8C286.7 127.8 283.3 130.5 283.3 134.4C283.3 137.6 285.5 139.4 289.2 140.3L291.6 140.9C294.0 141.5 295.3 142.2 295.3 143.7C295.3 145.4 293.8 146.5 291.4 146.5C289.0 146.5 287.2 145.4 287.0 143.2H282.7C282.8 147.8 286.2 150.3 291.4 150.3Z M309.7 131.8H316.4V150.0H320.8V131.8H327.5V128.1H309.7Z M338.1 150.0H352.7V146.2H342.6V140.8H351.9V137.1H342.6V131.8H352.7V128.1H338.1Z M363.8 150.0H368.3V139.7C368.3 138.0 368.1 134.8 368.1 132.2C368.9 135.1 369.7 138.1 370.3 139.7L373.9 150.0H377.7L381.3 139.7C381.8 138.1 382.8 134.9 383.5 132.0C383.4 134.7 383.3 138.0 383.3 139.7V150.0H387.8V128.1H380.9L377.5 138.1C377.0 139.5 376.3 142.5 375.8 144.8C375.3 142.4 374.7 139.5 374.2 138.1L370.7 128.1H363.8Z" fill="currentColor"/></svg></a>
   <nav class="nav">
     <a class="t" href="#practice">練習試合</a>
+    <a class="t" href="#prio">優先順位</a>
     <a class="t" href="#student">選手の入力</a>
     <a class="t" href="#tournament">リーグ・トーナメント</a>
     <a class="t" href="#price">料金</a>
@@ -198,7 +199,16 @@ footer a{color:var(--faint)}
   <figure class="shot"><img src="shot-rounds.png" alt="回転ごとの対戦表" width="1602" height="1160" loading="lazy"><figcaption>見本（架空の3校・32人）の1回転目。休みの組も下に出ます。</figcaption></figure>
 </div></section>
 
-<section class="feat rev" id="student"><div class="in">
+<section class="feat rev" id="prio"><div class="in">
+  <div class="fh"><p class="no">組み方の優先順位</p><h2>何を優先して組むかを、先生が並べて決める</h2></div>
+  <div class="txt">
+    <p>「前と同じ相手にしない」「別の学校と当てる」「ランクが近い人と当てる」など、組むときに大事にしたいことを、上から順に並べるだけ。上にあるものほど優先して組みます。</p>
+    <p>つかんで動かすか ▲▼ で入れ替えられて、使わない項目はチェックを外せば外れます。学年・県・ブロックで分けることもできます。</p>
+  </div>
+  <figure class="shot"><img src="shot-prio.png" alt="組むときの優先順位の画面。1番目が前に当たった組み合わせを避ける、2番目が別の学校の人と当てる、3番目がランクが近い人と当てる。その下に使わない項目が並んでいる" width="1360" height="1084" loading="lazy"><figcaption>上ほど優先。左の矢印が「優先の高さ」です。</figcaption></figure>
+</div></section>
+
+<section class="feat" id="student"><div class="in">
   <div class="fh"><p class="no">選手の入力</p>
     <h2>QRコードを読み取れば、選手が自分のスマホで点数を入れられる</h2></div>
   <div class="txt">
@@ -208,7 +218,7 @@ footer a{color:var(--faint)}
   <div class="phones"><figure><div class="phone"><img src="shot-qr.png" alt="先生の画面に出る試合コードのQRコードと8桁の番号" width="390" height="844" loading="lazy"></div><figcaption>先生がQRコードを見せる</figcaption></figure><figure><div class="phone"><img src="shot-student.png" alt="選手の画面。1回転目の試合と、点数を入れるボタンが並んでいる" width="390" height="844" loading="lazy"></div><figcaption>選手のスマホで点数を入れる</figcaption></figure></div>
 </div></section>
 
-<section class="feat" id="stats"><div class="in">
+<section class="feat rev" id="stats"><div class="in">
   <div class="fh"><p class="no">成績</p>
     <h2>入れた点数が、そのまま成績になる</h2></div>
   <div class="txt">
@@ -217,7 +227,7 @@ footer a{color:var(--faint)}
   <figure class="shot"><img src="shot-stats.png" alt="成績の画面。学校ごとに選手の試合数・勝敗・勝率が並んでいる" width="1572" height="1218" loading="lazy"><figcaption>学校ごとの成績。勝率の棒と、回転ごとの出場（●）が並びます。</figcaption></figure>
 </div></section>
 
-<section class="feat rev" id="tournament"><div class="in">
+<section class="feat" id="tournament"><div class="in">
   <div class="fh"><p class="no">リーグ戦・トーナメント</p>
     <h2>順位の決め方とシードで、もう迷わない</h2></div>
   <div class="txt">
