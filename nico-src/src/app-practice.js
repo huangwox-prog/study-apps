@@ -566,7 +566,7 @@
             bad = Core.gameWarn(e, x, y);
           return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}"><span>-</span><input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}"></div>`;
         }).join("")}
-      <div class="row"><button class="qwin ${o.winner === "a" ? "on" : ""}" data-action="pqwin" ${cur} data-w="a"><span>${o.winner === "a" ? "○ " : ""}<span class="w-wide">左</span><span class="w-narrow">上</span>が勝ち</span></button><button class="qwin ${o.winner === "b" ? "on" : ""}" data-action="pqwin" ${cur} data-w="b"><span>${o.winner === "b" ? "○ " : ""}<span class="w-wide">右</span><span class="w-narrow">下</span>が勝ち</span></button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
+      <div class="row"><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
     return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}</span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
@@ -671,27 +671,39 @@
       pr && pmap[pr.a] && pmap[pr.b] && (pmap[pr.a].school || "").trim() !== (pmap[pr.b].school || "").trim();
     const mixedPairs = e.pairs.filter(isMixed),
       mixedIds = new Set(mixedPairs.flatMap((pr) => [pr.a, pr.b]));
-    const base = App.keepOrder(
+    const base = e.players.filter((p) => !mixedIds.has(p.id));
+    /* 学校ごとに、ペアをいちばん上(ペアのランクの高い順)、その下にペアでない人(ランクの高い順)。
+       ペアを作る・解くと並べ直す。ランクを変えただけでは行を動かさない(押している行が飛ばないように。開き直すと並ぶ) */
+    const units = [],
+      useen = new Set();
+    base.forEach((p) => {
+      if (useen.has(p.id)) return;
+      const pr = pairOf[p.id],
+        m = pr && pmap[Core.partnerOf(e, p.id)];
+      if (m && !mixedIds.has(m.id)) {
+        useen.add(p.id);
+        useen.add(m.id);
+        const two = [p, m].sort((x, y) => y.level - x.level || (x.name || "").localeCompare(y.name || "", "ja"));
+        units.push({ id: "pair:" + pr.id, school: p.school, pair: 1, lv: Core.pairLevel(e, pr), name: two[0].name || "", members: two });
+      } else {
+        useen.add(p.id);
+        units.push({ id: p.id, school: p.school, pair: 0, lv: p.level, name: p.name || "", members: [p] });
+      }
+    });
+    const ordered = App.keepOrder(
       `roster:${e.id}`,
-      e.players.filter((p) => !mixedIds.has(p.id)),
+      units,
       (a, b) =>
         (a.school || "").localeCompare(b.school || "", "ja") ||
-        b.level - a.level ||
-        (a.name || "").localeCompare(b.name || "", "ja")
+        b.pair - a.pair ||
+        b.lv - a.lv ||
+        a.name.localeCompare(b.name, "ja")
     );
     const rows = [],
-      seen = new Set(),
       partnerRow = new Set();
-    base.forEach((p) => {
-      if (seen.has(p.id)) return;
-      rows.push(p);
-      seen.add(p.id);
-      const m = pairOf[p.id] && pmap[Core.partnerOf(e, p.id)];
-      if (m && !seen.has(m.id)) {
-        rows.push(m);
-        seen.add(m.id);
-        partnerRow.add(m.id);
-      }
+    ordered.forEach((u) => {
+      rows.push(...u.members);
+      if (u.members[1]) partnerRow.add(u.members[1].id);
     });
     const mixedStart = rows.length;
     mixedPairs.forEach((pr) => {

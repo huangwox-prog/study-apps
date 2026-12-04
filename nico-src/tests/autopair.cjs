@@ -19,6 +19,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.selectOption('[data-change="p-tol"]', "0"); await P.waitForTimeout(200);
   ok(await P.evaluate(() => App.ev().practice.tol === 0), "「前後0まで」を選ぶと保存される");
   await P.selectOption('[data-change="p-tol"]', "1"); await P.waitForTimeout(200);
+  // 名簿: 真ん中の2人(西のC・D)をペアにすると、西のいちばん上に来る。その下はランクの高い順
+  await P.evaluate(() => { const e = App.ev(); Core.setSingle(e, ["xC", "xD", "xG", "xH"], false); App.commit(); App.render(); });
+  await P.click('.chk[data-id="xC"]'); await P.click('.chk[data-id="xD"]'); await P.waitForTimeout(200);
+  const pb = await P.$('[data-action="pair-go"]'); if (pb) await pb.click(); await P.waitForTimeout(300);
+  const order = await P.$$eval("#first-round .c-name b", (a) => a.map((x) => x.textContent).join(""));
+  ok(order === "CDABEFGH", "名簿: 作ったペアはその学校のいちばん上・残りはランクの高い順 " + order);
+  await P.evaluate(() => { const e = App.ev(); e.pairs = []; App.commit(); Core.setSingle(e, ["xC", "xD", "xG", "xH"], true); App.commit(); App.render(); });
   await P.click('#first-round [data-action="auto-pairs"]'); await P.waitForTimeout(300);
   let st = await P.evaluate(() => ({ pairs: App.ev().pairs.map((p) => [p.a, p.b].sort().join("+") + "=" + p.level), sg: App.ev().players.filter((p) => p.single).length }));
   ok(st.pairs.join(",") === "xA+xB=5,xE+xF=5" && st.sg === 4, "自動ペア: 「キャンセル」ならシングルスの人は残す・ペアのランクは2人の平均 " + st.pairs.join(","));
@@ -29,9 +36,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.click('[data-action="first-round"]'); await P.waitForTimeout(500);
   const mid = await P.evaluate(() => App.ev().practice.rounds[0].matches[0].id);
   await P.evaluate((id) => document.getElementById("pm-" + id).scrollIntoView({ block: "center" }), mid); await P.click(`#pm-${mid} .pm-mid`); await P.waitForTimeout(300); 
-  ok(/上が勝ち/.test(await P.innerText(`#pm-${mid}`)) && /下が勝ち/.test(await P.innerText(`#pm-${mid}`)), "スマホでは「上が勝ち/下が勝ち」");
-  await P.setViewportSize({ width: 1280, height: 900 }); await P.waitForTimeout(200);
-  ok(/左が勝ち/.test(await P.innerText(`#pm-${mid}`)), "広い画面では「左が勝ち」");
+  ok(!(await P.$(`#pm-${mid} .qwin`)), "試合カードに「左が勝ち・右が勝ち」は出さない(押すと点数が消えるので)");
   ok(await P.$('.mtable input.court-in[placeholder="コート"]'), "対戦表のコートの欄に「コート」と出る");
   await P.click('[data-action="tab"][data-tab="pstats"]'); await P.waitForTimeout(300);
   await P.click("main >> text=ダブルスの勝率"); await P.waitForTimeout(200);
