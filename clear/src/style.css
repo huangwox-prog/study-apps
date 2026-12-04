@@ -2598,7 +2598,8 @@ details[open] > summary {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
-.theme-btn {
+.theme-btn,
+.report-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3754,9 +3755,9 @@ details[open] > summary {
 .acct-pop b{word-break:break-all}
 .acct-pop .btn{align-self:flex-start;margin-top:4px}
 @media (max-width:640px){.acct small{max-width:9em}}
-@media (max-width:640px){.acct small{display:none}.acct b{white-space:nowrap}.theme-btn .tt{display:none}}
+@media (max-width:640px){.acct small{display:none}.acct b{white-space:nowrap}.theme-btn .tt,.report-btn .tt{display:none}}
 @media (max-width:640px){.acct-wrap{position:static}.acct-pop{left:12px;right:12px;width:auto;top:calc(100% + 4px)}}
-.nav{padding-top:4px;padding-bottom:4px;min-height:48px}.nav #ev-switch{height:36px;padding-top:4px;padding-bottom:4px;max-width:min(380px,45vw);font-size:.92rem}.nav .theme-btn{padding:6px 12px}.acct{padding:3px 10px 3px 4px}
+.nav{padding-top:4px;padding-bottom:4px;min-height:48px}.nav #ev-switch{height:36px;padding-top:4px;padding-bottom:4px;max-width:min(380px,45vw);font-size:.92rem}.nav .theme-btn,.nav .report-btn{padding:6px 12px}.acct{padding:3px 10px 3px 4px}
 /* QR: どの画面でも正方形のまま全部見えるように(ボタンの高さの決まりに引っぱられない) */
 .share-qr{width:min(320px,78vw)!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1/1;padding:0!important;line-height:0}
 .share-qr svg{width:100%!important;height:100%!important}
@@ -4188,3 +4189,10 @@ body:has(.chat-fab) main.page{padding-bottom:130px}
 @media (max-width:640px){.bell-wrap{position:static}.bell-pop{left:12px;right:12px;width:auto;top:calc(100% + 4px)}.bell-btn{width:40px;height:40px}}
 @media print{.bell-wrap{display:none!important}}
 [data-theme="dark"] .bell-pop{background:#1b1e27}
+/* 不具合・要望を送る */
+.report-form{width:min(520px,100%)}
+.report-form textarea{min-height:140px;resize:vertical;font:inherit;line-height:1.6}
+.report-kinds{gap:8px 16px;flex-wrap:wrap}
+.report-kind{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+@media (max-width:640px){.nav .theme-btn,.nav .report-btn{padding:6px 9px}}
+@media (max-width:380px){.nav .report-btn{display:none}}

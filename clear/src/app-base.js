@@ -634,6 +634,14 @@
         .filter((x) => x.name && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file")
         .map((x) => [x.name, x.value]);
     });
+    // 不具合・要望の欄も、描き直しで消さない
+    const rf = ui.report && document.querySelector('form[data-form="report"]');
+    if (rf) {
+      ui.report.body = rf.elements.body.value;
+      if (rf.elements.contact) ui.report.contact = rf.elements.contact.value;
+      const k = rf.querySelector("input[name=kind]:checked");
+      if (k) ui.report.kind = k.value;
+    }
     const drafts = Object.entries(draftCache)
       .filter(([k]) => k.endsWith(":" + (ui.view === "event" ? currentId : ui.view)))
       .map(([k, v]) => [k.split(":")[0], v]);
@@ -707,7 +715,7 @@
     scrollTo(0, 0);
   });
   function pageHTML(e) {
-    return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}`;
+    return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${reportHTML(e)}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
@@ -767,7 +775,7 @@
             .join("")}</select>`
         : "";
     return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${App.trialBadge()}${sel}
-    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
+    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-action="report-open" aria-label="不具合・要望を送る" title="不具合・要望を送る">✉<span class="tt"> 不具合・要望</span></button>` : ""}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
   /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
@@ -788,6 +796,31 @@
         ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "ニックネームなし")}${tm ? `<small class="acct-team">${esc(tm)}</small>` : ""}</b><span class="faint">${esc(em)}</span><button class="btn btn-ghost btn-sm" data-action="acct-settings">アカウントの設定(ニックネーム・チーム名)</button><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span><button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
     }</span>`;
+  }
+  /* 不具合・要望を送る(supabase/report.sql)。どの画面から送ったかは自動で付ける */
+  function reportWhere(e) {
+    if (!e) return ui.view === "roster" ? "部員名簿" : "はじめの画面";
+    const m = { practice: "練習試合", league: "リーグ戦", tournament: "トーナメント" }[e.mode] || e.mode || "";
+    const t = tabsFor(e).find((x) => x[0] === ui.tab);
+    return `${m}「${String(e.name || "").slice(0, 40)}」${t ? ` / ${t[1]}` : ""}`;
+  }
+  function reportHTML(e) {
+    const C = window.Cloud;
+    if (!ui.report || !C || !C.configured) return "";
+    const r = ui.report;
+    const kinds = [
+      ["bug", "不具合(動かない・おかしい)"],
+      ["idea", "要望(こうしてほしい)"],
+      ["other", "その他"],
+    ];
+    return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望を送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
+    <div class="row report-kinds" role="radiogroup" aria-label="種類">${kinds
+      .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${v}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
+      .join("")}</div>
+    <label class="field"><span>内容(2000文字まで)</span><textarea class="input" name="body" id="report-body" rows="6" maxlength="2000" required placeholder="例: 2回転目を作ると、同じ人が2回入ってしまう。&#10;どの操作をしたら、どうなったかを書いてもらえると助かります。">${esc(r.body || "")}</textarea></label>
+    ${C.user ? "" : `<label class="field"><span>返事の連絡先(なくてもOK・メールなど)</span><input class="input" name="contact" maxlength="100" autocomplete="email" value="${esc(r.contact || "")}"></label>`}
+    <p class="faint" style="margin:0;font-size:.85rem">送った画面: ${esc(r.where || reportWhere(e))}(自動で付きます)。名前などの個人情報は、なるべく書かないでください。</p>
+    <div class="row"><button class="btn btn-primary" type="submit" ${r.sending ? "disabled" : ""}>${r.sending ? "送っています…" : "送る"}</button></div></form></div>`;
   }
   /* アカウントの設定: ニックネーム(必須)・チーム・学校名(なくてもOK)。いっしょに練習試合を開くほかの顧問・コーチに見える */
   function acctSetHTML() {
@@ -852,7 +885,7 @@
   /* 規約などへのリンク(はじめの画面のいちばん下) */
   function legalFooter() {
     const u = "https://huangwox-prog.github.io/study-apps/loveall/";
-    return `<p class="legal-foot"><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
+    return `<p class="legal-foot"><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望を送る</button>` : ""}</p>`;
   }
   /* ログインしているときだけ:アカウントとログアウト、ログイン前のデータの取り込み */
   function accountHTML() {
@@ -1577,6 +1610,22 @@
       const x = document.getElementById("set-nick");
       if (x) x.focus();
     },
+    "report-open": () => {
+      ui.report = { kind: "bug", body: "", contact: "", where: reportWhere(ui.view === "event" ? ev() : null) };
+      ui.acctOpen = false;
+      render();
+      const x = document.getElementById("report-body");
+      if (x) x.focus();
+    },
+    "report-close": () => {
+      ui.report = null;
+      render();
+    },
+    "report-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      ui.report = null;
+      render();
+    },
     "acct-set-close": () => {
       ui.acctSet = false;
       render();
@@ -1959,6 +2008,28 @@
     },
   });
   Object.assign(F, {
+    report: async (f) => {
+      const r = ui.report;
+      if (!r || r.sending) return;
+      const kind = (f.querySelector("input[name=kind]:checked") || {}).value || "bug",
+        body = String(f.elements.body.value || "").trim(),
+        contact = f.elements.contact ? String(f.elements.contact.value || "").trim() : "";
+      Object.assign(r, { kind, body, contact });
+      if (!body) return toast("内容を書いてください");
+      r.sending = true;
+      render();
+      try {
+        await window.Cloud.sendReport(kind, body, r.where, contact);
+        ui.report = null;
+        render();
+        toast("送りました。ありがとうございます");
+      } catch (e) {
+        r.sending = false;
+        render();
+        const m = (e && (e.code || "") + (e.message || "")) || "";
+        toast(/busy/.test(m) ? "少し時間をおいてから送ってください" : /send_report|PGRST202/.test(m) ? "まだ送れません(準備中)" : "送れませんでした。電波の状態を確かめてください");
+      }
+    },
     "acct-set": async (f) => {
       const v = String(f.elements.nick.value || "").trim(),
         t = String(f.elements.team.value || "").trim();

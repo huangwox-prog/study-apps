@@ -371,6 +371,19 @@
       }
       this.profile = Object.assign({}, this.profile || {}, { nickname: nn, team: tm || null });
     },
+    /* 不具合・要望を送る(supabase/report.sql)。ログインしていなくても送れる */
+    async sendReport(kind, body, page, contact) {
+      const c = this.client;
+      if (!c) throw new Error("offline");
+      const { error } = await c.rpc("send_report", {
+        p_kind: kind,
+        p_body: String(body || "").slice(0, 2000),
+        p_page: String(page || "").slice(0, 200),
+        p_contact: String(contact || "").slice(0, 100),
+        p_ua: String(navigator.userAgent || "").slice(0, 300),
+      });
+      if (error) throw error;
+    },
   });
 
   /* ============ ログインの画面 ============ */

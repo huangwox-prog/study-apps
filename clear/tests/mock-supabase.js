@@ -66,6 +66,9 @@
         return JSON.parse(JSON.stringify({ name: d.name, date: d.date, games: d.games, points: d.points, players: d.players.map((p) => ({ id: p.id, name: p.name, school: p.school })),
           rounds: d.practice.rounds.map((r) => ({ id: r.id, day: r.day, matches: r.matches.map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win, live: m.live })) })), updatedAt: d.updatedAt })); };
       try {
+        if (fn === "send_report") { if (localStorage.getItem("__noreport")) return { data: null, error: { code: "PGRST202", message: "Could not find the function public.send_report" } };
+          if (!["bug", "idea", "other"].includes(a.p_kind) || !String(a.p_body || "").trim()) throw new Error("bad body");
+          (DB.reports = DB.reports || []).push({ user_id: session ? session.user.id : null, kind: a.p_kind, body: a.p_body.trim(), page: a.p_page, contact: a.p_contact || null, ua: a.p_ua }); persist(); return { data: null, error: null }; }
         if (fn === "share_create") { if (!session) throw new Error("login required"); const uid = session.user.id; if (!DB.events.some((r) => r.user_id === uid && r.id === a.p_event)) throw new Error("event not found");
           DB.shares = DB.shares.filter((x) => !(x.user_id === uid && x.event_id === a.p_event)); let c; do c = String(Math.floor(Math.random() * 1e8)).padStart(8, "0"); while (DB.shares.some((x) => x.code === c));
           DB.shares.push({ code: c, user_id: uid, event_id: a.p_event, enabled: true }); persist(); return { data: c, error: null }; }
