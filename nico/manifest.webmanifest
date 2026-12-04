@@ -1,0 +1,16 @@
+{
+  "name": "にこシステム",
+  "short_name": "にこシステム",
+  "description": "バドミントンの練習試合・リーグ戦・トーナメントの組み合わせを自動で作る",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3046e8",
+  "theme_color": "#3046e8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
