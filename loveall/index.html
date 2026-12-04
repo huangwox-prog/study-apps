@@ -7,7 +7,7 @@
 <meta name="description" content="バドミントン部の顧問・コーチ向けWebアプリ。名簿を入れれば、ランクが近く・他校と当たり・同じ相手が続かない練習試合の組み合わせを回転ごとに自動作成。リーグ戦・トーナメント、成績集計、Excelへのコピーと印刷にも対応。インストール不要で、PCとスマホで同じデータを使えます。">
 <link rel="canonical" href="https://huangwox-prog.github.io/study-apps/loveall/">
 <meta property="og:title" content="にこシステム｜バドミントン対戦表メーカー">
-<meta property="og:description" content="合同練習・練習試合の組み合わせを、ランクと学校を見て自動で。コーチの顧問・コーチの段取りを楽にするWebアプリ。">
+<meta property="og:description" content="合同練習・練習試合の組み合わせを、ランクと学校を見て自動で。顧問・コーチの段取りを減らすWebアプリ。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://huangwox-prog.github.io/study-apps/loveall/">
 <meta property="og:image" content="https://huangwox-prog.github.io/study-apps/loveall/shot-rounds.png">
@@ -17,168 +17,270 @@
 {"@context":"https://schema.org","@type":"WebApplication","name":"にこシステム","alternateName":["にこシステム バドミントン対戦表メーカー","ラブオール","スマッチ"],"url":"https://huangwox-prog.github.io/study-apps/loveall/","applicationCategory":"SportsApplication","operatingSystem":"Web","inLanguage":"ja","description":"バドミントンの合同練習・練習試合・リーグ戦・トーナメントの対戦表を自動で作るWebアプリ。","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
 </script>
 <style>
-:root{--bg:#f1f0ec;--ink:#08090d;--text:#0b0c11;--sub:#4a4c54;--faint:#656771;--line:rgba(9,10,14,.12);--card:#fff;--accent:#2f4cf0;--a2:#8134ea;--a3:#08967e;--aurora:linear-gradient(115deg,#2f4cf0,#8134ea 52%,#08967e);--font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,sans-serif}
+:root{--bg:#f1f0ec;--paper:#fbfaf7;--ink:#111216;--sub:#4a4c54;--faint:#6b6d76;--line:rgba(17,18,22,.14);--blue:#3046e8;--blue-d:#2235c4;--pad:clamp(20px,5vw,72px);--font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.75;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.8;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-header.top{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;max-width:1040px;margin:0 auto}
-.logo{font-weight:800;font-size:1.2rem;letter-spacing:.04em;text-decoration:none;display:flex;align-items:center;gap:8px}
-.logo svg{color:var(--accent)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 26px;border-radius:999px;font-weight:700;text-decoration:none;font-size:1rem;border:1px solid transparent;white-space:nowrap}
-.btn-main{background:var(--accent);color:#fff;box-shadow:0 12px 28px -14px rgba(47,76,240,.6)}
-.btn-sub{background:var(--card);border-color:var(--line);color:var(--text)}
-.btn-sm{padding:8px 18px;font-size:.9rem}
-.hero{position:relative;padding:clamp(48px,10vw,120px) 0 clamp(56px,9vw,104px);margin:0 0 40px;text-align:left}
-.hero::before{content:"";position:absolute;z-index:-1;right:-10%;top:-20%;width:min(620px,80vw);height:min(620px,80vw);border-radius:50%;background:var(--aurora);opacity:.22;filter:blur(90px)}
-.hero p.kicker{margin:0 0 14px;color:var(--accent);font-weight:800;letter-spacing:.14em;font-size:.95rem}
-.hero h1{margin:0 0 24px;font-size:clamp(2.1rem,1rem + 6vw,5.2rem);line-height:1.15;letter-spacing:-.04em;font-weight:900}
+img{max-width:100%;height:auto;display:block}
+.in{max-width:1440px;margin:0 auto;padding:0 var(--pad)}
+header.top{position:sticky;top:0;z-index:10;background:rgba(241,240,236,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:68px}
+.logo{display:flex;align-items:center;text-decoration:none;flex-shrink:0}
+.logo svg{height:44px!important}
+.nav{display:flex;align-items:center;gap:22px;font-size:.92rem}
+.nav a.t{text-decoration:none;color:var(--sub)}
+.nav a.t:hover{color:var(--ink)}
+@media(max-width:820px){.nav a.t{display:none}}
+@media(max-width:480px){.logo svg{height:34px!important}.nav{gap:6px}.btn.sm{padding:7px 10px;font-size:.8rem}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);white-space:nowrap;font-size:.98rem}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.main:hover{background:var(--blue-d)}
+.btn.sm{padding:8px 14px;font-size:.88rem}
+
+/* hero */
+.hero{padding:clamp(40px,7vw,96px) 0 clamp(48px,7vw,96px);border-bottom:1px solid var(--line)}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:center}
+@media(max-width:900px){.hero .in{grid-template-columns:1fr}}
+.tag{font-size:.85rem;font-weight:700;color:var(--blue);margin:0 0 18px}
+.hero h1{font-size:clamp(1.9rem,1rem + 2.8vw,3.4rem);line-height:1.22;letter-spacing:-.03em;margin:0 0 24px;font-weight:900}
 .hero h1 .nw{display:inline-block}
-.hero h1 .grad{background:var(--aurora);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero .lead{color:var(--sub);max-width:680px;margin:0 0 36px;font-size:clamp(1rem,.9rem + .4vw,1.2rem)}
-.hero .row{display:flex;gap:12px;flex-wrap:wrap}
-.hero .btn{padding:15px 32px;font-size:1.05rem}
-.hero .note{color:var(--faint);font-size:.88rem;margin-top:16px}
-.hero .note.made{color:var(--sub);font-weight:700;margin-top:6px}
-section{margin:0 0 64px}
-h2{font-size:clamp(1.4rem,1.1rem + 1.4vw,2rem);letter-spacing:-.02em;margin:0 0 8px;line-height:1.4}
-.sub{color:var(--sub);margin:0 0 24px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 22px 40px;padding:22px 24px}
-.card h3{margin:0 0 6px;font-size:1.08rem}
-.card p{margin:0;color:var(--sub);font-size:.95rem}
-.num{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-weight:800;margin-bottom:10px}
-.shot{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;margin:0}
-.shot img{display:block;width:100%;height:auto}
-.shot figcaption{padding:12px 18px;color:var(--faint);font-size:.88rem;border-top:1px solid var(--line)}
-.shots{display:grid;gap:16px;grid-template-columns:1.25fr 1fr;align-items:start}
-@media (max-width:760px){.shots{grid-template-columns:1fr}}
-.pain{display:grid;gap:10px}
-.pain li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;list-style:none}
-.pain{padding:0;margin:0}
-.price{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 22px 40px;padding:28px}
-.price b.big{font-size:2rem;letter-spacing:-.02em}
-details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+.hero h1 s{text-decoration-thickness:.09em;text-decoration-color:var(--blue)}
+.hero .lead{color:var(--sub);font-size:clamp(1rem,.95rem + .3vw,1.15rem);margin:0 0 32px;max-width:34em}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap}
+.hero .made{margin:28px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:.92rem;color:var(--sub)}
+.stage{position:relative;padding-bottom:6%}
+.stage .pc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(0,0,0,.28)}
+.stage .ph{position:absolute;right:-2%;bottom:0;width:27%;border:6px solid #111216;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 24px 40px -18px rgba(0,0,0,.4)}
+@media(max-width:600px){.stage .ph{display:none}}
+
+/* before / after */
+.ba{background:var(--paper);padding:clamp(48px,7vw,96px) 0;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(1.5rem,1.1rem + 1.6vw,2.4rem);line-height:1.35;letter-spacing:-.02em;margin:0 0 12px}
+.ba .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:32px;border-top:2px solid var(--ink)}
+.ba .row{display:contents}
+.ba .c{padding:18px 20px 18px 0;border-bottom:1px solid var(--line)}
+.ba .c+.c{padding-left:20px;border-left:1px solid var(--line)}
+.ba .h{font-size:.82rem;font-weight:800;color:var(--faint);padding-top:14px;padding-bottom:10px}
+.ba .h.n{color:var(--blue)}
+.ba .c.now{font-weight:700}
+@media(max-width:640px){.ba .c{font-size:.92rem}}
+
+/* features */
+.feat{padding:clamp(56px,8vw,112px) 0;border-bottom:1px solid var(--line)}
+.feat:nth-of-type(even){background:var(--paper)}
+.feat .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:center}
+.feat.rev .in{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.feat.rev .txt{order:2}
+@media(max-width:900px){.feat .in,.feat.rev .in{grid-template-columns:1fr}.feat.rev .txt{order:0}}
+.feat .no{font-size:.85rem;font-weight:800;color:var(--blue);margin:0 0 10px}
+.feat p{color:var(--sub);margin:0 0 14px;max-width:34em}
+.feat ul{margin:18px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.feat li{padding:10px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 24px 50px -30px rgba(0,0,0,.25);margin:0}
+.shot figcaption{font-size:.85rem;color:var(--faint);padding:10px 14px;border-top:1px solid var(--line);background:#fff}
+.phone{max-width:320px;margin:0 auto;border:7px solid #111216;border-radius:26px;overflow:hidden;background:#fff}
+.bracket{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:.82rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.bracket .r{display:flex;flex-direction:column;justify-content:space-around;gap:6px}
+.bracket .s{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bracket .s b{color:var(--blue);margin-right:6px}
+.bracket .s.e{opacity:.45}
+.bracket .s.w{border-color:var(--blue);background:#eef0fe;font-weight:700}
+
+/* story */
+.story{background:var(--ink);color:#f1f0ec;padding:clamp(56px,8vw,112px) 0}
+.story .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px)}
+@media(max-width:900px){.story .in{grid-template-columns:1fr}}
+.story p{color:rgba(241,240,236,.78);margin:0 0 14px}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.notes{grid-template-columns:1fr}}
+.note{background:#fbfaf7;color:var(--ink);padding:18px 18px 22px;font-size:.95rem;line-height:1.6;transform:rotate(-.6deg);box-shadow:0 10px 20px -12px rgba(0,0,0,.6)}
+.note:nth-child(2n){transform:rotate(.7deg)}
+.note small{display:block;color:var(--faint);font-size:.78rem;margin-bottom:6px}
+
+/* steps, price, faq */
+.blk{padding:clamp(48px,7vw,96px) 0;border-bottom:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px;border-top:2px solid var(--ink)}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.steps div{padding:18px 20px 18px 0;border-bottom:1px solid var(--line)}
+.steps div+div{padding-left:20px;border-left:1px solid var(--line)}
+@media(max-width:760px){.steps div+div{padding-left:0;border-left:0}}
+.steps b{display:block;font-size:1.05rem;margin-bottom:4px}
+.steps span{color:var(--sub);font-size:.95rem}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px)}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.price b{font-size:2.2rem;letter-spacing:-.02em;display:block;line-height:1.3}
+.price p{color:var(--sub);margin:8px 0 0}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+details:first-of-type{border-top:2px solid var(--ink)}
 summary{font-weight:700;cursor:pointer}
 details p{margin:8px 0 0;color:var(--sub)}
-.cta{text-align:center;padding:40px 20px;background:var(--card);border:1px solid var(--line);border-radius:34px}
-header.top{gap:10px}.logo{white-space:nowrap;flex-shrink:0}@media(max-width:420px){header.top{padding:14px 14px}header.top .btn-sm{padding:7px 11px;font-size:.8rem}header.top span{gap:6px!important}.logo{font-size:1.05rem}}
-.entry{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:720px}
-@media(max-width:600px){.entry{grid-template-columns:1fr}}
-.ent{display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:22px 22px 22px 36px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--text);transition:transform .15s}
-.ent:hover{transform:translateY(-2px)}
-.ent small{font-weight:800;font-size:.88rem;color:var(--accent);letter-spacing:.04em}
-.ent b{font-size:1.35rem;letter-spacing:-.01em}
-.ent span{font-size:.88rem;color:var(--sub)}
-.ent.coach{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 14px 30px -16px rgba(47,76,240,.7)}
-.ent.coach small,.ent.coach span{color:rgba(255,255,255,.85)}
-footer{color:var(--faint);font-size:.85rem;padding:24px 20px 48px;text-align:center}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-top:24px}
+@media(max-width:760px){.reads{grid-template-columns:1fr}}
+.reads a{text-decoration:none;padding:16px 20px 16px 0;border-bottom:1px solid var(--line)}
+.reads a+a{padding-left:20px;border-left:1px solid var(--line)}
+@media(max-width:760px){.reads a+a{padding-left:0;border-left:0}}
+.reads a b{display:block}
+.reads a span{color:var(--sub);font-size:.92rem}
+.end{background:var(--blue);color:#fff;padding:clamp(48px,7vw,88px) 0}
+.end .in{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.end h2{margin:0}
+.end .btn{border-color:#fff;color:#fff}
+.end .btn.w{background:#fff;color:var(--blue)}
+footer{color:var(--faint);font-size:.85rem;padding:32px 0 48px}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+footer p{margin:0}
 footer a{color:var(--faint)}
 </style>
 </head>
 <body>
-<header class="top">
+<header class="top"><div class="in">
   <a class="logo" href="./" aria-label="にこシステム"><svg class="nico-logo" height="58" style="height:58px;width:auto;display:block;color:#3046e8" viewBox="-2 16 394 140" fill="none" role="img" aria-label="にこシステム"><defs><mask id="nico-face" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="52"><rect width="40" height="52" fill="#fff"/><circle cx="15.6" cy="35.5" r="2" fill="#000"/><circle cx="24.4" cy="35.5" r="2" fill="#000"/><path d="M14 40.5c2.6 3.6 9.4 3.6 12 0" stroke="#000" stroke-width="2.5" stroke-linecap="round" fill="none"/></mask></defs><path d="M23.7 122.6C23.7 116.6 26.3 113.7 30.9 113.7C35.4 113.7 38.0 116.6 38.0 121.8V150.0H57.6V117.4C57.6 105.0 51.7 97.2 40.2 97.2C32.1 97.2 26.9 101.1 23.4 107.0V98.4H4.1V150.0H23.7Z M64.5 150.0H84.0V98.4H64.5ZM74.2 95.0C80.3 95.0 84.6 91.1 84.6 85.5C84.6 80.1 80.3 76.2 74.2 76.2C68.1 76.2 63.8 80.1 63.8 85.5C63.8 91.1 68.1 95.0 74.2 95.0Z M116.5 151.1C132.0 151.1 142.8 141.7 142.8 128.4H124.2C123.9 133.1 121.0 136.0 116.9 136.0C111.7 136.0 108.7 131.5 108.7 124.2C108.7 116.7 111.7 112.4 116.9 112.4C121.0 112.4 123.9 115.2 124.2 119.8H142.8C142.4 106.4 131.6 97.2 116.5 97.2C100.0 97.2 88.9 108.1 88.9 124.2C88.9 140.3 99.9 151.1 116.5 151.1Z" fill="currentColor"/><g transform="rotate(-12 178.0 120.1) translate(126.4 22.1) scale(2.5)"><path d="M3 2h34l-9 26H12z" fill="currentColor" opacity=".35"/><path d="M11 2l3 26M20 2v26M29 2l-3 26M6 12h28" stroke="currentColor" stroke-width="2.2" opacity=".6"/><path d="M11 27h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="38" r="12" fill="currentColor" mask="url(#nico-face)"/></g><path d="M234.8 150.3C240.2 150.3 243.3 147.7 243.3 143.7C243.3 140.1 240.4 138.2 236.8 137.4L234.8 136.9C232.9 136.4 231.3 135.7 231.3 134.1C231.3 132.7 232.6 131.6 234.9 131.6C237.1 131.6 238.5 132.6 238.7 134.3H243.0C242.9 130.5 239.7 127.8 234.9 127.8C230.2 127.8 226.7 130.5 226.7 134.4C226.7 137.6 228.9 139.4 232.6 140.3L235.0 140.9C237.4 141.5 238.8 142.2 238.8 143.7C238.8 145.4 237.2 146.5 234.8 146.5C232.4 146.5 230.6 145.4 230.5 143.2H226.1C226.2 147.8 229.6 150.3 234.8 150.3Z M260.8 150.0H265.3V141.7L273.2 128.1H268.0L264.4 134.9C263.9 135.9 263.5 136.8 263.1 138.0C262.6 136.8 262.2 135.9 261.7 134.9L258.0 128.1H252.7L260.8 141.7Z M291.4 150.3C296.7 150.3 299.8 147.7 299.8 143.7C299.8 140.1 297.0 138.2 293.3 137.4L291.3 136.9C289.5 136.4 287.9 135.7 287.9 134.1C287.9 132.7 289.1 131.6 291.4 131.6C293.7 131.6 295.1 132.6 295.2 134.3H299.5C299.5 130.5 296.3 127.8 291.5 127.8C286.7 127.8 283.3 130.5 283.3 134.4C283.3 137.6 285.5 139.4 289.2 140.3L291.6 140.9C294.0 141.5 295.3 142.2 295.3 143.7C295.3 145.4 293.8 146.5 291.4 146.5C289.0 146.5 287.2 145.4 287.0 143.2H282.7C282.8 147.8 286.2 150.3 291.4 150.3Z M309.7 131.8H316.4V150.0H320.8V131.8H327.5V128.1H309.7Z M338.1 150.0H352.7V146.2H342.6V140.8H351.9V137.1H342.6V131.8H352.7V128.1H338.1Z M363.8 150.0H368.3V139.7C368.3 138.0 368.1 134.8 368.1 132.2C368.9 135.1 369.7 138.1 370.3 139.7L373.9 150.0H377.7L381.3 139.7C381.8 138.1 382.8 134.9 383.5 132.0C383.4 134.7 383.3 138.0 383.3 139.7V150.0H387.8V128.1H380.9L377.5 138.1C377.0 139.5 376.3 142.5 375.8 144.8C375.3 142.4 374.7 139.5 374.2 138.1L370.7 128.1H363.8Z" fill="currentColor"/></svg></a>
-  <span style="display:flex;gap:8px;justify-content:flex-end"><a class="btn btn-sub btn-sm" href="code/">選手の方</a><a class="btn btn-main btn-sm" href="../nico/">顧問・コーチの方</a></span>
-</header>
+  <nav class="nav">
+    <a class="t" href="#practice">練習試合</a>
+    <a class="t" href="#student">選手の入力</a>
+    <a class="t" href="#tournament">リーグ・トーナメント</a>
+    <a class="t" href="#price">料金</a>
+    <a class="btn sm" href="code/">選手の方</a>
+    <a class="btn sm main" href="../nico/">顧問・コーチの方</a>
+  </nav>
+</div></header>
 
-<main class="wrap">
-  <div class="hero">
-    <p class="kicker">バドミントン部の練習試合・合同練習に</p>
-    <h1><span class="nw">合同練習の</span><span class="nw">対戦表、</span><br><span class="nw"><span class="grad">もっと楽に</span>。</span></h1>
-    <p class="lead">にこシステムは、バドミントンの練習試合・合同練習の組み合わせを自動で作るWebアプリです。ランクが近い人どうし、なるべく他校の人と、同じ相手が続かないように、回転ごとに組み直します。</p>
-    <div class="entry">
-      <a class="ent coach" href="../nico/"><small>顧問・コーチの方はこちら</small><b>対戦表を作る</b><span>無料ではじめる・ログイン →</span></a>
-      <a class="ent player" href="code/"><small>選手の方はこちら</small><b>試合コードを入れる</b><span>対戦表を見る・点数を入れる →</span></a>
+<section class="hero"><div class="in">
+  <div>
+    <p class="tag">バドミントン部の練習試合・合同練習に</p>
+    <h1><span class="nw">ホワイトボードに</span><span class="nw">組み合わせを</span><span class="nw">書くのは、</span><br><span class="nw">もう終わり。</span></h1>
+    <p class="lead">名簿を貼って、ランクを付けて、ボタンを押すだけ。ランクが近い人どうし、なるべく他校の人と、前と同じ相手にならないように、回転ごとに対戦表を作ります。点数は選手がスマホで入れられます。</p>
+    <div class="acts">
+      <a class="btn main" href="../nico/">対戦表を作る（顧問・コーチ）</a>
+      <a class="btn" href="code/">試合コードを入れる（選手）</a>
     </div>
-    <p class="note">インストール不要。PCでもスマホでも、ブラウザで開くだけ。<a href="#screens">画面を見る</a></p>
-    <p class="note made">山形の高校生が、バドミントン部の顧問の先生と一緒に開発しています。</p>
+    <p class="made">山形の高校生が、バドミントン部の顧問の先生と一緒に作っています。インストールは要りません。PCでもスマホでも、ブラウザで開くだけです。</p>
   </div>
+  <div class="stage">
+    <div class="pc"><img src="shot-rounds.png" alt="1回転目の対戦表。ダブルス7試合とシングルス1試合が、番号・種目・対戦カード・学校名の列で並んでいる" width="1602" height="1160"></div>
+    <div class="ph"><img src="shot-student.png" alt="選手のスマホの画面。試合ごとに点数を入れる欄が並んでいる" width="390" height="1000"></div>
+  </div>
+</div></section>
 
-  <section>
-    <h2>こんな段取り、していませんか</h2>
-    <p class="sub">合同練習の前の晩に、紙とExcelで組み合わせを作る時間を減らします。</p>
-    <ul class="pain">
-      <li>32人・64人の名簿から、強さが近い相手を手で探している</li>
-      <li>気づいたら同じ学校どうし、同じ相手ばかり当たっている</li>
-      <li>休みの人や途中で抜ける人が出るたびに、表を書き直している</li>
-      <li>リーグ戦の順位の決め方や、トーナメントのシード配置で毎回迷う</li>
+<section class="ba"><div class="in">
+  <h2>合同練習の前の晩にやっていたこと</h2>
+  <div class="grid">
+    <div class="c h">これまで</div><div class="c h n">にこシステムなら</div>
+    <div class="c">32人・64人の名簿から、強さが近い相手を手で探す</div><div class="c now">ランク（1〜5）の差が前後1までの相手を自動で選ぶ</div>
+    <div class="c">気づいたら同じ学校どうし、同じ相手ばかり当たっている</div><div class="c now">別の学校を優先し、前に当たった組み合わせは避ける</div>
+    <div class="c">休みや途中で抜ける人が出るたびに、ボードを書き直す</div><div class="c now">抜く人をドラッグするだけで、その回転を組み直す</div>
+    <div class="c">紙の結果を集めて、あとで勝率を手で数える</div><div class="c now">点数を入れた時点で、個人・ペアの成績がたまっていく</div>
+  </div>
+</div></section>
+
+<section class="feat" id="practice"><div class="in">
+  <div class="txt">
+    <p class="no">練習試合</p>
+    <h2>1回転ずつ、その場で組む</h2>
+    <p>来た人だけで回転を作り、終わったら次の回転へ。組み方は、先生の方針に合わせて大事な順に並べ替えられます。</p>
+    <ul>
+      <li>前に当たった組み合わせを避ける</li>
+      <li>別の学校の人と当てる</li>
+      <li>ランクが近い人と当てる（差は前後1まで）</li>
+      <li>休みの回数がかたよらないようにする</li>
     </ul>
-  </section>
+  </div>
+  <figure class="shot"><img src="shot-rounds.png" alt="回転ごとの対戦表" width="1602" height="1160" loading="lazy"><figcaption>見本（架空の3校・32人）の1回転目。休みの組も下に出ます。</figcaption></figure>
+</div></section>
 
-  <section>
-    <h2>にこシステムでできること</h2>
-    <p class="sub">練習試合・リーグ戦・トーナメントを、1つのアプリで。</p>
-    <div class="grid">
-      <div class="card"><h3>練習試合を回転ごとに自動作成</h3><p>ランク（1〜5）の差を前後1に保ちながら、なるべく他校の人と、前に当たった組み合わせを避けて組みます。休みの回数もかたよらないように調整します。</p></div>
-      <div class="card"><h3>シングルスもダブルスも</h3><p>同じ学校でペアを自動作成。固定ペアにも、毎回組み替えにも対応。ペアの片方が休んだときの組み直しもその場でできます。</p></div>
-      <div class="card"><h3>組み方の優先順位を選べる</h3><p>「前と違う相手」「別の学校」「ランクが近い」「学年が近い」などを、大事な順に並べ替えるだけ。顧問・コーチの方針に合わせられます。</p></div>
-      <div class="card"><h3>リーグ戦・トーナメント</h3><p>リーグの順位はBWF（世界バドミントン連盟）の規程どおりに自動判定。トーナメントは日本の組み合わせ表の形でシードを配置し、3位決定戦にも対応。</p></div>
-      <div class="card"><h3>成績を自動で集計</h3><p>点数を入れるだけで、個人・ペアごとの試合数・勝率・対戦結果表を学校ごとに表示します。</p></div>
-      <div class="card"><h3>Excelにコピー・印刷</h3><p>名簿はExcelからそのまま貼り付け。作った対戦表や成績はExcelに貼れて、印刷やPDF保存もできます。</p></div>
-    </div>
-  </section>
+<section class="feat rev" id="student"><div class="in">
+  <div class="txt">
+    <p class="no">選手の入力</p>
+    <h2>点数は、選手が自分のスマホで入れる</h2>
+    <p>先生が8桁の試合コードを伝えるだけ。選手はコードを入れると対戦表が見られて、自分の試合の点数を入れられます。ほかの人が入れた点数も自動で出てきます。</p>
+    <p>ランクは選手には見えません。</p>
+  </div>
+  <div class="phone"><img src="shot-student.png" alt="選手の画面。1回転目の試合と、点数を入れるボタンが並んでいる" width="390" height="1000" loading="lazy"></div>
+</div></section>
 
-  <section id="screens">
-    <h2>画面</h2>
-    <p class="sub">見本（架空の3校・32人）で作った、1回転目の対戦表と成績です。</p>
-    <div class="shots">
-      <figure class="shot"><img src="shot-rounds.png" alt="1回転目の対戦表。ダブルス7試合とシングルス1試合が、番号・種目・対戦カード・学校名の列で並んでいる" width="1602" height="1160" loading="lazy"><figcaption>回転ごとの対戦表。他校どうしの組み合わせが並び、休みの組も表示されます。</figcaption></figure>
-      <figure class="shot"><img src="shot-stats.png" alt="成績画面。学校ごとのカードに、選手の名前・ランク・試合数・勝敗・勝率の棒グラフ・回転ごとの出場が並んでいる" width="1572" height="1218" loading="lazy"><figcaption>成績は学校ごとのカードに。勝率の棒グラフと、回転ごとの出場（●）がひと目で分かります。</figcaption></figure>
-    </div>
-  </section>
+<section class="feat" id="stats"><div class="in">
+  <div class="txt">
+    <p class="no">成績</p>
+    <h2>入れた点数が、そのまま成績になる</h2>
+    <p>個人ごと・ペアごとの試合数と勝率、日ごとの出場、対戦結果表を学校ごとに出します。Excelにそのまま貼れて、印刷やPDF保存もできます。</p>
+  </div>
+  <figure class="shot"><img src="shot-stats.png" alt="成績の画面。学校ごとに選手の試合数・勝敗・勝率が並んでいる" width="1572" height="1218" loading="lazy"><figcaption>学校ごとの成績。勝率の棒と、回転ごとの出場（●）が並びます。</figcaption></figure>
+</div></section>
 
-  <section>
-    <h2>使い方は3ステップ</h2>
-    <div class="grid">
-      <div class="card"><span class="num">1</span><h3>名簿を貼る</h3><p>Excelの名簿（名前・学校）をコピーして貼るだけ。1行に1人でも、1行に1ペアでも読み込めます。</p></div>
-      <div class="card"><span class="num">2</span><h3>ランクを付ける</h3><p>1〜5の5段階でボタンを押すだけ。ペアは自動作成も、手で組むこともできます。</p></div>
-      <div class="card"><span class="num">3</span><h3>回転を作る</h3><p>ボタンを押すと、その回転の対戦表ができあがり。点数を入れれば成績も自動で集計されます。</p></div>
-    </div>
-  </section>
+<section class="feat rev" id="tournament"><div class="in">
+  <div class="txt">
+    <p class="no">リーグ戦・トーナメント</p>
+    <h2>順位の決め方とシードで、もう迷わない</h2>
+    <p>リーグ戦の順位は、BWF（世界バドミントン連盟）の規程どおりに勝ち数・直接対決・得失点で自動で決めます。</p>
+    <p>トーナメントは日本の組み合わせ表の形でシードを置き、強い人ほど山の端に、決勝まで当たらないように並べます。同じ学校が早い回戦で当たらないようにも入れ替えます。3位決定戦も作れます。</p>
+  </div>
+  <div class="bracket" aria-label="8人のトーナメントでのシードの置き方の例">
+    <div class="r"><div class="s w"><b>1</b>第1シード</div><div class="s e">8番目</div><div class="s">5番目</div><div class="s">4番目</div><div class="s">3番目</div><div class="s">6番目</div><div class="s e">7番目</div><div class="s w"><b>2</b>第2シード</div></div>
+    <div class="r"><div class="s w">第1シード</div><div class="s">4 / 5</div><div class="s">3 / 6</div><div class="s w">第2シード</div></div>
+    <div class="r"><div class="s w">第1シード</div><div class="s w">第2シード</div></div>
+    <div class="r"><div class="s">決勝</div></div>
+  </div>
+</div></section>
 
-  <section>
+<section class="story"><div class="in">
+  <div>
+    <h2>先生の紙の指示書から作っている</h2>
+    <p>にこシステムは、山形の高校生が、バドミントン部の顧問の先生に使ってもらいながら作っています。先生から紙で「ここをこうしてほしい」をもらって、そのたびに直しています。</p>
+    <p>使ってくれた先生が、ほかの学校の先生にも紹介してくれました。</p>
+  </div>
+  <div class="notes">
+    <div class="note"><small>先生からの要望</small>自分の学校の結果だけをPDFにしたい</div>
+    <div class="note"><small>先生からの要望</small>遠征全体での順位を見たい</div>
+    <div class="note"><small>先生からの要望</small>シングルスとダブルスで勝率を分けて出したい</div>
+    <div class="note"><small>先生からの要望</small>試合中のコートが分かるようにしたい</div>
+  </div>
+</div></section>
+
+<section class="blk"><div class="in">
+  <h2>使い方</h2>
+  <div class="steps">
+    <div><b>名簿を貼る</b><span>Excelの名簿（名前・学校）をコピーして貼るだけ。1行に1人でも、1行に1ペアでも読めます。</span></div>
+    <div><b>ランクを付ける</b><span>1〜5のボタンを押すだけ。ペアは自動でも、手でも組めます。</span></div>
+    <div><b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></div>
+  </div>
+</div></section>
+
+<section class="blk" id="price"><div class="in two">
+  <div class="price">
     <h2>料金</h2>
-    <div class="price">
-      <p style="margin:0 0 4px"><b class="big">いまは無料</b></p>
-      <p style="margin:0;color:var(--sub)">メールアドレスで登録（ログイン）すると、すべての機能を使えます。登録しなくても、この端末だけに保存する形で使えます。見本で試すこともできます。</p>
-    </div>
-  </section>
-
-  <section>
+    <b>いまは無料</b>
+    <p>メールアドレスで登録すると、PCとスマホで同じデータを使えます。登録しなくても、この端末だけに保存する形で使えます。</p>
+  </div>
+  <div>
     <h2>よくある質問</h2>
     <details><summary>スマホでも使えますか？</summary><p>使えます。ログインすれば、PCで作った対戦表をスマホで見たり、点数を入れたりできます。アプリのインストールは要りません。</p></details>
     <details><summary>生徒の名前を入れても大丈夫ですか？</summary><p>データは、ログインした本人だけが読み書きできるように守られています。気になる場合は、名字だけやニックネームでも使えます。</p></details>
     <details><summary>前のバージョン（ラブオール・スマッチ・CLEAR）を使っていました</summary><p>にこシステムは、ラブオール・スマッチ（その前はCLEAR）の新しい名前です。前に使っていたPCやスマホで開けば、データはそのまま使えます。ログインして「アカウントに取り込む」を押すと、ほかの端末でも見られるようになります。</p></details>
     <details><summary>選手が点数を入れられますか？</summary><p>入れられます。顧問・コーチが練習試合の「選手用コード」で8桁の番号を作り、選手に伝えます。選手は<a href="code/">試合コードのページ</a>で番号を入れると、対戦表を見て点数を入れられます。ランクは選手には見えません。</p></details>
     <details><summary>バドミントン以外でも使えますか？</summary><p>いまはバドミントン専用です（点数のルールや順位の決め方をバドミントンに合わせています）。</p></details>
-  </section>
-
-  <section>
-    <h2>読みもの</h2>
-    <p class="sub">組み合わせを手で作るときにも使える考え方をまとめました。</p>
-    <div class="grid">
-      <a class="card" href="guide/kumiawase.html" style="text-decoration:none"><h3>練習試合の組み合わせの作り方</h3><p>ランク・学校・かぶりを考えて組む手順</p></a>
-      <a class="card" href="guide/goudou.html" style="text-decoration:none"><h3>合同練習で同じ学校どうしを当てないコツ</h3><p>他校の選手と打てる対戦表にする</p></a>
-      <a class="card" href="guide/league-juni.html" style="text-decoration:none"><h3>リーグ戦の順位の決め方</h3><p>勝ち数が並んだときはどうする？</p></a>
-    </div>
-  </section>
-
-  <div class="cta">
-    <h2>次の合同練習から、使ってみませんか</h2>
-    <p class="sub">登録しなくても、すぐに使えます。</p>
-    <div class="row" style="justify-content:center;display:flex;gap:12px;flex-wrap:wrap">
-      <a class="btn btn-main" href="../nico/">顧問・コーチの方はこちら</a>
-      <a class="btn btn-sub" href="code/">選手の方はこちら(試合コード)</a>
-    </div>
   </div>
-</main>
+</div></section>
 
-<footer>
-  <p>にこシステム ― バドミントン対戦表メーカー（練習試合・合同練習の組み合わせを自動作成）</p>
-  <p><a href="code/">試合コードを入れる（選手の方）</a>　<a href="guide/">読みもの</a></p>
-  <p>お問い合わせ：<a href="mailto:sumatchi408@gmail.com">sumatchi408@gmail.com</a></p>
-  <p><a href="terms.html">利用規約</a>　<a href="privacy.html">プライバシーポリシー</a>　<a href="tokushoho.html">特定商取引法に基づく表記</a></p>
-</footer>
+<section class="blk"><div class="in">
+  <h2>読みもの</h2>
+  <div class="reads">
+    <a href="guide/kumiawase.html"><b>練習試合の組み合わせの作り方</b><span>ランク・学校・かぶりを考えて組む手順</span></a>
+    <a href="guide/goudou.html"><b>合同練習で同じ学校どうしを当てないコツ</b><span>他校の選手と打てる対戦表にする</span></a>
+    <a href="guide/league-juni.html"><b>リーグ戦の順位の決め方</b><span>勝ち数が並んだときはどうする？</span></a>
+  </div>
+</div></section>
+
+<section class="end"><div class="in">
+  <h2>次の練習から、ボードの代わりに。</h2>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <a class="btn w" href="../nico/">顧問・コーチの方はこちら</a>
+    <a class="btn" href="code/">選手の方はこちら</a>
+  </div>
+</div></section>
+
+<footer><div class="in">
+  <p>にこシステム ― バドミントンの練習試合・合同練習の対戦表を自動で作るWebアプリ</p>
+  <p>お問い合わせ：<a href="mailto:sumatchi408@gmail.com">sumatchi408@gmail.com</a>　<a href="terms.html">利用規約</a>　<a href="privacy.html">プライバシーポリシー</a>　<a href="tokushoho.html">特定商取引法に基づく表記</a></p>
+</div></footer>
 </body>
 </html>
