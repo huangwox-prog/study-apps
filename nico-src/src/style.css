@@ -2194,8 +2194,14 @@ details[open] > summary {
 .team.b .member {
   grid-template-columns: auto minmax(0, 1fr);
 }
-.team.b .member .mem-x {
+.team.b .member .mem-btns {
   order: -1;
+  flex-direction: row-reverse;
+}
+.mem-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 .team.b .member .plink {
   text-align: right;
@@ -5721,4 +5727,68 @@ th.c-mine {
   .req-ic {
     animation: none;
   }
+}
+
+/* タップで入れ替え: ⇄ ボタン・選んでいる間の案内 */
+.swap-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface-strong);
+  color: var(--accent);
+  cursor: pointer;
+}
+.swap-btn:hover {
+  border-color: var(--accent);
+}
+.bchip .swap-btn {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--accent);
+}
+.team-grip {
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .team-grip {
+    width: 24px;
+  }
+}
+body[data-pick="pmember"] [data-drop~="pmember"],
+body[data-pick="pbenchp"] [data-drop~="pbenchp"],
+body[data-pick="pteam"] [data-drop~="pteam"] {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 1px;
+  cursor: pointer;
+}
+#pick-bar {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(680px, calc(100% - 24px));
+  padding: 12px 14px 12px 18px;
+  border-radius: 16px;
+  background: var(--ink, #111216);
+  color: #fff;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+#pick-bar span {
+  flex: 1;
+  min-width: 0;
+}
+#pick-bar .btn {
+  flex-shrink: 0;
 }

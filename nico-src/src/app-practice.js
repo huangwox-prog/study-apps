@@ -494,10 +494,10 @@
     const p = playerMap(e)[id],
       key = `${ri}:${mi}:${side}:${pos}`;
     if (!id || !p)
-      return `<div class="empty-slot" data-drop="pmember pbenchp" data-drop-id="${key}">空き枠 — 下の置き場から名前をドラッグ</div>`;
+      return `<div class="empty-slot" data-drop="pmember pbenchp" data-drop-id="${key}">空き枠 — 下の置き場から名前をドラッグ(または ⇄ を押してここをタップ)</div>`;
     const q = ui.q && App.qMatch(p);
     return `<div class="member ${SC.cls(p.school)}" data-drag="pmember" data-drag-id="${key}" data-drag-label="${esc(p.name)}" data-drop="pmember pbenchp" data-drop-id="${key}" ${q ? `style="outline:2px solid var(--accent)"` : ""}>
-    <button class="plink" data-action="pplayer" data-id="${id}">${esc(p.name)}</button><button class="mem-x" data-action="pout" data-r="${ri}" data-m="${mi}" data-s="${side}" data-p="${pos}" title="${esc(p.name)} だけ抜く">抜く</button>
+    <button class="plink" data-action="pplayer" data-id="${id}">${esc(p.name)}</button><span class="mem-btns"><button class="swap-btn" data-action="pick" data-kind="pmember" data-id="${key}" data-label="${esc(p.name)}" title="${esc(p.name)} を入れ替える" aria-label="${esc(p.name)} を入れ替える"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button><button class="mem-x" data-action="pout" data-r="${ri}" data-m="${mi}" data-s="${side}" data-p="${pos}" title="${esc(p.name)} だけ抜く">抜く</button></span>
     <span class="pschool">${esc(p.school)}${m2(r, mi) ? "" : `<span class="rk"> · ランク${lvTxt(p.level)}</span>`} · ${cum[id] || 0}試合目</span></div>`;
   }
   function teamHTML(e, SC, r, ri, mi, side, cum, win) {
@@ -514,7 +514,7 @@
               .filter(Boolean)
               .map((x) => pn(e, x))
               .join("・")
-          )}" title="ペアごと動かす">⠿</span>`
+          )}" title="ペアごと動かす(タップで選んで、入れ替え先をタップ)">⠿</span>`
         : ""
     }
     ${ids.map((id, pos) => memberHTML(e, SC, r, ri, mi, side, pos, id, cum)).join("")}
@@ -581,7 +581,7 @@
     const chip = (
       id,
       cls
-    ) => `<span class="bchip ${cls} ${SC.cls(pm[id].school)}" data-drag="pbenchp" data-drag-id="${ri}:${id}" data-drag-label="${esc(pm[id].name)}"><button class="plink" style="border:none;background:none;font-weight:650;padding:0" data-action="pplayer" data-id="${id}">${esc(pm[id].name)}</button>
+    ) => `<span class="bchip ${cls} ${SC.cls(pm[id].school)}" data-drag="pbenchp" data-drag-id="${ri}:${id}" data-drag-label="${esc(pm[id].name)}"><button class="plink" style="border:none;background:none;font-weight:650;padding:0" data-action="pplayer" data-id="${id}">${esc(pm[id].name)}</button><button class="swap-btn" data-action="pick" data-kind="pbenchp" data-id="${ri}:${id}" data-label="${esc(pm[id].name)}" title="${esc(pm[id].name)} を試合に入れる" aria-label="${esc(pm[id].name)} を試合に入れる"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
     ${cls === "spare" ? `<button data-action="pbench-rest" data-r="${ri}" data-id="${id}">今回だけ抜く</button>` : `<button data-action="pkeep" data-r="${ri}" data-id="${id}" title="次の回転も抜くか切り替え">${keptNow.has(id) ? "次も抜く ✓" : "次も抜く"}</button>`}<button data-action="pback" data-r="${ri}" data-id="${id}">戻す</button></span>`;
     return `<div class="bench" data-drop="pteam pmember" data-drop-id="${ri}"><b>試合に入っていない人</b>
     ${(() => {
@@ -1500,6 +1500,7 @@
   addEventListener("keydown", (evt) => {
     if (evt.key === "Escape") {
       endDrag(true);
+      if (pick) return setPick(null);
       if (ui.ask) {
         ui.ask = null;
         render();
@@ -1515,6 +1516,87 @@
       }
     }
   });
+
+  /* ============ タップで入れ替え(タブレットでドラッグしにくいとき) ============
+     ⇄ を押す(または名前の横の空いたところ・ペアの ⠿ をタップ)と選んだ状態になり、
+     次にタップした相手・空き枠・待機の場所へ、ドラッグしたときと同じように動かす */
+  const PICK = new Set(["pmember", "pteam", "pbenchp"]);
+  let pick = null;
+  function setPick(p) {
+    pick = p;
+    document.body.dataset.pick = p ? p.kind : "";
+    if (!p) delete document.body.dataset.pick;
+    let st = document.getElementById("pick-style");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "pick-style";
+      document.head.appendChild(st);
+    }
+    st.textContent = p ? `[data-drag="${p.kind}"][data-drag-id="${CSS.escape(p.id)}"]{outline:3px solid var(--accent);outline-offset:2px;background:var(--accent-soft)}` : "";
+    let bar = document.getElementById("pick-bar");
+    if (!p) return bar && bar.remove();
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "pick-bar";
+      bar.setAttribute("role", "status");
+      document.body.appendChild(bar);
+    }
+    const where =
+      p.kind === "pteam"
+        ? "入れ替えるペア、または「試合に入っていない人」の場所"
+        : p.kind === "pbenchp"
+          ? "入れる場所(選手・空き枠)"
+          : "入れ替える相手・空き枠、または「試合に入っていない人」の場所";
+    bar.innerHTML = `<span><b>「${esc(p.label)}」を選びました。</b>${where}をタップしてください</span><button class="btn btn-secondary btn-sm" data-pick-cancel>やめる</button>`;
+  }
+  App.pickCancel = () => setPick(null);
+  A.pick = (b) => {
+    if (pick && pick.kind === b.dataset.kind && pick.id === b.dataset.id) return setPick(null);
+    setPick({ kind: b.dataset.kind, id: b.dataset.id, label: b.dataset.label || "" });
+  };
+  addEventListener(
+    "click",
+    (c) => {
+      const t = c.target;
+      if (!t.closest || Date.now() < suppressUntil) return;
+      if (t.closest("[data-pick-cancel]")) {
+        c.stopImmediatePropagation();
+        return setPick(null);
+      }
+      if (!pick) {
+        // ボタン以外のところ(ペアの ⠿・名前の横)をタップしたら選ぶ
+        const d = t.closest("[data-drag]");
+        if (!d || !PICK.has(d.dataset.drag) || t.closest("select,button,input,textarea,a")) return;
+        c.stopImmediatePropagation();
+        return setPick({ kind: d.dataset.drag, id: d.dataset.dragId, label: d.dataset.dragLabel || "" });
+      }
+      if (t.closest("#pick-bar")) return;
+      // 選んでいる最中: 自分をもう一度タップしたらやめる。動かせる場所なら動かす
+      const src = t.closest(`[data-drag="${pick.kind}"]`);
+      const dst = (() => {
+        for (let n = t; n; n = n.parentElement) if (n.dataset && n.dataset.drop && n.dataset.drop.split(" ").includes(pick.kind)) return n;
+        return null;
+      })();
+      const own = (src && src.dataset.dragId === pick.id) || (dst && dst.dataset.dropId === pick.id && pick.kind !== "pbenchp");
+      if (own) {
+        c.stopImmediatePropagation();
+        c.preventDefault();
+        return setPick(null);
+      }
+      if (!dst) {
+        // 動かせない場所(タブ・ほかのボタン)を押したら、選ぶのをやめて、そのまま押した動きをする
+        setPick(null);
+        return;
+      }
+      c.stopImmediatePropagation();
+      c.preventDefault();
+      const p = pick;
+      setPick(null);
+      const f = App.drops[p.kind];
+      if (f) f(p.id, dst.dataset.dropId);
+    },
+    true
+  );
 
   /* ============ イベントのつなぎ ============ */
   document.addEventListener("click", (evt) => {
