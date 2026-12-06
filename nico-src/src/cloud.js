@@ -63,6 +63,18 @@
   }
 
   /* Store が使う形(collection / doc / get / set / delete / onSnapshot)で Supabase の表を読み書きする */
+  /* 電波がないときだけ: この端末に残っている前回のログイン(期限切れでも、ユーザーが分かれば控えで開ける) */
+  function offlineSession() {
+    if (typeof navigator === "undefined" || navigator.onLine !== false) return null;
+    try {
+      const ref = new URL(SUPABASE_URL).hostname.split(".")[0];
+      const v = JSON.parse(localStorage.getItem("sb-" + ref + "-auth-token") || "null");
+      const ses = v && (v.currentSession || v);
+      return ses && ses.user && ses.user.id ? ses : null;
+    } catch (e) {
+      return null;
+    }
+  }
   function makeDb(client, uid) {
     /* events は、自分の行と、顧問・コーチとして入っている行が読める(RLS)。owner = その行の持ち主 */
     const isEv = (t) => t === "events";
@@ -317,6 +329,7 @@
               return;
             }
             if (data && data.session) finish(data.session);
+            else if (offlineSession()) finish(offlineSession()); // 電波がないので確かめられない: 前回のログインのまま、この端末の控えで開く
             else if (linkErr) {
               /* メールのリンクが使えなかった(期限切れ・もう使った など)。黙ってゲストにしないで、わけを出す */
               history.replaceState(null, "", here() + location.search);
@@ -348,7 +361,7 @@
               else UI.show("login");
             }
           })
-          .catch(() => UI.show("login"));
+          .catch(() => (offlineSession() ? finish(offlineSession()) : UI.show("login")));
       });
     },
 

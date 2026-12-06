@@ -1,7 +1,9 @@
 // にこシステムをホーム画面に追加したとき(PWA)用。
 // 画面(index.html)はいつもネットから最新を取りに行き、つながらないときだけ前回の控えを出す。
-// ログイン・保存(Supabase)などほかのサイトへの通信には手を出さない。
-const CACHE = "nico-v1";
+// ログイン・保存(Supabase)への通信には手を出さない。
+// ログインの部品(supabase-js、cdn.jsdelivr.net)だけは控えておき、電波がなくても開けるようにする。
+const CACHE = "nico-v2";
+const LIB = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/;
 const SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -15,6 +17,21 @@ self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
   const u = new URL(r.url);
+  if (LIB.test(r.url)) {
+    // ログインの部品: ネットを先に(新しい版を使う)。だめなら控え
+    e.respondWith(
+      fetch(r)
+        .then((res) => {
+          if (res && (res.ok || res.type === "opaque")) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(r, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(r).then((hit) => hit || Response.error()))
+    );
+    return;
+  }
   if (u.origin !== location.origin) return;
   if (r.mode === "navigate") {
     // 画面: ネットを先に。取れたら控えを更新。だめなら控え

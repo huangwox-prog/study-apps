@@ -247,6 +247,12 @@ button {
 .save-state.is-error::before {
   background: var(--error);
 }
+.save-state.is-offline {
+  color: var(--warn);
+}
+.save-state.is-offline::before {
+  background: var(--warn);
+}
 .save-state.is-local::before {
   background: var(--text-tertiary);
 }

@@ -17,5 +17,6 @@
     render();
     Store.subscribe();
     if (!Store.db) setSave("local");
+    else if (Store.cloud) Store.watchNet();
   };
 })();

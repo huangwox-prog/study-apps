@@ -1,8 +1,13 @@
   // ---- src/base/10-store.js: 保存(この端末・アカウント・同時に変えたとき)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 保存 ============
    まず、古い形のデータの控えを残してから新しい形(v2)に移す。控えは消さない */
+  /* 電波がない・つながらないときのエラーか(サーバーが断ったエラーとは分ける) */
+  const netErr = (e) =>
+    (typeof navigator !== "undefined" && navigator.onLine === false) ||
+    /failed to fetch|networkerror|network request failed|load failed|fetch failed|err_internet|timeout|offline/i.test(String((e && (e.message || e)) || ""));
   const Store = {
     db: null,
+    offline: false, // 電波がないまま開いた(この端末の控えで動いている)。つながったら読み直して送る
     base: new Map(), // 練習試合ごとに、サーバーにあると最後に分かっている形(選手の点数を消さないためのつき合わせに使う)
     timers: new Map(),
     pending: new Map(),
@@ -59,7 +64,35 @@
           if (!this.owner.has(k)) mine[k] = events[k];
         });
         localStorage.setItem(this.lsKey, JSON.stringify(mine));
+        if (this.cloud) {
+          const co = {};
+          this.owner.forEach((o, k) => {
+            if (events[k]) co[k] = { o, e: events[k] };
+          });
+          localStorage.setItem(this.lsKey + ":co", JSON.stringify(co));
+        }
       } catch (e) {}
+    },
+    /* 電波がないまま開いたとき: この端末の控え(自分の分・ほかの顧問・コーチの分)で動く */
+    loadOffline() {
+      const out = {},
+        raw = this.lsRead();
+      Object.keys(raw).forEach((k) => {
+        if (raw[k]) out[k] = Object.assign(Core.migrate(raw[k]), { id: k });
+      });
+      let co = {};
+      try {
+        co = JSON.parse(localStorage.getItem(this.lsKey + ":co") || "{}") || {};
+      } catch (e) {
+        co = {};
+      }
+      Object.keys(co).forEach((k) => {
+        const x = co[k];
+        if (!x || !x.e || !x.o || out[k]) return;
+        this.owner.set(k, x.o);
+        out[k] = Object.assign(Core.migrate(x.e), { id: k });
+      });
+      return out;
     },
     /* ログイン前にこの端末に保存していたデータのうち、まだアカウントに無いもの */
     localOnly() {
@@ -112,9 +145,24 @@
           const dirty = this.dirtyRead(),
             local = this.lsRead();
           this.resume = [];
+          let co = {};
+          try {
+            co = JSON.parse(localStorage.getItem(this.lsKey + ":co") || "{}") || {};
+          } catch (x) {
+            co = {};
+          }
           dirty.forEach((id) => {
+            // ほかの顧問・コーチの練習試合: 電波がないあいだにこの端末で変えた分(控え)が新しければ、それを送る
+            if (this.owner.has(id)) {
+              const c = co[id] && co[id].e;
+              if (c && out[id] && co[id].o === this.owner.get(id) && (c.updatedAt || 0) > (out[id].updatedAt || 0)) {
+                out[id] = Object.assign(Core.migrate(c), { id });
+                this.resume.push(id);
+              }
+              return;
+            }
             const l = local[id];
-            if (!l || this.owner.has(id)) return;
+            if (!l) return;
             if (!out[id] || (l.updatedAt || 0) > (out[id].updatedAt || 0)) {
               out[id] = Object.assign(Core.migrate(l), { id });
               this.resume.push(id);
@@ -125,6 +173,15 @@
           else this.dirtyWrite([]);
           return out;
         } catch (e) {
+          if (this.cloud && netErr(e)) {
+            this.offline = true;
+            setTimeout(() => {
+              setSave("offline");
+              toast("電波がないので、この端末の控えで開きました。入力した分は、つながったら自動で送ります", 6000);
+            }, 400);
+            this.watchNet();
+            return this.loadOffline();
+          }
           this.db = null;
           toast("オンライン保存に接続できませんでした。この端末に保存します");
         }
@@ -162,13 +219,17 @@
         setSave("local");
         return;
       }
-      if (!this.owner.has(e.id)) {
+      {
         const d = this.dirtyRead();
         if (!d.includes(e.id)) this.dirtyWrite(d.concat(e.id));
       }
       const stamp = e.updatedAt;
       this.pending.set(e.id, stamp);
       this.gen.set(e.id, (this.gen.get(e.id) || 0) + 1);
+      if (this.offline) {
+        setSave("offline");
+        return;
+      }
       setSave("saving");
       clearTimeout(this.timers.get(e.id));
       this.timers.set(
@@ -256,11 +317,72 @@
         }
         setSave(this.pending.size ? "saving" : "saved");
       } catch (err) {
-        this.pending.delete(id);
-        setSave("error");
-        toast("保存できませんでした。この端末には残っています");
+        if (this.cloud && netErr(err)) {
+          // 電波がない: 印(dirty)と送る予定(pending)は残して、つながったら送る
+          if (saveState !== "offline") toast("電波がありません。入力した分はこの端末に残して、つながったら自動で送ります", 5000);
+          setSave("offline");
+          this.watchNet();
+        } else {
+          this.pending.delete(id);
+          setSave("error");
+          toast("保存できませんでした。この端末には残っています");
+        }
       } finally {
         this.writing.delete(id);
+      }
+    },
+    /* つながったら送る: online の知らせと、念のため 15秒ごとの確かめ */
+    watchNet() {
+      if (this.netTimer) return;
+      const tick = () => {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+        if (this.offline || this.pending.size || saveState === "offline") this.reconnect();
+      };
+      addEventListener("online", tick);
+      this.netTimer = setInterval(tick, 15000);
+    },
+    async reconnect() {
+      if (this.reconnecting || !this.db) return;
+      this.reconnecting = true;
+      try {
+        if (this.offline) {
+          // 電波がないまま開いていた: サーバーの最新を読んで、この端末で変えた分(新しいほう)をあとから送る
+          const keep = currentId;
+          try {
+            await this.db.collection("events").get();
+          } catch (e) {
+            return; // まだつながらない
+          }
+          this.offline = false;
+          this.owner.clear();
+          const out = await this.loadAll();
+          if (this.offline) return;
+          events = out;
+          if (keep && !events[keep]) {
+            currentId = null;
+            ui.view = "home";
+          }
+          this.watchForeign();
+          render();
+          setSave(this.resume && this.resume.length ? "saving" : "saved");
+          toast("つながりました。最新にしました");
+          return;
+        }
+        const ids = new Set(this.dirtyRead());
+        this.pending.forEach((st, id) => ids.add(id));
+        let any = false;
+        ids.forEach((id) => {
+          if (!events[id]) return;
+          any = true;
+          if (!this.pending.has(id)) this.pending.set(id, events[id].updatedAt);
+          clearTimeout(this.timers.get(id));
+          if (!this.writing.has(id)) this.flush(id);
+        });
+        if (!any && saveState === "offline") setSave("saved");
+        // 電波がないあいだにほかの人が変えた分も読み直す
+        Object.keys(events).forEach((id) => this.refresh(id));
+      } finally {
+        this.reconnecting = false;
       }
     },
     async remove(id) {
@@ -420,6 +542,7 @@
       saving: ["is-saving", "保存中…"],
       local: ["is-local", "この端末に保存"],
       error: ["is-error", "保存に失敗"],
+      offline: ["is-offline", "電波なし(あとで送ります)"],
     };
     const [c, l] = m[saveState] || m.saved;
     return `<span id="save-state" class="save-state ${c}">${l}</span>`;

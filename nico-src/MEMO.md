@@ -381,3 +381,9 @@
 - 主催には、画面のいちばん上(`App.reqBannerHTML`、はじめの画面と練習試合の画面)に「参加の申請が来ています(n件)」を大きく出す。ベルにも「申請」が届く。申請した人には「許可を待っています」と「取り消す」。
 - 関数: `coach_join`(申請にする)・`coach_requests_get`・`coach_decide(p_event, p_coach, p_ok)`・`coach_request_cancel`。1人が待てる申請は10件まで。
 - テスト: `tests/approve.cjs`。偽の Supabase は、`__noapprove` を入れると流す前の動き(cohost.cjs・backnav.cjs はこちら)。
+
+## 電波がないとき(2026-12-07)
+- 使っている途中で電波がなくなったら: 保存に失敗しても、送る予定(pending)と印(dirty)を残して「電波なし(あとで送ります)」。`online` の知らせと15秒ごとの確かめで `Store.reconnect()` が送る。ほかの人の変更も読み直す。
+- 電波がないまま開いたら: 前回のログイン(`sb-…-auth-token`)で入り、この端末の控え(自分の分 `lsKey`、ほかの顧問・コーチの分 `lsKey:co`)で動く(`Store.offline`)。つながったら `loadAll()` で読み直し、この端末で変えた分(dirty で新しいほう)を送る。
+- ログインの部品(supabase-js)は `nico/sw.js` が控える(nico-v2)。選手用の点数入力ページは、まだ電波が要る。
+- テスト: `tests/offline.cjs`(navigator.onLine のまね + 偽の Supabase が失敗する)。

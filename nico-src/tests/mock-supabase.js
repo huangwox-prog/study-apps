@@ -29,6 +29,7 @@
   const q = (table) => {
     const st = { table, filters: [], op: "select" };
     const run = async () => {
+      if (navigator.onLine === false) return { data: null, error: { message: "TypeError: Failed to fetch" } }; 
       // cohost.sql をまだ流していない本番のまね(rev・nickname の列が無い)
       if ((localStorage.getItem("__nocohost") && ((table === "events" && /rev/.test(st.cols || "")) || (table === "profiles" && /nickname/.test(st.cols || "")))) ||
           ((localStorage.getItem("__nocohost") || localStorage.getItem("__noteam")) && table === "profiles" && /team/.test(st.cols || "")))
@@ -51,7 +52,7 @@
       maybeSingle() { st.single = true; return run(); },
       delete() { st.op = "delete"; return b; },
       update(patch) { st.op = "update"; st.patch = patch; return b; },
-      async upsert(row) { if (row.user_id !== uidNow()) return { error: { message: "permission denied" } };
+      async upsert(row) { if (navigator.onLine === false) return { data: null, error: { message: "TypeError: Failed to fetch" } }; if (row.user_id !== uidNow()) return { error: { message: "permission denied" } };
         const i = DB[table].findIndex((r) => r.user_id === row.user_id && r.id === row.id);
         if (i >= 0) { const rev = DB[table][i].rev || 0; DB[table][i] = Object.assign(row, { rev: rev + 1 }); } else DB[table].push(Object.assign(row, { rev: 0 })); persist(); return { error: null }; },
       then(res, rej) { return run().then(res, rej); },
@@ -61,7 +62,7 @@
   window.supabase = { createClient: () => ({
     from: (t) => { const b = q(t); if ((t === "shares" || t === "coach_codes") && session) b.eq("user_id", session.user.id); return b; },
     // 生徒用コードの関数(supabase/share.sql と同じ決まり)
-    async rpc(fn, a) {
+    async rpc(fn, a) { if (navigator.onLine === false) return { data: null, error: { message: "TypeError: Failed to fetch" } }; 
       const find = (c) => { if (tries >= 10) throw new Error("too many tries"); const s = /^[0-9]{8}$/.test(c) && DB.shares.find((x) => x.code === c && x.enabled); if (!s) tries++; return s; };
       const get = (c) => { const s = find(c); if (!s) return null; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id); const d = ev && ev.data; if (!d || d.mode !== "practice") return null;
         return JSON.parse(JSON.stringify({ name: d.name, date: d.date, games: d.games, points: d.points, players: d.players.map((p) => ({ id: p.id, name: p.name, school: p.school })),
