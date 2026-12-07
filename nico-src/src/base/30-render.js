@@ -216,18 +216,22 @@
     const C = window.Cloud;
     if (!ui.report || !C || !C.configured) return "";
     const r = ui.report;
+    const intro = `<div class="report-intro"><p>にこシステムは、いま個人で開発中のアプリです！</p><p>「ここが動かない」「こうなったら使いやすい」「こんな機能がほしい」など、気づいたことがあれば、どんな小さなことでもどんどん送ってください。いただいた声は、なるべく反映します。</p><p>よりよいアプリにするために、ぜひ開発にご協力ください！</p></div>`;
+    if (!C.user)
+      // 送るのはログインしてから(だれからの声か分かり、お知らせでお礼や返事ができるように)
+      return `<div class="modal-bg" data-action="report-bg"><div class="modal stack report-form"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
+    ${intro}<div class="card stack report-login"><b>送るには、ログインしてください</b><span class="faint">ログインすると、送った声へのお返事や、直したときのお知らせが届きます。はじめての方は「新規登録」から(無料)。</span><div class="row"><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div></div></div></div>`;
     const kinds = [
       ["bug", "不具合(動かない・おかしい)"],
       ["idea", "要望(こうしてほしい)"],
       ["other", "その他"],
     ];
     return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
-    <div class="report-intro"><p>にこシステムは、いま個人で開発中のアプリです！</p><p>「ここが動かない」「こうなったら使いやすい」「こんな機能がほしい」など、気づいたことがあれば、どんな小さなことでもどんどん送ってください。いただいた声は、なるべく反映します。</p><p>よりよいアプリにするために、ぜひ開発にご協力ください！</p></div>
+    ${intro}
     <div class="row report-kinds" role="radiogroup" aria-label="種類">${kinds
       .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${v}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
       .join("")}</div>
     <label class="field"><span>内容(2000文字まで)</span><textarea class="input" name="body" id="report-body" rows="6" maxlength="2000" required placeholder="例: 2回転目を作ると、同じ人が2回入ってしまう。&#10;どの操作をしたら、どうなったかを書いてもらえると助かります。">${esc(r.body || "")}</textarea></label>
-    ${C.user ? "" : `<label class="field"><span>返事の連絡先(なくてもOK・メールなど)</span><input class="input" name="contact" maxlength="100" autocomplete="email" value="${esc(r.contact || "")}"></label>`}
     <p class="faint" style="margin:0;font-size:.85rem">送った画面: ${esc(r.where || reportWhere(e))}(自動で付きます)。名前などの個人情報は、なるべく書かないでください。</p>
     <div class="row"><button class="btn btn-primary" type="submit" ${r.sending ? "disabled" : ""}>${r.sending ? "送っています…" : "送る"}</button></div></form></div>`;
   }

@@ -16,37 +16,37 @@ const reports = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockd
   const navW0 = await P.evaluate(() => { const b = document.querySelector(".report-btn"); b.style.display = "none"; const w = document.querySelector(".nav").scrollWidth; b.style.display = ""; return w; });
   console.log("参考: ボタンなしの幅", navW0);
   ok(navW[0] <= navW[1], `スマホ幅で上のバーがはみ出さない ${navW}`);
-  await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
-  ok((await P.textContent(".report-form")).includes("はじめの画面"), "送った画面が自動で付く(はじめの画面)");
-  ok(!!(await P.$('form[data-form="report"] input[name=contact]')), "ゲストには連絡先の欄が出る");
-  await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(200);
-  ok((await reports(P)).length === 0 && !!(await P.$('form[data-form="report"]')), "空では送れない");
-  await P.fill("#report-body", "2回転目で同じ人が2回入る"); await P.check('input[name=kind][value=idea]'); await P.fill('input[name=contact]', "t@example.com");
-  await P.evaluate(() => App.render()); // 描き直しても消えない
-  ok((await P.inputValue("#report-body")) === "2回転目で同じ人が2回入る" && (await P.isChecked('input[name=kind][value=idea]')), "描き直しても入力が消えない");
-  await P.screenshot({ path: "report-guest.png" });
-  await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(400);
-  let r = await reports(P);
-  ok(r.length === 1 && r[0].kind === "idea" && r[0].contact === "t@example.com" && r[0].user_id === null && r[0].page === "はじめの画面", "ゲストで送れる " + JSON.stringify(r[0] || {}));
-  ok(!(await P.$('form[data-form="report"]')) && (await P.textContent("#toast")).includes("送りました"), "送ったら閉じて『送りました』");
-  // 練習試合の画面から(どの画面かが付く)
-  await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await P.waitForSelector("#new-name");
-  await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
-  ok((await P.textContent(".report-form")).includes("練習試合「") && (await P.textContent(".report-form")).includes("/ 選手"), "練習試合の画面から開くと、その名前と画面が付く");
-  await P.click('[data-action="report-close"]'); ok(!(await P.$('form[data-form="report"]')), "閉じるで閉じる");
-  // 幅360pxのスマホ: 上のボタンは隠して、はじめの画面の下から開ける
-  await P.setViewportSize({ width: 360, height: 740 }); await P.click('[data-action="home"]'); await P.waitForSelector(".home-title");
-  ok((await P.evaluate(() => document.querySelector(".nav").scrollWidth)) <= 360, "幅360pxでも上のバーがはみ出さない");
-  await P.click('.legal-foot [data-action="report-open"]'); ok(!!(await P.$('form[data-form="report"]')), "はじめの画面の下のリンクからも開ける");
-  await P.click('[data-action="report-close"]'); await P.setViewportSize({ width: 390, height: 844 });
+  // ゲストは送れない: ログインの案内を出す
+  await P.click('[data-action="report-open"]'); await P.waitForSelector(".report-login");
+  ok(!(await P.$('form[data-form="report"]')), "ゲスト: 入力の欄は出ない");
+  ok((await P.textContent(".report-login")).includes("ログインしてください") && !!(await P.$('.report-login [data-action="go-login"]')), "ゲスト: 『送るには、ログインしてください』とログインのボタン");
+  ok((await P.textContent(".report-form")).includes("個人で開発中"), "ゲスト: はじめの説明は出る");
+  await P.click('[data-action="report-close"]'); ok(!(await P.$(".report-login")), "ゲスト: 閉じるで閉じる");
+  ok((await reports(P)).length === 0, "ゲスト: 何も送られない");
   // ログイン中
   await P.evaluate(() => localStorage.removeItem("clear-guest")); await P.goto(U + "cloud.html"); await P.waitForSelector("#auth-form");
   await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]");
   await P.waitForSelector(".home-title");
   await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
+  ok((await P.textContent(".report-form")).includes("はじめの画面"), "送った画面が自動で付く(はじめの画面)");
   ok(!(await P.$('form[data-form="report"] input[name=contact]')), "ログイン中は連絡先の欄なし(アカウントで分かる)");
-  await P.fill("#report-body", "PDFの文字が切れる"); await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(400);
-  r = await reports(P); ok(r.length === 2 && r[1].kind === "bug" && r[1].user_id && r[1].ua, "ログイン中は user_id と端末が付く");
+  await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(200);
+  ok((await reports(P)).length === 0 && !!(await P.$('form[data-form="report"]')), "空では送れない");
+  await P.fill("#report-body", "PDFの文字が切れる"); await P.check('input[name=kind][value=idea]');
+  await P.evaluate(() => App.render());
+  ok((await P.inputValue("#report-body")) === "PDFの文字が切れる" && (await P.isChecked('input[name=kind][value=idea]')), "描き直しても入力が消えない");
+  await P.check('input[name=kind][value=bug]');
+  await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(400);
+  let r = await reports(P); ok(r.length === 1 && r[0].kind === "bug" && r[0].user_id && r[0].ua && r[0].page === "はじめの画面", "ログイン中は送れて、user_id と端末が付く");
+  ok(!(await P.$('form[data-form="report"]')) && (await P.textContent("#toast")).includes("送りました"), "送ったら閉じて『送りました』");
+  await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await P.waitForSelector("#new-name");
+  await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
+  ok((await P.textContent(".report-form")).includes("練習試合「") && (await P.textContent(".report-form")).includes("/ 選手"), "練習試合の画面から開くと、その名前と画面が付く");
+  await P.click('[data-action="report-close"]');
+  await P.setViewportSize({ width: 360, height: 740 }); await P.click('[data-action="home"]'); await P.waitForSelector(".home-title");
+  ok((await P.evaluate(() => document.querySelector(".nav").scrollWidth)) <= 360, "幅360pxでも上のバーがはみ出さない");
+  await P.click('.legal-foot [data-action="report-open"]'); ok(!!(await P.$('form[data-form="report"]')), "はじめの画面の下のリンクからも開ける");
+  await P.click('[data-action="report-close"]'); await P.setViewportSize({ width: 390, height: 844 });
   // SQL を流す前
   await P.evaluate(() => localStorage.setItem("__noreport", "1"));
   await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');

@@ -5816,6 +5816,245 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   flex-shrink: 0;
 }
 
+/* はじめての人だけ: はじめての画面の案内 */
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: center;
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 20px 20px 20px 6px;
+  background: #111216;
+  color: #f1f0ec;
+}
+.wl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wl-kicker {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #9aa6ff;
+}
+.wl-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.1rem);
+  line-height: 1.3;
+  font-weight: 900;
+  color: #f1f0ec;
+}
+.wl-lead {
+  margin: 0;
+  line-height: 1.8;
+  color: rgba(241, 240, 236, 0.78);
+}
+.wl-acts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.welcome .wl-main {
+  background: #3046e8;
+  border-color: #3046e8;
+  color: #fff;
+  min-height: 48px;
+}
+.welcome .wl-sub {
+  background: transparent;
+  border: 1.5px solid rgba(241, 240, 236, 0.5);
+  color: #f1f0ec;
+  min-height: 48px;
+}
+.wl-close {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 0.82rem;
+  color: rgba(241, 240, 236, 0.6);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.wl-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.wl-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fbfaf7;
+  color: #111216;
+}
+.wl-steps b {
+  font-size: 1.05rem;
+}
+.wl-steps span:not(.wl-n) {
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: #4a4c54;
+}
+.wl-n {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #3046e8;
+  color: #fff;
+  font-weight: 900;
+}
+@media (max-width: 760px) {
+  .welcome {
+    grid-template-columns: 1fr;
+  }
+  .wl-steps {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .wl-steps li {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    column-gap: 12px;
+    row-gap: 2px;
+    padding: 10px 12px;
+    background: rgba(241, 240, 236, 0.08);
+    color: #f1f0ec;
+  }
+  .wl-steps .wl-n {
+    grid-row: 1 / 3;
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+  }
+  .wl-steps span:not(.wl-n) {
+    color: rgba(241, 240, 236, 0.72);
+    font-size: 0.8rem;
+  }
+  .welcome .wl-main,
+  .welcome .wl-sub {
+    width: 100%;
+  }
+  .wl-close {
+    align-self: center;
+  }
+}
+/* はじめての人だけ: 練習試合の中の道しるべ */
+.guide {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 14px 0 4px;
+  padding: 14px 16px 14px 20px;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  background: var(--surface-strong);
+}
+.gd-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.gd-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+.gd-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  font-size: 0.82rem;
+}
+.gd-steps .gd-now {
+  color: var(--accent);
+  font-weight: 900;
+}
+.gd-now .gd-dot {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.gd-steps .gd-done {
+  color: var(--success);
+}
+.gd-done .gd-dot {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+.gd-steps .gd-line {
+  width: 24px;
+  height: 2px;
+  background: var(--border);
+}
+.gd-steps .gd-line.is-done {
+  background: var(--success);
+}
+.gd-msg {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gd-msg span {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.gd-x {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-strong);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .guide {
+    position: relative;
+    padding: 14px;
+    gap: 10px;
+  }
+  .gd-x {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+  }
+  .guide .btn {
+    width: 100%;
+  }
+}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -10436,18 +10675,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const C = window.Cloud;
     if (!ui.report || !C || !C.configured) return "";
     const r = ui.report;
+    const intro = `<div class="report-intro"><p>にこシステムは、いま個人で開発中のアプリです！</p><p>「ここが動かない」「こうなったら使いやすい」「こんな機能がほしい」など、気づいたことがあれば、どんな小さなことでもどんどん送ってください。いただいた声は、なるべく反映します。</p><p>よりよいアプリにするために、ぜひ開発にご協力ください！</p></div>`;
+    if (!C.user)
+      // 送るのはログインしてから(だれからの声か分かり、お知らせでお礼や返事ができるように)
+      return `<div class="modal-bg" data-action="report-bg"><div class="modal stack report-form"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
+    ${intro}<div class="card stack report-login"><b>送るには、ログインしてください</b><span class="faint">ログインすると、送った声へのお返事や、直したときのお知らせが届きます。はじめての方は「新規登録」から(無料)。</span><div class="row"><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div></div></div></div>`;
     const kinds = [
       ["bug", "不具合(動かない・おかしい)"],
       ["idea", "要望(こうしてほしい)"],
       ["other", "その他"],
     ];
     return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
-    <div class="report-intro"><p>にこシステムは、いま個人で開発中のアプリです！</p><p>「ここが動かない」「こうなったら使いやすい」「こんな機能がほしい」など、気づいたことがあれば、どんな小さなことでもどんどん送ってください。いただいた声は、なるべく反映します。</p><p>よりよいアプリにするために、ぜひ開発にご協力ください！</p></div>
+    ${intro}
     <div class="row report-kinds" role="radiogroup" aria-label="種類">${kinds
       .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${v}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
       .join("")}</div>
     <label class="field"><span>内容(2000文字まで)</span><textarea class="input" name="body" id="report-body" rows="6" maxlength="2000" required placeholder="例: 2回転目を作ると、同じ人が2回入ってしまう。&#10;どの操作をしたら、どうなったかを書いてもらえると助かります。">${esc(r.body || "")}</textarea></label>
-    ${C.user ? "" : `<label class="field"><span>返事の連絡先(なくてもOK・メールなど)</span><input class="input" name="contact" maxlength="100" autocomplete="email" value="${esc(r.contact || "")}"></label>`}
     <p class="faint" style="margin:0;font-size:.85rem">送った画面: ${esc(r.where || reportWhere(e))}(自動で付きます)。名前などの個人情報は、なるべく書かないでください。</p>
     <div class="row"><button class="btn btn-primary" type="submit" ${r.sending ? "disabled" : ""}>${r.sending ? "送っています…" : "送る"}</button></div></form></div>`;
   }
@@ -10524,6 +10767,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           ? `ログインしなくても、あと${left}試合作れます(この端末だけに保存)。`
           : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
     }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
+    ${left ? welcomeHTML() : ""}
     ${left ? makeGrid : ""}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
@@ -10538,7 +10782,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     const old = list.filter(isLegacy),
       cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
-    return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    return `${welcomeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button></p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
@@ -10546,6 +10790,35 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
   }
+  /* はじめての人だけ: 最初の対戦表までの3ステップ。見本以外を1つでも作ったら、または「閉じる」で出なくなる */
+  const lsGet = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {}
+  };
+  App.lsGet = lsGet;
+  App.lsSet = lsSet;
+  const isSampleEv = (x) => !!(x && (x.guestSample || /^見本/.test(x.name || "")));
+  App.isSampleEv = isSampleEv;
+  function welcomeHTML() {
+    if (lsGet("nico-welcome-off")) return "";
+    if (Object.values(events).some((x) => x && !Store.foreign(x.id) && !isSampleEv(x))) return "";
+    const n = (k) => `<span class="wl-n">${k}</span>`;
+    return `<section class="welcome" aria-label="はじめての方へ"><div class="wl-text"><p class="wl-kicker">はじめての方へ</p><h2 class="wl-title">最初の対戦表まで、3ステップ。</h2><p class="wl-lead">まずは見本の32人で、ボタンを押すと対戦表ができるところを見てみてください。1分で終わります。</p>
+    <div class="wl-acts"><button class="btn wl-main" data-action="sample" data-type="practice">見本で試してみる(1分)</button><button class="btn wl-sub" data-action="pick-mode" data-mode="practice">自分の名簿で始める</button></div><button class="wl-close" data-action="welcome-off">この案内を閉じる</button></div>
+    <ol class="wl-steps"><li>${n(1)}<b>選手を登録する</b><span>名前と学校を入れます。Excelからまとめて貼ることもできます。</span></li><li>${n(2)}<b>ランクを付ける</b><span>1〜5のボタンを押すだけ。選手には見えません。</span></li><li>${n(3)}<b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></li></ol></section>`;
+  }
+  App.A["welcome-off"] = () => {
+    lsSet("nico-welcome-off", "1");
+    render();
+  };
   /* 有料化前のデータ: App.LAUNCH より前に作って、それから使っていない自分の試合。折りたたんでおき、開けば見られる。「取り込む」で上の一覧に戻す */
   function launchTs() {
     const t = App.LAUNCH ? Date.parse(App.LAUNCH + "T00:00:00+09:00") : NaN;
@@ -10636,11 +10909,62 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ["overview", "順位一覧"],
     ];
   }
+  /* はじめての人だけ: 練習試合の中で「名簿 → ランク → 回転」の今いる場所と、次にやることを1つだけ出す。
+     ほかに回転を作ったことがある人には出さない。回転を作り終えるか、× で、もう出ない */
+  const guideShown = new Set();
+  function guideHTML(e) {
+    if (e.mode !== "practice" || Store.foreign(e.id) || App.lsGet("nico-guide-off")) return "";
+    if (e.practice.rounds.length) {
+      if (guideShown.has(e.id)) App.lsSet("nico-guide-off", "1");
+      return "";
+    }
+    const veteran = Object.values(events).some(
+      (x) => x && x.id !== e.id && !Store.foreign(x.id) && !App.isSampleEv(x) && ((x.practice && x.practice.rounds.length) || Core.totals(x).total > 0)
+    );
+    if (veteran) return "";
+    guideShown.add(e.id);
+    const step = e.players.length < 2 ? 1 : App.lsGet("nico-guide-rank:" + e.id) ? 3 : 2;
+    const dot = (k, name) =>
+      k < step
+        ? `<li class="gd-done"><span class="gd-dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>${name}</li>`
+        : k === step
+          ? `<li class="gd-now" aria-current="step"><span class="gd-dot">${k}</span>${name}</li>`
+          : `<li><span class="gd-dot">${k}</span>${name}</li>`;
+    const msg =
+      step === 1
+        ? ["まずは、選手を登録します", "下の「選手」で、名前と学校を入れてください。Excelからまとめて貼ることもできます(1行に1人)。", ""]
+        : step === 2
+          ? [
+              "次は、ランクを付けます",
+              "強さの目安を1〜5で押してください(5がいちばん強い)。迷ったら、そのままで大丈夫です。選手には見えません。",
+              `<button class="btn btn-primary" data-action="guide-rank">ランクを付け終わった</button>`,
+            ]
+          : ["最後に、1回転目を作ります", "「対戦(回転ごと)」を開いて、「1回転目を作る」を押してください。", `<button class="btn btn-primary" data-action="guide-rounds">対戦を開く</button>`];
+    return `<section class="guide" aria-label="はじめての方への道しるべ"><ol class="gd-steps">${dot(1, "選手登録")}<li class="gd-line${step > 1 ? " is-done" : ""}" aria-hidden="true"></li>${dot(2, "ランク")}<li class="gd-line${step > 2 ? " is-done" : ""}" aria-hidden="true"></li>${dot(3, "回転")}</ol>
+    <div class="gd-msg"><b>${msg[0]}</b><span>${msg[1]}</span></div>${msg[2]}<button class="gd-x" data-action="guide-off" aria-label="道しるべを閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>`;
+  }
+  App.A["guide-rank"] = () => {
+    const e = ev();
+    if (!e) return;
+    App.lsSet("nico-guide-rank:" + e.id, "1");
+    ui.tab = "rounds";
+    render();
+    scrollTo(0, 0);
+  };
+  App.A["guide-rounds"] = () => {
+    ui.tab = "rounds";
+    render();
+    scrollTo(0, 0);
+  };
+  App.A["guide-off"] = () => {
+    App.lsSet("nico-guide-off", "1");
+    render();
+  };
   function eventHTML(e) {
     const tabs = tabsFor(e);
     if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
     const body = (App.views[ui.tab] || (() => ""))(e);
-    return `${heroHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
+    return `${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
     ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}${App.chatModalHTML ? App.chatModalHTML(e) : ""}`;
   }
   function heroHTML(e) {

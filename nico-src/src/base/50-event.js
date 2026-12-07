@@ -19,11 +19,62 @@
       ["overview", "順位一覧"],
     ];
   }
+  /* はじめての人だけ: 練習試合の中で「名簿 → ランク → 回転」の今いる場所と、次にやることを1つだけ出す。
+     ほかに回転を作ったことがある人には出さない。回転を作り終えるか、× で、もう出ない */
+  const guideShown = new Set();
+  function guideHTML(e) {
+    if (e.mode !== "practice" || Store.foreign(e.id) || App.lsGet("nico-guide-off")) return "";
+    if (e.practice.rounds.length) {
+      if (guideShown.has(e.id)) App.lsSet("nico-guide-off", "1");
+      return "";
+    }
+    const veteran = Object.values(events).some(
+      (x) => x && x.id !== e.id && !Store.foreign(x.id) && !App.isSampleEv(x) && ((x.practice && x.practice.rounds.length) || Core.totals(x).total > 0)
+    );
+    if (veteran) return "";
+    guideShown.add(e.id);
+    const step = e.players.length < 2 ? 1 : App.lsGet("nico-guide-rank:" + e.id) ? 3 : 2;
+    const dot = (k, name) =>
+      k < step
+        ? `<li class="gd-done"><span class="gd-dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>${name}</li>`
+        : k === step
+          ? `<li class="gd-now" aria-current="step"><span class="gd-dot">${k}</span>${name}</li>`
+          : `<li><span class="gd-dot">${k}</span>${name}</li>`;
+    const msg =
+      step === 1
+        ? ["まずは、選手を登録します", "下の「選手」で、名前と学校を入れてください。Excelからまとめて貼ることもできます(1行に1人)。", ""]
+        : step === 2
+          ? [
+              "次は、ランクを付けます",
+              "強さの目安を1〜5で押してください(5がいちばん強い)。迷ったら、そのままで大丈夫です。選手には見えません。",
+              `<button class="btn btn-primary" data-action="guide-rank">ランクを付け終わった</button>`,
+            ]
+          : ["最後に、1回転目を作ります", "「対戦(回転ごと)」を開いて、「1回転目を作る」を押してください。", `<button class="btn btn-primary" data-action="guide-rounds">対戦を開く</button>`];
+    return `<section class="guide" aria-label="はじめての方への道しるべ"><ol class="gd-steps">${dot(1, "選手登録")}<li class="gd-line${step > 1 ? " is-done" : ""}" aria-hidden="true"></li>${dot(2, "ランク")}<li class="gd-line${step > 2 ? " is-done" : ""}" aria-hidden="true"></li>${dot(3, "回転")}</ol>
+    <div class="gd-msg"><b>${msg[0]}</b><span>${msg[1]}</span></div>${msg[2]}<button class="gd-x" data-action="guide-off" aria-label="道しるべを閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>`;
+  }
+  App.A["guide-rank"] = () => {
+    const e = ev();
+    if (!e) return;
+    App.lsSet("nico-guide-rank:" + e.id, "1");
+    ui.tab = "rounds";
+    render();
+    scrollTo(0, 0);
+  };
+  App.A["guide-rounds"] = () => {
+    ui.tab = "rounds";
+    render();
+    scrollTo(0, 0);
+  };
+  App.A["guide-off"] = () => {
+    App.lsSet("nico-guide-off", "1");
+    render();
+  };
   function eventHTML(e) {
     const tabs = tabsFor(e);
     if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
     const body = (App.views[ui.tab] || (() => ""))(e);
-    return `${heroHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
+    return `${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
     ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}${App.chatModalHTML ? App.chatModalHTML(e) : ""}`;
   }
   function heroHTML(e) {

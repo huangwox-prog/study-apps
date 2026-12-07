@@ -29,6 +29,7 @@
           ? `ログインしなくても、あと${left}試合作れます(この端末だけに保存)。`
           : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
     }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
+    ${left ? welcomeHTML() : ""}
     ${left ? makeGrid : ""}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
@@ -43,7 +44,7 @@
     }
     const old = list.filter(isLegacy),
       cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
-    return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    return `${welcomeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button></p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
@@ -51,6 +52,35 @@
     ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
   }
+  /* はじめての人だけ: 最初の対戦表までの3ステップ。見本以外を1つでも作ったら、または「閉じる」で出なくなる */
+  const lsGet = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {}
+  };
+  App.lsGet = lsGet;
+  App.lsSet = lsSet;
+  const isSampleEv = (x) => !!(x && (x.guestSample || /^見本/.test(x.name || "")));
+  App.isSampleEv = isSampleEv;
+  function welcomeHTML() {
+    if (lsGet("nico-welcome-off")) return "";
+    if (Object.values(events).some((x) => x && !Store.foreign(x.id) && !isSampleEv(x))) return "";
+    const n = (k) => `<span class="wl-n">${k}</span>`;
+    return `<section class="welcome" aria-label="はじめての方へ"><div class="wl-text"><p class="wl-kicker">はじめての方へ</p><h2 class="wl-title">最初の対戦表まで、3ステップ。</h2><p class="wl-lead">まずは見本の32人で、ボタンを押すと対戦表ができるところを見てみてください。1分で終わります。</p>
+    <div class="wl-acts"><button class="btn wl-main" data-action="sample" data-type="practice">見本で試してみる(1分)</button><button class="btn wl-sub" data-action="pick-mode" data-mode="practice">自分の名簿で始める</button></div><button class="wl-close" data-action="welcome-off">この案内を閉じる</button></div>
+    <ol class="wl-steps"><li>${n(1)}<b>選手を登録する</b><span>名前と学校を入れます。Excelからまとめて貼ることもできます。</span></li><li>${n(2)}<b>ランクを付ける</b><span>1〜5のボタンを押すだけ。選手には見えません。</span></li><li>${n(3)}<b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></li></ol></section>`;
+  }
+  App.A["welcome-off"] = () => {
+    lsSet("nico-welcome-off", "1");
+    render();
+  };
   /* 有料化前のデータ: App.LAUNCH より前に作って、それから使っていない自分の試合。折りたたんでおき、開けば見られる。「取り込む」で上の一覧に戻す */
   function launchTs() {
     const t = App.LAUNCH ? Date.parse(App.LAUNCH + "T00:00:00+09:00") : NaN;
