@@ -6062,7 +6062,7 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
     flex-wrap: nowrap;
   }
   .nav .lockup svg {
-    height: 38px;
+    height: 38px !important;
     width: auto;
   }
   .nav .trial-badge {
@@ -6095,18 +6095,66 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
     font-size: 0.8rem;
   }
 }
+.ts {
+  display: none;
+}
 @media (min-width: 641px) and (max-width: 1499px) {
+  /* 狭めの画面: 長い文字の代わりに短い文字(記号だけにしない) */
   .nav .theme-btn .tt,
   .nav .report-btn .tt {
     display: none;
   }
-  .nav .theme-btn,
-  .nav .report-btn {
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 999px;
+  .nav .theme-btn .ts,
+  .nav .report-btn .ts {
+    display: inline;
+  }
+}
+/* 試合を作っている画面: 上のバーをさらに低く。文字ははっきり */
+@media (min-width: 641px) {
+  .nav.is-event {
+    min-height: 46px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    gap: 8px;
+  }
+  .nav.is-event .lockup svg {
+    height: 30px !important;
+  }
+  .nav.is-event .trial-badge {
+    font-size: 0.74rem;
+    padding: 2px 9px;
+  }
+  .nav.is-event #ev-switch {
+    height: 32px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .nav.is-event .bell-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .nav.is-event .acct small {
+    display: none;
+  }
+  .nav.is-event .acct b {
+    font-size: 0.82rem;
+  }
+  .nav.is-event .acct {
+    min-height: 34px;
+  }
+  .nav.is-event .theme-btn,
+  .nav.is-event .report-btn {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 0.84rem;
+  }
+  .nav.is-event .theme-btn .tt,
+  .nav.is-event .report-btn .tt {
+    display: none;
+  }
+  .nav.is-event .theme-btn .ts,
+  .nav.is-event .report-btn .ts {
+    display: inline;
   }
 }
 @media (min-width: 641px) and (max-width: 1199px) {
@@ -10631,7 +10679,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     scrollTo(0, 0);
   });
   function pageHTML(e) {
-    return `<nav class="nav">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${reportHTML(e)}`;
+    return `<nav class="nav${e ? " is-event" : ""}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${reportHTML(e)}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
@@ -10692,7 +10740,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             .join("")}</select>`
         : "";
     return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${App.trialBadge()}${sel}
-    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-action="report-open" aria-label="不具合・要望・アイデアを送る" title="不具合・要望・アイデアを送る">✉<span class="tt"> 不具合・要望・アイデア</span></button>` : ""}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span>` : `☾<span class="tt"> ダークにする</span>`}</button></div>`;
+    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-action="report-open" aria-label="不具合・要望・アイデアを送る" title="不具合・要望・アイデアを送る">✉<span class="tt"> 不具合・要望・アイデア</span><span class="ts">要望</span></button>` : ""}<button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span><span class="ts">ライト</span>` : `☾<span class="tt"> ダークにする</span><span class="ts">ダーク</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
   /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
