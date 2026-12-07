@@ -1460,6 +1460,20 @@ details[open] > summary {
   cursor: grab;
   touch-action: none;
 }
+/* 練習試合の選手・ペアは、指でふつうにスクロールできるように(長押ししてからドラッグ) */
+.member[data-drag],
+.team-grip[data-drag],
+.bchip[data-drag] {
+  touch-action: pan-x pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.drag-armed {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  background: var(--accent-soft);
+}
 .drag-src {
   opacity: 0.35;
 }

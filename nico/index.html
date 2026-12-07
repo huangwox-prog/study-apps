@@ -1477,6 +1477,20 @@ details[open] > summary {
   cursor: grab;
   touch-action: none;
 }
+/* 練習試合の選手・ペアは、指でふつうにスクロールできるように(長押ししてからドラッグ) */
+.member[data-drag],
+.team-grip[data-drag],
+.bchip[data-drag] {
+  touch-action: pan-x pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.drag-armed {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  background: var(--accent-soft);
+}
 .drag-src {
   opacity: 0.35;
 }
@@ -14167,7 +14181,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (e.players.length < 2)
       return `<section class="card empty"><h2>選手が足りません</h2><p class="muted">「選手」のタブで、2人以上入れてください。</p><button class="btn btn-primary" data-action="tab" data-tab="players">選手の画面へ</button></section>`;
     return `${rs.length ? `<section class="card stack">${searchHTML(e, SC)}${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>` : ""}
-    <div data-part="prounds" style="display:contents">${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
+    <div data-part="prounds" style="display:contents">${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
   }
   /* 片方が休むときのポップアップ */
   function askHTML(e) {
@@ -14768,9 +14782,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (n.dataset && n.dataset.drop && n.dataset.drop.split(" ").includes(kind)) return n;
     return null;
   };
+  /* 指で触ったとき: スクロールと間違えないように、長押し(0.35秒)してから動かしたときだけドラッグにする */
+  const HOLD = 350;
   document.addEventListener("pointerdown", (evt) => {
     const el = evt.target.closest && evt.target.closest("[data-drag]");
     if (!el || evt.button > 0 || evt.target.closest("select,button,input,textarea,a")) return;
+    const touch = evt.pointerType === "touch" || evt.pointerType === "pen";
     drag = {
       el,
       kind: el.dataset.drag,
@@ -14781,14 +14798,41 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       on: false,
       ghost: null,
       over: null,
+      touch,
+      armed: !touch,
     };
+    if (touch) {
+      const d = drag;
+      d.timer = setTimeout(() => {
+        if (drag !== d) return;
+        d.armed = true;
+        el.classList.add("drag-armed");
+        try {
+          navigator.vibrate && navigator.vibrate(12);
+        } catch (x) {}
+      }, HOLD);
+    }
   });
+  // 長押しが済んだあとの指の動きは、スクロールにしない
+  addEventListener(
+    "touchmove",
+    (t) => {
+      if (drag && drag.armed && drag.touch) t.preventDefault();
+    },
+    { passive: false }
+  );
   addEventListener(
     "pointermove",
     (evt) => {
       if (!drag) return;
       if (!drag.on) {
-        if (Math.hypot(evt.clientX - drag.x, evt.clientY - drag.y) < 6) return;
+        const far = Math.hypot(evt.clientX - drag.x, evt.clientY - drag.y);
+        if (!drag.armed) {
+          // 長押しの前に動いた = スクロール。ドラッグはやめる
+          if (far >= 8) endDrag(true);
+          return;
+        }
+        if (far < 6) return;
         drag.on = true;
         drag.ghost = document.createElement("div");
         drag.ghost.className = "drag-ghost";
@@ -14830,6 +14874,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!drag) return;
     const d = drag;
     drag = null;
+    clearTimeout(d.timer);
+    d.el.classList.remove("drag-armed");
     if (d.raf) cancelAnimationFrame(d.raf);
     if (d.ghost) d.ghost.remove();
     d.el.classList.remove("drag-src");
@@ -14838,8 +14884,41 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (d.on) suppressUntil = Date.now() + 350;
     if (!d.on || cancel || !d.over) return;
     const f = App.drops[d.kind];
-    if (f) f(d.id, d.over.dataset.dropId);
+    if (!f) return;
+    // 練習試合の選手・ペアの入れ替えは、ドラッグで離したら確かめてから
+    if (PICK.has(d.kind)) {
+      const to = d.over;
+      if (to.dataset.dropId === d.id && d.kind !== "pbenchp") return;
+      const toLabel = to.dataset.dragLabel || (to.closest("[data-drag-label]") && to.closest("[data-drag-label]").dataset.dragLabel) || "";
+      const place = to.classList.contains("empty-slot") ? "空き枠" : to.matches(".bench,.rest-out") ? "試合に入っていない人の場所" : "";
+      ui.swapAsk = {
+        kind: d.kind,
+        from: d.id,
+        to: to.dataset.dropId,
+        text: place ? `「${d.label}」を${place}へ動かしますか？` : toLabel ? `「${d.label}」と「${toLabel}」を入れ替えますか？` : `「${d.label}」をここへ動かしますか？`,
+      };
+      return render();
+    }
+    f(d.id, d.over.dataset.dropId);
   }
+  function swapAskHTML() {
+    const a = ui.swapAsk;
+    return `<div class="modal-bg" data-action="swap-no-bg"><div class="modal stack swap-ask" role="dialog" aria-label="入れ替えの確認"><h3>${esc(a.text)}</h3><div class="row"><button class="btn btn-primary" data-action="swap-yes">${a.kind === "pteam" || /入れ替え/.test(a.text) ? "入れ替える" : "動かす"}</button><button class="btn btn-secondary" data-action="swap-no">やめる</button></div></div></div>`;
+  }
+  A["swap-yes"] = () => {
+    const a = ui.swapAsk;
+    ui.swapAsk = null;
+    if (a && App.drops[a.kind]) App.drops[a.kind](a.from, a.to);
+    if (document.querySelector(".swap-ask")) render(); // 途中でやめたとき(登録ペアの確認で「いいえ」)も、確認の画面は閉じる
+  };
+  A["swap-no"] = () => {
+    ui.swapAsk = null;
+    render();
+  };
+  A["swap-no-bg"] = (b, ev) => {
+    if (ev && ev.target !== b) return;
+    A["swap-no"]();
+  };
   addEventListener("pointerup", () => endDrag(false));
   addEventListener("pointercancel", () => endDrag(true));
   addEventListener(
@@ -14856,6 +14935,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (evt.key === "Escape") {
       endDrag(true);
       if (pick) return setPick(null);
+      if (ui.swapAsk) {
+        ui.swapAsk = null;
+        return render();
+      }
       if (ui.ask) {
         ui.ask = null;
         render();
