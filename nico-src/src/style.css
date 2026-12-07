@@ -6145,3 +6145,96 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
     display: none;
   }
 }
+/* PC: 全体をひと回り小さく(文字・余白・ボタンをまとめて 90%) */
+@media (min-width: 1024px) {
+  #app {
+    zoom: 0.8;
+  }
+}
+/* PC: 試合の上の黒い欄を低く。数字とボタンを1行に並べる */
+@media (min-width: 900px) {
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    column-gap: 28px;
+    padding: 20px 28px 22px;
+  }
+  .hero > * {
+    flex: 1 1 100%;
+  }
+  .hero > .hero-stats,
+  .hero > .hero-actions {
+    flex: 0 1 auto;
+    margin-top: 14px;
+  }
+  .hero > .hero-actions {
+    margin-left: auto;
+  }
+  .hero-name {
+    font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem);
+    margin: 2px 0 2px;
+  }
+  .hero-stats {
+    gap: 8px 26px;
+  }
+  .stat-value {
+    font-size: 1.45rem;
+  }
+}
+
+/* 試合カードの選手名は1行で(折り返さない)。ボタンは小さめにして名前の幅を空ける */
+.member .plink,
+.team.b .member .plink {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  min-width: 0;
+}
+.member .mem-btns {
+  gap: 0;
+}
+.member .swap-btn {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+}
+.member .swap-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.member .mem-x {
+  font-size: 0.82rem;
+  padding: 4px 5px;
+}
+/* 狭めの画面(タブレットなど): 名前は1段目を全部使って1行で、⇄ と「抜く」は2段目(学校名の横)へ */
+@media (max-width: 1279px) {
+  .pmatch .member {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pmatch .member .plink {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .pmatch .member .mem-btns {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .pmatch .member .pschool {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .pmatch .team.b .member {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pmatch .team.b .member .mem-btns {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .pmatch .team.b .member .pschool {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
