@@ -6238,3 +6238,14 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
     grid-row: 2;
   }
 }
+/* 勝率の一覧: 左に止まる名前の列は、学校の色を乗せたうえで不透明に(横にスクロールした数字が透けて重ならないように) */
+.wr-table tr.sch-row td.c-name {
+  background: linear-gradient(color-mix(in srgb, var(--lg, transparent) 7%, transparent), color-mix(in srgb, var(--lg, transparent) 7%, transparent)), var(--surface-strong);
+}
+.wr-table thead th:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface-strong);
+  box-shadow: 1px 0 0 var(--hairline);
+}
