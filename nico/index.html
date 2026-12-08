@@ -6281,6 +6281,37 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   box-shadow: 1px 0 0 var(--hairline);
 }
 
+/* はじめの画面だけ: 上のバーを大きく */
+@media (min-width: 641px) {
+  .nav.is-home {
+    min-height: 78px;
+    gap: 14px;
+  }
+  .nav.is-home .lockup svg {
+    height: 56px !important;
+  }
+  .nav.is-home .trial-badge {
+    font-size: 0.95rem;
+    padding: 5px 14px;
+  }
+  .nav.is-home .nav-right {
+    gap: 12px;
+  }
+  .nav.is-home .bell-btn {
+    width: 48px;
+    height: 48px;
+  }
+  .nav.is-home .acct {
+    padding: 4px 14px 4px 4px;
+    font-size: 1rem;
+  }
+  .nav.is-home .theme-btn,
+  .nav.is-home .report-btn {
+    padding: 10px 16px;
+    font-size: 0.95rem;
+  }
+}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -10797,7 +10828,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     scrollTo(0, 0);
   });
   function pageHTML(e) {
-    return `<nav class="nav${e ? " is-event" : ""}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${reportHTML(e)}`;
+    return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${reportHTML(e)}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */

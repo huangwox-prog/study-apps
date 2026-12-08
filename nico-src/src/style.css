@@ -6263,3 +6263,34 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   background: var(--surface-strong);
   box-shadow: 1px 0 0 var(--hairline);
 }
+
+/* はじめの画面だけ: 上のバーを大きく */
+@media (min-width: 641px) {
+  .nav.is-home {
+    min-height: 78px;
+    gap: 14px;
+  }
+  .nav.is-home .lockup svg {
+    height: 56px !important;
+  }
+  .nav.is-home .trial-badge {
+    font-size: 0.95rem;
+    padding: 5px 14px;
+  }
+  .nav.is-home .nav-right {
+    gap: 12px;
+  }
+  .nav.is-home .bell-btn {
+    width: 48px;
+    height: 48px;
+  }
+  .nav.is-home .acct {
+    padding: 4px 14px 4px 4px;
+    font-size: 1rem;
+  }
+  .nav.is-home .theme-btn,
+  .nav.is-home .report-btn {
+    padding: 10px 16px;
+    font-size: 0.95rem;
+  }
+}
