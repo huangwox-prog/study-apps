@@ -13876,15 +13876,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     commit();
     render();
   }
-  /* 待機している人(試合に入っていない・休みでもない)のうち、id の人と強さがいちばん近い人 */
-  function waitingNear(e, r, id) {
-    const placed = Core.pPlaced(r),
-      pm = playerMap(e),
-      lv = (x) => Number((pm[x] || {}).level) || 0,
-      w = e.players.map((p) => p.id).filter((x) => x !== id && !placed.includes(x) && !r.rest.includes(x));
-    if (!w.length) return null;
-    return w.sort((x, y) => Math.abs(lv(x) - lv(id)) - Math.abs(lv(y) - lv(id)))[0];
-  }
   function rd(e, ri) {
     return e.practice.rounds[Number(ri)];
   }
@@ -13932,12 +13923,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return;
       }
       takeOut(e, r, id);
-      // 空いた枠には、待機している人(強さが近い人)をその場に入れる。ほかの試合は動かさない
-      const sub = r.kind === "mixed" || m.win || !Core.isEmptyGames(m.g) ? null : waitingNear(e, r, id);
-      if (sub) m[side][Number(pos)] = sub;
+      // 空いた枠はそのまま残す(待機の人は自動で入れない)。ほかの試合も動かさない
       commit();
       render();
-      toast(sub ? `${pn(e, id)} を抜いて、待機の ${pn(e, sub)} を同じ場所に入れました` : `${pn(e, id)} を「今回だけ抜く」にしました`);
+      toast(`${pn(e, id)} を「今回だけ抜く」にしました(空き枠はそのままです)`);
       return;
     }
     const parts = to.split(":"),

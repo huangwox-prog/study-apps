@@ -32,6 +32,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.evaluate((ri) => document.querySelector(`.mem-x[data-r="${ri}"][data-m="0"][data-s="a"][data-p="0"]`).click(), ri); await p.waitForTimeout(250);
   const after = await p.evaluate(() => App.ev().practice.rounds.at(-1).matches.map((m) => m.id));
   ok(JSON.stringify(before) === JSON.stringify(after), "1人抜いても、試合の並び(番号)は変わらない");
+  ok(await p.evaluate(() => App.ev().practice.rounds.at(-1).matches[0].a[0] === null), "抜いたところは空き枠のまま(待機の人は自動で入らない)");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
 })();
