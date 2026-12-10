@@ -38,7 +38,7 @@
       const p = playerMap(ev())[t.dataset.id];
       if (!p) return;
       const k = t.dataset.field;
-      if (k === "grade") p.grade = clamp(parseInt(t.value, 10) || 0, 0, 6);
+      if (k === "grade") p.grade = Core.gradeFix(t.value);
       else p[k] = t.value.trim();
       commit();
       const same = k === "pref" || k === "block" ? shareSchool(ev(), p, k) : [];
@@ -55,6 +55,16 @@
       const p = playerMap(ev())[t.dataset.id];
       if (p) {
         p.name = t.value.trim();
+        commit();
+        render();
+      }
+    },
+    "p-kana": (t) => {
+      const p = playerMap(ev())[t.dataset.id];
+      if (p) {
+        const v = t.value.trim().slice(0, 40);
+        if (v) p.kana = v;
+        else delete p.kana;
         commit();
         render();
       }

@@ -6294,3 +6294,45 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
     font-size: 0.95rem;
   }
 }
+
+/* ふりがな: いつも名前の上に小さく */
+ruby.nm {
+  ruby-position: over;
+}
+ruby.nm rt {
+  font-size: 0.55em;
+  font-weight: 500;
+  color: var(--text-faint, #888);
+  letter-spacing: 0.02em;
+}
+.cell-input.kana-in {
+  display: block;
+  font-size: 0.72rem;
+  padding-top: 2px;
+  padding-bottom: 0;
+  min-height: 0;
+  height: auto;
+  color: var(--text-faint, #888);
+}
+.cell-input.kana-in::placeholder {
+  color: var(--text-faint, #aaa);
+  opacity: 0.6;
+}
+/* 学年の並び(高校が上 / 小学校が上) */
+.grade-order {
+  border: 1px solid var(--border-soft);
+  background: transparent;
+  border-radius: 999px;
+  padding: 0 8px;
+  margin-left: 4px;
+  font-size: 0.72rem;
+  color: var(--text-muted, inherit);
+  cursor: pointer;
+}
+/* PDF・印刷のときだけ出る学年 */
+.pgrade {
+  margin-left: 3px;
+  font-size: 0.75em;
+  font-weight: 500;
+  color: #555;
+}

@@ -11,6 +11,8 @@
       /[&<>"']/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
     );
+  /* ふりがなは名前の上に(<ruby>) */
+  const rbn = (p) => (p ? (p.kana ? `<ruby class="nm">${esc(p.name)}<rt>${esc(p.kana)}</rt></ruby>` : esc(p.name)) : "?");
   const CODE_LEN = 8;
   const POLL_MS = 20000;
   const CSS = `
@@ -254,7 +256,7 @@
         .filter(Boolean)
         .map((id) => {
           const p = pm[id];
-          return `<div class="member ${p ? SC.cls(p.school) : ""}"><span class="pname">${esc(p ? p.name : "?")}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`;
+          return `<div class="member ${p ? SC.cls(p.school) : ""}"><span class="pname">${rbn(p)}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`;
         })
         .join("")}</div>`;
     /* 探す: 空白・全角半角・カタカナひらがなの違いは気にしない(「結城心春」でも「結城 心春」が出る) */
@@ -266,7 +268,7 @@
     const restHit = q ? e.players.filter((p) => qNorm(p.name).includes(qn) && (!skOn || (p.school || "").trim() === S.sk)) : [];
     const notFound = () =>
       q && restHit.length
-        ? `${restHit.slice(0, 3).map((p) => `<b>${esc(p.name)}</b>`).join("、")}${restHit.length > 3 ? " ほか" : ""} は、まだ試合に入っていません(休み)。`
+        ? `${restHit.slice(0, 3).map((p) => `<b>${rbn(p)}</b>`).join("、")}${restHit.length > 3 ? " ほか" : ""} は、まだ試合に入っていません(休み)。`
         : q
         ? `「${esc(q)}」は見つかりませんでした。${skOn ? `(${esc(S.sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。`
         : skOn
@@ -380,7 +382,7 @@
   function names(pm, ids) {
     return (ids || [])
       .filter(Boolean)
-      .map((id) => `<span class="nw">${esc(pm[id] ? pm[id].name : "?")}</span>`)
+      .map((id) => `<span class="nw">${rbn(pm[id])}</span>`)
       .join("<br>"); // 1人1行(名前の途中で折り返さない)
   }
   /* 本当にありえない点数だけ止める(サーバーの share_score と同じ決まり)。途中の点数・片方だけ・勝負がつく前でも入れてよい */
@@ -498,7 +500,15 @@
   }
   function printSheet(e) {
     const d = S.data || {};
-    const html = `<div class="pp"><div class="pp-head"><b>${esc(d.name || "練習試合")}</b><span>対戦結果${S.sk ? ` · ${esc(S.sk)}` : ""}${S.q.trim() ? ` · 「${esc(S.q.trim())}」` : ""}</span><span>${esc(d.date || "")}</span></div>${sheetBody(e)}</div>`;
+    const html = `<div class="pp"><div class="pp-head"><b>${esc(d.name || "練習試合")}</b><span>対戦結果${S.sk ? ` · ${esc(S.sk)}` : ""}${S.q.trim() ? ` · 「${esc(S.q.trim())}」` : ""}</span><span>${esc(d.date || "")}</span></div>${(() => {
+      // PDFのときだけ、名前のあとに学年を出す
+      if (window.App) App.printing = true;
+      try {
+        return sheetBody(e);
+      } finally {
+        if (window.App) App.printing = false;
+      }
+    })()}</div>`;
     if (window.App) App.printOverride = html;
     const area = document.getElementById("print-area");
     if (area) area.innerHTML = html;
@@ -632,7 +642,7 @@
       const ids = S.pick || [];
       const ps = rosterList()
         .filter((p) => ids.includes(p.id))
-        .map((p) => ({ rid: p.id, name: p.name, school: p.school || "", level: p.level || 3, grade: p.grade || 0 }));
+        .map((p) => ({ rid: p.id, name: p.name, ...(p.kana ? { kana: p.kana } : {}), school: p.school || "", level: p.level || 3, grade: p.grade || 0 }));
       if (!ps.length || S.busy) return;
       S.busy = true;
       b.disabled = true;

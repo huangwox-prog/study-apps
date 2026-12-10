@@ -70,7 +70,8 @@
         name,
         school,
         level: ui.newLevel,
-        grade: clamp(parseInt(d.get("grade"), 10) || 0, 0, 6),
+        ...(text("kana") ? { kana: text("kana").slice(0, 40) } : {}),
+        grade: Core.gradeFix(d.get("grade")),
         pref: text("pref") || mate("pref"),
         block: text("block") || mate("block"),
       };

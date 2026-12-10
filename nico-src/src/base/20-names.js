@@ -29,7 +29,38 @@
     list.forEach((s, i) => (m[s] = `lg-${pal[i % 8]}`));
     return { cls: (s) => m[String(s || "").trim()] || "", list };
   }
-  Object.assign(App, { pname, pn, modeName, unitWord, countText, schoolColors });
+  /* ふりがなは、いつも名前の上に出す(<ruby>) */
+  const rb = (name, kana) =>
+    kana ? `<ruby class="nm">${esc(name)}<rt>${esc(kana)}</rt></ruby>` : esc(name);
+  /* PDF・印刷のときだけ、名前のあとに学年を出す(App.printing を立てている間) */
+  const rbp = (p) =>
+    p
+      ? rb(p.name || "(名前なし)", p.kana) +
+        (App.printing && Core.gradeLabel(p.grade) ? `<small class="pgrade">${Core.gradeLabel(p.grade)}</small>` : "")
+      : "—";
+  /* 学年の選び方。高校が上か、小学校が上かは選べる(この端末に覚える) */
+  const gradeHigh = () => {
+    try {
+      return localStorage.getItem("nico-grade-order") !== "low";
+    } catch (x) {
+      return true;
+    }
+  };
+  const gradeOpts = (v) => {
+    const L = Core.GRADE_HIGH_FIRST.slice();
+    if (!gradeHigh()) L.reverse();
+    return `<option value="0">—</option>${L.map((g) => `<option value="${g}" ${Number(v) === g ? "selected" : ""}>${Core.gradeLabel(g)}</option>`).join("")}`;
+  };
+  const gradeOrderBtn = () =>
+    `<button type="button" class="grade-order" data-action="grade-order" title="学年の並びを逆にする">${gradeHigh() ? "高校が上" : "小学校が上"} ⇅</button>`;
+  App.A["grade-order"] = () => {
+    try {
+      localStorage.setItem("nico-grade-order", gradeHigh() ? "low" : "high");
+    } catch (x) {}
+    App.render();
+  };
+  const pnr = (e, id) => rbp(playerMap(e)[id]);
+  Object.assign(App, { pname, pn, modeName, unitWord, countText, schoolColors, rb, rbp, pnr, gradeOpts, gradeOrderBtn });
   const levelBar = (lv) =>
     `<span class="lv"><span class="lv-bar">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= Math.round(lv) ? "on" : ""}"></i>`).join("")}</span>${lvTxt(lv)}</span>`;
   const levelPicker = (attrs, cur) =>

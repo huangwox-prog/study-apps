@@ -7,13 +7,12 @@
   const BLOCKS = ["北海道", "東北", "関東", "北信越", "東海", "近畿", "中国", "四国", "九州"];
   const detailLists = () =>
     `<datalist id="prefs">${PREFS.map((s) => `<option value="${s}">`).join("")}</datalist><datalist id="blocks">${BLOCKS.map((s) => `<option value="${s}">`).join("")}</datalist>`;
-  const gradeOptions = (v) =>
-    `<option value="0">—</option>${[1, 2, 3, 4, 5, 6].map((g) => `<option value="${g}" ${Number(v) === g ? "selected" : ""}>${g}年</option>`).join("")}`;
-  const detailText = (p) => [p.grade ? `${p.grade}年` : "", p.pref || "", p.block || ""].filter(Boolean).join("・");
+  const gradeOptions = (v) => gradeOpts(v);
+  const detailText = (p) => [Core.gradeLabel(p.grade), p.pref || "", p.block || ""].filter(Boolean).join("・");
   function detailFields(p, attr) {
     const f = (name, label, list, ph) =>
       `<label class="field"><span>${label}</span><input class="input" ${attr(name)} list="${list}" maxlength="12" autocomplete="off" placeholder="${ph}" value="${esc(p[name] || "")}"></label>`;
-    return `<label class="field"><span>学年</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "ブロック", "blocks", "例: 東北")}`;
+    return `<label class="field"><span>学年 ${gradeOrderBtn()}</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "ブロック", "blocks", "例: 東北")}`;
   }
 
   /* 県・ブロックは、同じ高校なら同じ。1人に入れたら、同じ学校の全員に自動で入れる */
@@ -67,21 +66,21 @@
             : "";
         const partner = Core.partnerOf(e, p.id);
         return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
-      <td class="c-name ${SC.cls(p.school)}"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${p.id}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
+      <td class="c-name ${SC.cls(p.school)}"><input class="cell-input kana-in" value="${esc(p.kana || "")}" data-change="p-kana" data-id="${p.id}" placeholder="ふりがな" maxlength="40" aria-label="ふりがな"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${p.id}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
       <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校・チーム">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
       <td>${levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>
-      ${dbl ? `<td>${partner ? `<span class="pairtag">${esc(pn(e, partner))}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
+      ${dbl ? `<td>${partner ? `<span class="pairtag">${pnr(e, partner)}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
       ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : ""}
       <td><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${cols}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${n}" data-id="${p.id}"`)}</div></td></tr>` : ""}`;
       })
       .join("");
-    const selNames = ui.sel.map((id) => esc(pn(e, id)));
+    const selNames = ui.sel.map((id) => pnr(e, id));
     return `<section class="card"><div class="card-head"><div><h2>${isDbl(e) ? "ペアを作る" : "選手を入れる"}</h2><p class="faint">ランクは 1〜5(5 がいちばん強い)。${dbl ? "ペアは、一覧から2人を選んで作ります。" : ""}</p></div>
       <div class="row"><button type="button" class="onoff ${ui.detailMode ? "is-on" : ""}" data-action="detail-mode" role="switch" aria-checked="${!!ui.detailMode}" aria-label="詳細設定">詳細設定<span class="onoff-track"><i></i></span><b>${ui.detailMode ? "オン" : "オフ"}</b></button><div class="seg" role="group"><button class="${ui.addMode === "one" ? "on" : ""}" data-action="add-mode" data-k="one">1人ずつ</button><button class="${ui.addMode === "paste" ? "on" : ""}" data-action="add-mode" data-k="paste">名簿を貼り付け</button></div>${App.rosterPickBtn ? App.rosterPickBtn(e) : ""}</div></div>
     ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
-        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label>
+        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
       <label class="field"><span>学校・チーム</span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off"></label>
       <div class="field"><span>ランク</span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div><button class="btn btn-primary" type="submit">追加</button>
       ${ui.detailMode ? `<div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${n}" id="new-${n}"`)}</div></div>` : ""}</form>`
@@ -114,7 +113,7 @@
       const [a, b] = ui.sel,
         A = playerMap(e)[a],
         B = playerMap(e)[b];
-      return `<div class="pairbar"><span><b>学校がちがうペアです。</b> ${esc(pn(e, a))}(${esc(A.school || "学校なし")}) と ${esc(pn(e, b))}(${esc(B.school || "学校なし")}) で、よいですか？</span><span class="row"><button class="btn btn-primary btn-sm" data-action="pair-go">この組でよい</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span></div>`;
+      return `<div class="pairbar"><span><b>学校がちがうペアです。</b> ${pnr(e, a)}(${esc(A.school || "学校なし")}) と ${pnr(e, b)}(${esc(B.school || "学校なし")}) で、よいですか？</span><span class="row"><button class="btn btn-primary btn-sm" data-action="pair-go">この組でよい</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span></div>`;
     }
     return `<div class="pairbar"><span>${ui.sel.length === 1 ? `${names[0]} と組む人をもう1人選んでください` : `${names[0]} と ${names[1]}`}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="pair-go" ${ui.sel.length === 2 ? "" : "disabled"}>この2人をペアにする</button>${e.mode === "practice" ? `<button class="btn btn-secondary btn-sm" data-action="sel-single">選んだ${ui.sel.length}人をシングルスで出す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="sel-clear">選び直す</button></span></div>`;
   }
@@ -138,11 +137,11 @@
       e.mode === "practice" && e.players.some((p) => p.single)
         ? `<p style="margin:12px 0 0"><span class="chip chip-live">シングルスで出る ${e.players.filter((p) => p.single).length}人</span> ${e.players
             .filter((p) => p.single)
-            .map((p) => esc(p.name))
+            .map((p) => rbp(p))
             .join("、")}</p>`
         : ""
     }
-    ${isDbl(e) && unp.length ? `<p class="faint" style="margin:12px 0 0"><span class="chip chip-warn">ペアなし ${unp.length}人</span> ${unp.map((p) => esc(p.name)).join("、")}</p>` : ""}</section>`;
+    ${isDbl(e) && unp.length ? `<p class="faint" style="margin:12px 0 0"><span class="chip chip-warn">ペアなし ${unp.length}人</span> ${unp.map((p) => rbp(p)).join("、")}</p>` : ""}</section>`;
   }
 
   /* ---- 名簿の貼り付け(1行に1ペア / 1行に1人 のどちらでも) ---- */
@@ -157,6 +156,7 @@
     ["school", "学校・チーム"],
     ["level", "ランク(1〜5)"],
     ["rank", "部内順位(1が強い)"],
+    ["kana", "ふりがな"],
     ["skip", "使わない"],
   ];
   const IMP_KW = [
@@ -165,7 +165,8 @@
     [/学校|所属|チーム|校名|団体|クラブ/, "school"],
     [/ランク|レベル|強さ|^level$/i, "level"],
     [/順位|ランキング|序列/, "rank"],
-    [/^no\.?$|番号|学年|^年$|^組$|ふりがな|フリガナ|よみ|かな|性別|備考|学籍|^#$/i, "skip"],
+    [/ふりがな|フリガナ|よみ|かな|カナ/i, "kana"],
+    [/^no\.?$|番号|学年|^年$|^組$|性別|備考|学籍|^#$/i, "skip"],
   ];
   const SCHOOL_RE = /(高校|高等学校|高|中学校|中学|中|学園|学院|大学|小学校|小)$/;
   function parseTable(text) {
@@ -311,7 +312,7 @@
         .filter(Boolean);
     else {
       const body = imp.header ? imp.rows.slice(1) : imp.rows,
-        ci = Object.fromEntries(["name", "name2", "school", "level", "rank"].map((r) => [r, imp.roles.indexOf(r)]));
+        ci = Object.fromEntries(["name", "name2", "school", "level", "rank", "kana"].map((r) => [r, imp.roles.indexOf(r)]));
       if (ci.name < 0) return { rows: [], empty: 0, dup: 0, noName: true };
       const ten = ci.level >= 0 && body.some((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX),
         n = body.length;
@@ -333,7 +334,7 @@
           const v = parseInt(toHalf(r[ci.rank]), 10);
           if (v) level = clamp(RANK_MAX - Math.floor(((v - 1) * RANK_MAX) / Math.max(n, 1)), 1, RANK_MAX);
         }
-        return { names, school: ci.school >= 0 ? (r[ci.school] || "").trim() : "", level };
+        return { names, school: ci.school >= 0 ? (r[ci.school] || "").trim() : "", level, kana: ci.kana >= 0 ? (r[ci.kana] || "").trim() : "" };
       });
     }
     const norm = (s) => s.replace(/[\s　]+/g, "");
@@ -415,6 +416,7 @@
         ? r.school.split("・").map((x) => x.trim())
         : [r.school, r.school];
       const a = mk(r.names[0], s1);
+      if (r.kana && r.names.length === 1) a.kana = r.kana.slice(0, 40);
       if (r.names.length === 2 && r.names[1]) {
         const b = mk(r.names[1], s2 || s1);
         e.pairs.push({ id: uid(), a: a.id, b: b.id, level: r.level });
@@ -430,7 +432,7 @@
     ui.sel.length
       ? pairBarHTML(
           e,
-          ui.sel.map((id) => esc(pn(e, id)))
+          ui.sel.map((id) => pnr(e, id))
         )
       : "";
 

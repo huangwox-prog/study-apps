@@ -221,7 +221,7 @@ begin
     'date', d->'date',
     'games', d->'games',
     'points', d->'points',
-    'players', coalesce((select jsonb_agg(jsonb_build_object('id', p->'id', 'name', p->'name', 'school', p->'school'))
+    'players', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', p->'id', 'name', p->'name', 'school', p->'school', 'kana', p->'kana', 'grade', p->'grade')))
                          from jsonb_array_elements(coalesce(d->'players', '[]'::jsonb)) p), '[]'::jsonb),
     'rounds', coalesce((select jsonb_agg(jsonb_build_object(
                           'id', r->'id', 'day', r->'day',

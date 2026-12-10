@@ -124,6 +124,7 @@ const Core = (() => {
         id: p.id,
         kind: "p",
         name: p.name,
+        kana: p.kana || "",
         school: (p.school || "").trim(),
         level: p.level,
         ids: [p.id],
@@ -136,6 +137,7 @@ const Core = (() => {
         kind: "pair",
         name: `${pm[pr.a].name}・${pm[pr.b].name}`,
         names: [pm[pr.a].name, pm[pr.b].name],
+        kanas: [pm[pr.a].kana || "", pm[pr.b].kana || ""],
         school: schoolsOf(pm[pr.a], pm[pr.b]),
         level: pairLevel(e, pr),
         ids: [pr.a, pr.b],
@@ -905,8 +907,18 @@ const Core = (() => {
     String(p.block || "")
       .trim()
       .replace(/ブロック$/, "");
+  /* 学年: 1〜6 = 中1〜高3(前からの値)、11〜16 = 小1〜小6。0 = なし
+     gradeOrd は、上下を比べる数(小1=1 … 小6=6, 中1=7 … 高3=12) */
+  const GRADE_LABEL = { 1: "中1", 2: "中2", 3: "中3", 4: "高1", 5: "高2", 6: "高3", 11: "小1", 12: "小2", 13: "小3", 14: "小4", 15: "小5", 16: "小6" };
+  const GRADE_HIGH_FIRST = [6, 5, 4, 3, 2, 1, 16, 15, 14, 13, 12, 11];
+  const gradeOrd = (g) => (g >= 11 ? g - 10 : g > 0 ? g + 6 : 0);
+  const gradeLabel = (g) => GRADE_LABEL[g] || "";
+  const gradeFix = (v) => {
+    const n = parseInt(v, 10) || 0;
+    return GRADE_LABEL[n] ? n : 0;
+  };
   const gradeOf = (S) => {
-    const g = S.map((p) => p.grade || 0).filter(Boolean);
+    const g = S.map((p) => gradeOrd(p.grade || 0)).filter(Boolean);
     return g.length ? g.reduce((s, v) => s + v, 0) / g.length : 0;
   };
   /* 相手の学校 s と、ほかの学校より何回多く当たっているか(0〜2)。0 なら、いちばん当たっていない学校 */
@@ -1080,7 +1092,7 @@ const Core = (() => {
     const near = !!(e.practice && e.practice.nearGrade); // 近い学年どうしを組むときは、学年の順に並べてから組む
     const left = e.players
       .filter((p) => !inP.has(p.id) && !(opt.keepSingles && p.single) && (p.school || "").trim()) // keepSingles: 「シングルスで出る」人は組まない
-      .sort((a, b) => (near ? (b.grade || 0) - (a.grade || 0) : 0) || b.level - a.level);
+      .sort((a, b) => (near ? gradeOrd(b.grade || 0) - gradeOrd(a.grade || 0) : 0) || b.level - a.level);
     const made = [];
     for (let i = 0; i < left.length; i++) {
       const j = left.findIndex((q, k) => k > i && q.school.trim() === left[i].school.trim());
@@ -1790,10 +1802,11 @@ const Core = (() => {
       .map((p) => ({
         id: String(p.id),
         name: String(p.name || ""),
+        ...(p.kana ? { kana: String(p.kana).slice(0, 40) } : {}),
         school: String(p.school || ""),
         level: clamp(parseInt(p.level, 10) || 3, 1, RANK_MAX),
         single: !!p.single,
-        grade: clamp(parseInt(p.grade, 10) || 0, 0, 6),
+        grade: gradeFix(p.grade),
         pref: String(p.pref || ""),
         block: String(p.block || ""),
         ...(p.rid ? { rid: String(p.rid) } : {}),
@@ -1866,6 +1879,10 @@ const Core = (() => {
   }
 
   return {
+    GRADE_HIGH_FIRST,
+    gradeOrd,
+    gradeLabel,
+    gradeFix,
     RANK_MAX,
     LETTERS,
     clamp,

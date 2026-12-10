@@ -12,7 +12,11 @@
     toast = App.toast;
   const lgClass = (i) => `lg-${i % 8}`;
   const nameStack = (m) =>
-    m ? (m.names ? `${esc(m.names[0])}<br>${esc(m.names[1])}` : esc(m.name || "(名前なし)")) : "";
+    m
+      ? m.names
+        ? `${App.rb(m.names[0], (m.kanas || [])[0])}<br>${App.rb(m.names[1], (m.kanas || [])[1])}`
+        : App.rb(m.name || "(名前なし)", m.kana)
+      : "";
   const nameFlat = (m) => (m ? m.name || "(名前なし)" : "");
 
   /* ---------- リーグ分け ---------- */
