@@ -12,7 +12,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   // シングルス
   const S = await p.evaluate(() => { const e = App.ev(); const sing = new Set(); e.practice.rounds.forEach((r) => r.matches.forEach((m) => { const a = m.a.filter(Boolean), b = m.b.filter(Boolean); if (a.length === 1 && b.length === 1) (sing.add(a[0]), sing.add(b[0])); }));
     const ths = [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, ""));
-    return { want: sing.size, rows: document.querySelectorAll(".wr-table tbody tr").length, ths, tables: document.querySelectorAll(".wr-table").length }; });
+    return { want: sing.size, rows: document.querySelectorAll(".wr-table tbody tr:not(.rk-group)").length, ths, tables: document.querySelectorAll(".wr-table").length }; });
   ok(S.tables === 1 && S.rows === S.want && S.want > 0, `シングルス: シングルスに出た人だけ1人ずつ(${S.rows}人)`);
   ok(S.ths.join(",") === "順位,選手,試合,全日,1日目,2日目", "シングルス: 列は 順位・選手・試合・全日・日ごと(全体・ダブルス・ランクの列なし) " + S.ths.join(","));
   const rates = await p.evaluate(() => [...document.querySelectorAll(".wr-table tbody tr")].map((tr) => parseInt(tr.children[3].innerText) || 0));

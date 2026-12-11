@@ -9,8 +9,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
   for (const view of ["singles", "doubles"]) {
     await p.evaluate((v) => { App.ui.tab = "pstats"; App.ui.pView = v; App.ui.byRank = false; App.render(); }, view);
-    ok(await p.isVisible('[data-action="by-rank"][data-v="1"]'), `${view}: 「ランク別」ボタンがある`);
-    await p.click('[data-action="by-rank"][data-v="1"]'); await p.waitForTimeout(150);
+    ok(!(await p.$('[data-action="by-rank"]')), `${view}: 切り替えボタンはなく、いつもランク別`);
     const g = await p.evaluate(() => {
       const out = []; let cur = null;
       document.querySelectorAll("#pstats-body .wr-table tbody tr").forEach((tr) => {
@@ -28,8 +27,6 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   }
   const coach = await p.evaluate(() => App.coachStatsHTML(App.ev()));
   ok(!coach.includes("rk-group") && !coach.includes("by-rank"), "顧問・コーチの画面にはランク別は出ない");
-  await p.click('[data-action="by-rank"][data-v="0"]'); await p.waitForTimeout(150);
-  ok(!(await p.$("#pstats-body tr.rk-group")), "「勝率の順」に戻せる");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
 })();

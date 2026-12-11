@@ -15415,8 +15415,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       .sort((a, b) => (b ?? -1) - (a ?? -1))
       .map((lv) => ({ lv, rows: sortRows(g.get(lv), k, getM) }));
   }
-  const rankSeg = () =>
-    `<div class="seg rank-seg" role="group" aria-label="並べ方"><button class="${ui.byRank ? "" : "on"}" data-action="by-rank" data-v="0">勝率の順</button><button class="${ui.byRank ? "on" : ""}" data-action="by-rank" data-v="1">ランク別</button></div>`;
   const groupRow = (lv, cols, n) =>
     `<tr class="rk-group"><td colspan="${cols}">${lv == null ? "ランクなし" : `ランク${lv}`}<span class="faint"> · ${n}人</span></td></tr>`;
   /* 選手の勝率の一覧。opt.level: ランクの列を出す(顧問・コーチの画面ではランクは届かないので出さない)。opt.print: 紙用(押せるところなし) */
@@ -15910,8 +15908,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ui.pView === "sheet"
         ? sheetViewHTML(e)
         : ui.pView === "doubles"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。「ランク別」にすると、ペアのランクの高いグループから並びます(この画面とPDFだけ。選手やほかの先生には見えません)。</p></div>${rankSeg()}</div>${pairsTableHTML(e, { byRank: !!ui.byRank })}</section>`
-          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。「ランク別」にすると、ランクの高いグループから並びます(この画面とPDFだけ。選手やほかの先生には見えません)。</p></div>${rankSeg()}</div>${singlesTableHTML(e, { byRank: !!ui.byRank })}</section>`;
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。ペアのランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${pairsTableHTML(e, { byRank: true })}</section>`
+          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。ランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${singlesTableHTML(e, { byRank: true })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
@@ -15924,10 +15922,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   /* ---------- 操作 ---------- */
   Object.assign(A, {
-    "by-rank": (b) => {
-      ui.byRank = b.dataset.v === "1";
-      render();
-    },
     pview: (b) => {
       ui.pView = b.dataset.view;
       render();
@@ -15972,14 +15966,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
         App.printing = true;
         try {
-          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: !!ui.byRank }) : singlesTableHTML(e, { print: true, byRank: !!ui.byRank })}</div>`;
+          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: true }) : singlesTableHTML(e, { print: true, byRank: true })}</div>`;
         } finally {
           App.printing = false;
         }
         box.querySelectorAll(".rk").forEach((n) => n.remove());
         box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
         const sk = schOf(e),
-          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率") + (ui.pView !== "sheet" && ui.byRank ? "(ランク別)" : "");
+          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? "(ランク別)" : "");
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
       }
     }

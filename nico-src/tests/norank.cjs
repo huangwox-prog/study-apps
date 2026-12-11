@@ -22,10 +22,12 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await P.click('[data-action="print-practice"]'); await T();
     const pr = await printed();
     ok(pr.text.length > 100, `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}): 中身がある`);
-    ok(!pr.text.includes("ランク") && pr.rk === 0 && !pr.ths.includes("ランク"), `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}): ランクの欄も文字も出ない(画面には${onScreen ? "出る" : "出ない"})`);
+    // 対戦結果のPDFはランクなし。シングルス・ダブルスの勝率のPDFは、先生の希望で「ランク別」(グループの見出しだけ。ランクの欄は出さない)
+    if (v !== "sheet") ok(pr.text.includes("ランク別") && pr.rk === 0 && !pr.ths.includes("ランク"), `PDF(${v}): ランク別のグループ見出しだけ(ランクの欄は出ない)`);
+    else ok(!pr.text.includes("ランク") && pr.rk === 0 && !pr.ths.includes("ランク"), `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}): ランクの欄も文字も出ない(画面には${onScreen ? "出る" : "出ない"})`);
     // 学校でしぼったとき
     await P.evaluate(() => { App.ui.pSchool = App.ev().players[0].school; App.render(); }); await T();
-    const pr2 = await printed(); ok(!pr2.text.includes("ランク") && pr2.rk === 0, `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}・学校でしぼる): ランクは出ない`);
+    const pr2 = await printed(); ok((v !== "sheet" || !pr2.text.includes("ランク")) && pr2.rk === 0, `PDF(${({ sheet: "対戦結果", singles: "シングルス", doubles: "ダブルス" })[v]}・学校でしぼる): ランクは出ない`);
     await P.evaluate(() => { App.ui.pSchool = ""; App.render(); });
   }
   // どの画面から印刷しても(ブラウザの印刷ボタン): ランクの部分は印刷で消える
