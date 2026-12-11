@@ -6336,3 +6336,17 @@ ruby.nm rt {
   font-weight: 500;
   color: #555;
 }
+
+/* 成績のランク別: グループの見出し */
+.wr-table tr.rk-group td {
+  background: var(--surface-strong);
+  font-weight: 700;
+  padding-top: 14px;
+  border-bottom: 2px solid var(--text, #222);
+  text-align: left;
+  position: static;
+}
+.rank-seg {
+  align-self: flex-start;
+  flex: 0 0 auto;
+}

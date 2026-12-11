@@ -25,7 +25,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const D = await p.evaluate(() => ({ names: [...document.querySelectorAll(".wr-table tbody .c-name b")].slice(0, 3).map((b) => b.innerText.trim()), ths: [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, "")), h: document.querySelector("#pstats-body h2").innerText }));
   ok(D.names.length && D.names.every((n) => /^[^・]+・[^・]+$/.test(n) && !/ペア/.test(n)), "ダブルス: 「井上 遥人・鈴木 千尋」のように2人の名前だけ(「ペア」は付けない) " + D.names[0]);
   ok(D.ths.join(",") === "順位,ペア,試合,全日,1日目,2日目" && D.h.includes("ダブルスの勝率"), "ダブルス: ペアごとの勝率(全日・日ごと)");
-  ok(!(await p.evaluate(() => /ランク/.test(document.querySelector("#pstats-body").innerText))), "ダブルス: ランクは出ない");
+  ok(!(await p.evaluate(() => /ランク/.test(document.querySelector("#pstats-body .wr-table").innerText))), "ダブルス: ふだん(勝率の順)は表にランクは出ない");
   // 検索: 日本語入力
   await p.click('[data-action="pview"][data-view="singles"]'); await p.waitForTimeout(200);
   const all = await p.evaluate(() => document.querySelectorAll(".wr-table tbody tr").length);
