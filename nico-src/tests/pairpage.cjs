@@ -8,7 +8,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
     await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForTimeout(400);
     await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
-    await p.evaluate(() => { App.ui.tab = "pstats"; App.render(); }); await p.waitForSelector(".wr-table");
+    await p.evaluate(() => { App.ui.tab = "pstats"; App.ui.pView = "doubles"; App.render(); }); await p.waitForSelector(".wr-table");
     ok((await p.textContent(".sch-pick")).includes("学校・チームでしぼる") && (await p.textContent(".sch-pick select")).includes("全部の学校・チーム"), `${w}: 『学校・チームでしぼる』『全部の学校・チーム』`);
     await p.click('[data-action="pview"][data-view="doubles"]'); await p.waitForTimeout(200);
     ok(!(await p.textContent(".wr-table tbody")).includes("ペア"), `${w}: ペアの名前の横に「ペア」は付かない`);

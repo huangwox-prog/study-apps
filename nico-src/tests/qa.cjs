@@ -83,7 +83,7 @@ async function layout(p, label) {
     if (m1) { await p.click(`#pm-${m1} .live-btn`); await p.waitForTimeout(150); ok(await p.evaluate((id) => document.getElementById("pm-" + id).classList.contains("is-live"), m1), "「試合開始」で試合中になる"); }
     await p.click('[data-action="first-round"]').catch(() => {}); await p.waitForTimeout(400);
     ok((await p.evaluate(() => App.ev().practice.rounds.length)) === 2, "2回転目も作れる");
-    await p.evaluate(() => { App.ui.tab = "pstats"; App.render(); scrollTo(0, 0); });
+    await p.evaluate(() => { App.ui.tab = "pstats"; App.ui.pView = "singles"; App.render(); scrollTo(0, 0); });
     await p.waitForSelector(".wr-table");
     const want = await p.evaluate(() => { const s = new Set(); App.ev().practice.rounds.forEach((r) => r.matches.forEach((m) => { const a = m.a.filter(Boolean), b = m.b.filter(Boolean); if (a.length === 1 && b.length === 1) (s.add(a[0]), s.add(b[0])); })); return s.size; });
     ok((await p.$$eval(".wr-table", (t) => t[0].querySelectorAll("tbody tr:not(:has(td[colspan]))").length)) === want, `成績(シングルス): シングルスに出た${want}人が並ぶ`);

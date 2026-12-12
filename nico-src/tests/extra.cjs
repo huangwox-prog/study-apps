@@ -29,9 +29,9 @@ const srv = http.createServer((q, r) => { fs.readFile(path.join(__dirname, "site
   const sk = await p.evaluate(() => App.schoolColors(App.ev()).list[0]);
   await p.selectOption('select[data-change="pschool"]', sk); await p.waitForTimeout(200);
   await p.click('[data-action="pview"][data-view="sheet"]'); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(200);
-  const pr = await p.evaluate((sk) => { const rows = [...document.querySelectorAll("#print-area tbody tr:not(.sh-round)")]; return { n: rows.length, bad: rows.filter((r) => !r.textContent.includes(sk)).length, head: document.querySelector("#print-area .pp-head").textContent }; }, sk);
+  const pr = await p.evaluate((sk) => { const rows = [...document.querySelectorAll("#print-area tbody tr.rs-m")]; return { n: rows.length, bad: rows.filter((r) => !r.textContent.includes(sk)).length, head: document.querySelector("#print-area .pp-head").textContent }; }, sk);
   ok(pr.n > 0 && pr.bad === 0 && pr.head.includes(sk), `学校でしぼると、PDFはその学校の試合だけ(${pr.n}行)`);
-  const left = await p.evaluate((sk) => [...document.querySelectorAll("#print-area tbody tr:not(.sh-round)")].every((r) => (r.querySelectorAll(".sh-name")[0] || { textContent: "" }).textContent.includes(sk)), sk);
+  const left = await p.evaluate((sk) => [...document.querySelectorAll("#print-area tbody tr.rs-m")].every((r) => (r.querySelectorAll(".rs-nm")[0] || { textContent: "" }).textContent.includes(sk)), sk);
   ok(left, "しぼった学校が左側に出る");
   await p.click('[data-action="pview"][data-view="singles"]'); await p.waitForTimeout(100);
   const rk = await p.evaluate(() => [...document.querySelector(".rank-table").querySelectorAll("tbody tr")].map((r) => (r.querySelector(".rk-no") || { textContent: "" }).textContent));
