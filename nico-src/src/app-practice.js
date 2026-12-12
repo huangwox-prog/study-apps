@@ -603,7 +603,7 @@
           ? `<div class="confirm"><b>${Core.roundTitle(e, ri)}を削除します。</b>結果も消えます。<button class="btn btn-del btn-sm" data-action="pdel-yes" data-r="${r.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
           : "";
     return `<section class="card" id="round-${r.id}"><div class="card-head"><div><h2>${Core.roundNo(e, ri)}回転目</h2><p class="faint">${kindLabel(r)} · ${r.matches.length}試合 · ${done}/${r.matches.length} 終了${hasDup ? ` · <span class="chip" style="background:var(--arc-2-soft);color:var(--arc-2)">かぶり ${hasDup}</span>` : ""}</p></div>
-      <div class="row"><button class="btn btn-secondary btn-sm" data-action="preg" data-r="${r.id}">組み直す</button><button class="btn btn-ghost btn-sm btn-danger" data-action="pdel" data-r="${r.id}">削除</button></div></div>
+      <div class="row"><button class="btn btn-secondary btn-sm" data-action="print-round" data-r="${r.id}">印刷・PDF</button><button class="btn btn-secondary btn-sm" data-action="preg" data-r="${r.id}">組み直す</button><button class="btn btn-ghost btn-sm btn-danger" data-action="pdel" data-r="${r.id}">削除</button></div></div>
     ${askMsg}${dup ? `<div class="confirm perr"><b>同じ人が同じ回転に2回入っています。</b>直してください。</div>` : ""}
     ${r.kind === "mixed" ? mixedTableHTML(e, r, ri) + `<div class="cards-box"><h3 class="cards-head">点数の入力・入れ替え(試合カード)</h3>` : ""}
     <div class="pgrid">${r.matches.map((_, mi) => pMatchHTML(e, SC, r, ri, mi, iss, cum)).join("")}</div>${r.kind === "mixed" ? "" : benchHTML(e, SC, r, ri, iss)}${r.kind === "mixed" ? "</div>" : ""}</section>`;
@@ -1661,6 +1661,39 @@
     },
     true
   );
+
+  /* ============ 1回転ごとの印刷(掲示用の対戦表。ランクは出さない) ============ */
+  App.roundPrintHTML = (e, rid) => {
+    const ri = e.practice.rounds.findIndex((x) => x.id === rid);
+    if (ri < 0) return "";
+    const r = e.practice.rounds[ri],
+      pm = playerMap(e),
+      side = (ids) =>
+        ids.filter(Boolean).length
+          ? ids
+              .filter(Boolean)
+              .map((id) => (pm[id] ? `<span class="rp-nm">${rbp(pm[id])}<small>${esc(pm[id].school || "")}</small></span>` : ""))
+              .join("")
+          : `<span class="faint">(空き)</span>`;
+    const placed = new Set(Core.pPlaced(r)),
+      rest = e.players.filter((p) => !placed.has(p.id));
+    App.printing = true;
+    try {
+      return `<div class="pp rp"><div class="pp-head"><b>${esc(e.name)}</b><span>${Core.roundNo(e, ri)}回転目${e.practice.rounds.some((x) => (x.day || 1) > 1) ? ` · ${r.day || 1}日目` : ""}</span><span>${esc(e.date || "")}</span></div>
+      <table class="rp-table"><thead><tr><th>試合</th><th>コート</th><th>種類</th><th></th><th></th><th></th><th>点数</th></tr></thead><tbody>${r.matches
+        .map((m, mi) => {
+          const n = m.a.filter(Boolean).length + m.b.filter(Boolean).length;
+          return `<tr><td class="num">${mi + 1}</td><td class="num">${esc(m.ct || "")}</td><td>${n >= 3 ? "ダブルス" : "シングルス"}</td><td class="rp-side">${side(m.a)}</td><td class="rp-vs">vs</td><td class="rp-side">${side(m.b)}</td><td class="rp-score"></td></tr>`;
+        })
+        .join("")}</tbody></table>${rest.length ? `<p class="rp-rest"><b>この回転に入っていない人(休み・待機)</b> ${rest.map((p) => rbp(p)).join("、")}</p>` : ""}</div>`;
+    } finally {
+      App.printing = false;
+    }
+  };
+  A["print-round"] = (b) => {
+    App.printRoundId = b.dataset.r;
+    App.doPrint();
+  };
 
   /* ============ イベントのつなぎ ============ */
   document.addEventListener("click", (evt) => {

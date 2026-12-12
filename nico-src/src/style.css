@@ -6370,3 +6370,25 @@ ruby.nm rt {
 .gd-flash {
   animation: gdFlash 1.4s ease 2;
 }
+
+/* 1回転ごとの印刷(掲示用) */
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12pt;
+}
+.rp-table th,
+.rp-table td {
+  border: 1px solid #999;
+  padding: 6px 8px;
+  vertical-align: middle;
+  text-align: left;
+}
+.rp-table th { background: #eee; font-size: 10pt; }
+.rp-table td.num { text-align: center; font-weight: 700; width: 3em; }
+.rp-table .rp-vs { text-align: center; width: 2.5em; color: #666; }
+.rp-table .rp-score { width: 7em; }
+.rp-nm { display: block; font-weight: 700; }
+.rp-nm small { margin-left: 6px; font-weight: 400; color: #555; font-size: 0.8em; }
+.rp-table tr { break-inside: avoid; }
+.rp-rest { margin-top: 10px; font-size: 10pt; }

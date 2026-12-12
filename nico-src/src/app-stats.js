@@ -684,7 +684,9 @@
     }
     let html = "";
     if (e && ui.view !== "home") {
-      if (e.mode === "tournament" && ui.tab === "bracket") {
+      if (e.mode === "practice" && ui.tab === "rounds" && App.printRoundId && App.roundPrintHTML) {
+        html = App.roundPrintHTML(e, App.printRoundId);
+      } else if (e.mode === "tournament" && ui.tab === "bracket") {
         const st = Core.bracketState(e);
         if (st) html = App.printSheetSVG(e, st);
       } else if (e.mode === "practice" && ui.tab === "pstats" && e.practice.rounds.length) {
@@ -719,5 +721,8 @@
     }
   };
   addEventListener("beforeprint", fillPrint);
-  addEventListener("afterprint", () => document.body.classList.remove("has-print"));
+  addEventListener("afterprint", () => {
+    document.body.classList.remove("has-print");
+    App.printRoundId = null;
+  });
 })();
