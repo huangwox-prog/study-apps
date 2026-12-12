@@ -6502,3 +6502,53 @@ ruby.nm rt {
 @media print {
   #print-area .sheet .sh-tot { background: #eee !important; border-bottom: 2px solid #000 !important; }
 }
+
+/* ===== 印刷用の対戦結果表(大会の結果表の並び・白黒) ===== */
+.rs-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 10pt;
+  color: #000;
+}
+.rs-table col.c-no { width: 6%; }
+.rs-table col.c-kind { width: 5%; }
+.rs-table col.c-nm { width: 29%; }
+.rs-table col.c-c { width: 5%; }
+.rs-table col.c-gs { width: 21%; }
+.rs-table th,
+.rs-table td {
+  border: 1px solid #555;
+  padding: 3px 5px;
+  vertical-align: middle;
+}
+.rs-table th { font-size: 8.5pt; font-weight: 700; text-align: center; background: #fff; }
+.rs-table .rs-round td {
+  font-weight: 800;
+  border-top: 2px solid #000;
+  border-bottom: 1.5px solid #000;
+  padding: 4px 6px;
+  text-align: left;
+}
+.rs-table .rs-no,
+.rs-table .rs-kind { text-align: center; }
+.rs-table .rs-nm div { line-height: 1.3; font-weight: 400; }
+.rs-table .rs-nm small { display: block; font-size: 7.5pt; color: #333; }
+.rs-table .rs-nm.rs-w div { font-weight: 800; }
+.rs-table .rs-c {
+  text-align: center;
+  font-size: 13pt;
+  font-weight: 400;
+}
+.rs-table .rs-c.rs-w { font-weight: 900; }
+.rs-table .rs-gs { text-align: center; }
+.rs-table .rs-g {
+  display: inline-block;
+  min-width: 3.4em;
+  padding: 0 3px;
+  font-variant-numeric: tabular-nums;
+}
+.rs-table .rs-yet,
+.rs-table .rs-none { color: #777; }
+.rs-table tr { break-inside: avoid; page-break-inside: avoid; }
+.rs-note { font-size: 7.5pt; margin-top: 4px; color: #333; }

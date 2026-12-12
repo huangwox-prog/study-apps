@@ -42,13 +42,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.evaluate(() => { document.documentElement.dataset.theme = "dark"; App.ui.tab = "pstats"; App.ui.pView = "sheet"; App.render(); dispatchEvent(new Event("beforeprint")); }); await T();
   const col = await P.evaluate(() => {
     const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; };
-    const nm = document.querySelector("#print-area .sh-name b"), sc = document.querySelector("#print-area .sh-name .pschool");
-    return { name: lum(getComputedStyle(nm).color), school: getComputedStyle(sc).color, bg: [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join(" "), gap: document.querySelectorAll("#print-area .sh-gap").length };
+    const nm = document.querySelector("#print-area .rs-nm div"), sc = document.querySelector("#print-area .rs-nm small");
+    return { name: lum(getComputedStyle(nm).color), school: lum(getComputedStyle(sc).color), bg: [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join(" "), cols: [...document.querySelectorAll("#print-area .rs-table thead th")].map((t) => t.innerText).join(",") };
   });
   ok(col.name < 0.25, `PDF(ダークの画面から): 名前は濃い字(明るさ ${col.name.toFixed(2)})`);
-  ok(col.school !== "rgb(17, 17, 17)" && !/rgba?\(1[5-9]\d, 1[5-9]\d, 1[5-9]\d/.test(col.school), "PDF: 学校名は薄くせず、色を変える " + col.school);
+  ok(col.school < 0.35, `PDF: 学校名も濃い字で読める(明るさ ${col.school.toFixed(2)})`);
   ok(/255, 255, 255/.test(col.bg) && !/rgb\(8, 9, 13\)/.test(col.bg), "PDF(ダークの画面から): 紙は白 " + col.bg);
-  ok(col.gap > 1, "PDF: 『試合番号・回転』と『選手番号』のあいだにすき間の列");
+  ok(col.cols === "試合,種目,選手名(学校),結果,選手名(学校)", "PDF: 大会の結果表と同じ並び " + col.cols);
   await P.evaluate(() => { document.documentElement.dataset.theme = "light"; });
   await P.emulateMedia({ media: "screen" });
 
@@ -71,7 +71,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(st2.rows > 0 && st2.rows < st.rows && st2.all, `選手の画面: 名前でしぼれる(${st2.rows}試合)`);
   ok((await P.inputValue("#sh-q")) === nm, "選手の画面: しぼっても入力欄の文字は消えない");
   await P.click('[data-sh="pdf"]'); await T(300);
-  const pr = await P.evaluate(() => ({ text: document.querySelector("#print-area").innerText, has: document.body.classList.contains("has-print"), rows: document.querySelectorAll("#print-area tbody tr:not(.sh-round)").length }));
+  const pr = await P.evaluate(() => ({ text: document.querySelector("#print-area").innerText, has: document.body.classList.contains("has-print"), rows: document.querySelectorAll("#print-area tbody tr.rs-m").length }));
   ok(pr.has && pr.rows === st2.rows && pr.text.includes("対戦結果"), "選手の画面: PDFで保存で、表(しぼった分)が印刷の中身になる");
   ok(!pr.text.includes("ランク"), "選手の画面: PDFにもランクは出ない");
   await P.evaluate(() => dispatchEvent(new Event("beforeprint")));

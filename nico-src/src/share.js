@@ -487,7 +487,8 @@
           }),
         })
       : e;
-    let html = App.sheetHTML(ee, { noRank: true, q: "", sk });
+    // PDFのとき(印刷用)は大会の結果表と同じ並びの表。画面では今までの表
+    let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(ee, { sk }) : App.sheetHTML(ee, { noRank: true, q: "", sk });
     const any = ee.practice.rounds.some((r) => r.matches.some((m) => !sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
     if ((qn || sk) && !any)
       return `<p class="sh-none">${qn ? `「${esc(S.q.trim())}」は見つかりませんでした。${sk ? `(${esc(sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。` : `${esc(sk)}の試合はまだありません。`}</p>`;

@@ -724,19 +724,58 @@
     area.innerHTML = html;
     document.body.classList.toggle("has-print", !!html);
   }
-  /* 対戦結果のPDF(成績の「対戦結果」と同じ形)。roundId を渡すと、その回転だけ */
+  /* 印刷・PDF用の対戦結果表(大会の結果表と同じ並び):
+     試合 | 種目 | 選手名(学校) | 取ったゲーム数 | 各ゲームの点数 | 取ったゲーム数 | 選手名(学校)
+     白黒。勝った側は名前とゲーム数を太字。ランクは出さない。学年は名前のあと(印刷のときだけ) */
+  function resultSheetHTML(e, opt = {}) {
+    const pm = playerMap(e),
+      sk = opt.sk || "",
+      only = opt.ids ? new Set(opt.ids) : null;
+    const side = (ids, win) =>
+      `<td class="rs-nm${win ? " rs-w" : ""}">${ids
+        .filter(Boolean)
+        .map((id) => `<div>${rbp(pm[id])}</div>`)
+        .join("") || `<div class="rs-none">(空き)</div>`}<small>${esc(sideSch(e, ids.filter(Boolean)))}</small></td>`;
+    let body = "";
+    e.practice.rounds.forEach((r, ri) => {
+      if (opt.roundId && r.id !== opt.roundId) return;
+      const ms = r.matches
+        .map((m0, mi) => ({ m0, mi }))
+        .filter(({ m0 }) => (!sk || hasSch(e, m0.a.concat(m0.b), sk)) && (!only || only.has(m0)));
+      if (!ms.length) return;
+      body += `<tr class="rs-round"><td colspan="7">${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目</td></tr>`;
+      ms.forEach(({ m0, mi }) => {
+        const fl = flipFor(e, m0, sk),
+          m = fl ? { ...m0, a: m0.b, b: m0.a, g: (m0.g || []).map((x) => [x[1], x[0]]) } : m0,
+          o0 = Core.pOutcome(e, m0),
+          w = fl ? (o0.winner === "a" ? "b" : o0.winner === "b" ? "a" : o0.winner) : o0.winner,
+          gs = (m.g || []).slice(0, e.games).filter((x) => x[0] != null || x[1] != null),
+          ga = gs.filter(([x, y]) => x > y).length,
+          gb = gs.filter(([x, y]) => y > x).length,
+          n = m.a.filter(Boolean).length + m.b.filter(Boolean).length,
+          done = !!w;
+        const games = gs.length
+          ? gs.map(([x, y]) => `<span class="rs-g">${x ?? ""}-${y ?? ""}</span>`).join("")
+          : done
+            ? `<span class="rs-g">${o0.wo ? "棄権" : "勝敗のみ"}</span>`
+            : `<span class="rs-yet">未</span>`;
+        body += `<tr class="rs-m"><td class="rs-no">${mi + 1}</td><td class="rs-kind">${n >= 3 ? "複" : "単"}</td>${side(m.a, w === "a")}<td class="rs-c${w === "a" ? " rs-w" : ""}">${gs.length ? ga : done ? (w === "a" ? "○" : "×") : ""}</td><td class="rs-gs">${games}</td><td class="rs-c${w === "b" ? " rs-w" : ""}">${gs.length ? gb : done ? (w === "b" ? "○" : "×") : ""}</td>${side(m.b, w === "b")}</tr>`;
+      });
+    });
+    return `<table class="rs-table"><colgroup><col class="c-no"><col class="c-kind"><col class="c-nm"><col class="c-c"><col class="c-gs"><col class="c-c"><col class="c-nm"></colgroup><thead><tr><th>試合</th><th>種目</th><th>選手名(学校)</th><th colspan="3">結果</th><th>選手名(学校)</th></tr></thead><tbody>${body || `<tr><td colspan="7">試合がありません</td></tr>`}</tbody></table>`;
+  }
+  App.resultSheetHTML = resultSheetHTML;
+  /* 対戦結果のPDF。roundId を渡すと、その回転だけ */
   function sheetPrintHTML(e, roundId) {
-    const box = document.createElement("div");
+    const sk = schOf(e);
+    let t;
     App.printing = true;
     try {
-      box.innerHTML = `<div id="x">${sheetHTML(e, { noRank: true, ...(roundId ? { roundId } : {}) })}</div>`;
+      t = resultSheetHTML(e, { roundId, sk });
     } finally {
       App.printing = false;
     }
-    box.querySelectorAll(".rk").forEach((n) => n.remove());
-    box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
-    const sk = schOf(e);
-    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
+    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${t}<p class="rs-note">単=シングルス 複=ダブルス。数字は取ったゲーム数、まん中は1ゲームずつの点数(左の選手から見た点)。太字が勝ち。</p></div>`;
   }
   App.doPrint = () => {
     if (window.claude && typeof window.claude.use === "function") {
