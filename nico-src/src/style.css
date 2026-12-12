@@ -6423,3 +6423,6 @@ ruby.nm rt {
   font-weight: 800;
   text-decoration: underline;
 }
+
+.sheet-round-pick { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.sheet-round-pick .select { width: auto; min-width: 10em; padding-top: 6px; padding-bottom: 6px; }

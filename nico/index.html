@@ -6441,6 +6441,9 @@ ruby.nm rt {
   text-decoration: underline;
 }
 
+.sheet-round-pick { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.sheet-round-pick .select { width: auto; min-width: 10em; padding-top: 6px; padding-bottom: 6px; }
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -16048,7 +16051,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         : ui.pView === "doubles"
           ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。ペアのランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${pairsTableHTML(e, { byRank: true })}</section>`
           : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。ランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${singlesTableHTML(e, { byRank: true })}</section>`;
-    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
+    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><div class="row">${ui.pView === "sheet" ? `<label class="sheet-round-pick"><span class="faint">PDFにする回転</span><select class="select" data-change="sheet-round"><option value="">全部の回転</option>${e.practice.rounds.map((r, ri) => `<option value="${r.id}" ${ui.sheetRound === r.id ? "selected" : ""}>${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目</option>`).join("")}</select></label>` : ""}<button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
@@ -16057,6 +16060,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   App.playerPageHTML = playerPageHTML;
   App.views.pstats = pstatsHTML;
+  App.Ch["sheet-round"] = (t) => {
+    ui.sheetRound = t.value || null;
+  };
 
   /* ---------- 操作 ---------- */
   Object.assign(A, {
@@ -16097,23 +16103,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     let html = "";
     if (e && ui.view !== "home") {
       if (e.mode === "practice" && ui.tab === "rounds" && App.printRoundId) {
-        // 1回転ぶんの対戦結果(成績の「対戦結果」と同じ形・白黒)。ランクは出さない
-        const ri = e.practice.rounds.findIndex((x) => x.id === App.printRoundId);
-        if (ri >= 0) {
-          const r = e.practice.rounds[ri],
-            box = document.createElement("div");
-          App.printing = true;
-          try {
-            box.innerHTML = `<div id="x">${sheetHTML(e, { noRank: true, roundId: r.id, q: "", sk: "" })}</div>`;
-          } finally {
-            App.printing = false;
-          }
-          box.querySelectorAll(".rk").forEach((n) => n.remove());
-          box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
-          const placed = new Set(Core.pPlaced(r)),
-            rest = e.players.filter((p) => !placed.has(p.id));
-          html = `<div class="pp pp-mono"><div class="pp-head"><b>${esc(e.name)}</b><span>${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目の対戦結果</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}${rest.length ? `<p class="rp-rest"><b>この回転に入っていない人(休み・待機)</b> ${rest.map((p) => esc(p.name)).join("、")}</p>` : ""}</div>`;
-        }
+        // 対戦の画面の「印刷・PDF」: 成績の「対戦結果」とまったく同じ形で、その回転だけ
+        html = sheetPrintHTML(e, App.printRoundId);
       } else if (e.mode === "tournament" && ui.tab === "bracket") {
         const st = Core.bracketState(e);
         if (st) html = App.printSheetSVG(e, st);
@@ -16128,6 +16119,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         box.querySelectorAll(".rk").forEach((n) => n.remove());
         box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
+        if (ui.pView === "sheet") {
+          // 成績の「対戦結果」: 全部、または選んだ1回転だけ
+          html = sheetPrintHTML(e, ui.sheetRound && e.practice.rounds.some((x) => x.id === ui.sheetRound) ? ui.sheetRound : null);
+          area.innerHTML = html;
+          document.body.classList.toggle("has-print", !!html);
+          return;
+        }
         const sk = schOf(e),
           ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? "(ランク別)" : "");
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
@@ -16135,6 +16133,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     area.innerHTML = html;
     document.body.classList.toggle("has-print", !!html);
+  }
+  /* 対戦結果のPDF(成績の「対戦結果」と同じ形)。roundId を渡すと、その回転だけ */
+  function sheetPrintHTML(e, roundId) {
+    const box = document.createElement("div");
+    App.printing = true;
+    try {
+      box.innerHTML = `<div id="x">${sheetHTML(e, { noRank: true, ...(roundId ? { roundId } : {}) })}</div>`;
+    } finally {
+      App.printing = false;
+    }
+    box.querySelectorAll(".rk").forEach((n) => n.remove());
+    box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
+    const sk = schOf(e);
+    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
   }
   App.doPrint = () => {
     if (window.claude && typeof window.claude.use === "function") {
