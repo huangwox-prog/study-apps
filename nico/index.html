@@ -6379,6 +6379,15 @@ ruby.nm rt {
   line-height: 1.8;
 }
 
+/* 道しるべから「作るところへ」で飛んだとき */
+@keyframes gdFlash {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  30% { box-shadow: 0 0 0 4px var(--accent); }
+}
+.gd-flash {
+  animation: gdFlash 1.4s ease 2;
+}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -10036,6 +10045,7 @@ if (typeof module !== "undefined") module.exports = Core;
   window.Share = {
     /* 生徒用ページを開く(code があれば、すぐ確かめる) */
     open(code, coach) {
+      S.on = true; // 生徒用ページを出している間は、いつもの画面の描き直し(お知らせの読み込みなど)で上書きしない
       S.coach = coach || null;
       S.view = "list";
       S.pick = null;
@@ -10058,6 +10068,7 @@ if (typeof module !== "undefined") module.exports = Core;
         draw();
       }
     },
+    isOn: () => !!S.on,
     /* URL が ?code=12345678 か #join のとき、生徒用ページで開く */
     wanted() {
       const p = new URLSearchParams(location.search);
@@ -10844,7 +10855,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const root = () => $("#app");
   const draftCache = {};
   const dropDraft = (name) => Object.keys(draftCache).forEach((k) => k.startsWith(name + ":") && delete draftCache[k]);
+  // 生徒用ページ(試合コードで参加)を出している間は描かない(ログイン中だと、お知らせの読み込みのあとで元の画面に戻ってしまっていた)
+  const shareOn = () => !!(window.Share && window.Share.isOn && window.Share.isOn());
   function render() {
+    if (shareOn()) return;
     const app = root();
     if (!ready) {
       app.innerHTML = `<div class="loading">読み込み中…</div>`;
@@ -10958,6 +10972,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
   function renderPart() {
+    if (shareOn()) return;
     const app = root();
     if (!ready) return render();
     const e = ui.view === "event" ? ev() : null;
@@ -11321,7 +11336,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               "強さの目安を1〜5で押してください(5がいちばん強い)。迷ったら、そのままで大丈夫です。選手には見えません。",
               `<button class="btn btn-primary" data-action="guide-rank">ランクを付け終わった</button>`,
             ]
-          : ["最後に、1回転目を作ります", "「対戦(回転ごと)」を開いて、「1回転目を作る」を押してください。", `<button class="btn btn-primary" data-action="guide-rounds">対戦を開く</button>`];
+          : ui.tab === "rounds"
+            ? ["最後に、1回転目を作ります", "下の「1回転目を作る」で、試合の種類を選んで作ってください。", `<button class="btn btn-primary" data-action="guide-rounds">作るところへ</button>`]
+            : ["最後に、1回転目を作ります", "「対戦(回転ごと)」を開いて、「1回転目を作る」を押してください。", `<button class="btn btn-primary" data-action="guide-rounds">対戦を開く</button>`];
     return `<section class="guide" aria-label="はじめての方への道しるべ"><ol class="gd-steps">${dot(1, "選手登録")}<li class="gd-line${step > 1 ? " is-done" : ""}" aria-hidden="true"></li>${dot(2, "ランク")}<li class="gd-line${step > 2 ? " is-done" : ""}" aria-hidden="true"></li>${dot(3, "回転")}</ol>
     <div class="gd-msg"><b>${msg[0]}</b><span>${msg[1]}</span></div>${msg[2]}<button class="gd-x" data-action="guide-off" aria-label="道しるべを閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>`;
   }
@@ -11334,9 +11351,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     scrollTo(0, 0);
   };
   App.A["guide-rounds"] = () => {
+    // もう対戦の画面にいるときは、「1回転目を作る」のところへ動いて、光らせる
+    const here = ui.tab === "rounds";
     ui.tab = "rounds";
-    render();
-    scrollTo(0, 0);
+    if (!here) {
+      render();
+      scrollTo(0, 0);
+      return;
+    }
+    const c = document.getElementById("first-round");
+    if (!c) return;
+    c.scrollIntoView({ behavior: "smooth", block: "start" });
+    c.classList.remove("gd-flash");
+    void c.offsetWidth;
+    c.classList.add("gd-flash");
   };
   App.A["guide-off"] = () => {
     App.lsSet("nico-guide-off", "1");

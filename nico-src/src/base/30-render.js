@@ -3,7 +3,10 @@
   const root = () => $("#app");
   const draftCache = {};
   const dropDraft = (name) => Object.keys(draftCache).forEach((k) => k.startsWith(name + ":") && delete draftCache[k]);
+  // 生徒用ページ(試合コードで参加)を出している間は描かない(ログイン中だと、お知らせの読み込みのあとで元の画面に戻ってしまっていた)
+  const shareOn = () => !!(window.Share && window.Share.isOn && window.Share.isOn());
   function render() {
+    if (shareOn()) return;
     const app = root();
     if (!ready) {
       app.innerHTML = `<div class="loading">読み込み中…</div>`;
@@ -117,6 +120,7 @@
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
   function renderPart() {
+    if (shareOn()) return;
     const app = root();
     if (!ready) return render();
     const e = ui.view === "event" ? ev() : null;

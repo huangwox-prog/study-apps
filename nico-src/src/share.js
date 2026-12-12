@@ -969,6 +969,7 @@
   window.Share = {
     /* 生徒用ページを開く(code があれば、すぐ確かめる) */
     open(code, coach) {
+      S.on = true; // 生徒用ページを出している間は、いつもの画面の描き直し(お知らせの読み込みなど)で上書きしない
       S.coach = coach || null;
       S.view = "list";
       S.pick = null;
@@ -991,6 +992,7 @@
         draw();
       }
     },
+    isOn: () => !!S.on,
     /* URL が ?code=12345678 か #join のとき、生徒用ページで開く */
     wanted() {
       const p = new URLSearchParams(location.search);
