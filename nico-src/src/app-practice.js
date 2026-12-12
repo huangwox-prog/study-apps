@@ -1663,43 +1663,6 @@
   );
 
   /* ============ 1回転ごとの印刷(掲示用の対戦表。ランクは出さない) ============ */
-  App.roundPrintHTML = (e, rid) => {
-    const ri = e.practice.rounds.findIndex((x) => x.id === rid);
-    if (ri < 0) return "";
-    const r = e.practice.rounds[ri],
-      pm = playerMap(e),
-      side = (ids) =>
-        ids.filter(Boolean).length
-          ? ids
-              .filter(Boolean)
-              .map((id) => (pm[id] ? `<span class="rp-nm">${rbp(pm[id])}<small>${esc(pm[id].school || "")}</small></span>` : ""))
-              .join("")
-          : `<span class="faint">(空き)</span>`;
-    const placed = new Set(Core.pPlaced(r)),
-      rest = e.players.filter((p) => !placed.has(p.id));
-    App.printing = true;
-    try {
-      return `<div class="pp rp"><div class="pp-head"><b>${esc(e.name)}</b><span>${Core.roundNo(e, ri)}回転目${e.practice.rounds.some((x) => (x.day || 1) > 1) ? ` · ${r.day || 1}日目` : ""}</span><span>${esc(e.date || "")}</span></div>
-      <table class="rp-table"><thead><tr><th>試合</th><th>コート</th><th>種類</th><th></th><th></th><th></th><th>点数</th></tr></thead><tbody>${r.matches
-        .map((m, mi) => {
-          const n = m.a.filter(Boolean).length + m.b.filter(Boolean).length;
-          // 点数が入っていれば点数(勝った側を太字)。まだなら空欄(手書き用)
-          const o = Core.pOutcome(e, m),
-            gs = (m.g || []).slice(0, e.games).filter((x) => x[0] != null || x[1] != null),
-            sc = gs.length
-              ? gs.map(([x, y]) => `<span class="rp-g"><b class="${x > y ? "w" : ""}">${x ?? ""}</b>−<b class="${y > x ? "w" : ""}">${y ?? ""}</b></span>`).join("")
-              : o && o.winner
-                ? `<span class="rp-g">${o.winner === "a" ? "<b class=w>勝</b>−負" : "負−<b class=w>勝</b>"}</span>`
-                : "",
-            wa = o && o.winner === "a",
-            wb = o && o.winner === "b";
-          return `<tr><td class="num">${mi + 1}</td><td class="num">${esc(m.ct || "")}</td><td>${n >= 3 ? "ダブルス" : "シングルス"}</td><td class="rp-side${wa ? " rp-win" : ""}">${side(m.a)}</td><td class="rp-vs">vs</td><td class="rp-side${wb ? " rp-win" : ""}">${side(m.b)}</td><td class="rp-score">${sc}</td></tr>`;
-        })
-        .join("")}</tbody></table>${rest.length ? `<p class="rp-rest"><b>この回転に入っていない人(休み・待機)</b> ${rest.map((p) => rbp(p)).join("、")}</p>` : ""}</div>`;
-    } finally {
-      App.printing = false;
-    }
-  };
   A["print-round"] = (b) => {
     App.printRoundId = b.dataset.r;
     App.doPrint();

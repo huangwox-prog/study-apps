@@ -393,7 +393,7 @@
         return n(p.name).includes(n(qq)) || n(p.school).includes(n(qq));
       },
       noRank = !!opt.noRank,
-      rows = sheetRows(e),
+      rows = sheetRows(e).filter((x) => !opt.roundId || x.r.id === opt.roundId),
       SC = App.schoolColors(e),
       pm = playerMap(e),
       no = playerNo(e);
@@ -684,8 +684,24 @@
     }
     let html = "";
     if (e && ui.view !== "home") {
-      if (e.mode === "practice" && ui.tab === "rounds" && App.printRoundId && App.roundPrintHTML) {
-        html = App.roundPrintHTML(e, App.printRoundId);
+      if (e.mode === "practice" && ui.tab === "rounds" && App.printRoundId) {
+        // 1回転ぶんの対戦結果(成績の「対戦結果」と同じ形・白黒)。ランクは出さない
+        const ri = e.practice.rounds.findIndex((x) => x.id === App.printRoundId);
+        if (ri >= 0) {
+          const r = e.practice.rounds[ri],
+            box = document.createElement("div");
+          App.printing = true;
+          try {
+            box.innerHTML = `<div id="x">${sheetHTML(e, { noRank: true, roundId: r.id, q: "", sk: "" })}</div>`;
+          } finally {
+            App.printing = false;
+          }
+          box.querySelectorAll(".rk").forEach((n) => n.remove());
+          box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
+          const placed = new Set(Core.pPlaced(r)),
+            rest = e.players.filter((p) => !placed.has(p.id));
+          html = `<div class="pp pp-mono"><div class="pp-head"><b>${esc(e.name)}</b><span>${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目の対戦結果</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}${rest.length ? `<p class="rp-rest"><b>この回転に入っていない人(休み・待機)</b> ${rest.map((p) => esc(p.name)).join("、")}</p>` : ""}</div>`;
+        }
       } else if (e.mode === "tournament" && ui.tab === "bracket") {
         const st = Core.bracketState(e);
         if (st) html = App.printSheetSVG(e, st);

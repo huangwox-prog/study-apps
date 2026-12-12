@@ -6401,3 +6401,25 @@ ruby.nm rt {
 .rp-table td.rp-win .rp-nm::before { content: "○ "; }
 
 .bracket-svg .bkana { font-size: 9px; fill: var(--text-faint, #888); pointer-events: none; }
+
+/* 回転ごとの印刷は白黒(色を使わず、勝った側は太字と「勝ち」で分かる) */
+.pp-mono,
+.pp-mono * {
+  color: #000 !important;
+  background: transparent !important;
+}
+.pp-mono [style*="border"],
+.pp-mono .sh-win,
+.pp-mono td {
+  border-color: #888 !important;
+}
+.pp-mono .sh-winname {
+  box-shadow: inset 4px 0 0 #000 !important;
+}
+.pp-mono .sh-winmark {
+  border: 1px solid #000;
+}
+.pp-mono .sh-g .w {
+  font-weight: 800;
+  text-decoration: underline;
+}
