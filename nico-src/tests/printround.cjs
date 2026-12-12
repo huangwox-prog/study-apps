@@ -18,6 +18,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const want = await p.evaluate(() => { const e = App.ev(), d = e.practice.rounds.at(-1).day, rs = e.practice.rounds.filter((r) => r.day === d); return { n: rs[1].matches.length, title: rs[1] ? "" : "" }; });
   ok(r.printed === 1, "印刷の画面が開く");
   ok(r.rows === want.n && /回転目/.test(r.text), `その回転の試合だけが出る(${r.rows}試合)`);
+  const sc = await p.evaluate(() => { const e = App.ev(), d = e.practice.rounds.at(-1).day, r = e.practice.rounds.filter((x) => x.day === d)[1], m = r.matches.find((x) => x.g && x.g[0] && x.g[0][0] != null); return m ? `${m.g[0][0]}−${m.g[0][1]}` : null; });
+  ok(sc && r.text.includes(sc) && r.html.includes("rp-win"), `入っている点数と勝った側が印刷に出る(${sc})`);
   ok(!/ランク/.test(r.text) && !r.html.includes("lvpick"), "ランクは出ない");
   await p.evaluate(() => dispatchEvent(new Event("afterprint")));
   const r2 = await p.evaluate(() => { App.ui.tab = "pstats"; App.ui.pView = "sheet"; App.render(); dispatchEvent(new Event("beforeprint")); return document.getElementById("print-area").innerText; });

@@ -6392,3 +6392,10 @@ ruby.nm rt {
 .rp-nm small { margin-left: 6px; font-weight: 400; color: #555; font-size: 0.8em; }
 .rp-table tr { break-inside: avoid; }
 .rp-rest { margin-top: 10px; font-size: 10pt; }
+
+.rp-table .rp-score { white-space: nowrap; }
+.rp-g { display: block; text-align: center; font-variant-numeric: tabular-nums; }
+.rp-g b { font-weight: 400; }
+.rp-g b.w { font-weight: 800; }
+.rp-table td.rp-win { background: #f1f1f1; }
+.rp-table td.rp-win .rp-nm::before { content: "○ "; }

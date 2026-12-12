@@ -1683,7 +1683,17 @@
       <table class="rp-table"><thead><tr><th>試合</th><th>コート</th><th>種類</th><th></th><th></th><th></th><th>点数</th></tr></thead><tbody>${r.matches
         .map((m, mi) => {
           const n = m.a.filter(Boolean).length + m.b.filter(Boolean).length;
-          return `<tr><td class="num">${mi + 1}</td><td class="num">${esc(m.ct || "")}</td><td>${n >= 3 ? "ダブルス" : "シングルス"}</td><td class="rp-side">${side(m.a)}</td><td class="rp-vs">vs</td><td class="rp-side">${side(m.b)}</td><td class="rp-score"></td></tr>`;
+          // 点数が入っていれば点数(勝った側を太字)。まだなら空欄(手書き用)
+          const o = Core.pOutcome(e, m),
+            gs = (m.g || []).slice(0, e.games).filter((x) => x[0] != null || x[1] != null),
+            sc = gs.length
+              ? gs.map(([x, y]) => `<span class="rp-g"><b class="${x > y ? "w" : ""}">${x ?? ""}</b>−<b class="${y > x ? "w" : ""}">${y ?? ""}</b></span>`).join("")
+              : o && o.winner
+                ? `<span class="rp-g">${o.winner === "a" ? "<b class=w>勝</b>−負" : "負−<b class=w>勝</b>"}</span>`
+                : "",
+            wa = o && o.winner === "a",
+            wb = o && o.winner === "b";
+          return `<tr><td class="num">${mi + 1}</td><td class="num">${esc(m.ct || "")}</td><td>${n >= 3 ? "ダブルス" : "シングルス"}</td><td class="rp-side${wa ? " rp-win" : ""}">${side(m.a)}</td><td class="rp-vs">vs</td><td class="rp-side${wb ? " rp-win" : ""}">${side(m.b)}</td><td class="rp-score">${sc}</td></tr>`;
         })
         .join("")}</tbody></table>${rest.length ? `<p class="rp-rest"><b>この回転に入っていない人(休み・待機)</b> ${rest.map((p) => rbp(p)).join("、")}</p>` : ""}</div>`;
     } finally {
