@@ -4,11 +4,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
 (async () => { const br = await chromium.launch({ executablePath: process.env.CHROME || undefined }); const p = await br.newPage({ viewport: { width: 1280, height: 1000 } }); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto("file:///home/claude/study-apps/nico-src/tests/site/clear/plain.html"); await p.waitForTimeout(400);
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
-  await p.evaluate(() => { App.ui.tab = "pstats"; App.render(); }); await p.waitForSelector(".wr-table");
+  await p.evaluate(() => { App.ui.tab = "pstats"; App.render(); }); await p.waitForSelector("#pstats-body");
+  ok(await p.evaluate(() => App.ui.pView === "sheet"), "成績を開くと、まず「対戦結果」");
+  await p.click('[data-action="pview"][data-view="singles"]'); await p.waitForSelector(".wr-table");
   const info = await p.evaluate(() => { const e = App.ev(); return { r: e.practice.rounds.length, fin: e.practice.rounds.every((r) => r.matches.every((m) => Core.pOutcome(e, m).winner)), days: [...new Set(e.practice.rounds.map((r) => r.day))].join(",") }; });
   ok(info.r === 10 && info.fin && info.days === "1,2", "見本(結果入り): 2日・5回転ずつ・全部結果あり " + JSON.stringify(info));
   const tabs = await p.$$eval('[data-action="pview"]', (a) => a.map((b) => b.dataset.view + ":" + b.innerText.trim()));
-  ok(tabs.join("|") === "singles:シングルスの勝率|doubles:ダブルスの勝率|sheet:対戦結果", "成績: タブは「シングルス」「ダブルス」「対戦結果」の3つ " + tabs.join("|"));
+  ok(tabs.join("|") === "sheet:対戦結果|singles:シングルスの勝率|doubles:ダブルスの勝率", "成績: タブは「対戦結果」「シングルス」「ダブルス」の順 " + tabs.join("|"));
   // シングルス
   const S = await p.evaluate(() => { const e = App.ev(); const sing = new Set(); e.practice.rounds.forEach((r) => r.matches.forEach((m) => { const a = m.a.filter(Boolean), b = m.b.filter(Boolean); if (a.length === 1 && b.length === 1) (sing.add(a[0]), sing.add(b[0])); }));
     const ths = [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, ""));

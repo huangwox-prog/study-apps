@@ -16,7 +16,7 @@
   Object.assign(ui, {
     pCardsOpen: true,
     pOpen: null,
-    pView: "singles",
+    pView: "sheet",
     pSort: "all",
     nextDay: null,
     nextRest: [],
