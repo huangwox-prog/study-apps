@@ -6486,6 +6486,39 @@ ruby.nm rt {
 .sheet .sh-tot i { font-style: normal; padding: 0 4px; color: var(--text-tertiary); }
 .sheet .sh-tot b { font-weight: 700; color: var(--text-secondary); }
 .sheet .sh-tot b.w { color: var(--error); font-weight: 900; }
+/* ゲーム数(2−1)と1ゲームずつの点数を見分けやすく:
+   ゲーム数は大きく・下に太い線。点数は小さめ・灰色(取った点だけ赤) */
+.sheet .sh-tot {
+  font-size: 1.55em;
+  line-height: 1.25;
+  padding: 4px 0 5px;
+  border-bottom: 2px solid var(--text);
+  background: var(--surface-soft);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.sheet .sh-tot b { color: var(--text); }
+.sheet .sh-tot::before {
+  content: "ゲーム";
+  position: absolute;
+  font-size: 0.42em;
+  font-weight: 700;
+  color: var(--text-tertiary);
+  margin: -1px 0 0 4px;
+}
+.sheet .sh-sc { position: relative; }
+.sheet .sh-tot { position: relative; }
+.sheet .sh-tot::before { left: 0; top: 2px; }
+.sheet .sh-tot + .sh-g,
+.sheet .sh-tot ~ .sh-g {
+  font-size: 0.82em;
+  min-height: 1.5em;
+  color: var(--text-tertiary);
+}
+.sheet .sh-tot ~ .sh-g .w { background: transparent; }
+@media print {
+  #print-area .sheet .sh-tot { background: #eee !important; border-bottom: 2px solid #000 !important; }
+}
 
 </style></head>
 <body>
