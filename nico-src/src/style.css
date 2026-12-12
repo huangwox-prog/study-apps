@@ -6399,3 +6399,5 @@ ruby.nm rt {
 .rp-g b.w { font-weight: 800; }
 .rp-table td.rp-win { background: #f1f1f1; }
 .rp-table td.rp-win .rp-nm::before { content: "○ "; }
+
+.bracket-svg .bkana { font-size: 9px; fill: var(--text-faint, #888); pointer-events: none; }

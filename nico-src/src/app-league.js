@@ -18,6 +18,9 @@
         : App.rb(m.name || "(名前なし)", m.kana)
       : "";
   const nameFlat = (m) => (m ? m.name || "(名前なし)" : "");
+  // ふりがな付き(名前の上)。ペアは「A・B」それぞれに
+  const nameRb = (m) =>
+    m ? (m.names ? m.names.map((n, i) => App.rb(n, (m.kanas || [])[i])).join("・") : App.rb(m.name || "(名前なし)", m.kana)) : "";
 
   /* ---------- リーグ分け ---------- */
   function leaguesHTML(e) {
@@ -149,7 +152,7 @@
           `${days.length > 1 ? `<div class="day-head"><h3>${di + 1}日目</h3><span class="faint">${d.reduce((s, r) => s + r.pairs.length, 0)}試合</span></div>` : ""}${d
             .map((r) => {
               rno++;
-              return `<div class="round"><div class="row"><h3 style="font-size:.95rem">ラウンド ${rno}</h3>${r.bye ? `<span class="faint">休み: ${esc(nameFlat(em[r.bye]))}</span>` : ""}</div>${r.pairs.map(([a, b]) => matchRowHTML(e, a, b)).join("")}</div>`;
+              return `<div class="round"><div class="row"><h3 style="font-size:.95rem">ラウンド ${rno}</h3>${r.bye ? `<span class="faint">休み: ${nameRb(em[r.bye])}</span>` : ""}</div>${r.pairs.map(([a, b]) => matchRowHTML(e, a, b)).join("")}</div>`;
             })
             .join("")}`
       )
@@ -164,7 +167,7 @@
       .map((l, li) => {
         const s = Core.standings(e, l);
         return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
-    <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${esc(nameFlat(r.p))}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}</section>`;
+    <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${nameRb(r.p)}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}</section>`;
       })
       .join("")}</div>`;
   }
@@ -223,6 +226,8 @@
         mark = sd ? `<tspan class="bseed">[${sd}]</tspan> ` : "",
         hx = h === 0 ? 0 : W - nameW + 4;
       out += `<g class="bslot" data-drag="slot" data-drag-id="${s}" data-drop="slot" data-drop-id="${s}" data-drag-label="${esc(nameFlat(em[id]))}"><rect class="bhit" x="${hx}" y="${leafY[s] - rowH / 2 + 1}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" x="${x}" y="${leafY[s] + 4}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs"> ${esc(em[id].school)}</tspan></text></g>`;
+      const kn = em[id].names ? (em[id].kanas || []).filter(Boolean).join("・") : em[id].kana;
+      if (kn) out += `<text class="bkana" x="${x}" y="${leafY[s] - 9}" text-anchor="${h === 0 ? "end" : "start"}">${esc(kn)}</text>`;
     });
     for (let ri = 0; ri < K - 1; ri++) {
       const per = rounds[ri].length;
@@ -303,13 +308,19 @@
         if (!p) continue;
         const y = top + rowH * (k++ + 0.5);
         leafY[s] = y;
-        const texts = dbl ? [p.names[0], p.names[1]] : [p.name || ""];
-        if (p.school) texts.push(`(${p.school})`);
+        // 名前(ふりがなは名前の上に小さく)。学校のあとに学年(印刷・PDFのときだけ出す決まり)
+        const nm = dbl ? [p.names[0], p.names[1]] : [p.name || ""],
+          kn = dbl ? p.kanas || [] : [p.kana || ""],
+          gr = (dbl ? p.grades || [] : [p.grade]).map((g) => Core.gradeLabel(g)).filter(Boolean),
+          grTxt = [...new Set(gr)].join("・"),
+          tail = p.school || grTxt ? `(${[p.school, grTxt].filter(Boolean).join("・")})` : "";
+        const texts = nm.map((t, i) => ({ t, k: kn[i] || "" }));
+        if (tail) texts.push({ t: tail, sch: true });
         const tx = h === 0 ? nameX : W - nameX - boxW;
-        texts.forEach((t, i) => {
-          const ty = y + (i - (texts.length - 1) / 2) * fs * 1.2 + fs * 0.36,
-            sch = i === texts.length - 1 && p.school;
-          out += spread(t, tx, ty, sch ? fs * 0.92 : fs, sch ? 400 : 700);
+        texts.forEach((o, i) => {
+          const ty = y + (i - (texts.length - 1) / 2) * fs * 1.2 + fs * 0.36;
+          out += spread(o.t, tx, ty, o.sch ? fs * 0.92 : fs, o.sch ? 400 : 700);
+          if (o.k) out += `<text x="${tx + boxW / 2}" y="${ty - fs * 0.82}" font-size="${fs * 0.55}" fill="#444" text-anchor="middle">${esc(o.k)}</text>`;
         });
         out += `<text x="${h === 0 ? lx - 6 : W - lx + 6}" y="${y + fs * 0.32}" font-size="${fs * 0.85}" text-anchor="${h === 0 ? "end" : "start"}">${no++}</text>`;
       }
@@ -327,30 +338,55 @@
       })
     );
     const numFs = Math.max(8, Math.min(11, fs * 0.75));
+    // 結果が入っている試合は、勝ち上がった線を赤く太く、点数も書く(空のトーナメント表のままにしない)
+    const WIN = ` stroke="#d11" stroke-width="3"`;
+    const won = (n, child) => !!(n.o && n.o.winner && child && child.out === n.o.winner);
+    const scoreOf = (n) => {
+      const res = e.bracket && e.bracket.results && e.bracket.results[n.mid];
+      if (!n.o || !n.o.winner) return "";
+      const gs = ((res && res.g) || []).filter((x) => x[0] != null || x[1] != null);
+      if (gs.length) return gs.map(([x, y]) => `${x ?? ""}-${y ?? ""}`).join(" ");
+      return res && res.wo ? "不戦" : "";
+    };
     for (let ri = 0; ri < K - 1; ri++) {
       const per = rounds[ri].length;
       rounds[ri].forEach((n) => {
         const y = yOf[n.mid];
         if (y == null) return;
         const h = n.i < per / 2 ? 0 : 1;
-        n.childY.forEach((cy) => {
-          if (cy != null) out += `<path d="M${X(h, ri)} ${cy}H${X(h, ri + 1)}V${y}"/>`;
+        n.childY.forEach((cy, ci) => {
+          if (cy != null) out += `<path d="M${X(h, ri)} ${cy}H${X(h, ri + 1)}V${y}"${won(n, ci ? n.R : n.L) ? WIN : ""}/>`;
         });
-        if (n.real)
+        if (n.real) {
           out += `<text x="${X(h, ri + 1) + (h === 0 ? -3 : 3)}" y="${y + numFs * 0.35}" font-size="${numFs}" text-anchor="${h === 0 ? "end" : "start"}">${n.num}</text>`;
+          const sc = scoreOf(n);
+          if (sc) out += `<text x="${X(h, ri + 1) + (h === 0 ? -3 : 3)}" y="${y + numFs * 1.45}" font-size="${numFs * 0.8}" fill="#d11" text-anchor="${h === 0 ? "end" : "start"}">${esc(sc)}</text>`;
+        }
       });
     }
     const f = st.final,
       [yl, yr] = f.childY,
       fy = yl != null && yr != null ? (yl + yr) / 2 : yl != null ? yl : yr;
-    if (yl != null) out += `<path d="M${X(0, K - 1)} ${yl}${yl === fy ? "" : `H${cx - 12}V${fy}`}H${cx}"/>`;
-    if (yr != null) out += `<path d="M${X(1, K - 1)} ${yr}${yr === fy ? "" : `H${cx + 12}V${fy}`}H${cx}"/>`;
-    if (f.real)
-      out += `<path d="M${cx} ${fy}V${fy - 12}"/><text x="${cx}" y="${fy + numFs + 3}" font-size="${numFs}" text-anchor="middle">${f.num}</text>`;
+    if (yl != null) out += `<path d="M${X(0, K - 1)} ${yl}${yl === fy ? "" : `H${cx - 12}V${fy}`}H${cx}"${won(f, f.L) ? WIN : ""}/>`;
+    if (yr != null) out += `<path d="M${X(1, K - 1)} ${yr}${yr === fy ? "" : `H${cx + 12}V${fy}`}H${cx}"${won(f, f.R) ? WIN : ""}/>`;
+    if (f.real) {
+      out += `<path d="M${cx} ${fy}V${fy - 12}"${f.o && f.o.winner ? WIN : ""}/><text x="${cx}" y="${fy + numFs + 3}" font-size="${numFs}" text-anchor="middle">${f.num}</text>`;
+      const sc = scoreOf(f);
+      if (sc) out += `<text x="${cx}" y="${fy + numFs * 2.3 + 3}" font-size="${numFs * 0.8}" fill="#d11" text-anchor="middle">${esc(sc)}</text>`;
+      // 優勝
+      const ch = f.o && f.o.winner && em[f.o.winner];
+      if (ch) out += `<text x="${cx}" y="${fy - 20}" font-size="${numFs + 3}" font-weight="700" text-anchor="middle">優勝 ${esc(nameFlat(ch))}</text>`;
+    }
     const t = st.third;
     if (t) {
       const ty = Math.min(H - 62, top + maxRows * rowH + 70);
       out += `<text x="${cx}" y="${ty - 22}" font-size="${numFs + 1}" text-anchor="middle">3位決定戦</text><path d="M${cx - 28} ${ty + 26}V${ty}H${cx + 28}V${ty + 26}M${cx} ${ty}V${ty - 10}"/><text x="${cx}" y="${ty + numFs + 3}" font-size="${numFs}" text-anchor="middle">${t.num}</text>`;
+      // 3位決定戦: 2人の名前と結果も書く
+      const ta = t.a && em[t.a], tb = t.b && em[t.b];
+      if (ta) out += `<text x="${cx - 34}" y="${ty + 40}" font-size="${numFs}" text-anchor="end"${t.o && t.o.winner === t.a ? ' font-weight="700" fill="#d11"' : ""}>${esc(nameFlat(ta))}</text>`;
+      if (tb) out += `<text x="${cx + 34}" y="${ty + 40}" font-size="${numFs}" text-anchor="start"${t.o && t.o.winner === t.b ? ' font-weight="700" fill="#d11"' : ""}>${esc(nameFlat(tb))}</text>`;
+      const sc = scoreOf(t);
+      if (sc) out += `<text x="${cx}" y="${ty + 54}" font-size="${numFs * 0.8}" fill="#d11" text-anchor="middle">${esc(sc)}</text>`;
     }
     const sub = `トーナメント・${dbl ? "ダブルス" : "シングルス"}(${App.countText(e, Object.keys(leafY).length)})　${e.date || ""}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" fill="#000"><text x="${cx}" y="38" font-size="22" font-weight="700" text-anchor="middle">${esc(e.name)}</text><text x="${cx}" y="62" font-size="12" text-anchor="middle">${esc(sub)}</text><g fill="none" stroke="#000" stroke-width="1.3">${out.match(/<path[^>]*>/g)?.join("") || ""}</g>${out.replace(/<path[^>]*>/g, "")}</svg>`;
@@ -437,7 +473,7 @@
         ? st.rounds[st.K - 2].filter((s) => s.real && s.o && s.o.winner).map((s) => (s.o.winner === s.a ? s.b : s.a))
         : [];
     const card = (l, id) =>
-      `<div class="rank-card"><span class="faint">${l}</span><b>${id && em[id] ? esc(nameFlat(em[id])) : "—"}</b><span class="pschool">${id && em[id] ? esc(em[id].school) : ""}</span></div>`;
+      `<div class="rank-card"><span class="faint">${l}</span><b>${id && em[id] ? nameRb(em[id]) : "—"}</b><span class="pschool">${id && em[id] ? esc(em[id].school) : ""}</span></div>`;
     return `<section class="card"><h2 style="margin-bottom:12px">順位</h2><div class="ranks">${card("優勝", champ)}${card("準優勝", runner)}${(thirds.length ? thirds : [null]).map((id) => card("3位", id)).join("")}</div></section>`;
   }
   App.views.leagues = leaguesHTML;
