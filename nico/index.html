@@ -3022,6 +3022,16 @@ details[open] > summary {
   #print-area table {
     font-size: 9pt;
   }
+  /* 1試合の行がページをまたいで割れないように(見出しは各ページの上にくり返す) */
+  #print-area tr,
+  #print-area td,
+  #print-area .sh-g {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #print-area thead {
+    display: table-header-group;
+  }
   #print-area th,
   #print-area td {
     border: 1px solid #888;
