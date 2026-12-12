@@ -15,17 +15,18 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     return { want: sing.size, rows: document.querySelectorAll(".wr-table tbody tr:not(.rk-group)").length, ths, tables: document.querySelectorAll(".wr-table").length }; });
   ok(S.tables === 1 && S.rows === S.want && S.want > 0, `シングルス: シングルスに出た人だけ1人ずつ(${S.rows}人)`);
   ok(S.ths.join(",") === "順位,選手,試合,全日,1日目,2日目", "シングルス: 列は 順位・選手・試合・全日・日ごと(全体・ダブルス・ランクの列なし) " + S.ths.join(","));
-  const rates = await p.evaluate(() => [...document.querySelectorAll(".wr-table tbody tr")].map((tr) => parseInt(tr.children[3].innerText) || 0));
-  ok(rates.every((v, i) => !i || rates[i - 1] >= v), "シングルス: 勝率の高い順");
+  // ランク別: グループ(ランク)ごとに勝率の高い順
+  const grp = (col) => p.evaluate((col) => { const out = []; let cur = []; document.querySelectorAll(".wr-table tbody tr").forEach((tr) => { if (tr.classList.contains("rk-group")) { cur = []; out.push(cur); } else cur.push(parseInt(tr.children[col].innerText) || 0); }); return out; }, col);
+  const sorted = (G) => G.length > 0 && G.every((g) => g.every((v, i) => !i || g[i - 1] >= v));
+  ok(sorted(await grp(3)), "シングルス: ランクごとに勝率の高い順");
   await p.click('[data-action="ssort"][data-k="d2"]'); await p.waitForTimeout(200);
-  const r2 = await p.evaluate(() => [...document.querySelectorAll(".wr-table tbody tr")].map((tr) => parseInt(tr.children[5].innerText) || 0));
-  ok(r2.every((v, i) => !i || r2[i - 1] >= v) && (await p.$('th.sorted [data-k="d2"]')), "シングルス: 2日目の見出しを押すと2日目の勝率の順");
+  ok(sorted(await grp(5)) && (await p.$('th.sorted [data-k="d2"]')), "シングルス: 2日目の見出しを押すと2日目の勝率の順");
   // ダブルス
   await p.click('[data-action="pview"][data-view="doubles"]'); await p.waitForTimeout(200);
   const D = await p.evaluate(() => ({ names: [...document.querySelectorAll(".wr-table tbody .c-name b")].slice(0, 3).map((b) => b.innerText.trim()), ths: [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, "")), h: document.querySelector("#pstats-body h2").innerText }));
   ok(D.names.length && D.names.every((n) => /^[^・]+・[^・]+$/.test(n) && !/ペア/.test(n)), "ダブルス: 「井上 遥人・鈴木 千尋」のように2人の名前だけ(「ペア」は付けない) " + D.names[0]);
   ok(D.ths.join(",") === "順位,ペア,試合,全日,1日目,2日目" && D.h.includes("ダブルスの勝率"), "ダブルス: ペアごとの勝率(全日・日ごと)");
-  ok(!(await p.evaluate(() => /ランク/.test(document.querySelector("#pstats-body .wr-table").innerText))), "ダブルス: ふだん(勝率の順)は表にランクは出ない");
+  ok(await p.evaluate(() => { const t = document.querySelector("#pstats-body .wr-table"); return ![...t.querySelectorAll("thead th")].some((th) => /ランク/.test(th.innerText)) && t.querySelectorAll("tr.rk-group").length > 0; }), "ダブルス: ランク別のグループ見出しはあるが、ランクの列はない");
   // 検索: 日本語入力
   await p.click('[data-action="pview"][data-view="singles"]'); await p.waitForTimeout(200);
   const all = await p.evaluate(() => document.querySelectorAll(".wr-table tbody tr").length);
