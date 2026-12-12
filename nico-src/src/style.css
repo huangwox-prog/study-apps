@@ -6350,3 +6350,14 @@ ruby.nm rt {
   align-self: flex-start;
   flex: 0 0 auto;
 }
+
+/* 運営からのお知らせ */
+.bell-admin {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+.admin-note .admin-body {
+  white-space: pre-line;
+  line-height: 1.8;
+}

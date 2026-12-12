@@ -725,7 +725,7 @@
     if (m < 60 * 24) return Math.floor(m / 60) + "時間前";
     return `${d.getMonth() + 1}月${d.getDate()}日`;
   };
-  const BELL_IC = { join: "👋", leave: "🚪", removed: "⚠️", chat: "💬", request: "🙋", approved: "✅", rejected: "✋" };
+  const BELL_IC = { admin: "📣", join: "👋", leave: "🚪", removed: "⚠️", chat: "💬", request: "🙋", approved: "✅", rejected: "✋" };
   App.bellHTML = () => {
     if (!cloud()) return ""; // サーバーの用意がまだでも、ベルは出しておく(中は「まだありません」)
     const u = unreadN();
@@ -736,7 +736,7 @@
               ? `<span class="bell-list">${N.list
                   .map(
                     (n) =>
-                      `<button class="bell-item${!n.read || (N.fresh && N.fresh.has(n.id)) ? " is-new" : ""}" data-action="bell-go" data-id="${n.id}"><span class="bell-ic" aria-hidden="true">${BELL_IC[n.kind] || "🔔"}</span><span class="bell-txt">${esc(n.body)}<small>${esc(ago(n.at))}</small></span></button>`
+                      `<button class="bell-item${!n.read || (N.fresh && N.fresh.has(n.id)) ? " is-new" : ""}" data-action="bell-go" data-id="${n.id}"><span class="bell-ic" aria-hidden="true">${BELL_IC[n.kind] || "🔔"}</span><span class="bell-txt">${n.kind === "admin" ? `<b class="bell-admin">運営からのお知らせ</b>${esc(n.body.split("\n")[0])}` : esc(n.body)}<small>${esc(ago(n.at))}</small></span></button>`
                   )
                   .join("")}</span>`
               : `<span class="bell-empty faint">お知らせはまだありません。<br>ほかの顧問・コーチが練習試合に参加したり、連絡が来たりすると、ここに出ます。</span>`
@@ -847,6 +847,18 @@
     "bell-go": (b) => {
       const n = N.list.find((x) => String(x.id) === b.dataset.id);
       N.open = false;
+      // 運営からのお知らせ: 全文を出す
+      if (n && n.kind === "admin") {
+        App.render();
+        const bg = document.createElement("div");
+        bg.className = "modal-bg admin-note";
+        bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="運営からのお知らせ"><div class="card-head" style="margin:0"><div><p class="faint" style="margin:0">📣 運営からのお知らせ · ${esc(ago(n.at))}</p></div><button class="btn btn-ghost btn-sm" data-close>閉じる</button></div><div class="admin-body">${esc(n.body)}</div></div>`;
+        bg.addEventListener("click", (ev) => {
+          if (ev.target === bg || (ev.target.closest && ev.target.closest("[data-close]"))) bg.remove();
+        });
+        document.body.appendChild(bg);
+        return;
+      }
       if (!n || !n.event || !App.hasEvent(n.event)) {
         App.render();
         if (n && n.kind === "removed") App.toast("この練習試合からは外れています");

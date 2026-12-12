@@ -387,3 +387,12 @@
 - 電波がないまま開いたら: 前回のログイン(`sb-…-auth-token`)で入り、この端末の控え(自分の分 `lsKey`、ほかの顧問・コーチの分 `lsKey:co`)で動く(`Store.offline`)。つながったら `loadAll()` で読み直し、この端末で変えた分(dirty で新しいほう)を送る。
 - ログインの部品(supabase-js)は `nico/sw.js` が控える(nico-v2)。選手用の点数入力ページは、まだ電波が要る。
 - テスト: `tests/offline.cjs`(navigator.onLine のまね + 偽の Supabase が失敗する)。
+
+## 運営からのお知らせ(ベル)
+先生ひとりに届けるとき(Supabase の SQL で):
+```sql
+insert into public.notices (user_id, kind, body)
+values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1行目(一覧に出る見出し)
+2行目からは本文。押すと全文が出ます');
+```
+全員に届けるときは `select id, 'admin', '…' from auth.users` で insert する。
