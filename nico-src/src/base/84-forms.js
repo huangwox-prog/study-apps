@@ -97,7 +97,9 @@
     }
     return false;
   };
-  App.views.players = playersHTML;
+  // 選手タブの「○試合 ›」からも、その人の試合の一覧を開けるように(練習試合)
+  App.views.players = (e) =>
+    playersHTML(e) + (e.mode === "practice" && ui.pPlayer && App.playerPageHTML ? App.playerPageHTML(e, ui.pPlayer) : "");
   App.lvTxt = lvTxt;
   Object.assign(App, {
     setReady: () => {
