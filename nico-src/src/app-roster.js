@@ -31,6 +31,7 @@
         school: String(p.school || ""),
         ...(p.kana ? { kana: String(p.kana).slice(0, 40) } : {}),
         grade: Core.gradeFix(p.grade),
+        ...(p.gender === "m" || p.gender === "f" ? { gender: p.gender } : {}),
         level: clamp(parseInt(p.level, 10) || 3, 1, 5),
         photo: typeof p.photo === "string" && p.photo.startsWith("data:image/") ? p.photo : "",
         note: String(p.note || ""),
@@ -186,16 +187,74 @@
     <div class="tabs seg" role="tablist" style="align-self:flex-start;margin-bottom:14px"><button class="${tab === "players" ? "on" : ""}" data-action="rs-tab" data-k="players">部員</button><button class="${tab === "tests" ? "on" : ""}" data-action="rs-tab" data-k="tests">スポーツテスト</button></div>
     ${tab === "tests" ? testsHTML() : playersListHTML()}${ui.rsPlayer && rp(ui.rsPlayer) ? playerCardHTML(rp(ui.rsPlayer)) : ""}`;
   }
+  /* ===== Excelなどから貼り付けて、まとめて登録 ===== */
+  const ROLE_TXT = { name: "名前", kana: "ふりがな", school: "学校・チーム", grade: "学年", gender: "男女", level: "ランク", rank: "部内順位" };
+  function pasteRows() {
+    const t = ui.rsPaste || "",
+      T = App.impTools;
+    if (!t.trim() || !T) return { rows: [], cols: [] };
+    const a = T.analyze(t);
+    if (!a) return { rows: [], cols: [] };
+    if (a.free)
+      return {
+        cols: ["name"],
+        rows: t
+          .split(/\r?\n/)
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .map((name) => ({ name, kana: "", school: roster.school || "", grade: 0, gender: "", level: 3 })),
+      };
+    const body = a.header ? a.rows.slice(1) : a.rows,
+      ci = (k) => a.roles.indexOf(k),
+      cell = (r, k) => (ci(k) >= 0 ? String(r[ci(k)] || "").trim() : "");
+    const n = body.length;
+    return {
+      cols: a.roles.filter((x) => x && x !== "skip" && x !== "name2"),
+      rows: body
+        .map((r) => {
+          const school = cell(r, "school") || roster.school || "";
+          let level = 3;
+          const lv = parseInt(T.toHalf(cell(r, "level")), 10),
+            rk = parseInt(T.toHalf(cell(r, "rank")), 10);
+          if (lv >= 1 && lv <= 5) level = lv;
+          else if (rk) level = Math.max(1, Math.min(5, 5 - Math.floor(((rk - 1) * 5) / Math.max(n, 1))));
+          return { name: cell(r, "name"), kana: cell(r, "kana").slice(0, 40), school, grade: Core.gradeParse(cell(r, "grade"), school), gender: Core.genderParse(cell(r, "gender")), level };
+        })
+        .filter((x) => x.name),
+    };
+  }
+  function pasteHTML() {
+    if (!ui.rsPasteOpen) return `<button class="btn btn-secondary" data-action="rs-paste-open" style="align-self:flex-start">Excelから貼り付けて、まとめて登録</button>`;
+    return `<div class="rs-paste stack"><p class="faint" style="margin:0">Excelやスプレッドシートの名簿を、見出しの行ごとコピーして貼り付けてください。「名前・ふりがな・学校・学年・男女・ランク」の列を見分けます(名前だけを1行に1人ずつでもOK)。学校の列がなければ「${esc(roster.school || "学校・チーム")}」になります。</p>
+      <textarea class="input" id="rs-paste" data-input="rs-paste" rows="6" placeholder="名前	ふりがな	学年	男女
+山田 太郎	やまだ たろう	高2	男
+鈴木 花子	すずき はなこ	高1	女">${esc(ui.rsPaste || "")}</textarea>
+      <div id="rs-paste-prev" class="stack">${pastePrevHTML()}</div></div>`;
+  }
+  function pastePrevHTML() {
+    const P = pasteRows(),
+      have = new Set(roster.players.map((p) => p.name.replace(/\s/g, "") + "|" + p.school)),
+      fresh = P.rows.filter((x) => !have.has(x.name.replace(/\s/g, "") + "|" + x.school)),
+      dup = P.rows.length - fresh.length;
+    return `${P.rows.length ? `<p style="margin:0"><b>${P.rows.length}人</b>を読み取りました(${P.cols.map((k) => ROLE_TXT[k] || k).join("・")})${dup ? `。そのうち${dup}人はもう登録されているので、とばします` : ""}。</p>
+      <div class="table-wrap"><table class="imp-table"><thead><tr><th>名前</th><th>ふりがな</th><th>学校・チーム</th><th>学年</th><th>男女</th><th>ランク</th></tr></thead><tbody>${fresh
+        .slice(0, 8)
+        .map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.kana)}</td><td>${esc(x.school) || '<span class="imp-warn">なし</span>'}</td><td>${Core.gradeLabel(x.grade)}</td><td>${Core.genderLabel(x.gender)}</td><td>${x.level}</td></tr>`)
+        .join("")}</tbody></table></div>${fresh.length > 8 ? `<p class="faint" style="margin:0">ほか ${fresh.length - 8}人</p>` : ""}` : ""}
+      <div class="row"><button class="btn btn-primary" data-action="rs-paste-go" ${fresh.length ? "" : "disabled"}>${fresh.length ? `${fresh.length}人をまとめて登録` : "まとめて登録"}</button><button class="btn btn-ghost" data-action="rs-paste-close">やめる</button></div>`;
+  }
   function playersListHTML() {
     const list = activePlayers(),
       old = roster.players.filter((p) => !p.active);
     const q = (ui.rsQ || "").trim();
     const shown = q ? list.filter((p) => p.name.includes(q) || p.school.includes(q)) : list;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員を登録する</h2></div></div>
-    <form class="add-form" data-form="rs-add"><label class="field"><span>名前</span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
-      <label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(roster.school)}"></label>
+    <form class="add-form" data-form="rs-add"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
+      <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" maxlength="30" autocomplete="off" required value="${esc(roster.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(ui.rsGrade || 0)}</select></label>
-      <div class="field"><span>ランク</span>${App.levelPicker(`data-action="rs-new-level"`, ui.rsLevel || 3)}</div><button class="btn btn-primary" type="submit">登録</button></form></section>
+      <label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${(ui.rsGender || "") === "m" ? "selected" : ""}>男子</option><option value="f" ${(ui.rsGender || "") === "f" ? "selected" : ""}>女子</option></select></label>
+      <div class="field"><span>ランク <em class="req">必須</em></span>${App.levelPicker(`data-action="rs-new-level"`, ui.rsLevel || 3)}</div><button class="btn btn-primary" type="submit">登録</button></form>
+      ${pasteHTML()}</section>
     <section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員 ${list.length}人</h2></div></div>
       ${list.length > 6 ? `<div class="qbox"><input class="input" type="search" data-change="rs-q" value="${esc(q)}" placeholder="名前・学校・チームで探す"></div>` : ""}
       ${
@@ -203,12 +262,12 @@
           ? `<div class="rs-grid">${shown
               .map((p) => {
                 const t = totalOf(p.id);
-                return `<button class="rs-card" data-action="rs-player" data-id="${p.id}">${avatar(p, 64)}<span class="rs-card-body"><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))}</span>${p.tag ? `<span class="rs-tag">${esc(p.tag)}</span>` : ""}<span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗` : "試合なし"}</span></span></span></button>`;
+                return `<button class="rs-card" data-action="rs-player" data-id="${p.id}">${avatar(p, 64)}<span class="rs-card-body"><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · "))}</span>${p.tag ? `<span class="rs-tag">${esc(p.tag)}</span>` : ""}<span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗` : "試合なし"}</span></span></span></button>`;
               })
               .join("")}</div>`
           : `<p class="faint" style="margin:0">${q ? "見つかりませんでした" : "まだ誰もいません。上から登録してください。"}</p>`
       }
-      ${old.length ? `<details class="more"><summary>引退・休部の人(${old.length}人)</summary><div class="rs-grid" style="margin-top:10px">${old.map((p) => `<button class="rs-card is-old" data-action="rs-player" data-id="${p.id}">${avatar(p, 48)}<span class="rs-card-body"><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div></details>` : ""}</section>`;
+      ${old.length ? `<details class="more"><summary>引退・休部の人(${old.length}人)</summary><div class="rs-grid" style="margin-top:10px">${old.map((p) => `<button class="rs-card is-old" data-action="rs-player" data-id="${p.id}">${avatar(p, 48)}<span class="rs-card-body"><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div></details>` : ""}</section>`;
   }
 
   /* ---------- 1人のカルテ ---------- */
@@ -219,14 +278,14 @@
       (x) => x.values[p.id] && Object.values(x.values[p.id]).some((v) => v !== "" && v != null)
     );
     return `<div class="modal-bg" data-action="rs-close-bg"><div class="modal stack rs-modal">
-    <div class="rs-head">${avatar(p, 96)}<div class="rs-head-body"><h2 style="margin:0">${App.rbp(p)}</h2><p class="faint" style="margin:2px 0 8px">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · ")) || "学年・学校は未設定"}</p>
+    <div class="rs-head">${avatar(p, 96)}<div class="rs-head-body"><h2 style="margin:0">${App.rbp(p)}</h2><p class="faint" style="margin:2px 0 8px">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · ")) || "学年・学校は未設定"}</p>
       <div class="row"><label class="btn btn-secondary btn-sm rs-photo-btn">${p.photo ? "写真を変える" : "顔写真を入れる"}<input type="file" accept="image/*" data-change="rs-photo" data-id="${p.id}" hidden></label>${p.photo ? `<button class="btn btn-ghost btn-sm" data-action="rs-photo-del" data-id="${p.id}">写真を消す</button>` : ""}</div></div>
       <button class="btn btn-ghost btn-sm" data-action="rs-close" style="align-self:flex-start">閉じる</button></div>
     <div class="rs-stats"><div><b>${t.events}</b><span>出場</span></div><div><b>${t.games}</b><span>試合</span></div><div><b>${t.w}<small>勝</small>${t.l}<small>敗</small></b><span>勝敗</span></div><div><b>${t.rate == null ? "—" : t.rate + "%"}</b><span>勝率</span></div></div>
     ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.e.name)}</b> <span class="faint">${esc(last.e.date || "")} · ${MODE[last.e.mode] || ""}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
     <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${p.id}" style="margin-top:10px">
       <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" value="${esc(p.kana || "")}" placeholder="例: やまだ たろう"></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
-      <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(p.grade)}</select></label></div>
+      <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(p.grade)}</select></label><label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${p.gender === "m" ? "selected" : ""}>男子</option><option value="f" ${p.gender === "f" ? "selected" : ""}>女子</option></select></label></div>
       <div class="field"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${p.id}"`, p.level)}</div>
       <label class="field"><span>ひとことメモ(部員の一覧に出ます。例: ペア たなか / 左きき)</span><input class="input" name="tag" maxlength="40" value="${esc(p.tag || "")}" placeholder="例: ペア たなか"></label>
       <label class="field"><span>くわしいメモ(名前を押したときだけ出ます。得意なショット・課題・けがなど)</span><textarea class="input" name="note" rows="3" maxlength="1000">${esc(p.note)}</textarea></label>
@@ -318,6 +377,7 @@
         rid: p.id,
         name: p.name,
         ...(p.kana ? { kana: p.kana } : {}),
+        ...(p.gender ? { gender: p.gender } : {}),
         school: p.school,
         level: p.level,
         grade: p.grade,
@@ -346,7 +406,7 @@
       .map((p) => {
         const done = inIds.has(p.id),
           on = sel.includes(p.id);
-        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), p.school].filter(Boolean).join(" · "))} · ランク${p.level}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
+        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · "))} · ランク${p.level}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
       })
       .join("")}</div>
     <div class="row"><button class="btn btn-primary" data-action="rs-pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`
@@ -556,6 +616,49 @@
       render();
     },
   });
+  // 貼り付け欄に入れるたびに、下の読み取り結果だけ描き直す(入力欄はそのまま)
+  const prevInput = App.input;
+  App.input = (t) => {
+    if (t.dataset.input === "rs-paste") {
+      ui.rsPaste = t.value;
+      const box = $("#rs-paste-prev");
+      if (box) box.innerHTML = pastePrevHTML();
+      return true;
+    }
+    return prevInput ? prevInput(t) : false;
+  };
+  Object.assign(A, {
+    "rs-paste-open": () => {
+      ui.rsPasteOpen = true;
+      render();
+      const t = $("#rs-paste");
+      if (t) t.focus();
+    },
+    "rs-paste-close": () => {
+      ui.rsPasteOpen = false;
+      ui.rsPaste = "";
+      render();
+    },
+    "rs-paste-go": () => {
+      const P = pasteRows(),
+        have = new Set(roster.players.map((p) => p.name.replace(/\s/g, "") + "|" + p.school));
+      let n = 0,
+        noSch = 0;
+      P.rows.forEach((x) => {
+        const k = x.name.replace(/\s/g, "") + "|" + x.school;
+        if (have.has(k)) return;
+        have.add(k);
+        if (!x.school) noSch++;
+        roster.players.push({ id: uid(), name: x.name.slice(0, 30), school: x.school.slice(0, 30), grade: x.grade, ...(x.kana ? { kana: x.kana } : {}), ...(x.gender ? { gender: x.gender } : {}), level: x.level, photo: "", note: "", active: true, createdAt: Date.now() });
+        n++;
+      });
+      ui.rsPasteOpen = false;
+      ui.rsPaste = "";
+      Roster.save();
+      render();
+      toast(`${n}人をまとめて登録しました${noSch ? `(${noSch}人は学校・チームが空です。あとで入れてください)` : ""}`);
+    },
+  });
   Object.assign(F, {
     "rs-add": (f) => {
       const d = new FormData(f),
@@ -564,6 +667,10 @@
         grade = Core.gradeFix(d.get("grade")),
         kana = String(d.get("kana") || "").trim().slice(0, 40);
       if (!name) return;
+      if (!school) {
+        toast("学校・チームを入れてください(必須)");
+        return;
+      }
       if (roster.players.some((p) => p.name === name && p.school === school)) {
         toast("同じ名前・同じ学校の人がもういます");
         return;
@@ -574,6 +681,7 @@
         school,
         grade,
         ...(kana ? { kana } : {}),
+        ...(Core.genderParse(d.get("gender")) ? { gender: Core.genderParse(d.get("gender")) } : {}),
         level: ui.rsLevel || 3,
         photo: "",
         note: "",
@@ -582,6 +690,7 @@
       });
       if (school) roster.school = school;
       ui.rsGrade = grade;
+      ui.rsGender = String(d.get("gender") || "");
       f.elements.kana.value = "";
       f.elements.name.value = ""; // 名前だけ空にする(学校は続けて入れやすいよう残す)
       Roster.save();
@@ -597,6 +706,9 @@
       p.name = String(d.get("name") || "").trim() || p.name;
       p.school = String(d.get("school") || "").trim();
       p.grade = Core.gradeFix(d.get("grade"));
+      const gx = Core.genderParse(d.get("gender"));
+      if (gx) p.gender = gx;
+      else delete p.gender;
       const kana = String(d.get("kana") || "").trim().slice(0, 40);
       if (kana) p.kana = kana;
       else delete p.kana;

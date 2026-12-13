@@ -80,10 +80,10 @@
     ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
-        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前</span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
-      <label class="field"><span>学校・チーム</span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off"></label>
-      <div class="field"><span>ランク</span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div><button class="btn btn-primary" type="submit">追加</button>
-      ${ui.detailMode ? `<div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${n}" id="new-${n}"`)}</div></div>` : ""}</form>`
+        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
+      <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off" required></label>
+      <div class="field"><span>ランク <em class="req">必須</em></span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div><button class="btn btn-primary" type="submit">追加</button>
+      <div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${n}" id="new-${n}"`)}</div></div></form>`
         : pasteHTML(e)
     }
     ${detailLists()}<datalist id="schools">${SC.list.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></section>
@@ -157,6 +157,8 @@
     ["level", "ランク(1〜5)"],
     ["rank", "部内順位(1が強い)"],
     ["kana", "ふりがな"],
+    ["grade", "学年"],
+    ["gender", "男女"],
     ["skip", "使わない"],
   ];
   const IMP_KW = [
@@ -166,9 +168,13 @@
     [/ランク|レベル|強さ|^level$/i, "level"],
     [/順位|ランキング|序列/, "rank"],
     [/ふりがな|フリガナ|よみ|かな|カナ/i, "kana"],
-    [/^no\.?$|番号|学年|^年$|^組$|性別|備考|学籍|^#$/i, "skip"],
+    [/学年|^年$/, "grade"],
+    [/性別|男女|^男\/女$/, "gender"],
+    [/^no\.?$|番号|^組$|備考|学籍|^#$/i, "skip"],
   ];
   const SCHOOL_RE = /(高校|高等学校|高|中学校|中学|中|学園|学院|大学|小学校|小)$/;
+  /* マイ選手の「まとめて登録」でも同じ読み取りを使う */
+  App.impTools = { analyze: (t) => analyzeImport(t), parseTable: (t) => parseTable(t), guessRoles: (rows, header) => guessRoles(rows, header), roleOfHeader: (h) => roleOfHeader(h), toHalf: (s) => toHalf(s) };
   function parseTable(text) {
     const lines = text.replace(/\r\n?/g, "\n").split("\n"),
       tab = lines.some((l) => l.includes("\t"));
@@ -312,7 +318,7 @@
         .filter(Boolean);
     else {
       const body = imp.header ? imp.rows.slice(1) : imp.rows,
-        ci = Object.fromEntries(["name", "name2", "school", "level", "rank", "kana"].map((r) => [r, imp.roles.indexOf(r)]));
+        ci = Object.fromEntries(["name", "name2", "school", "level", "rank", "kana", "grade", "gender"].map((r) => [r, imp.roles.indexOf(r)]));
       if (ci.name < 0) return { rows: [], empty: 0, dup: 0, noName: true };
       const ten = ci.level >= 0 && body.some((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX),
         n = body.length;
@@ -334,7 +340,7 @@
           const v = parseInt(toHalf(r[ci.rank]), 10);
           if (v) level = clamp(RANK_MAX - Math.floor(((v - 1) * RANK_MAX) / Math.max(n, 1)), 1, RANK_MAX);
         }
-        return { names, school: ci.school >= 0 ? (r[ci.school] || "").trim() : "", level, kana: ci.kana >= 0 ? (r[ci.kana] || "").trim() : "" };
+        return { names, school: ci.school >= 0 ? (r[ci.school] || "").trim() : "", level, kana: ci.kana >= 0 ? (r[ci.kana] || "").trim() : "", grade: ci.grade >= 0 ? (r[ci.grade] || "").trim() : "", gender: ci.gender >= 0 ? (r[ci.gender] || "").trim() : "" };
       });
     }
     const norm = (s) => s.replace(/[\s　]+/g, "");
@@ -417,6 +423,12 @@
         : [r.school, r.school];
       const a = mk(r.names[0], s1);
       if (r.kana && r.names.length === 1) a.kana = r.kana.slice(0, 40);
+      if (r.names.length === 1) {
+        const g = Core.gradeParse(r.grade, s1),
+          sx = Core.genderParse(r.gender);
+        if (g) a.grade = g;
+        if (sx) a.gender = sx;
+      }
       if (r.names.length === 2 && r.names[1]) {
         const b = mk(r.names[1], s2 || s1);
         e.pairs.push({ id: uid(), a: a.id, b: b.id, level: r.level });

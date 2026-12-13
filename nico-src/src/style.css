@@ -6552,3 +6552,18 @@ ruby.nm rt {
 .rs-table .rs-none { color: #777; }
 .rs-table tr { break-inside: avoid; page-break-inside: avoid; }
 .rs-note { font-size: 7.5pt; margin-top: 4px; color: #333; }
+
+/* 必須のしるし(小さく) */
+.req {
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--error);
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.rs-paste { margin-top: 6px; }
+.rs-paste textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 0.86rem; }

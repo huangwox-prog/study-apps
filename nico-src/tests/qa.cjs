@@ -130,11 +130,11 @@ async function layout(p, label) {
     // 1人・2人のシングルス
     await p.evaluate(() => App.A.home && App.A.home()); await p.waitForSelector(".make-grid");
     await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill('form[data-form="create"] input[name=name]', "QA少人数"); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
-    await p.fill("#new-name", "ひとり"); await p.press("#new-name", "Enter"); await p.waitForTimeout(150);
+    await p.fill("#new-name", "ひとり"); await p.fill('form[data-form="add-player"] input[name="school"]', "北高"); await p.press("#new-name", "Enter"); await p.waitForTimeout(150);
     await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); }); await p.waitForTimeout(150);
     ok((await p.evaluate(() => App.ev().practice.rounds.length)) === 0 && (await p.textContent("main")).includes("選手が足りません"), "1人だけでは回転を作れず、わけが出る");
     await p.evaluate(() => { App.ui.tab = "players"; App.render(); });
-    await p.fill("#new-name", "ふたり"); await p.press("#new-name", "Enter"); await p.waitForTimeout(150);
+    await p.fill("#new-name", "ふたり"); await p.fill('form[data-form="add-player"] input[name="school"]', "北高"); await p.press("#new-name", "Enter"); await p.waitForTimeout(150);
     await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); }); await p.click('[data-action="all-single"]'); await p.waitForTimeout(150);
     await p.click('[data-action="first-round"]'); await p.waitForTimeout(300);
     ok((await p.evaluate(() => App.ev().practice.rounds[0] && App.ev().practice.rounds[0].matches.length)) === 1, "2人なら1試合");
@@ -172,7 +172,7 @@ async function layout(p, label) {
     // マイ選手
     await p.click('[data-action="home"]'); await p.click('[data-action="roster-open"]'); await p.waitForSelector("#rs-name");
     await layout(p, `${W} マイ選手`);
-    await p.fill("#rs-name", "まい いち"); await p.selectOption('form[data-form="rs-add"] select[name="grade"]', "2"); await p.click('[data-action="rs-new-level"][data-lv="4"]'); await p.waitForTimeout(100);
+    await p.fill("#rs-name", "まい いち"); await p.fill('form[data-form="rs-add"] input[name="school"]', "北高"); await p.selectOption('form[data-form="rs-add"] select[name="grade"]', "2"); await p.click('[data-action="rs-new-level"][data-lv="4"]'); await p.waitForTimeout(100);
     ok((await p.inputValue("#rs-name")) === "まい いち", "マイ選手: 学年とランクを選んでも名前は消えない");
     await p.click('form[data-form="rs-add"] button[type=submit]'); await p.waitForTimeout(200);
     await p.click(".rs-card"); await p.waitForSelector(".rs-modal"); await layout(p, `${W} マイ選手のカード`);

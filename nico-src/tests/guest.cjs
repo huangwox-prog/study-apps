@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept());
   const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
   const players = () => p.evaluate(() => App.ev().players.length);
-  const add = async (n) => { await p.fill("#new-name", n); await p.click('form[data-form="add-player"] button[type=submit]'); await p.waitForTimeout(150); };
+  const add = async (n) => { await p.fill("#new-name", n); if (!(await p.inputValue(`form[data-form="add-player"] input[name="school"]`))) await p.fill(`form[data-form="add-player"] input[name="school"]`, "北高"); await p.click('form[data-form="add-player"] button[type=submit]'); await p.waitForTimeout(150); };
   // 前のデータ(1件)を用意して、ログインせずに使う
   await p.goto("http://localhost:8769/clear/plain.html"); await p.waitForSelector(".home-title");
   await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForTimeout(300);

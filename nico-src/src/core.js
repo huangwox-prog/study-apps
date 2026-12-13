@@ -915,6 +915,29 @@ const Core = (() => {
   const GRADE_HIGH_FIRST = [6, 5, 4, 3, 2, 1, 16, 15, 14, 13, 12, 11];
   const gradeOrd = (g) => (g >= 11 ? g - 10 : g > 0 ? g + 6 : 0);
   const gradeLabel = (g) => GRADE_LABEL[g] || "";
+  /* 「高2」「中１」「小6」「2年」などを学年の値に。学校名が中学・小学なら「2年」はそちら */
+  const gradeParse = (v, school) => {
+    const t = String(v || "").replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0)).replace(/\s/g, "");
+    if (!t) return 0;
+    let m = t.match(/(小|中|高)[^0-9]*([1-6])/);
+    if (m) {
+      const n = +m[2];
+      return m[1] === "小" ? (n <= 6 ? 10 + n : 0) : m[1] === "中" ? (n <= 3 ? n : 0) : n <= 3 ? n + 3 : 0;
+    }
+    m = t.match(/^([1-6])(年|年生)?$/);
+    if (!m) return 0;
+    const n = +m[1],
+      sc = String(school || "");
+    if (/小/.test(sc)) return 10 + n;
+    if (/中/.test(sc) && !/高/.test(sc)) return n <= 3 ? n : 0;
+    return n <= 3 ? n + 3 : 0;
+  };
+  /* 性別: "m"(男子) / "f"(女子) / ""(なし) */
+  const genderParse = (v) => {
+    const t = String(v || "").trim();
+    return /^(男|M|m|male|♂)/.test(t) || t === "男子" ? "m" : /^(女|F|f|female|♀)/.test(t) || t === "女子" ? "f" : "";
+  };
+  const genderLabel = (g) => (g === "m" ? "男子" : g === "f" ? "女子" : "");
   const gradeFix = (v) => {
     const n = parseInt(v, 10) || 0;
     return GRADE_LABEL[n] ? n : 0;
@@ -1805,6 +1828,7 @@ const Core = (() => {
         id: String(p.id),
         name: String(p.name || ""),
         ...(p.kana ? { kana: String(p.kana).slice(0, 40) } : {}),
+        ...(p.gender === "m" || p.gender === "f" ? { gender: p.gender } : {}),
         school: String(p.school || ""),
         level: clamp(parseInt(p.level, 10) || 3, 1, RANK_MAX),
         single: !!p.single,
@@ -1885,6 +1909,9 @@ const Core = (() => {
     gradeOrd,
     gradeLabel,
     gradeFix,
+    gradeParse,
+    genderParse,
+    genderLabel,
     RANK_MAX,
     LETTERS,
     clamp,

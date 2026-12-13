@@ -52,6 +52,10 @@
         name = String(d.get("name") || "").trim(),
         school = String(d.get("school") || "").trim();
       if (!name) return;
+      if (!school) {
+        toast("学校・チームを入れてください(必須)");
+        return;
+      }
       if (e.players.some((p) => p.name === name && p.school === school)) {
         toast("同じ名前・同じ学校の人がもういます");
         return;
