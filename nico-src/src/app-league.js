@@ -161,9 +161,30 @@
     <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
+  /* 2日目を作る: 1日目の成績が近いどうしで新しいリーグ(同じ相手・同じ県はなるべく別のリーグ) */
+  function nextDayHTML(e) {
+    if (e.mode !== "league" || e.leagues.length < 2) return "";
+    const done = e.leagues.reduce((t, l) => t + Core.standings(e, l).finished, 0);
+    if (!done) return "";
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>2日目を作る</h2><p class="faint" style="margin:4px 0 0">今日の順位をもとに、成績が近いどうしで新しいリーグ分けをした「2日目」を作ります。今日と同じ相手・同じ県どうしは、なるべく当たらないようにします(県は選手の「県」の欄)。作ったあとでも、リーグ分けは手で直せます。</p></div><button class="btn btn-primary" data-action="next-day">2日目を作る</button></div></section>`;
+  }
+  A["next-day"] = () => {
+    const e = ev();
+    if (!e) return;
+    const R = Core.nextDayGroups(e),
+      ne = JSON.parse(JSON.stringify(e));
+    ne.id = uid();
+    ne.name = /1日目/.test(e.name) ? e.name.replace("1日目", "2日目") : `${e.name} 2日目`;
+    ne.leagues = R.groups.map((ids) => ({ id: uid(), ids }));
+    ne.results = {};
+    delete ne.updatedAt;
+    ne.createdAt = Date.now();
+    if (!App.addEventObj(ne, "leagues")) return;
+    toast(R.repeat ? `2日目を作りました。どうしても${R.repeat}組は1日目と同じ相手になります(リーグ分けで直せます)` : "2日目を作りました(1日目と同じ相手はいません)");
+  };
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
-    return `<div class="overview">${e.leagues
+    return `${nextDayHTML(e)}<div class="overview">${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
         return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>

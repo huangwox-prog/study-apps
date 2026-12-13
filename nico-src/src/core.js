@@ -261,6 +261,71 @@ const Core = (() => {
     }
     e.leagues = groups.map((g) => ({ id: uid(), ids: g.sort((a, b) => b.level - a.level).map((p) => p.id) }));
   }
+  /* 2日目のリーグ分け: 1日目の成績が近いどうしを同じリーグに。
+     1日目と同じ相手(同じリーグだった人)・同じ県どうしは、なるべく同じリーグにしない(近い順位のリーグと入れかえて減らす) */
+  function nextDayGroups(e) {
+    const em = entryMap(e),
+      prev = {},
+      ranked = [];
+    e.leagues.forEach((l, li) => {
+      const st = standings(e, l);
+      st.sorted.forEach((r) => {
+        prev[r.id] = li;
+        ranked.push({ id: r.id, rank: st.finished ? r.rank : 99, w: r.w, l: r.l, gd: r.gw - r.gl, pd: r.pf - r.pa, rate: r.played ? r.w / r.played : 0 });
+      });
+    });
+    entries(e).forEach((p) => {
+      if (!(p.id in prev)) ranked.push({ id: p.id, rank: 99, w: 0, l: 0, gd: 0, pd: 0, rate: 0 });
+    });
+    ranked.sort((a, b) => a.rank - b.rank || b.rate - a.rate || b.w - a.w || b.gd - a.gd || b.pd - a.pd);
+    const sizes = planSizes(ranked.length, e.groupSize),
+      groups = [];
+    let k = 0;
+    sizes.forEach((n) => {
+      groups.push(ranked.slice(k, k + n).map((x) => x.id));
+      k += n;
+    });
+    const prefOf = (id) => {
+      const p = em[id];
+      if (!p) return "";
+      if (p.pref) return p.pref;
+      const pm = playerMap(e);
+      return ((p.ids || []).map((x) => pm[x] && pm[x].pref).find(Boolean)) || "";
+    };
+    const cost = (g) => {
+      let c = 0;
+      for (let i = 0; i < g.length; i++)
+        for (let j = i + 1; j < g.length; j++) {
+          if (prev[g[i]] != null && prev[g[i]] === prev[g[j]]) c += 10;
+          const a = prefOf(g[i]);
+          if (a && a === prefOf(g[j])) c += 3;
+        }
+      return c;
+    };
+    for (let iter = 0; iter < 400; iter++) {
+      let improved = false;
+      for (let i = 0; i < groups.length && !improved; i++)
+        for (let j = i + 1; j < Math.min(groups.length, i + 3) && !improved; j++) {
+          const before = cost(groups[i]) + cost(groups[j]);
+          if (!before) continue;
+          for (let a = 0; a < groups[i].length && !improved; a++)
+            for (let b = 0; b < groups[j].length && !improved; b++) {
+              const p = groups[i][a],
+                q = groups[j][b];
+              groups[i][a] = q;
+              groups[j][b] = p;
+              if (cost(groups[i]) + cost(groups[j]) < before) improved = true;
+              else {
+                groups[i][a] = p;
+                groups[j][b] = q;
+              }
+            }
+        }
+      if (!improved) break;
+    }
+    const left = groups.reduce((t, g) => t + cost(g), 0);
+    return { groups, repeat: groups.reduce((t, g) => t + g.filter((x, i) => g.some((y, j) => j > i && prev[x] != null && prev[x] === prev[y])).length, 0), left };
+  }
   function leagueIndexOf(e, id) {
     return e.leagues.findIndex((l) => l.ids.includes(id));
   }
@@ -1969,6 +2034,7 @@ const Core = (() => {
     scoreCap,
     cleanResult,
     standings,
+    nextDayGroups,
     rankTiers,
     seedPositions,
     roundName,

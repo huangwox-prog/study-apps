@@ -35,6 +35,21 @@
     scrollTo(0, 0);
   }
   App.newEvent = newEvent;
+  /* できあがった試合(2日目など)を加えて開く */
+  App.addEventObj = (e, tab) => {
+    if (isGuest() && !guestMakeLeft()) {
+      guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
+      return false;
+    }
+    events[e.id] = e;
+    currentId = e.id;
+    ui.view = "event";
+    ui.tab = tab || "leagues";
+    Store.save(e);
+    render();
+    scrollTo(0, 0);
+    return true;
+  };
   Object.assign(A, {
     tab: (b) => {
       ui.tab = b.dataset.tab;

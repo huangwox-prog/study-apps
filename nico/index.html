@@ -6853,6 +6853,71 @@ const Core = (() => {
     }
     e.leagues = groups.map((g) => ({ id: uid(), ids: g.sort((a, b) => b.level - a.level).map((p) => p.id) }));
   }
+  /* 2日目のリーグ分け: 1日目の成績が近いどうしを同じリーグに。
+     1日目と同じ相手(同じリーグだった人)・同じ県どうしは、なるべく同じリーグにしない(近い順位のリーグと入れかえて減らす) */
+  function nextDayGroups(e) {
+    const em = entryMap(e),
+      prev = {},
+      ranked = [];
+    e.leagues.forEach((l, li) => {
+      const st = standings(e, l);
+      st.sorted.forEach((r) => {
+        prev[r.id] = li;
+        ranked.push({ id: r.id, rank: st.finished ? r.rank : 99, w: r.w, l: r.l, gd: r.gw - r.gl, pd: r.pf - r.pa, rate: r.played ? r.w / r.played : 0 });
+      });
+    });
+    entries(e).forEach((p) => {
+      if (!(p.id in prev)) ranked.push({ id: p.id, rank: 99, w: 0, l: 0, gd: 0, pd: 0, rate: 0 });
+    });
+    ranked.sort((a, b) => a.rank - b.rank || b.rate - a.rate || b.w - a.w || b.gd - a.gd || b.pd - a.pd);
+    const sizes = planSizes(ranked.length, e.groupSize),
+      groups = [];
+    let k = 0;
+    sizes.forEach((n) => {
+      groups.push(ranked.slice(k, k + n).map((x) => x.id));
+      k += n;
+    });
+    const prefOf = (id) => {
+      const p = em[id];
+      if (!p) return "";
+      if (p.pref) return p.pref;
+      const pm = playerMap(e);
+      return ((p.ids || []).map((x) => pm[x] && pm[x].pref).find(Boolean)) || "";
+    };
+    const cost = (g) => {
+      let c = 0;
+      for (let i = 0; i < g.length; i++)
+        for (let j = i + 1; j < g.length; j++) {
+          if (prev[g[i]] != null && prev[g[i]] === prev[g[j]]) c += 10;
+          const a = prefOf(g[i]);
+          if (a && a === prefOf(g[j])) c += 3;
+        }
+      return c;
+    };
+    for (let iter = 0; iter < 400; iter++) {
+      let improved = false;
+      for (let i = 0; i < groups.length && !improved; i++)
+        for (let j = i + 1; j < Math.min(groups.length, i + 3) && !improved; j++) {
+          const before = cost(groups[i]) + cost(groups[j]);
+          if (!before) continue;
+          for (let a = 0; a < groups[i].length && !improved; a++)
+            for (let b = 0; b < groups[j].length && !improved; b++) {
+              const p = groups[i][a],
+                q = groups[j][b];
+              groups[i][a] = q;
+              groups[j][b] = p;
+              if (cost(groups[i]) + cost(groups[j]) < before) improved = true;
+              else {
+                groups[i][a] = p;
+                groups[j][b] = q;
+              }
+            }
+        }
+      if (!improved) break;
+    }
+    const left = groups.reduce((t, g) => t + cost(g), 0);
+    return { groups, repeat: groups.reduce((t, g) => t + g.filter((x, i) => g.some((y, j) => j > i && prev[x] != null && prev[x] === prev[y])).length, 0), left };
+  }
   function leagueIndexOf(e, id) {
     return e.leagues.findIndex((l) => l.ids.includes(id));
   }
@@ -8561,6 +8626,7 @@ const Core = (() => {
     scoreCap,
     cleanResult,
     standings,
+    nextDayGroups,
     rankTiers,
     seedPositions,
     roundName,
@@ -12225,6 +12291,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     scrollTo(0, 0);
   }
   App.newEvent = newEvent;
+  /* できあがった試合(2日目など)を加えて開く */
+  App.addEventObj = (e, tab) => {
+    if (isGuest() && !guestMakeLeft()) {
+      guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
+      return false;
+    }
+    events[e.id] = e;
+    currentId = e.id;
+    ui.view = "event";
+    ui.tab = tab || "leagues";
+    Store.save(e);
+    render();
+    scrollTo(0, 0);
+    return true;
+  };
   Object.assign(A, {
     tab: (b) => {
       ui.tab = b.dataset.tab;
@@ -13039,9 +13120,30 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
+  /* 2日目を作る: 1日目の成績が近いどうしで新しいリーグ(同じ相手・同じ県はなるべく別のリーグ) */
+  function nextDayHTML(e) {
+    if (e.mode !== "league" || e.leagues.length < 2) return "";
+    const done = e.leagues.reduce((t, l) => t + Core.standings(e, l).finished, 0);
+    if (!done) return "";
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>2日目を作る</h2><p class="faint" style="margin:4px 0 0">今日の順位をもとに、成績が近いどうしで新しいリーグ分けをした「2日目」を作ります。今日と同じ相手・同じ県どうしは、なるべく当たらないようにします(県は選手の「県」の欄)。作ったあとでも、リーグ分けは手で直せます。</p></div><button class="btn btn-primary" data-action="next-day">2日目を作る</button></div></section>`;
+  }
+  A["next-day"] = () => {
+    const e = ev();
+    if (!e) return;
+    const R = Core.nextDayGroups(e),
+      ne = JSON.parse(JSON.stringify(e));
+    ne.id = uid();
+    ne.name = /1日目/.test(e.name) ? e.name.replace("1日目", "2日目") : `${e.name} 2日目`;
+    ne.leagues = R.groups.map((ids) => ({ id: uid(), ids }));
+    ne.results = {};
+    delete ne.updatedAt;
+    ne.createdAt = Date.now();
+    if (!App.addEventObj(ne, "leagues")) return;
+    toast(R.repeat ? `2日目を作りました。どうしても${R.repeat}組は1日目と同じ相手になります(リーグ分けで直せます)` : "2日目を作りました(1日目と同じ相手はいません)");
+  };
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
-    return `<div class="overview">${e.leagues
+    return `${nextDayHTML(e)}<div class="overview">${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
         return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
