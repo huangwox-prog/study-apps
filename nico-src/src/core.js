@@ -278,6 +278,8 @@ const Core = (() => {
       if (!(p.id in prev)) ranked.push({ id: p.id, rank: 99, w: 0, l: 0, gd: 0, pd: 0, rate: 0 });
     });
     ranked.sort((a, b) => a.rank - b.rank || b.rate - a.rate || b.w - a.w || b.gd - a.gd || b.pd - a.pd);
+    // それより前の日(2日目→3日目なら1日目)に当たった組も、なるべく当てない
+    const past = new Set(e.pastPairs || []);
     const sizes = planSizes(ranked.length, e.groupSize),
       groups = [];
     let k = 0;
@@ -296,7 +298,7 @@ const Core = (() => {
       let c = 0;
       for (let i = 0; i < g.length; i++)
         for (let j = i + 1; j < g.length; j++) {
-          if (prev[g[i]] != null && prev[g[i]] === prev[g[j]]) c += 10;
+          if ((prev[g[i]] != null && prev[g[i]] === prev[g[j]]) || past.has(keyOf(g[i], g[j]))) c += 10;
           const a = prefOf(g[i]);
           if (a && a === prefOf(g[j])) c += 3;
         }
@@ -324,7 +326,11 @@ const Core = (() => {
       if (!improved) break;
     }
     const left = groups.reduce((t, g) => t + cost(g), 0);
-    return { groups, repeat: groups.reduce((t, g) => t + g.filter((x, i) => g.some((y, j) => j > i && prev[x] != null && prev[x] === prev[y])).length, 0), left };
+    // 今日までに当たった組(次の日に引きつぐ)
+    const played = new Set(past);
+    e.leagues.forEach((l) => l.ids.forEach((a, i) => l.ids.slice(i + 1).forEach((b) => played.add(keyOf(a, b)))));
+    const repeat = groups.reduce((t, g) => t + g.filter((x, i) => g.some((y, j) => j > i && played.has(keyOf(x, y)))).length, 0);
+    return { groups, repeat, left, played: [...played] };
   }
   function leagueIndexOf(e, id) {
     return e.leagues.findIndex((l) => l.ids.includes(id));
@@ -1882,6 +1888,10 @@ const Core = (() => {
     const base = blankEvent();
     const e = Object.assign(base, ev);
     e.v = SCHEMA;
+    // リーグ戦の「次の日」: 何日目か・前の日までに当たった組
+    if (Array.isArray(e.pastPairs)) e.pastPairs = e.pastPairs.filter((x) => typeof x === "string").slice(0, 20000);
+    else delete e.pastPairs;
+    if (e.dayNo != null) e.dayNo = clamp(parseInt(e.dayNo, 10) || 1, 1, 5);
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";

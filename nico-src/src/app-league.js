@@ -161,26 +161,34 @@
     <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
-  /* 2日目を作る: 1日目の成績が近いどうしで新しいリーグ(同じ相手・同じ県はなるべく別のリーグ) */
+  /* 次の日を作る(5日目まで): 今日の成績が近いどうしで新しいリーグ。それまでの日と同じ相手・同じ県はなるべく別のリーグ */
+  const MAX_DAY = 5;
+  const dayNoOf = (e) => e.dayNo || (+((e.name || "").match(/([1-5])日目/) || [])[1] || 1);
   function nextDayHTML(e) {
     if (e.mode !== "league" || e.leagues.length < 2) return "";
+    const d = dayNoOf(e);
+    if (d >= MAX_DAY) return "";
     const done = e.leagues.reduce((t, l) => t + Core.standings(e, l).finished, 0);
     if (!done) return "";
-    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>2日目を作る</h2><p class="faint" style="margin:4px 0 0">今日の順位をもとに、成績が近いどうしで新しいリーグ分けをした「2日目」を作ります。今日と同じ相手・同じ県どうしは、なるべく当たらないようにします(県は選手の「県」の欄)。作ったあとでも、リーグ分けは手で直せます。</p></div><button class="btn btn-primary" data-action="next-day">2日目を作る</button></div></section>`;
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>${d + 1}日目を作る</h2><p class="faint" style="margin:4px 0 0">今日の順位をもとに、成績が近いどうしで新しいリーグ分けをした「${d + 1}日目」を作ります。${d > 1 ? `1日目〜${d}日目` : "今日"}と同じ相手・同じ県どうしは、なるべく当たらないようにします(県は選手の「県」の欄)。作ったあとでも、リーグ分けは手で直せます。${MAX_DAY}日目まで作れます。</p></div><button class="btn btn-primary" data-action="next-day">${d + 1}日目を作る</button></div></section>`;
   }
   A["next-day"] = () => {
     const e = ev();
     if (!e) return;
+    const d = dayNoOf(e);
+    if (d >= MAX_DAY) return;
     const R = Core.nextDayGroups(e),
       ne = JSON.parse(JSON.stringify(e));
     ne.id = uid();
-    ne.name = /1日目/.test(e.name) ? e.name.replace("1日目", "2日目") : `${e.name} 2日目`;
+    ne.dayNo = d + 1;
+    ne.name = /[1-5]日目/.test(e.name) ? e.name.replace(/[1-5]日目/, `${d + 1}日目`) : `${e.name} ${d + 1}日目`;
     ne.leagues = R.groups.map((ids) => ({ id: uid(), ids }));
     ne.results = {};
+    ne.pastPairs = R.played;
     delete ne.updatedAt;
     ne.createdAt = Date.now();
     if (!App.addEventObj(ne, "leagues")) return;
-    toast(R.repeat ? `2日目を作りました。どうしても${R.repeat}組は1日目と同じ相手になります(リーグ分けで直せます)` : "2日目を作りました(1日目と同じ相手はいません)");
+    toast(R.repeat ? `${d + 1}日目を作りました。どうしても${R.repeat}組は前の日と同じ相手になります(リーグ分けで直せます)` : `${d + 1}日目を作りました(前の日と同じ相手はいません)`);
   };
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
