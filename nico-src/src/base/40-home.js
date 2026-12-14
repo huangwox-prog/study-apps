@@ -22,6 +22,7 @@
         mine = list.filter((x) => x.guestMade || x.guestSample),
         old = list.filter((x) => !x.guestMade && !x.guestSample);
       return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    ${moveNoticeHTML(list.filter((x) => !x.guestSample))}
     <section class="guest-bar"><div><b>ログインせずに使っています</b><span>${
       !GUEST_LIMITS
         ? "データはこの端末だけに保存されます。ログインすると、PCとスマホで同じデータを使えて、マイ選手・選手用コードも使えます。"
@@ -96,6 +97,68 @@
     <div class="stack" style="margin-top:.75rem"><p class="faint" style="margin:0">有料化の前に作った試合を、ここにまとめています。消えてはいません。押せば今までどおり開けます。続けて使うものは「上の一覧に戻す」を押してください。</p>
     <div class="row"><button class="btn btn-ghost btn-sm" data-action="legacy-in-all">全部を上の一覧に戻す</button></div>
     <div class="event-grid">${old.map((x) => `<div class="legacy-item">${eventCardHTML(x)}<button class="btn btn-ghost btn-sm" data-action="legacy-in" data-id="${esc(x.id)}">上の一覧に戻す</button></div>`).join("")}</div></div></details>`;
+  }
+  /* ===== アドレスの引っ越し(独自ドメインへ) =====
+     ログインせずに作った試合は、この端末のこのアドレスだけに保存されている。
+     引っ越すと新しいアドレスでは見えないので、前もって知らせ、「アカウントに取り込む」か「新しいアドレスへ移す」で運べるようにする。
+     MOVE.to(新しいアドレス)・MOVE.date(切りかえ日)は、決まったら入れる */
+  const MOVE = { to: "", date: "" };
+  const OLD_ORIGIN = "https://huangwox-prog.github.io";
+  App.MOVE = MOVE;
+  function moveNoticeHTML(mine) {
+    if (!mine.length || !(App.forceOldSite || location.origin === OLD_ORIGIN)) return "";
+    try {
+      // ゲストの試合がある端末の数をはかる(中身は送らない。1日1回)
+      const d = new Date().toISOString().slice(0, 10);
+      if (window.goatcounter && window.goatcounter.count && localStorage.getItem("nico-guest-ping") !== d) {
+        window.goatcounter.count({ path: "guest-local-events", title: `ゲストの試合 ${mine.length}件`, event: true });
+        localStorage.setItem("nico-guest-ping", d);
+      }
+    } catch (x) {}
+    return `<section class="card stack move-note"><b>📣 ${MOVE.date ? esc(MOVE.date) + "に" : "近日中に"}、にこシステムのアドレスが変わります</b><span>ログインせずに作った試合(この端末に${mine.length}件)は、新しいアドレスでは見えなくなります。続けて使うには、どちらかをしてください。</span>
+      <ol style="margin:0;padding-left:1.3em"><li>「ログイン・新規登録」してから、はじめの画面の下の「アカウントに取り込む」を押す(おすすめ。スマホとPCで同じデータを使えます)</li>${MOVE.to ? `<li>ログインしないなら、下の「新しいアドレスへ移す」を押す</li>` : ""}</ol>
+      <div class="row"><button class="btn btn-primary btn-sm" data-action="go-login">ログイン・新規登録</button>${MOVE.to ? `<button class="btn btn-secondary btn-sm" data-action="move-out">新しいアドレスへ移す</button>` : ""}</div></section>`;
+  }
+  /* 前のアドレス → 新しいアドレスへ、この端末の試合を運ぶ(新しいアドレスの画面を開いて、そこへ渡す) */
+  App.A["move-out"] = () => {
+    if (!MOVE.to) return;
+    const to = new URL(MOVE.to),
+      w = window.open(to.href.replace(/#.*$/, "") + "#move-in", "_blank");
+    if (!w) return toast("新しい画面を開けませんでした。ポップアップを許可してください");
+    const onMsg = (ev) => {
+      if (ev.origin !== to.origin || !ev.data || ev.data.type !== "nico-move-ready") return;
+      let data = "";
+      try {
+        data = localStorage.getItem(LS_KEY) || "";
+      } catch (x) {}
+      w.postMessage({ type: "nico-move", data }, to.origin);
+      removeEventListener("message", onMsg);
+    };
+    addEventListener("message", onMsg);
+  };
+  /* 新しいアドレス側: 前のアドレスから試合を受けとる(前のアドレスから開かれたときだけ) */
+  if (location.hash === "#move-in" && window.opener && location.origin !== OLD_ORIGIN) {
+    addEventListener("message", (ev) => {
+      if (ev.origin !== OLD_ORIGIN || !ev.data || ev.data.type !== "nico-move") return;
+      let got = 0;
+      try {
+        const inc = JSON.parse(ev.data.data || "{}") || {},
+          cur = JSON.parse(localStorage.getItem(LS_KEY) || "{}") || {};
+        Object.keys(inc).forEach((k) => {
+          if (!cur[k]) {
+            cur[k] = inc[k];
+            got++;
+          }
+        });
+        localStorage.setItem(LS_KEY, JSON.stringify(cur));
+      } catch (x) {}
+      history.replaceState(null, "", location.pathname);
+      alert(got ? `前のアドレスから ${got} 件の試合を移しました` : "移す試合はありませんでした(もう移してあります)");
+      location.reload();
+    });
+    try {
+      window.opener.postMessage({ type: "nico-move-ready" }, OLD_ORIGIN);
+    } catch (x) {}
   }
   /* 規約などへのリンク(はじめの画面のいちばん下) */
   function legalFooter() {

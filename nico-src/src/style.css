@@ -6613,3 +6613,7 @@ ruby.nm rt {
   font-size: 7pt;
   color: #666;
 }
+
+/* アドレスの引っ越しのお知らせ(ログインせずに作った試合がある人だけ) */
+.move-note { border: 2px solid var(--accent); }
+.move-note b { font-size: 1.02rem; }
