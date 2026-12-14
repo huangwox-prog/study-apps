@@ -6600,6 +6600,39 @@ ruby.nm rt {
   .sh-page .wr-table td.num { white-space: nowrap; }
 }
 
+/* 選手の画面のいちばん下: にこシステムで作成(紹介ページへ) */
+.made-by {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 8px;
+}
+.made-by a {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+}
+.made-by a:hover { color: var(--accent); }
+.made-by svg { height: 22px !important; width: auto; }
+.made-by small { font-weight: 400; color: var(--text-tertiary); font-size: 0.75rem; }
+/* 印刷・PDFのいちばん下にも小さく */
+.pp::after {
+  content: "にこシステムで作成 ・ 部活の練習試合の組み合わせを自動で ・ huangwox-prog.github.io/study-apps/loveall/";
+  display: block;
+  margin-top: 8px;
+  text-align: right;
+  font-size: 7pt;
+  color: #666;
+}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -9736,7 +9769,8 @@ if (typeof module !== "undefined") module.exports = Core;
             : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
           : rounds || `<section class="card"><p class="sh-none">${rs.length && (q || skOn) ? notFound() : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
       }</div>`}
-      ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}</main>`;
+      ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}
+      <footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener">${window.App && App.LOGO ? App.LOGO(22) : ""}<span>にこシステムで作成</span><small>部活の練習試合の組み合わせを、自動で</small></a></footer></main>`;
     if (onlyList) return;
     bindPick(root);
     const sks = document.getElementById("sh-sk");

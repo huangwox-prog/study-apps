@@ -65,6 +65,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(!/ランク/.test(win.t) && win.grp === 0, "勝率: ランクは出ない(ランク別にもしない)");
   if (process.env.DBGW) { console.log(await P.evaluate(() => [...document.querySelectorAll("#sh-rounds .table-wrap")].map((w) => w.scrollWidth + "/" + w.clientWidth))); await P.screenshot({ path: "/tmp/win390.png", fullPage: false }); }
   ok(!(await over()), "勝率: 横にスライドしなくても見える");
+  const mb = await P.evaluate(() => { const a = document.querySelector(".made-by a"); return a ? { t: a.innerText, h: a.href } : null; });
+  ok(mb && mb.t.includes("にこシステムで作成") && /loveall/.test(mb.h), "選手の画面のいちばん下に「にこシステムで作成」(紹介ページへ)");
+  await P.evaluate(() => document.querySelector(".made-by").scrollIntoView()); await P.screenshot({ path: "/tmp/madeby.png" });
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
   console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
 })().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });
