@@ -6584,6 +6584,21 @@ ruby.nm rt {
 }
 .rs-paste { margin-top: 6px; }
 .rs-paste textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 0.86rem; }
+/* 選手の画面の「勝率」: スマホでも横にスライドしないで見える */
+@media (max-width: 640px) {
+  .sh-page .wr-table { font-size: 0.78rem; table-layout: auto; width: 100%; }
+  .sh-page .wr-table th,
+  .sh-page .wr-table td { padding: 5px 4px; }
+  .sh-page .wr-table td.c-name { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; position: static; }
+  .sh-page .wr-table thead th:nth-child(2) { position: static; }
+  .sh-page .wr-table .pschool { display: block; font-size: 0.7rem; margin: 0; }
+  .sh-page .wr-table small { font-size: 0.68rem; }
+}
+@media (max-width: 640px) {
+  .sh-page .wr-table td.c-name,
+  .sh-page .wr-table td.c-name * { white-space: normal !important; }
+  .sh-page .wr-table td.num { white-space: nowrap; }
+}
 
 </style></head>
 <body>
@@ -9708,10 +9723,14 @@ if (typeof module !== "undefined") module.exports = Core;
           ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
-      ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数を入れる</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">対戦結果の表</button></div>`}
-      <p class="faint" style="margin:0">${S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
+      ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`}
+      <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
-        S.sview === "sheet" && !S.coach
+        S.sview === "win" && !S.coach
+          ? window.App && App.studentWinHTML
+            ? App.studentWinHTML(e)
+            : ""
+          : S.sview === "sheet" && !S.coach
           ? rs.length
             ? sheet()
             : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
@@ -10169,7 +10188,7 @@ if (typeof module !== "undefined") module.exports = Core;
     }
     if (k === "reload") return load(S.code);
     if (k === "sview") {
-      S.sview = b.dataset.v === "sheet" ? "sheet" : "list";
+      S.sview = b.dataset.v === "sheet" || b.dataset.v === "win" ? b.dataset.v : "list";
       S.edit = null;
       return draw();
     }
@@ -15987,6 +16006,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   };
   /* 顧問・コーチ(ほかの学校)の画面で出す成績: 選手とペアの勝率の一覧 */
   App.sheetHTML = sheetHTML;
+  /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
+  App.studentWinHTML = (e) => {
+    const strip = (h) => h.replace(/<button class="th-sort"[^>]*>([\s\S]*?)<\/button>/g, "$1").replace(/<button class="plink[^"]*"[^>]*>([\s\S]*?)<\/button>/g, "$1");
+    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${strip(singlesTableHTML(e, { print: true }))}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${strip(pairsTableHTML(e, { print: true }))}</section>`;
+  };
   App.coachStatsHTML = (e) =>
     `${sortBar(e, false)}${playersTableHTML(e)}<h3 style="margin:8px 0 0">ダブルスのペア</h3>${pairsTableHTML(e)}`;
   function rankTableHTML(e) {

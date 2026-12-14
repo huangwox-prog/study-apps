@@ -58,6 +58,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.selectOption("#sh-sk", ""); await T();
   ok(await P.evaluate(() => document.querySelectorAll(".sh-sheet tr.sh-m").length >= 200), "全部の学校にもどせる");
   if (process.env.SHOTS) await P.screenshot({ path: `${process.env.SHOTS}/${W}_sheet.png` });
+  // 勝率(選手も見られる・ランクは絶対に出さない)
+  await P.click('[data-sh="sview"][data-v="win"]'); await T();
+  const win = await P.evaluate(() => ({ t: document.querySelector("#sh-rounds").innerText, rows: document.querySelectorAll("#sh-rounds .wr-table tbody tr").length, grp: document.querySelectorAll("#sh-rounds tr.rk-group").length }));
+  ok(win.t.includes("シングルスの勝率") && win.t.includes("ダブルスの勝率") && win.rows > 20, `選手の画面に「勝率」がある(${win.rows}行)`);
+  ok(!/ランク/.test(win.t) && win.grp === 0, "勝率: ランクは出ない(ランク別にもしない)");
+  if (process.env.DBGW) { console.log(await P.evaluate(() => [...document.querySelectorAll("#sh-rounds .table-wrap")].map((w) => w.scrollWidth + "/" + w.clientWidth))); await P.screenshot({ path: "/tmp/win390.png", fullPage: false }); }
+  ok(!(await over()), "勝率: 横にスライドしなくても見える");
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
   console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
 })().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });

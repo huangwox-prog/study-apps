@@ -330,10 +330,14 @@
           ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
-      ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数を入れる</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">対戦結果の表</button></div>`}
-      <p class="faint" style="margin:0">${S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
+      ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`}
+      <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
-        S.sview === "sheet" && !S.coach
+        S.sview === "win" && !S.coach
+          ? window.App && App.studentWinHTML
+            ? App.studentWinHTML(e)
+            : ""
+          : S.sview === "sheet" && !S.coach
           ? rs.length
             ? sheet()
             : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
@@ -791,7 +795,7 @@
     }
     if (k === "reload") return load(S.code);
     if (k === "sview") {
-      S.sview = b.dataset.v === "sheet" ? "sheet" : "list";
+      S.sview = b.dataset.v === "sheet" || b.dataset.v === "win" ? b.dataset.v : "list";
       S.edit = null;
       return draw();
     }

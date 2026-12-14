@@ -267,6 +267,11 @@
   };
   /* 顧問・コーチ(ほかの学校)の画面で出す成績: 選手とペアの勝率の一覧 */
   App.sheetHTML = sheetHTML;
+  /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
+  App.studentWinHTML = (e) => {
+    const strip = (h) => h.replace(/<button class="th-sort"[^>]*>([\s\S]*?)<\/button>/g, "$1").replace(/<button class="plink[^"]*"[^>]*>([\s\S]*?)<\/button>/g, "$1");
+    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${strip(singlesTableHTML(e, { print: true }))}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${strip(pairsTableHTML(e, { print: true }))}</section>`;
+  };
   App.coachStatsHTML = (e) =>
     `${sortBar(e, false)}${playersTableHTML(e)}<h3 style="margin:8px 0 0">ダブルスのペア</h3>${pairsTableHTML(e)}`;
   function rankTableHTML(e) {

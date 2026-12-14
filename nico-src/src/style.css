@@ -6567,3 +6567,18 @@ ruby.nm rt {
 }
 .rs-paste { margin-top: 6px; }
 .rs-paste textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 0.86rem; }
+/* 選手の画面の「勝率」: スマホでも横にスライドしないで見える */
+@media (max-width: 640px) {
+  .sh-page .wr-table { font-size: 0.78rem; table-layout: auto; width: 100%; }
+  .sh-page .wr-table th,
+  .sh-page .wr-table td { padding: 5px 4px; }
+  .sh-page .wr-table td.c-name { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; position: static; }
+  .sh-page .wr-table thead th:nth-child(2) { position: static; }
+  .sh-page .wr-table .pschool { display: block; font-size: 0.7rem; margin: 0; }
+  .sh-page .wr-table small { font-size: 0.68rem; }
+}
+@media (max-width: 640px) {
+  .sh-page .wr-table td.c-name,
+  .sh-page .wr-table td.c-name * { white-space: normal !important; }
+  .sh-page .wr-table td.num { white-space: nowrap; }
+}
