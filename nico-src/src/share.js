@@ -344,7 +344,7 @@
           : rounds || `<section class="card"><p class="sh-none">${rs.length && (q || skOn) ? notFound() : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
       }</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}
-      <footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener">${window.App && App.LOGO ? App.LOGO(22) : ""}<span>にこシステムで作成</span><small>部活の練習試合の組み合わせを、自動で</small></a></footer></main>`;
+      <footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></main>`;
     if (onlyList) return;
     bindPick(root);
     const sks = document.getElementById("sh-sk");
