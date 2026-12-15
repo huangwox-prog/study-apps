@@ -109,7 +109,7 @@
     const x = r.day && r.day[Number(k.slice(1))];
     return x ? { w: x.w, l: x.l } : { w: 0, l: 0 };
   };
-  const cell = (x, on) => `<td class="num ${on ? "sorted" : ""}">${x.w + x.l ? `<b>${pct(x)}</b><br><small>${wl(x)}</small>` : `<span class="faint">—</span>`}</td>`;
+  const cell = (x, on) => `<td class="num ${on ? "sorted" : ""}">${x.w + x.l ? `<b>${pct(x)}</b><small class="wr-wl">${wl(x)}</small><span class="st-bar wr-bar"><i style="width:${Math.round((x.w / (x.w + x.l)) * 100)}%"></i></span>` : `<span class="faint">—</span>`}</td>`;
   function sortRows(rows, k, getM) {
     const val = (r) => (k === "level" ? r.p.level : rateOf(getM(r, k)));
     rows.sort(

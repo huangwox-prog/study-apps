@@ -6740,6 +6740,10 @@ ruby.nm rt {
 /* アドレスの引っ越しのお知らせ(ログインせずに作った試合がある人だけ) */
 .move-note { border: 2px solid var(--accent); }
 .move-note b { font-size: 1.02rem; }
+/* 勝率の表: 数字の下にバー */
+.wr-table td small.wr-wl { display: block; }
+.wr-table .wr-bar { width: 100%; min-width: 56px; max-width: 120px; margin: 4px 0 0; }
+.wr-table .wr-bar, .wr-table .wr-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 </style></head>
 <body>
@@ -16254,7 +16258,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const x = r.day && r.day[Number(k.slice(1))];
     return x ? { w: x.w, l: x.l } : { w: 0, l: 0 };
   };
-  const cell = (x, on) => `<td class="num ${on ? "sorted" : ""}">${x.w + x.l ? `<b>${pct(x)}</b><br><small>${wl(x)}</small>` : `<span class="faint">—</span>`}</td>`;
+  const cell = (x, on) => `<td class="num ${on ? "sorted" : ""}">${x.w + x.l ? `<b>${pct(x)}</b><small class="wr-wl">${wl(x)}</small><span class="st-bar wr-bar"><i style="width:${Math.round((x.w / (x.w + x.l)) * 100)}%"></i></span>` : `<span class="faint">—</span>`}</td>`;
   function sortRows(rows, k, getM) {
     const val = (r) => (k === "level" ? r.p.level : rateOf(getM(r, k)));
     rows.sort(
