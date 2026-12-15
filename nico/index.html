@@ -6744,6 +6744,8 @@ ruby.nm rt {
 .wr-table td small.wr-wl { display: block; }
 .wr-table .wr-bar { width: 100%; min-width: 56px; max-width: 120px; margin: 4px 0 0; }
 .wr-table .wr-bar, .wr-table .wr-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wr-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
+.wr-mode .seg button { font-size: 1rem; padding: 8px 16px; }
 
 </style></head>
 <body>
@@ -16776,6 +16778,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       : "";
     return `${few ? `<div class="confirm"><b>試合数が少ない人が ${few}人います</b>(最多より2試合以上少ない人は、行がオレンジです)。</div>` : ""}${cards || `<section class="card"><p class="faint" style="margin:0">見つかりませんでした</p></section>`}${pairCard}`;
   }
+  /* 勝率の並べ方(作った先生の画面だけ): ランク別 / 勝率の順。PDFも選んだほうで出る */
+  const wrModeSeg = () =>
+    `<div class="wr-mode"><span class="faint">並べ方</span><div class="seg">${[["rank", "ランク別"], ["rate", "勝率の順"]].map(([k, l]) => `<button class="${(ui.wrMode === "rate" ? "rate" : "rank") === k ? "on" : ""}" data-action="wr-mode" data-m="${k}">${l}</button>`).join("")}</div><button class="btn btn-primary btn-sm" data-action="print-practice">この並べ方でPDFにする</button></div>`;
   function pstatsHTML(e) {
     if (!e.practice.rounds.length)
       return `<section class="card empty"><h2>まだ回転がありません</h2><p class="muted">「対戦」のタブで回転を作ると、ここに成績が出ます。</p><button class="btn btn-primary" data-action="tab" data-tab="rounds">対戦へ</button></section>`;
@@ -16792,8 +16797,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ui.pView === "sheet"
         ? sheetViewHTML(e)
         : ui.pView === "doubles"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。ペアのランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${pairsTableHTML(e, { byRank: true })}</section>`
-          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。ランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${singlesTableHTML(e, { byRank: true })}</section>`;
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。${ui.wrMode === "rate" ? "全部のペアを勝率の高い順に並べます。" : "ペアのランクの高いグループから順に並びます。"}(ランク別はこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${wrModeSeg()}${pairsTableHTML(e, { byRank: ui.wrMode !== "rate" })}</section>`
+          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。${ui.wrMode === "rate" ? "全員を勝率の高い順に並べます。" : "ランクの高いグループから順に並びます。"}(ランク別はこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: ui.wrMode !== "rate" })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${ui.pView === "sheet" ? `<div class="sheet-round-pick"><label class="field"><span>PDFにする回転(1回転だけ印刷・PDFにするときに選ぶ)</span><select class="select" data-change="sheet-round"><option value="">全部の回転</option>${e.practice.rounds.map((r, ri) => `<option value="${r.id}" ${ui.sheetRound === r.id ? "selected" : ""}>${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目</option>`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div>` : ""}
@@ -16810,6 +16815,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   /* ---------- 操作 ---------- */
   Object.assign(A, {
+    "wr-mode": (b) => {
+      ui.wrMode = b.dataset.m === "rate" ? "rate" : "rank";
+      render();
+    },
     pview: (b) => {
       ui.pView = b.dataset.view;
       render();
@@ -16857,7 +16866,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
         App.printing = true;
         try {
-          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: true }) : singlesTableHTML(e, { print: true, byRank: true })}</div>`;
+          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: ui.wrMode !== "rate" }) : singlesTableHTML(e, { print: true, byRank: ui.wrMode !== "rate" })}</div>`;
         } finally {
           App.printing = false;
         }
@@ -16871,7 +16880,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           return;
         }
         const sk = schOf(e),
-          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? "(ランク別)" : "");
+          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? (ui.wrMode === "rate" ? "(勝率の順)" : "(ランク別)") : "");
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
       }
     }

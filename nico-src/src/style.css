@@ -6727,3 +6727,5 @@ ruby.nm rt {
 .wr-table td small.wr-wl { display: block; }
 .wr-table .wr-bar { width: 100%; min-width: 56px; max-width: 120px; margin: 4px 0 0; }
 .wr-table .wr-bar, .wr-table .wr-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wr-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
+.wr-mode .seg button { font-size: 1rem; padding: 8px 16px; }
