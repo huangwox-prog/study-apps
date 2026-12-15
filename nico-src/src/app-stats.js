@@ -643,8 +643,8 @@
       ui.pView === "sheet"
         ? sheetViewHTML(e)
         : ui.pView === "doubles"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。ペアのランクの高いグループから順に並びます(ランクが出るのはこの画面だけ。PDF・選手・ほかの先生には出ません。PDFは勝率の高い順)。</p></div></div>${pairsTableHTML(e, { byRank: true })}</section>`
-          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。ランクの高いグループから順に並びます(ランクが出るのはこの画面だけ。PDF・選手・ほかの先生には出ません。PDFは勝率の高い順)。</p></div></div>${singlesTableHTML(e, { byRank: true })}</section>`;
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。ペアのランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${pairsTableHTML(e, { byRank: true })}</section>`
+          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。ランクの高いグループから順に並びます(ランクが出るのはこの画面とPDFだけ。選手やほかの先生には見えません)。</p></div></div>${singlesTableHTML(e, { byRank: true })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${ui.pView === "sheet" ? `<div class="sheet-round-pick"><label class="field"><span>PDFにする回転(1回転だけ印刷・PDFにするときに選ぶ)</span><select class="select" data-change="sheet-round"><option value="">全部の回転</option>${e.practice.rounds.map((r, ri) => `<option value="${r.id}" ${ui.sheetRound === r.id ? "selected" : ""}>${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目</option>`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div>` : ""}
@@ -708,7 +708,7 @@
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
         App.printing = true;
         try {
-          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true }) : singlesTableHTML(e, { print: true })}</div>`;
+          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: true }) : singlesTableHTML(e, { print: true, byRank: true })}</div>`;
         } finally {
           App.printing = false;
         }
@@ -722,7 +722,7 @@
           return;
         }
         const sk = schOf(e),
-          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率");
+          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? "(ランク別)" : "");
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.innerHTML}</div>`;
       }
     }

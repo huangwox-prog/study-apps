@@ -1,4 +1,4 @@
-// 成績の「ランク別」: ランク5→1のグループごとに勝率の高い順。自分の画面だけ(PDF・顧問・コーチ・選手には出さない)
+// 成績の「ランク別」: ランク5→1のグループごとに勝率の高い順。自分の画面とPDFだけ(顧問・コーチ・選手の画面には出ない)
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {
@@ -23,7 +23,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(g.every((x) => x.rates.every((r, i) => i === 0 || r <= x.rates[i - 1])), `${view}: グループの中は勝率の高い順`);
     ok(g.every((x) => x.nos[0] === "1"), `${view}: 順位はグループごとに1から`);
     const pr = await p.evaluate(() => { window.dispatchEvent(new Event("beforeprint")); return document.getElementById("print-area").innerHTML; });
-    ok(!pr.includes("rk-group") && !/ランク/.test(pr.replace(/<[^>]+>/g, "")), `${view}: PDFにはランクを出さない(グループ見出しも「ランク別」もなし)`);
+    ok(pr.includes("rk-group") && pr.includes("ランク別"), `${view}: PDFもランク別で出せる`);
   }
   const coach = await p.evaluate(() => App.coachStatsHTML(App.ev()));
   ok(!coach.includes("rk-group") && !coach.includes("by-rank"), "顧問・コーチの画面にはランク別は出ない");
