@@ -115,7 +115,7 @@
     scrollTo(0, 0);
   });
   function pageHTML(e) {
-    return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${reportHTML(e)}`;
+    return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${billInvHTML()}${billDocsHTML()}${reportHTML(e)}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
@@ -205,9 +205,111 @@
     const p = C.profile || {},
       st = String(p.subscription_status || ""),
       end = p.current_period_end ? new Date(p.current_period_end).toLocaleDateString("ja-JP") : "";
+    const docs = p.stripe_customer_id ? `<button class="btn btn-ghost btn-sm" data-action="bill-docs">領収書・請求書</button>` : "";
     if (p.is_subscribed)
-      return `<span class="acct-bill"><b>有料会員です</b><span class="faint">${st.includes(":canceling") ? `解約済み(${esc(end)}まで使えます)` : end ? `次の更新日: ${esc(end)}` : ""}</span><button class="btn btn-ghost btn-sm" data-action="bill-portal" ${ui.billBusy ? "disabled" : ""}>お支払い・解約の管理</button></span>`;
-    return `<span class="acct-bill"><span class="faint">${st && st !== "canceled" ? "お支払いが確認できていません" : "無料で使っています"}</span><button class="btn btn-primary btn-sm" data-action="bill-start" ${ui.billBusy ? "disabled" : ""}>有料会員になる(月500円)</button>${p.stripe_customer_id ? `<button class="btn btn-ghost btn-sm" data-action="bill-portal" ${ui.billBusy ? "disabled" : ""}>お支払いの履歴・カードの変更</button>` : ""}</span>`;
+      return `<span class="acct-bill"><b>有料会員です</b><span class="faint">${st.includes(":canceling") ? `解約済み(${esc(end)}まで使えます)` : end ? `次の更新日: ${esc(end)}` : ""}</span>${docs}<button class="btn btn-ghost btn-sm" data-action="bill-portal" ${ui.billBusy ? "disabled" : ""}>お支払い・解約の管理</button></span>`;
+    return `<span class="acct-bill"><span class="faint">${st && st !== "canceled" ? "お支払いが確認できていません" : "無料で使っています"}</span><button class="btn btn-primary btn-sm" data-action="bill-start" ${ui.billBusy ? "disabled" : ""}>有料会員になる(${PRICE_TEXT})</button><button class="btn btn-ghost btn-sm" data-action="bill-inv">学校の経費で払う(請求書・銀行振込)</button>${docs}${p.stripe_customer_id ? `<button class="btn btn-ghost btn-sm" data-action="bill-portal" ${ui.billBusy ? "disabled" : ""}>お支払いの履歴・カードの変更</button>` : ""}</span>`;
+  }
+  /* 料金の表示(申し込みのボタンと、請求書払いの最終確認)。値段を変えたら、ここと特商法の表記と Stripe の Price をそろえる */
+  const PRICE_TEXT = "月500円";
+  /* Stripe の書類のリンクだけ通す(画面にそのまま出すため) */
+  const stripeUrl = (u) => (/^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(String(u || "")) ? String(u) : "");
+  const ymd = (t) => (t ? new Date(t).toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric" }) : "");
+  const yen = (n) => "¥" + Number(n || 0).toLocaleString("ja-JP");
+  /* 利用期間(Stripe の終わりの日は次の更新日なので、1日前までと書く) */
+  const periodText = (it) => (it.period_start && it.period_end ? `${ymd(it.period_start)}〜${ymd(it.period_end - 864e5)}分` : "");
+  /* 請求書払い(学校の経費・部費)の申し込み。ここが最終確認の画面(金額・更新・解約の方法を出す) */
+  function billInvHTML() {
+    const C = window.Cloud,
+      b = ui.billInv;
+    if (!b || !C || !C.user) return "";
+    const head = `<div class="card-head" style="margin:0"><div><h2>請求書で払う(学校の経費・部費)</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="bill-inv-close">閉じる</button></div>`;
+    if (b.done) {
+      const pdf = stripeUrl(b.done.pdf),
+        page = stripeUrl(b.done.page);
+      return `<div class="modal-bg" data-action="bill-inv-bg"><div class="modal stack bill-modal">${head}
+      <p style="margin:0"><b>請求書を作りました。</b>有料会員として、このまま使えます。</p>
+      <p class="faint" style="margin:0">請求書に書かれた振込先(お客さま専用の口座)に、お支払い期限(${esc(String(b.done.days || 30))}日後)までにお振り込みください。振込先は請求書のページにも出ます。来月からも、毎月新しい請求書を作ります(アカウントのメニューの「領収書・請求書」で見られます)。</p>
+      <div class="row">${pdf ? `<a class="btn btn-primary btn-sm" href="${esc(pdf)}" target="_blank" rel="noopener">請求書(PDF)を開く</a>` : ""}${page ? `<a class="btn btn-ghost btn-sm" href="${esc(page)}" target="_blank" rel="noopener">振込先・お支払いのページ</a>` : ""}</div>
+      ${!pdf && !page ? `<p class="faint" style="margin:0">請求書の準備に少し時間がかかっています。しばらくしてから「領収書・請求書」で開いてください。</p>` : ""}</div></div>`;
+    }
+    return `<div class="modal-bg" data-action="bill-inv-bg"><form class="modal stack bill-modal" data-form="bill-inv">${head}
+    <p style="margin:0">クレジットカードを使わず、学校の経費や部費から払うための申し込みです。請求書を作るので、請求書に書かれた振込先(お客さま専用の口座)にお振り込みください。</p>
+    <label class="field"><span>請求書の宛名(学校名・部名など。必須・80文字まで)</span><input class="input" name="name" id="inv-name" maxlength="80" required autocomplete="organization" placeholder="例: 西高等学校 バドミントン部" value="${esc(b.name || "")}"></label>
+    <label class="field"><span>請求書を送るメールアドレス</span><input class="input" name="email" type="email" maxlength="254" required autocomplete="email" value="${esc(b.email || "")}"></label>
+    <div class="card stack bill-terms"><b>お申し込みの内容</b>
+    <span>料金: ${PRICE_TEXT}(税込)。毎月、新しい請求書を作ります(1か月ごとの自動更新)。</span>
+    <span>お支払い: 請求書の振込先への銀行振込(振込手数料はお客さまのご負担です)。請求書のページからカードでも払えます。お支払い期限は請求書を作ってから30日後です。</span>
+    <span>使い始め: 申し込んだときから有料会員として使えます。期限を過ぎてもお支払いが確認できないときは、使えなくなることがあります。</span>
+    <span>解約: アカウントのメニューの「お支払い・解約の管理」から、いつでもできます。</span>
+    <span class="faint">当方(${esc("にこシステム運営")})は適格請求書発行事業者ではないため、請求書に登録番号は載りません。</span></div>
+    <button class="btn btn-primary" type="submit" ${b.sending ? "disabled" : ""}>${b.sending ? "作っています…" : "この内容で申し込んで、請求書を作る"}</button></form></div>`;
+  }
+  /* 領収書・請求書の一覧。領収書は支払い済みのものだけ、宛名を入れて印刷(PDFで保存)できる */
+  function billDocsHTML() {
+    const C = window.Cloud,
+      d = ui.billDocs;
+    if (!d || !C || !C.user) return "";
+    const head = `<div class="card-head" style="margin:0"><div><h2>領収書・請求書</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="bill-docs-close">閉じる</button></div>`;
+    let body;
+    if (d.loading) body = `<p class="faint" style="margin:0">読み込んでいます…</p>`;
+    else if (d.err) body = `<p style="margin:0">読み込めませんでした。電波の状態を確かめて、もう一度開いてください。</p>`;
+    else if (!d.items || !d.items.length) body = `<p class="faint" style="margin:0">まだ請求書・領収書はありません。</p>`;
+    else
+      body = `<ul class="bill-list">${d.items
+        .map((it) => {
+          const pdf = stripeUrl(it.pdf),
+            page = stripeUrl(it.page),
+            paid = it.status === "paid";
+          const st = paid ? `<span class="bill-st ok">支払い済み${it.paid_at ? `(${esc(ymd(it.paid_at))})` : ""}</span>` : it.status === "open" ? `<span class="bill-st due">お支払い待ち${it.due ? `(期限 ${esc(ymd(it.due))})` : ""}</span>` : `<span class="bill-st">${esc(it.status || "")}</span>`;
+          return `<li class="bill-item"><div class="bill-line"><b>${esc(yen(it.amount))}</b><span>${esc(periodText(it) || ymd(it.created))}</span>${st}</div><div class="faint bill-sub">${it.how === "invoice" ? "請求書払い" : "クレジットカード"}${it.number ? ` · 番号 ${esc(it.number)}` : ""}</div><div class="row bill-btns">${paid ? `<button type="button" class="btn btn-primary btn-sm" data-action="bill-rcpt" data-id="${esc(it.id)}">領収書を印刷・PDFで保存</button>` : ""}${pdf ? `<a class="btn btn-ghost btn-sm" href="${esc(pdf)}" target="_blank" rel="noopener">請求書(PDF)</a>` : ""}${!paid && page ? `<a class="btn btn-ghost btn-sm" href="${esc(page)}" target="_blank" rel="noopener">振込先・お支払いのページ</a>` : ""}</div></li>`;
+        })
+        .join("")}</ul>`;
+    return `<div class="modal-bg" data-action="bill-docs-bg"><div class="modal stack bill-modal">${head}
+    <form class="row bill-name" data-form="bill-name"><label class="field" style="flex:1;min-width:12rem"><span>宛名(学校名・部名など)</span><input class="input" name="name" id="docs-name" maxlength="80" autocomplete="organization" placeholder="例: 西高等学校 バドミントン部" value="${esc(d.name || "")}"></label><button class="btn btn-ghost btn-sm" type="submit" ${d.saving ? "disabled" : ""}>宛名を保存</button></form>
+    <p class="faint" style="margin:0;font-size:.85rem">宛名は、ここで印刷する領収書と、このあと作る請求書に入ります(作ったあとの請求書は変わりません)。</p>
+    ${body}
+    <p class="faint" style="margin:0;font-size:.85rem">発行者: ${esc(d.seller || "にこシステム運営")}。適格請求書発行事業者ではないため、登録番号はありません。</p></div></div>`;
+  }
+  /* 日本式の領収書を印刷する(ブラウザの印刷から「PDFに保存」もできる) */
+  function printReceipt(it, name, seller) {
+    const how = it.how === "invoice" ? "銀行振込" : "クレジットカード";
+    const html = `<div class="rcpt"><div class="rcpt-top"><h1>領収書</h1><div class="rcpt-meta"><span>No. ${esc(it.number || it.id)}</span><span>発行日 ${esc(ymd(Date.now()))}</span></div></div>
+    <p class="rcpt-to"><span>${esc(name || "")}</span> 様</p>
+    <p class="rcpt-amt">${esc(yen(it.amount))}-</p>
+    <p>但し にこシステム利用料${periodText(it) ? `(${esc(periodText(it))})` : ""}として</p>
+    <p>上記正に領収いたしました。</p>
+    <table class="rcpt-tbl"><tr><th>お支払い日</th><td>${esc(ymd(it.paid_at || it.created))}</td></tr><tr><th>お支払い方法</th><td>${how}</td></tr></table>
+    <div class="rcpt-from"><b>${esc(seller || "にこシステム運営")}</b><span>にこシステム(バドミントン対戦表アプリ)</span><span class="rcpt-note">当方は適格請求書発行事業者ではありません(登録番号はありません)。</span></div></div>`;
+    App.printOverride = html;
+    const area = document.getElementById("print-area");
+    if (area) area.innerHTML = html;
+    document.body.classList.add("has-print");
+    const done = () => {
+      App.printOverride = null;
+      document.body.classList.remove("has-print");
+      removeEventListener("afterprint", done);
+    };
+    addEventListener("afterprint", done);
+    try {
+      window.print();
+    } catch (x) {}
+  }
+  async function billDocsLoad() {
+    const C = window.Cloud;
+    if (!C || !ui.billDocs) return;
+    ui.billDocs.loading = true;
+    ui.billDocs.err = false;
+    render();
+    try {
+      const r = await C.billInvoice("list");
+      if (!ui.billDocs) return;
+      Object.assign(ui.billDocs, { items: r.items || [], name: r.name || ui.billDocs.name || "", seller: r.seller || "", loading: false });
+    } catch (e) {
+      if (!ui.billDocs) return;
+      Object.assign(ui.billDocs, { loading: false, err: true });
+    }
+    render();
   }
   /* 不具合・要望を送る(supabase/report.sql)。どの画面から送ったかは自動で付ける */
   function reportWhere(e) {

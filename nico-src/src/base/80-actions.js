@@ -144,6 +144,51 @@
     },
     "bill-start": () => billGo("startCheckout"),
     "bill-portal": () => billGo("openPortal"),
+    /* 請求書払い(学校の経費・部費) */
+    "bill-inv": () => {
+      const C = window.Cloud;
+      if (!C || !C.user) return;
+      ui.billInv = { name: (C.team && C.team()) || "", email: C.user.email || "" };
+      ui.acctOpen = false;
+      render();
+      const x = document.getElementById("inv-name");
+      if (x) x.focus();
+    },
+    "bill-inv-close": () => {
+      const was = ui.billInv && ui.billInv.done;
+      ui.billInv = null;
+      render();
+      if (was && window.Cloud) window.Cloud.loadProfile().then(render).catch(() => {});
+    },
+    "bill-inv-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      A["bill-inv-close"]();
+    },
+    /* 領収書・請求書の一覧 */
+    "bill-docs": () => {
+      ui.billDocs = { loading: true, items: [] };
+      ui.acctOpen = false;
+      billDocsLoad();
+    },
+    "bill-docs-close": () => {
+      ui.billDocs = null;
+      render();
+    },
+    "bill-docs-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      ui.billDocs = null;
+      render();
+    },
+    "bill-rcpt": (b) => {
+      const d = ui.billDocs;
+      if (!d || !d.items) return;
+      const it = d.items.find((x) => x.id === b.dataset.id);
+      if (!it || it.status !== "paid") return;
+      const inp = document.getElementById("docs-name"),
+        name = String((inp && inp.value) || d.name || it.name || "").trim();
+      if (!name && !askOk("宛名が空のままです。宛名なしで印刷しますか？")) return;
+      printReceipt(it, name, d.seller);
+    },
     "report-open": () => {
       ui.report = { kind: "bug", body: "", contact: "", where: reportWhere(ui.view === "event" ? ev() : null) };
       ui.acctOpen = false;

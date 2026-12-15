@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   // Stripe の「お客さま」を1人1つだけ作る
   let customer = prof && prof.stripe_customer_id;
   if (!customer) {
-    const c = await stripe.customers.create({ email: user.email || undefined, metadata: { user_id: user.id } });
+    const c = await stripe.customers.create({ email: user.email || undefined, preferred_locales: ["ja"], metadata: { user_id: user.id } });
     customer = c.id;
     const { error: e1 } = await admin.from("profiles").update({ stripe_customer_id: customer }).eq("id", user.id);
     if (e1) return json({ error: "db: " + e1.message }, 500);

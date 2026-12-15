@@ -22,6 +22,46 @@
         toast(/busy/.test(m) ? "少し時間をおいてから送ってください" : /send_report|PGRST202/.test(m) ? "まだ送れません(準備中)" : "送れませんでした。電波の状態を確かめてください");
       }
     },
+    /* 請求書払いで申し込む(supabase/functions/billing-invoice の start) */
+    "bill-inv": async (f) => {
+      const b = ui.billInv;
+      if (!b || b.sending) return;
+      const name = String(f.elements.name.value || "").trim(),
+        email = String(f.elements.email.value || "").trim();
+      Object.assign(b, { name, email });
+      if (!name) return toast("請求書の宛名を入れてください");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("メールアドレスを確かめてください");
+      b.sending = true;
+      render();
+      try {
+        const r = await window.Cloud.billInvoice("start", { name, email });
+        b.sending = false;
+        b.done = r;
+        render();
+      } catch (e) {
+        b.sending = false;
+        render();
+        const m = String((e && e.message) || "");
+        toast(m === "already" ? "もう有料会員です(お申し込みは済んでいます)" : m === "not configured" ? "お支払いの準備中です" : m === "name" ? "請求書の宛名を入れてください" : m === "email" ? "メールアドレスを確かめてください" : "請求書を作れませんでした。少し時間をおいてもう一度試してください");
+      }
+    },
+    /* 宛名を変える(領収書の印刷と、このあとの請求書に入る) */
+    "bill-name": async (f) => {
+      const d = ui.billDocs;
+      if (!d || d.saving) return;
+      const name = String(f.elements.name.value || "").trim();
+      d.name = name;
+      d.saving = true;
+      render();
+      try {
+        await window.Cloud.billInvoice("name", { name });
+        toast("宛名を保存しました");
+      } catch (e) {
+        toast("保存できませんでした。電波の状態を確かめてください");
+      }
+      if (ui.billDocs) ui.billDocs.saving = false;
+      render();
+    },
     "acct-set": async (f) => {
       const v = String(f.elements.nick.value || "").trim(),
         t = String(f.elements.team.value || "").trim();

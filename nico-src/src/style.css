@@ -3026,6 +3026,67 @@ details[open] > summary {
     font-size: 12pt;
     margin-bottom: 6px;
   }
+  /* 領収書(アカウントのメニュー → 領収書・請求書) */
+  .rcpt {
+    max-width: 170mm;
+    margin: 10mm auto 0;
+    font-size: 12pt;
+    color: #000;
+  }
+  .rcpt-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .rcpt h1 {
+    font-size: 24pt;
+    letter-spacing: 0.5em;
+    margin: 0 0 8mm;
+  }
+  .rcpt-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 10pt;
+  }
+  .rcpt-to {
+    font-size: 15pt;
+    border-bottom: 1px solid #000;
+    padding-bottom: 2mm;
+    width: 60%;
+  }
+  .rcpt-to span {
+    display: inline-block;
+    min-width: 70%;
+  }
+  .rcpt-amt {
+    font-size: 22pt;
+    font-weight: 700;
+    text-align: center;
+    border: 1.5px solid #000;
+    padding: 3mm;
+    margin: 8mm 0 4mm;
+  }
+  #print-area .rcpt-tbl {
+    border-collapse: collapse;
+    font-size: 10.5pt;
+    margin: 6mm 0;
+  }
+  #print-area .rcpt-tbl th,
+  #print-area .rcpt-tbl td {
+    padding: 1.5mm 4mm;
+    text-align: left;
+  }
+  .rcpt-from {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1mm;
+    margin-top: 10mm;
+  }
+  .rcpt-note {
+    font-size: 9pt;
+  }
   :root[data-theme="dark"],
   #print-area {
     --bg: #f1f0ec;
@@ -5605,6 +5666,51 @@ th.c-mine {
   padding: 8px 0;
   border-top: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
+}
+/* 請求書払い・領収書と請求書の一覧 */
+.bill-terms {
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.bill-name {
+  align-items: flex-end;
+}
+.bill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bill-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bill-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.bill-sub {
+  font-size: 0.85rem;
+}
+.bill-st {
+  font-size: 0.85rem;
+}
+.bill-st.ok {
+  color: var(--success, #1a7f37);
+}
+.bill-st.due {
+  color: var(--error);
+}
+.bill-btns {
+  gap: 6px;
 }
 /* アカウントを削除する(アカウントの設定のいちばん下) */
 .acct-danger {

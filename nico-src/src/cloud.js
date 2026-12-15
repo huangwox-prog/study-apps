@@ -419,6 +419,20 @@
       if (!data || !data.url || !/^https:\/\/(checkout|billing)\.stripe\.com\//.test(data.url)) throw new Error("bad url");
       location.href = data.url;
     },
+    /* 請求書払い(学校の経費・部費)と、領収書・請求書の一覧(supabase/functions/billing-invoice)
+       action: "start"(請求書払いで申し込む)・"list"(一覧)・"name"(宛名を変える) */
+    async billInvoice(action, extra) {
+      if (!this.client || !this.user) throw new Error("login");
+      const { data, error } = await this.client.functions.invoke("billing-invoice", { body: Object.assign({ action }, extra || {}) });
+      if (error) {
+        let m = "";
+        try {
+          m = (await error.context.json()).error || "";
+        } catch (e) {}
+        throw new Error(m || error.message || "error");
+      }
+      return data || {};
+    },
     /* アカウントを削除する(supabase/functions/account-delete)。この端末の控えも消して、ログインの画面に戻る */
     async deleteAccount() {
       if (!this.client || !this.user) throw new Error("login");

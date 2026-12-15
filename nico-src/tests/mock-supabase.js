@@ -169,6 +169,15 @@
         Object.keys(DB.users).forEach((e) => { if (DB.users[e].id === id) delete DB.users[e]; }); delete DB.profiles[id];
         DB.events = DB.events.filter((r) => r.user_id !== id); DB.shares = DB.shares.filter((r) => r.user_id !== id); if (DB.roster) DB.roster = DB.roster.filter((r) => r.user_id !== id);
         persist(); return { data: { ok: true }, error: null }; }
+      if (fn === "billing-invoice") { const b = (opt && opt.body) || {}; DB.invCalls = (DB.invCalls || []).concat([b]); persist();
+        if (b.action === "start") { if (p.is_subscribed) return { data: null, error: { message: "409", context: { json: async () => ({ error: "already" }) } } }; if (!b.name) return { data: null, error: { message: "400", context: { json: async () => ({ error: "name" }) } } };
+          p.stripe_customer_id = p.stripe_customer_id || "cus_test"; p.inv_name = b.name; DB.profiles[session.user.id] = p; persist();
+          return { data: { ok: true, page: "https://invoice.stripe.com/i/test", pdf: "https://pay.stripe.com/invoice/test/pdf", days: 30 }, error: null }; }
+        if (b.action === "name") { p.inv_name = b.name; DB.profiles[session.user.id] = p; persist(); return { data: { ok: true, name: b.name }, error: null }; }
+        if (!p.stripe_customer_id) return { data: { name: "", items: [] }, error: null };
+        return { data: { name: p.inv_name || "", seller: "にこシステム運営", items: [
+          { id: "in_2", number: "NICO-0002", status: "open", amount: 1000, currency: "jpy", created: Date.parse("2027-02-04"), due: Date.parse("2027-03-06"), paid_at: null, period_start: Date.parse("2027-02-04"), period_end: Date.parse("2027-03-04"), name: p.inv_name || "", how: "invoice", pdf: "https://pay.stripe.com/invoice/2/pdf", page: "https://invoice.stripe.com/i/2", receipt: "" },
+          { id: "in_1", number: "NICO-0001", status: "paid", amount: 1000, currency: "jpy", created: Date.parse("2027-01-04"), due: null, paid_at: Date.parse("2027-01-10"), period_start: Date.parse("2027-01-04"), period_end: Date.parse("2027-02-04"), name: p.inv_name || "", how: "invoice", pdf: "javascript:alert(1)", page: "https://evil.example.com/x", receipt: "" } ] }, error: null }; }
       if (fn === "billing-portal") return p.stripe_customer_id ? { data: { url: "https://billing.stripe.com/p/session/test" }, error: null } : { data: null, error: { message: "404", context: { json: async () => ({ error: "no customer" }) } } };
       return { data: null, error: { message: "unknown" } }; } },
     auth: {

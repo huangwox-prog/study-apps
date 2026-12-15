@@ -347,6 +347,7 @@
 - Edge Functions: `billing-checkout`(申し込み)・`billing-portal`(解約・カード変更)・`stripe-webhook`(会員の状態を書く。ここだけ)。説明と Secrets は `supabase/functions/_billing.md`。
 - 画面: アカウントのメニューの中。`cloud.js` の `BILLING_ON` が false のあいだは出さない。テストは URL に `?billing=1` を付けて開く(その端末だけ)。
 - 特商法の表示・最終確認画面などがそろってから `BILLING_ON = true` にする。
+- 請求書払い・領収書(2026-12-15): アカウントのメニューに「学校の経費で払う(請求書・銀行振込)」と「領収書・請求書」。Edge Function `billing-invoice`。請求書払いの申し込み画面が最終確認(金額・期限・解約の方法)。領収書は支払い済みのものを、画面で宛名を入れて印刷(PDFで保存)。値段の表示は `30-render.js` の `PRICE_TEXT`。詳しくは `_billing.md`。テスト: `tests/invoice.cjs`。特商法の表記に請求書払い(銀行振込・30日以内・振込手数料はお客さま)を足した。
 
 ## ロボット対策(Cloudflare Turnstile、2026-12-04)
 - 12/4: Cloudflare に「nico-system login」(huangwox-prog.github.io)を作り、サイトキーを貼った。テストのページ(prepare.mjs)ではサイトキーを空にする。
