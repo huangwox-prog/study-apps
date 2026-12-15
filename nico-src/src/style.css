@@ -6731,3 +6731,9 @@ ruby.nm rt {
 .wr-table .wr-bar, .wr-table .wr-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .wr-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
 .wr-mode .seg button { font-size: 1rem; padding: 8px 16px; }
+/* Safari 用に紙1枚ずつに区切ったとき(print-pages.js) */
+.pp-foot { display: none; }
+@media print {
+  .pp-break { break-after: page; page-break-after: always; }
+  .pp-foot { display: block; text-align: right; font-size: 7pt; color: #666; margin-top: 4px; }
+}
