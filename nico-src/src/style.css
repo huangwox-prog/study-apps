@@ -6710,14 +6710,16 @@ ruby.nm rt {
 .made-by a:hover { color: var(--accent); }
 .made-by svg { height: 22px !important; width: auto; }
 .made-by small { font-weight: 400; color: var(--text-tertiary); font-size: 0.75rem; }
-/* 印刷・PDFのいちばん下にも小さく */
-.pp::after {
-  content: "にこシステムで作成";
-  display: block;
-  margin-top: 8px;
-  text-align: right;
-  font-size: 7pt;
-  color: #666;
+/* 印刷・PDFの全部のページの右下に小さく(fixed は紙1枚ずつにくり返し出る) */
+@media print {
+  @page {
+    @bottom-right {
+      content: "にこシステムで作成";
+      font-size: 7pt;
+      color: #666;
+      vertical-align: top;
+    }
+  }
 }
 
 /* アドレスの引っ越しのお知らせ(ログインせずに作った試合がある人だけ) */
