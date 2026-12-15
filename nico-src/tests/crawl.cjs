@@ -3,7 +3,10 @@
 //  ・押しても何も起きないボタン(画面・保存・トースト・確認ダイアログ・印刷のどれも変わらない)がないか
 // 使い方: node crawl.cjs [幅=1280] [しぼる見本: demo,practice64,league,tournament,home]
 // 1つ押すたびに、押す前の状態に戻してから次を押す(同じ画面の同じ種類のボタンは1つだけ押す)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
+// BROWSER=webkit で Safari(iPhone・iPad)と同じエンジン。TOUCH=1 で指で触る端末として動かす
+const WK = process.env.BROWSER === "webkit";
+const PW = require(WK ? process.env.WK_PLAYWRIGHT || "/tmp/wk/node_modules/playwright" : process.env.PLAYWRIGHT || "playwright");
+const chromium = WK ? PW.webkit : PW.chromium;
 const W = Number(process.argv[2] || 1280);
 const ONLY = (process.argv[3] || "").split(",").filter(Boolean);
 // CLOUD=1 のときは、ログインした状態(偽のサーバー)で押して回る
@@ -18,8 +21,8 @@ const SKIP = new Set([
 const problems = [];
 let clicks = 0;
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: W, height: 900 }, hasTouch: W < 900, acceptDownloads: true });
+  const br = WK ? await chromium.launch() : await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const ctx = await br.newContext({ viewport: { width: W, height: 900 }, hasTouch: W < 900 || !!process.env.TOUCH, ...(WK ? { userAgent: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1" } : {}), acceptDownloads: true });
   const P = await ctx.newPage();
   let errs = [], dialogs = 0, downloads = 0;
   P.on("pageerror", (e) => errs.push(e.message));
