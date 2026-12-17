@@ -6874,11 +6874,29 @@ ruby.nm rt {
 .tm-pick { font-size: 0.85rem; padding: 4px 8px; }
 .tm-sc { display: grid; gap: 4px; justify-items: center; }
 .tm-games { display: flex; gap: 6px; }
-@media (max-width: 700px) {
+@media (max-width: 960px) {
   .tm-sub { grid-template-columns: 1fr 1fr; }
   .tm-lab { grid-column: 1 / -1; }
   .tm-sc { grid-column: 1 / -1; order: 3; }
 }
+
+/* iPhone・iPad(指で触る端末): 入力欄の文字を16px以上に(16px未満だと、押したときに画面が勝手に拡大される)。押す所も小さすぎないように */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+  .live-btn { min-height: 34px; padding: 6px 10px; font-size: 0.78rem; }
+  .grade-order { min-height: 32px; padding: 4px 10px; }
+  .cell-input { min-height: 32px; }
+}
+@media (max-width: 700px) {
+  .tm-games { flex-direction: column; align-items: center; gap: 4px; }
+  .tm-sc { min-width: 0; }
+}
+
+.tm-pick { min-width: 6.5em; width: 100%; }
 
 </style></head>
 <body>
@@ -13908,6 +13926,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">コート番号・点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">このリーグの審判用紙を印刷</button></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
+  /* シードの欄: 1人選ぶたびに閉じないよう、開いているかを覚えておく */
+  document.addEventListener(
+    "toggle",
+    (evt) => {
+      if (evt.target && evt.target.classList && evt.target.classList.contains("seedbox")) ui.seedOpen = evt.target.open;
+    },
+    true
+  );
   /* 予選リーグ → 決勝トーナメント(大会運営の種目だけ): 各リーグの上位を、同じ大会の新しいトーナメントの種目にする。
      リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山 */
   function finalsHTML(e) {
@@ -14337,7 +14363,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       n = list.length,
       cnt = Object.keys(e.seeds).length;
     if (n < 2) return "";
-    return `<details class="seedbox"><summary>シードを決める${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
+    return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
     <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
     <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}</span></span><select class="select" data-change="seed" data-id="${p.id}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${i + 1}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
@@ -17921,7 +17947,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         };
         const games = Array.from({ length: ng }, (_, g) => {
           const [x, y] = s.g[g] || [null, null];
-          return `<div class="game"><input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="0" value="${x ?? ""}" ${s.wo ? "disabled" : ""} aria-label="${esc(s.label)} 第${g + 1}ゲーム"><span>-</span><input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="1" value="${y ?? ""}" ${s.wo ? "disabled" : ""}></div>`;
+          return `<div class="game">${ng > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="0" value="${x ?? ""}" ${s.wo ? "disabled" : ""} aria-label="${esc(s.label)} 第${g + 1}ゲーム"><span>-</span><input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="1" value="${y ?? ""}" ${s.wo ? "disabled" : ""}></div>`;
         }).join("");
         const wo = `<select class="select wo-select ${s.wo ? "is-on" : ""}" data-change="tm-wo" ${cur} data-i="${i}" aria-label="棄権"><option value="">棄権なし</option><option value="a" ${s.wo === "a" ? "selected" : ""}>${esc(em[a].name)} が棄権</option><option value="b" ${s.wo === "b" ? "selected" : ""}>${esc(em[b].name)} が棄権</option></select>`;
         return `<div class="tm-sub ${w ? "is-done" : ""}"><div class="tm-lab">${esc(s.label)}${w ? `<span class="chip chip-ok">${w === "a" ? esc(em[a].name) : esc(em[b].name)}</span>` : ""}</div>${side(0)}<div class="tm-sc"><div class="tm-games">${games}</div>${wo}</div>${side(1)}</div>`;

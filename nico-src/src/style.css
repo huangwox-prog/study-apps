@@ -6857,8 +6857,26 @@ ruby.nm rt {
 .tm-pick { font-size: 0.85rem; padding: 4px 8px; }
 .tm-sc { display: grid; gap: 4px; justify-items: center; }
 .tm-games { display: flex; gap: 6px; }
-@media (max-width: 700px) {
+@media (max-width: 960px) {
   .tm-sub { grid-template-columns: 1fr 1fr; }
   .tm-lab { grid-column: 1 / -1; }
   .tm-sc { grid-column: 1 / -1; order: 3; }
 }
+
+/* iPhone・iPad(指で触る端末): 入力欄の文字を16px以上に(16px未満だと、押したときに画面が勝手に拡大される)。押す所も小さすぎないように */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+  .live-btn { min-height: 34px; padding: 6px 10px; font-size: 0.78rem; }
+  .grade-order { min-height: 32px; padding: 4px 10px; }
+  .cell-input { min-height: 32px; }
+}
+@media (max-width: 700px) {
+  .tm-games { flex-direction: column; align-items: center; gap: 4px; }
+  .tm-sc { min-width: 0; }
+}
+
+.tm-pick { min-width: 6.5em; width: 100%; }

@@ -172,6 +172,14 @@
     <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">コート番号・点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">このリーグの審判用紙を印刷</button></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
+  /* シードの欄: 1人選ぶたびに閉じないよう、開いているかを覚えておく */
+  document.addEventListener(
+    "toggle",
+    (evt) => {
+      if (evt.target && evt.target.classList && evt.target.classList.contains("seedbox")) ui.seedOpen = evt.target.open;
+    },
+    true
+  );
   /* 予選リーグ → 決勝トーナメント(大会運営の種目だけ): 各リーグの上位を、同じ大会の新しいトーナメントの種目にする。
      リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山 */
   function finalsHTML(e) {
@@ -601,7 +609,7 @@
       n = list.length,
       cnt = Object.keys(e.seeds).length;
     if (n < 2) return "";
-    return `<details class="seedbox"><summary>シードを決める${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
+    return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
     <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
     <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}</span></span><select class="select" data-change="seed" data-id="${p.id}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${i + 1}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
