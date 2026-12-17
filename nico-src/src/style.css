@@ -6889,3 +6889,20 @@ ruby.nm rt {
 .tk-modebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--hairline); }
 .tk-mb-l { font-size: 0.82rem; font-weight: 800; color: var(--text-secondary); }
 .tk-mb-n { flex-basis: 100%; font-size: 0.8rem; }
+/* トーナメント表の試合を押したときの小さな画面 */
+.bmenu-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 80; }
+.bmenu { position: fixed; z-index: 81; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); background: var(--surface); color: var(--text); border-radius: 22px; padding: 18px 18px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); display: grid; gap: 12px; }
+.bmenu-h { display: flex; align-items: baseline; gap: 10px; }
+.bmenu-h b { font-size: 1.2rem; }
+.bmenu-x { margin-left: auto; border: 0; background: var(--surface-strong); color: var(--text); width: 36px; height: 36px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; }
+.bmenu-vs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.05rem; }
+.bmenu-vs span { color: var(--text-secondary); font-size: 0.85rem; }
+.bmenu-acts { display: grid; gap: 8px; }
+.bmenu-acts .btn { width: 100%; min-height: 44px; }
+.bnode { cursor: pointer; }
+.bracket-svg .bnode rect.bhit, .bracket-svg .bnode.sel rect.bhit, .bracket-svg .bnode.done rect.bhit { fill: transparent; stroke: none; }
+.bracket-svg .bnode:hover rect:not(.bhit) { stroke: var(--accent); stroke-width: 2; }
+.samples { display: grid; gap: 8px; margin: 0; font-size: 0.9rem; }
+.samples-h { font-weight: 700; }
+.samples-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-left: 12px; border-left: 3px solid var(--hairline); }
+.samples-row b { color: var(--text); font-size: 0.86rem; min-width: 7.5em; }

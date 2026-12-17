@@ -113,6 +113,12 @@
   App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey)).map((m) => sheetHTML(e, m)).join("");
   Object.assign(A, {
     "print-scoresheets": () => printSheets(null),
-    "print-scoresheet": (b) => printSheets(b.dataset.k),
+    "print-scoresheet": (b) => {
+      if (ui.bmenu) {
+        ui.bmenu = null;
+        App.render();
+      }
+      printSheets(b.dataset.k);
+    },
   });
 })();

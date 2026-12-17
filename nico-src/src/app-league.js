@@ -189,28 +189,34 @@
       const st = Core.standings(e, l);
       return st.total && st.finished >= st.total;
     });
-    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で、同じ大会に「決勝トーナメント」の種目を作ります。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>いまの順位で作ります。"}</p>
-      <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${k}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button></div></section>`;
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で「決勝トーナメント」、残りの人で「下位トーナメント」を、同じ大会の実施種目として作ります(ボタン1つで)。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>いまの順位で作ります。"}</p>
+      <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${k}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><div class="stack" style="gap:6px"><button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button><button class="btn btn-secondary btn-sm" data-action="make-lower" title="上位に入らなかった人で作る">下位トーナメントも作る</button></div></div></section>`;
   }
-  A["make-finals"] = () => {
+  function makeFromLeague(lower) {
     const e = ev();
     if (!e || !e.taikai) return;
     const n = ui.finTop || 2,
-      dbl = isDbl(e);
-    const ranks = e.leagues.map((l) => Core.standings(e, l).sorted.slice(0, n).map((r) => r.id));
+      dbl = isDbl(e),
+      team = e.type === "team";
+    const ranks = e.leagues.map((l) => {
+      const ids = Core.standings(e, l).sorted.map((r) => r.id);
+      return lower ? ids.slice(n) : ids.slice(0, n);
+    });
     const ids = ranks.flat();
     if (ids.length < 2) return toast("2人(2組)以上いないと作れません");
     const ne = Core.blankEvent({
       id: uid(),
       mode: "tournament",
-      type: dbl ? "doubles" : "singles",
-      name: `${e.taikai.name} ${e.cat || ""} 決勝トーナメント`.replace(/\s+/g, " ").trim(),
+      type: team ? "team" : dbl ? "doubles" : "singles",
+      teamFmt: e.teamFmt,
+      subGames: e.subGames,
+      name: `${e.taikai.name} ${e.cat || ""} ${lower ? "下位トーナメント" : "決勝トーナメント"}`.replace(/\s+/g, " ").trim(),
       date: e.date,
       games: e.games,
       points: e.points,
       taikai: Object.assign({}, e.taikai),
-      cat: `${e.cat || ""} 決勝T`.trim(),
-      catOrder: (e.catOrder || 0) + 0.5,
+      cat: `${e.cat || ""} ${lower ? "下位T" : "決勝T"}`.trim(),
+      catOrder: (e.catOrder || 0) + (lower ? 0.6 : 0.5),
       createdAt: Date.now(),
       tThird: e.tThird,
     });
@@ -227,7 +233,7 @@
         ne.pairs.push(JSON.parse(JSON.stringify(pr)));
       });
     } else ids.forEach(copyP);
-    // リーグ1位をシードに(Aリーグ1位が第1シード)。2位以下はランクで
+    // 各リーグのいちばん上(決勝は1位、下位は「上位の次」の順位)をシードに(Aリーグが第1シード)
     ranks.forEach((r, li) => {
       if (r[0] && li < 16) ne.seeds[r[0]] = li + 1;
     });
@@ -245,8 +251,10 @@
     } finally {
       delete ne.partnerOf;
     }
-    if (App.addEventObj(ne, "bracket")) toast(`決勝トーナメント(${ids.length}${dbl ? "組" : "人"})を作りました`);
-  };
+    if (App.addEventObj(ne, "bracket")) toast(`${lower ? "下位" : "決勝"}トーナメント(${App.countText(ne, ids.length)})を作りました`);
+  }
+  A["make-finals"] = () => makeFromLeague(false);
+  A["make-lower"] = () => makeFromLeague(true);
   Ch["fin-top"] = (t) => {
     ui.finTop = clamp(parseInt(t.value, 10) || 2, 1, 3);
     render();
@@ -333,7 +341,7 @@
       H = ex.length ? exY + ex.length * 46 : st.third ? thirdY + 30 : bottom + 14;
     let out = "";
     const box = (n, x, y) =>
-      `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
+      `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect class="bhit" x="${x - 24}" y="${y - 20}" width="48" height="40" fill="transparent" stroke="none"/><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
     const scoreLabel = (n, x, y) =>
       n.o && n.o.winner
         ? `<text class="bsc" x="${x}" y="${y - 6}">${esc(App.xlScore(e, n.o).replace("－", "-").replace("不戦", "不戦"))}</text>`
@@ -597,7 +605,7 @@
       isReady = (n) => n.a && n.a !== "?" && n.b && n.b !== "?",
       shown = matches.filter((n) => (flt === "todo" ? !(n.o && n.o.winner) : flt === "done" ? n.o && n.o.winner : true)),
       cnt = (f) => matches.filter((n) => (f === "todo" ? !(n.o && n.o.winner) : f === "done" ? n.o && n.o.winner : true)).length;
-    return `${head}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の点数の欄へ移ります。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
+    return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の審判用紙を出したり、点数を入れたりできます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
     <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">練習試合と同じように、コート番号・点数を入れるか「勝ち」を押します。棄権は右の欄で。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">審判用紙(スコアシート)を印刷</button></div>
       <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${k}">${l} ${cnt(k)}</button>`).join("")}</div>
       <div class="stack bm-cards">${shown.map((n) => (isReady(n) ? bcardHTML(e, st, n) : bwaitHTML(e, n))).join("") || `<p class="faint">ありません。</p>`}</div></section>${ranksHTML(e, st)}`;
@@ -652,6 +660,21 @@
     if (e.type === "team" && App.tieHTML)
       return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b)}</div></div>`;
     return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}${o.winner ? "" : `<button class="link-btn bc-ss" data-action="print-scoresheet" data-k="${esc(k)}">この試合の審判用紙</button>`}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+  }
+  /* トーナメント表の試合を押したとき: その試合の審判用紙 / 点数を入れる */
+  function bmenuHTML(e, st) {
+    if (!ui.bmenu) return "";
+    const n = Core.findNode(st, ui.bmenu);
+    if (!n) return "";
+    const ready = n.a && n.a !== "?" && n.b && n.b !== "?",
+      done = n.o && n.o.winner;
+    const A_ = sideName(e, n, 0).text,
+      B_ = sideName(e, n, 1).text;
+    return `<div class="bmenu-bg" data-action="bmenu-close"></div><div class="bmenu" role="dialog" aria-label="第${n.num}試合"><div class="bmenu-h"><b>第${n.num}試合</b><span class="faint">${n.label}</span><button class="bmenu-x" data-action="bmenu-close" aria-label="閉じる">×</button></div><div class="bmenu-vs"><b>${esc(A_)}</b><span>対</span><b>${esc(B_)}</b></div>${
+      ready
+        ? `<div class="bmenu-acts">${done ? "" : `<button class="btn btn-primary" data-action="print-scoresheet" data-k="b:${n.mid}">この試合の審判用紙を出す</button>`}<button class="btn btn-secondary" data-action="bmenu-score" data-mid="${n.mid}">${done ? "点数を見る・直す" : "点数を入れる"}</button></div>${done ? `<p class="faint" style="margin:0">この試合は終わっています。</p>` : ""}`
+        : `<p class="faint" style="margin:0">まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます。</p>`
+    }</div>`;
   }
   /* 相手がまだ決まっていない試合 */
   function bwaitHTML(e, n) {
@@ -758,6 +781,16 @@
       render();
     },
     bpick: (b) => {
+      ui.bmenu = b.dataset.mid;
+      ui.bmatch = b.dataset.mid;
+      render();
+    },
+    "bmenu-close": () => {
+      ui.bmenu = null;
+      render();
+    },
+    "bmenu-score": (b) => {
+      ui.bmenu = null;
       ui.bmatch = b.dataset.mid;
       ui.bFilter = "all";
       render();

@@ -24,7 +24,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   // 表の番号を押すと、その試合のカードへ
   const m2 = await p.evaluate(() => Core.bracketMatches(Core.bracketState(App.ev()))[2].mid);
   await p.evaluate((m) => document.querySelector(`[data-action="bpick"][data-mid="${m}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })), m2); await p.waitForTimeout(400);
-  ok(await p.$(`#bm-${m2}.is-sel`), `${W}: 表の試合番号を押すと、その試合のカードが選ばれる`);
+  ok(await p.$(`#bm-${m2}.is-sel`) && (await p.$(".bmenu")), `${W}: 表の試合番号を押すと、その試合が選ばれて小さな画面が出る`);
+  await p.click(".bmenu-x"); await p.waitForTimeout(100);
   await p.click('[data-action="bfilter"][data-f="done"]'); await p.waitForTimeout(100);
   ok((await p.$$(".bcard")).length === 1, `${W}: 「終わった」で終わった試合だけ`);
   await p.click('[data-action="bfilter"][data-f="all"]');
