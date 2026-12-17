@@ -6928,3 +6928,17 @@ ruby.nm rt {
 .pri-list li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--surface-strong); }
 .pri-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 800; font-size: 0.85rem; flex: none; }
 .pri-t { flex: 1; font-weight: 650; }
+.tk-outs { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+/* 大会運営の印刷(結果一覧・学校ごと・順位表) */
+.tk-print { color: #000; }
+.tk-pt { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 2mm 0 4mm; }
+.tk-pt th, .tk-pt td { border: 1px solid #000; padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+.tk-pt thead th { background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 8.5pt; }
+.tk-pt small { display: block; font-size: 7.5pt; font-weight: 400; color: #444; }
+.tk-pt tr { break-inside: avoid; }
+.tks td { text-align: center; }
+.tkr td { columns: 2; column-gap: 6mm; }
+.tkr-p { display: flex; gap: 3mm; break-inside: avoid; padding: 0.6mm 0; }
+.tkr-p b { min-width: 22mm; }
+.tkr-p small { display: inline; margin-left: 2mm; }
+.tk-ph { font-size: 11pt; margin: 4mm 0 1mm; }

@@ -294,7 +294,7 @@
   };
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
-    return `${nextDayHTML(e)}${finalsHTML(e)}<div class="overview">${e.leagues
+    return `${nextDayHTML(e)}${finalsHTML(e)}${App.tkLeaguePrintBtn && App.tkLeaguePrintBtn(e) ? `<div class="row" style="margin:0 0 12px">${App.tkLeaguePrintBtn(e)}</div>` : ""}<div class="overview">${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
         return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
