@@ -6772,3 +6772,21 @@ ruby.nm rt {
   .tk-open b { font-size: 1.05rem; }
   .tk-row .event-del { margin-right: 6px; padding: 6px 8px; }
 }
+
+/* リーグ戦・トーナメントの試合: 左にコート番号と「試合開始」(練習試合と同じ) */
+.lmatch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px 8px 8px; border-radius: 18px; border: 1px solid var(--hairline); background: var(--surface); }
+.lmatch .match { margin: 0; border: 0; background: transparent; padding: 4px 0; }
+.lmatch.is-live { border-color: rgba(255, 138, 0, 0.75); box-shadow: 0 0 0 3px rgba(255, 138, 0, 0.12); }
+.lmatch.is-done { opacity: 0.92; }
+.lmatch.is-sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.lm-num { min-width: 3.6em; }
+.lm-no { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
+.bc-round { font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); margin: 0 0 2px 4px; }
+.bm-filter { margin: 0 0 12px; }
+.bwait { opacity: 0.75; cursor: default; }
+.round > .lmatch + .lmatch { margin-top: 8px; }
+@media (max-width: 600px) {
+  .lmatch { grid-template-columns: 1fr; padding: 8px; }
+  .lm-num { flex-direction: row; justify-content: flex-start; gap: 8px; }
+}
+.m-side.a { align-items: flex-start; }

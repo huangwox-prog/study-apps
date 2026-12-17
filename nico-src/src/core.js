@@ -1978,6 +1978,18 @@ const Core = (() => {
     if (e.taikai) e.cat = String(e.cat || "").slice(0, 30);
     else delete e.cat;
     e.tFifth = !!e.tFifth;
+    // コート番号(e.ct)と試合中(e.lv)。リーグ戦・トーナメント
+    const ctIn = e.ct && typeof e.ct === "object" ? e.ct : {};
+    e.ct = {};
+    Object.keys(ctIn).slice(0, 4000).forEach((k) => {
+      const v = String(ctIn[k] || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 2).toUpperCase();
+      if (v) e.ct[k] = v;
+    });
+    const lvIn = e.lv && typeof e.lv === "object" ? e.lv : {};
+    e.lv = {};
+    Object.keys(lvIn).slice(0, 4000).forEach((k) => {
+      if (typeof lvIn[k] === "boolean") e.lv[k] = lvIn[k];
+    });
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";

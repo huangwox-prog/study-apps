@@ -122,6 +122,14 @@
         : `<span class="chip chip-ok">終了</span>`;
     return o.started ? `<span class="chip chip-live">途中</span>` : "";
   }
+  /* コート番号と「試合開始」(練習試合と同じ)。e.ct = {鍵: コート}、e.lv = {鍵: true(試合中)/false(取り消し)} */
+  const ctOf = (e, k) => (e.ct && e.ct[k]) || "";
+  const liveOf = (e, k, o, started) => !(o && o.winner) && ((e.lv && e.lv[k] === true) || (!(e.lv && e.lv[k] === false) && !!started));
+  function courtLiveHTML(e, k, o, started, num) {
+    const lv = liveOf(e, k, o, started),
+      id = "ct-" + k.replace(/[^\w-]/g, "_");
+    return `<span class="pm-num lm-num">${num != null ? `<span class="lm-no">${num}</span>` : ""}<input class="court-in" id="${id}" data-input="lcourt" data-change="lcourt" data-k="${esc(k)}" value="${esc(ctOf(e, k))}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="コート番号"><label class="court-lb" for="${id}">コート</label>${o && o.winner ? "" : `<button class="live-btn ${lv ? "on" : ""}" data-action="llive" data-k="${esc(k)}" data-on="${lv ? 1 : 0}" aria-pressed="${lv}">${lv ? "試合中" : "試合開始"}</button>`}</span>`;
+  }
   function matchRowHTML(e, a, b) {
     const em = entryMap(e),
       A_ = em[a],
@@ -129,9 +137,11 @@
       o = Core.outcome(e, a, b),
       games = Core.gamesOf(e, a, b),
       cur = `data-a="${a}" data-b="${b}"`;
-    return `<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
+    const k = "l:" + keyOf(a, b),
+      lv = liveOf(e, k, o, o.started);
+    return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
     <div class="m-scores">${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
-    <div class="m-side b ${o.winner === b ? "win" : ""}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div>`;
+    <div class="m-side b ${o.winner === b ? "win" : ""}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
   }
   function matchesHTML(e) {
     if (!e.leagues.length)
@@ -503,15 +513,14 @@
     if (!st) return head;
     const matches = Core.bracketMatches(st),
       sel = ui.bmatch ? Core.findNode(st, ui.bmatch) : null;
-    return `${head}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>${sel && sel.real ? bpanelHTML(e, st, sel) : ""}
-    <section class="card"><div class="card-head"><div><h2>試合の一覧</h2><p class="faint">押すと点数を入れる欄が開きます。</p></div></div><div class="bm-list">${matches
-      .map((n) => {
-        const A_ = sideName(e, n, 0),
-          B_ = sideName(e, n, 1),
-          w = n.o && n.o.winner;
-        return `<button class="bm-row ${ui.bmatch === n.mid ? "is-sel" : ""}" data-action="bpick" data-mid="${n.mid}"><span class="bm-num">${n.num}</span><span class="bm-round">${n.label}</span><span class="bm-vs">${w === n.a ? "<b>" : ""}${esc(A_.text)}${w === n.a ? "</b>" : ""} 対 ${w === n.b ? "<b>" : ""}${esc(B_.text)}${w === n.b ? "</b>" : ""}</span>${n.o && n.o.winner ? `<span class="chip chip-ok">${esc(App.xlScore(e, n.o).replace("－", "-") || "終了")}</span>` : ""}</button>`;
-      })
-      .join("")}</div></section>${ranksHTML(e, st)}`;
+    const flt = ui.bFilter || "all",
+      isReady = (n) => n.a && n.a !== "?" && n.b && n.b !== "?",
+      shown = matches.filter((n) => (flt === "todo" ? !(n.o && n.o.winner) : flt === "done" ? n.o && n.o.winner : true)),
+      cnt = (f) => matches.filter((n) => (f === "todo" ? !(n.o && n.o.winner) : f === "done" ? n.o && n.o.winner : true)).length;
+    return `${head}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の点数の欄へ移ります。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
+    <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">練習試合と同じように、コート番号・点数を入れるか「勝ち」を押します。棄権は右の欄で。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">審判用紙(スコアシート)を印刷</button></div>
+      <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${k}">${l} ${cnt(k)}</button>`).join("")}</div>
+      <div class="stack bm-cards">${shown.map((n) => (isReady(n) ? bcardHTML(e, st, n) : bwaitHTML(e, n))).join("") || `<p class="faint">ありません。</p>`}</div></section>${ranksHTML(e, st)}`;
   }
   function seedBoxHTML(e) {
     const list = entries(e)
@@ -541,6 +550,30 @@
       : `<p class="faint">対戦相手が決まると入力できます。</p>`;
     return `<section class="card"><div class="card-head"><div><h2>第${n.num}試合 <span class="chip">${n.label}</span></h2></div><button class="btn btn-ghost btn-sm" data-action="bclose">閉じる</button></div>
     <div class="match" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)"><div class="m-side a ${o.winner && o.winner === n.a ? "win" : ""}"><span class="pname">${esc(A_.text)}</span>${ready ? qwinBtn(o, n.a, `data-action="bqwin" ${cur}`) : ""}</div><div class="m-scores">${inputs}${ready ? woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`) : ""}</div><div class="m-side b ${o.winner && o.winner === n.b ? "win" : ""}"><span class="pname">${esc(B_.text)}</span>${ready ? qwinBtn(o, n.b, `data-action="bqwin" ${cur}`) : ""}</div></div></section>`;
+  }
+  /* トーナメントの1試合(相手が決まっている): 練習試合と同じ形(番号・コート・試合開始・点数・勝ち・棄権) */
+  function bcardHTML(e, st, n) {
+    const A_ = sideName(e, n, 0),
+      B_ = sideName(e, n, 1),
+      em = entryMap(e);
+    const res = e.bracket.results[n.mid],
+      games = res && res.a === n.a && res.b === n.b ? res.g : [],
+      o = n.o || {},
+      cur = `data-mid="${n.mid}"`,
+      k = "b:" + n.mid,
+      started = (games || []).some((x) => x && (x[0] != null || x[1] != null)),
+      lv = liveOf(e, k, o, started);
+    const inputs = Array.from({ length: e.games }, (_, g) => {
+      const [x, y] = games[g] || [null, null],
+        bad = Core.gameWarn(e, x, y);
+      return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(A_.text)} 第${g + 1}ゲーム"><span>-</span><input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(B_.text)} 第${g + 1}ゲーム"></div>`;
+    }).join("");
+    const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
+    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+  }
+  /* 相手がまだ決まっていない試合 */
+  function bwaitHTML(e, n) {
+    return `<div class="bm-row bwait" id="bm-${n.mid}"><span class="bm-num">${n.num}</span><span class="bm-round">${n.label}</span><span class="bm-vs">${esc(sideName(e, n, 0).text)} 対 ${esc(sideName(e, n, 1).text)}</span><span class="faint">相手が決まると入れられます</span></div>`;
   }
   function ranksHTML(e, st) {
     const em = entryMap(e),
@@ -641,7 +674,26 @@
       render();
     },
     bpick: (b) => {
-      ui.bmatch = ui.bmatch === b.dataset.mid ? null : b.dataset.mid;
+      ui.bmatch = b.dataset.mid;
+      ui.bFilter = "all";
+      render();
+      const c = document.getElementById("bm-" + b.dataset.mid);
+      if (c) {
+        c.scrollIntoView({ block: "center", behavior: "smooth" });
+        const f = c.querySelector("input.score:not([disabled])");
+        if (f && !matchMedia("(pointer: coarse)").matches) f.focus({ preventScroll: true });
+      }
+    },
+    bfilter: (b) => {
+      ui.bFilter = b.dataset.f;
+      render();
+    },
+    llive: (b) => {
+      const e = ev(),
+        k = b.dataset.k;
+      e.lv = e.lv || {};
+      e.lv[k] = b.dataset.on === "1" ? false : true;
+      commit();
       render();
     },
     bclose: () => {
@@ -747,10 +799,28 @@
       render();
     },
   });
+  const setLCourt = (t) => {
+    const e = ev(),
+      k = t.dataset.k,
+      v = String(t.value || "")
+        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
+        .toUpperCase()
+        .replace(/[^0-9A-Z]/g, "")
+        .slice(0, 2);
+    e.ct = e.ct || {};
+    if (v) e.ct[k] = v;
+    else delete e.ct[k];
+    commit();
+  };
+  Ch.lcourt = (t) => setLCourt(t);
   const prevIn = App.input;
   App.input = (t) => {
     if (prevIn(t)) return true;
     const e = ev();
+    if (t.dataset.input === "lcourt") {
+      setLCourt(t);
+      return true;
+    }
     if (t.dataset.input === "score") {
       const a = t.dataset.a,
         b = t.dataset.b,
