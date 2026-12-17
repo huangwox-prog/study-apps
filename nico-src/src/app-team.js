@@ -1,6 +1,6 @@
 /* ============================================================
    にこシステム 画面 (app-team) — 団体戦(大会運営の種目)
-   - チーム = 選手の欄の1行(name = チーム名、school = チーム名、members = メンバーの名前)
+   - 選手はいつもの名簿の入れ方で1人ずつ。同じ「学校・チーム」の選手が1チーム(Core.entries で id = "T_学校名")
    - 1対戦の中の試合(1複2単・2複3単・2複1単)を Core.tie* で入れる。決まった試合は対戦の「ゲーム」に
      (取ったゲーム数)として入り、リーグ戦の順位・トーナメントの勝ち上がりはふつうと同じしくみで決まる
    ============================================================ */
@@ -13,79 +13,36 @@
     toast = (m) => App.toast(m),
     commit = () => App.Store.save(ev());
   const isTeam = (e) => !!e && e.type === "team";
-  const uid = () => Math.random().toString(36).slice(2, 10);
-  const lines = (t) =>
-    String(t || "")
-      .split(/[\n,、，]/)
-      .map((x) => x.replace(/\s+/g, " ").trim())
-      .filter(Boolean)
-      .slice(0, 30);
 
-  /* ---------- 選手の画面: チームとメンバー ---------- */
-  function teamPlayersHTML(e) {
-    const fmt = Core.TEAM_FMT[e.teamFmt] || {};
-    const rows = e.players
+  /* ---------- 選手の画面: いつもの名簿の入れ方(1人ずつ・Excel貼り付け・マイ選手)。同じ学校・チームの選手が1チーム ---------- */
+  function teamSummaryHTML(e) {
+    const ts = Core.entries(e),
+      fmt = Core.TEAM_FMT[e.teamFmt] || {};
+    const used = (id) => !!e.bracket || (e.leagues || []).some((l) => l.ids.includes(id));
+    const rows = ts
       .map(
-        (p) => `<div class="tm-row"><div class="tm-top"><input class="input tm-name" data-change="tm-name" data-id="${p.id}" value="${esc(p.name)}" maxlength="30" aria-label="チーム名"><label class="tm-lv">ランク <select class="select" data-change="tm-lv" data-id="${p.id}">${[1, 2, 3, 4, 5].map((v) => `<option ${Math.round(p.level || 3) === v ? "selected" : ""}>${v}</option>`).join("")}</select></label><button class="btn btn-ghost btn-sm" data-action="tm-del" data-id="${p.id}">削除</button></div>
-        <label class="field"><span>メンバー(1行に1人。オーダーを入れるときに選べます)</span><textarea class="input tm-mem" rows="3" data-change="tm-mem" data-id="${p.id}" placeholder="例:\n山田 太郎\n佐藤 次郎">${esc((p.members || []).join("\n"))}</textarea></label></div>`
+        (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span><label class="tm-lv">チームのランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${used(t.id) ? "disabled" : ""}><option value="">自動(${Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level})</option>${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${e.teamLv && e.teamLv[t.id] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
       )
       .join("");
-    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チームを入れる</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map(Core.subName).join("→")})。1チーム1行で入れて、メンバーも入れておくとオーダーを選べます。ランクはシード・組み合わせに使います(5がいちばん強い)。</p></div></div>
-      <form class="tm-add" data-form="tm-add"><label class="field" style="flex:2"><span>チーム名(学校名) <em class="req">必須</em></span><input class="input" name="name" maxlength="30" required placeholder="例: 新庄東高校"></label><label class="field" style="flex:3"><span>メンバー(1行に1人。あとからでも入れられます)</span><textarea class="input" name="members" rows="2" placeholder="例:\n山田 太郎\n佐藤 次郎"></textarea></label><button class="btn btn-primary" type="submit">チームを追加</button></form>
-      <p class="faint" style="margin:0">いま ${e.players.length}チーム</p>
-      <div class="tm-list">${rows || `<p class="faint">まだチームがありません。</p>`}</div></section>`;
+    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map(Core.subName).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。チームのランク(シード・組み合わせに使う)は、ふだんはメンバーのランクから自動で決まります。</p></div></div>
+      <div class="tm-list">${rows || `<p class="faint">まだチームがありません。選手を入れると、学校・チームごとにここに出ます。</p>`}</div></section>`;
   }
   const origPlayers = App.views.players;
-  App.views.players = (e) => (isTeam(e) ? teamPlayersHTML(e) : origPlayers(e));
-  F["tm-add"] = (f) => {
-    const e = ev(),
-      d = new FormData(f),
-      name = String(d.get("name") || "").trim();
-    if (!name) return toast("チーム名を入れてください");
-    if (e.players.some((p) => p.name === name)) return toast("同じ名前のチームがもうあります");
-    e.players.push({ id: uid(), name, kana: "", school: name, level: 3, grade: 0, members: lines(d.get("members")) });
-    commit();
-    render();
-    const n = document.querySelector('form[data-form="tm-add"] input[name=name]');
-    if (n) n.focus();
-  };
-  const pOf = (id) => ev().players.find((p) => p.id === id);
+  App.views.players = (e) => (isTeam(e) ? origPlayers(e) + teamSummaryHTML(e) : origPlayers(e));
   Object.assign(Ch, {
-    "tm-name": (t) => {
-      const p = pOf(t.dataset.id),
-        v = t.value.trim();
-      if (!p || !v) return;
-      p.name = p.school = v;
-      commit();
-      render();
-    },
     "tm-lv": (t) => {
-      const p = pOf(t.dataset.id);
-      if (!p) return;
-      p.level = Number(t.value) || 3;
-      commit();
-    },
-    "tm-mem": (t) => {
-      const p = pOf(t.dataset.id);
-      if (!p) return;
-      p.members = lines(t.value);
+      const e = ev();
+      e.teamLv = e.teamLv || {};
+      if (t.value) e.teamLv[t.dataset.id] = Number(t.value);
+      else delete e.teamLv[t.dataset.id];
       commit();
       render();
     },
   });
-  A["tm-del"] = (b) => {
-    const e = ev();
-    if (e.bracket || (e.leagues || []).some((l) => l.ids.includes(b.dataset.id))) return toast("組み合わせを作ったあとは消せません(組み合わせを作り直してから)");
-    e.players = e.players.filter((p) => p.id !== b.dataset.id);
-    commit();
-    render();
-  };
 
   /* ---------- 1対戦(チーム対チーム)の入力 ---------- */
   function tieHTML(e, a, b) {
-    const em = Core.entryMap(e),
-      pm = {};
-    e.players.forEach((p) => (pm[p.id] = p));
+    const em = Core.entryMap(e);
     const subs = Core.tieOf(e, a, b),
       o = Core.outcome(e, a, b),
       ng = e.subGames === 1 ? 1 : 3;
@@ -101,7 +58,7 @@
           w = s.o.winner;
         const side = (sd) => {
           const names = sd === 0 ? s.pa : s.pb,
-            team = pm[sd === 0 ? a : b];
+            team = em[sd === 0 ? a : b];
           return `<div class="tm-ps ${w === (sd === 0 ? "a" : "b") ? "win" : ""}">${pick(sd, i, 0, names[0], team)}${dbl ? pick(sd, i, 1, names[1], team) : ""}</div>`;
         };
         const games = Array.from({ length: ng }, (_, g) => {

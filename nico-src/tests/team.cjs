@@ -17,10 +17,12 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(/男子団体/.test(row) && /チーム/.test(row), `${W}: 種目「男子団体」(チームの数で出る)`);
   await p.click(".tk-open"); await p.waitForTimeout(150);
   ok(/団体戦\(2複3単\)/.test(await p.textContent(".hero")), `${W}: 種目の画面に「団体戦(2複3単)」`);
-  for (const [t, mem] of [["東高", "東1\n東2\n東3\n東4\n東5"], ["西高", "西1\n西2\n西3\n西4\n西5"], ["南高", "南1\n南2\n南3"], ["北高", ""]]) {
-    await p.fill('form[data-form="tm-add"] input[name=name]', t); await p.fill('form[data-form="tm-add"] textarea[name=members]', mem); await p.click('form[data-form="tm-add"] button[type=submit]'); await p.waitForTimeout(80);
-  }
-  ok((await p.$$(".tm-row")).length === 4, `${W}: チームを4つ入れられる(メンバーつき)`);
+  // いつもの名簿の入れ方(Excelの貼り付け): 名前・学校・ランク。同じ学校の選手が1チーム
+  await p.click('[data-action="add-mode"][data-k="paste"]');
+  const rows = [];
+  [["東高", 5], ["西高", 5], ["南高", 3], ["北高", 1]].forEach(([t, n]) => { for (let i = 1; i <= n; i++) rows.push(`${t[0]}${i}郎\t${t}\t${3}`); });
+  await p.fill("#paste-box", rows.join("\n")); await p.waitForTimeout(300); await p.click('[data-action="imp-go"]'); await p.waitForTimeout(300);
+  ok((await p.$$(".tm-row")).length === 4 && /東1郎/.test(await p.textContent(".tm-list")), `${W}: いつもの名簿の入れ方で、学校ごとに4チームになる(メンバーつき)`);
   // トーナメントを作る
   await p.click('[data-action="tab"][data-tab="bracket"]'); await p.click('[data-action="build"]'); await p.waitForTimeout(200);
   const card = await p.$(".bcard");

@@ -6906,3 +6906,5 @@ ruby.nm rt {
 .samples-h { font-weight: 700; }
 .samples-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-left: 12px; border-left: 3px solid var(--hairline); }
 .samples-row b { color: var(--text); font-size: 0.86rem; min-width: 7.5em; }
+.tm-mems { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-mems span { padding: 3px 10px; border-radius: 999px; background: var(--surface-strong); font-size: 0.85rem; }

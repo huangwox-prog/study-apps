@@ -224,7 +224,11 @@
     const copyP = (id) => {
       if (pm[id] && !ne.players.some((p) => p.id === id)) ne.players.push(JSON.parse(JSON.stringify(pm[id])));
     };
-    if (dbl) {
+    if (team) {
+      const em = Core.entryMap(e);
+      ids.forEach((tid) => (em[tid] ? em[tid].ids : []).forEach(copyP));
+      ne.teamLv = Object.assign({}, e.teamLv || {});
+    } else if (dbl) {
       ids.forEach((pid) => {
         const pr = e.pairs.find((x) => x.id === pid);
         if (!pr) return;

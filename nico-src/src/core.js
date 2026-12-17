@@ -130,7 +130,25 @@ const Core = (() => {
   /* 1対戦の「ゲーム」の数と、勝つのに要る数。団体戦は、1つ1つの試合を1ゲームとして数える */
   const gN = (e) => (isTeam(e) ? teamOrder(e).length : e.games);
   const needOf = (e) => (isTeam(e) ? Math.ceil(teamOrder(e).length / 2) : e.games === 1 ? 1 : 2);
+  /* 団体戦: 選手は1人ずつ(いつもの名簿の入れ方)。同じ「学校・チーム」の選手がまとまって1チームになる。
+     チームの id は "T_学校名"。ランクは e.teamLv[id](なければメンバーの上位の平均) */
+  function teamEntries(e) {
+    const by = {};
+    e.players.forEach((p) => {
+      const sc = (p.school || "").trim();
+      if (!sc) return;
+      (by[sc] = by[sc] || []).push(p);
+    });
+    return Object.keys(by).map((sc) => {
+      const ms = by[sc],
+        id = "T_" + sc,
+        top = ms.map((p) => p.level || 3).sort((x, y) => y - x).slice(0, 3),
+        avg = Math.round((top.reduce((t, v) => t + v, 0) / top.length) * 2) / 2;
+      return { id, kind: "team", name: sc, kana: "", grade: 0, school: sc, level: (e.teamLv && e.teamLv[id]) || avg || 3, ids: ms.map((p) => p.id), members: ms.map((p) => p.name) };
+    });
+  }
   function entries(e) {
+    if (e.type === "team") return teamEntries(e);
     if (!isDbl(e))
       return e.players.map((p) => ({
         id: p.id,
@@ -2057,6 +2075,7 @@ const Core = (() => {
       e.teamFmt = TEAM_FMT[e.teamFmt] ? e.teamFmt : "1d2s";
       e.subGames = e.subGames === 1 ? 1 : 3;
       if (!e.tie || typeof e.tie !== "object") e.tie = {};
+      if (!e.teamLv || typeof e.teamLv !== "object") e.teamLv = {};
     } else {
       delete e.teamFmt;
       delete e.tie;

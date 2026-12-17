@@ -190,14 +190,14 @@
   /* 見本の大会運営(結果入り): 男子シングルス(トーナメント・シード)、女子ダブルス(予選リーグ)、男子団体(1複2単) */
   function makeTaikaiSample() {
     const tid = uid(),
-      tname = "見本 新人戦 最上地区予選",
-      venue = "最上総合体育館",
+      tname = "見本 新人戦 地区予選",
+      venue = "中央総合体育館",
       date = new Date().toISOString().slice(0, 10),
       evs = App.events(),
       out = [];
     const base = (extra) => Object.assign({ id: uid(), date, taikai: { id: tid, name: tname, venue }, createdAt: Date.now(), guestSample: App.isGuest ? App.isGuest() : false }, extra);
     out.push(Core.blankEvent(base({ mode: "league", type: "singles", name: tname, tkShell: true, cat: "" })));
-    const SCH = ["新庄東", "新庄北", "新庄神室", "金山", "最上", "真室川"];
+    const SCH = ["桜ヶ丘", "青葉台", "若葉", "緑ヶ丘", "白樺", "朝日ヶ丘"];
     const FAM = ["佐藤", "鈴木", "高橋", "伊藤", "渡辺", "山本", "中村", "小林", "加藤", "吉田", "山田", "佐々木", "斎藤", "松本", "井上", "木村"];
     const GIV = ["大翔", "蓮", "悠真", "陽太", "湊", "樹", "颯", "蒼", "陸", "海斗", "律", "奏太", "健", "翼", "拓海", "優斗"];
     const GIVF = ["結衣", "陽菜", "葵", "凛", "芽依", "美咲", "紗希", "心春", "杏", "彩花", "莉子", "真央", "優奈", "七海", "千尋", "柚希"];
@@ -249,14 +249,15 @@
         }
     });
     out.push(wd);
-    // 男子団体(1複2単): 4チーム、メンバーつき。準決勝の1対戦だけ結果入り
+    // 男子団体(1複2単): 4校×5人(いつもの名簿と同じく1人ずつ。同じ学校の選手が1チーム)。準決勝の1対戦だけ結果入り
     const mt = Core.blankEvent(base({ mode: "tournament", type: "team", name: `${tname} 男子団体`, cat: "男子団体", catOrder: 3, games: 3, points: 21, teamFmt: "1d2s", subGames: 3 }));
-    SCH.slice(0, 4).forEach((sc, i) => mt.players.push({ id: "mt" + i, name: sc, kana: "", school: sc, level: 5 - i, grade: 0, members: [0, 1, 2, 3, 4].map((k) => `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k) % 16]}`) }));
+    SCH.slice(0, 4).forEach((sc, i) => [0, 1, 2, 3, 4].forEach((k) => mt.players.push({ id: `mt${i}_${k}`, name: `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k) % 16]}`, kana: "", school: sc, level: Math.max(1, 5 - i - (k > 2 ? 1 : 0)), grade: 4 + (k % 2) })));
     Core.buildBracket(mt);
     const st = Core.bracketState(mt),
       n = Core.bracketMatches(st)[0],
-      ta = mt.players.find((p) => p.id === n.a),
-      tb = mt.players.find((p) => p.id === n.b);
+      emt = Core.entryMap(mt),
+      ta = emt[n.a],
+      tb = emt[n.b];
     [
       [[ta.members[0]], [tb.members[0]]],
       [[ta.members[1], ta.members[2]], [tb.members[1], tb.members[2]]],

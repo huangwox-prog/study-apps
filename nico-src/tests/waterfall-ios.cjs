@@ -49,7 +49,7 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     await tap('.make-card[data-mode="taikai"]');
     await check("大会を作る");
     await p.fill('form[data-form="taikai-create"] input[name=name]', "通しテスト大会");
-    await p.fill('form[data-form="taikai-create"] input[name=venue]', "最上総合体育館");
+    await p.fill('form[data-form="taikai-create"] input[name=venue]', "中央総合体育館");
     await tap('form[data-form="taikai-create"] button[type=submit]'); await tap('[data-action="tk-add"]'); await tap('form[data-form="taikai-add"] button[type=submit]');
     ok(await p.evaluate(() => App.ui.view === "taikai"), `${dev}: 大会ができて種目の一覧`);
     await check("大会の画面");
@@ -65,13 +65,13 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     ok((await p.$$(".tk-row")).length === 3, `${dev}: 種目が3つ(男子シングルス・女子ダブルス・男子団体)`);
     // 3. 男子シングルス: 2人は手で、残りは名簿の貼り付け
     await tap(".tk-row:nth-child(1) .tk-open");
-    for (const [n, s] of [["佐藤 一郎", "新庄東"], ["鈴木 二郎", "新庄北"]]) {
+    for (const [n, s] of [["佐藤 一郎", "桜ヶ丘"], ["鈴木 二郎", "青葉台"]]) {
       await p.fill("#new-name", n); await p.fill('form[data-form="add-player"] input[name=school]', s);
       await tap('form[data-form="add-player"] button[type=submit]');
     }
     await check("選手を入れる");
     await tap('[data-action="add-mode"][data-k="paste"]');
-    const rows = Array.from({ length: 14 }, (_, i) => `選手${i + 3}\t${["新庄東", "新庄北", "新庄神室", "金山", "最上", "真室川"][i % 6]}\t${(i % 5) + 1}`).join("\n");
+    const rows = Array.from({ length: 14 }, (_, i) => `選手${i + 3}\t${["桜ヶ丘", "青葉台", "若葉", "緑ヶ丘", "白樺", "朝日ヶ丘"][i % 6]}\t${(i % 5) + 1}`).join("\n");
     await p.fill("#paste-box", rows); await p.waitForTimeout(400);
     await tap('[data-action="imp-go"]'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => App.ev().players.length === 16), `${dev}: 手で2人 + 貼り付けで14人 = 16人`);
@@ -106,7 +106,7 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     ok(await p.evaluate(() => App.ev() && App.ev().cat === "女子ダブルス"), `${dev}: 種目のタブで女子ダブルスへ`);
     await tap('[data-action="tk-mode"][data-v="league"]');
     ok(await p.evaluate(() => App.ev().mode === "league"), `${dev}: 対戦方式をリーグ戦に変えられる`);
-    await p.evaluate(() => { const e = App.ev(); const sc = ["新庄東", "新庄北", "金山", "最上"]; for (let i = 0; i < 16; i++) e.players.push({ id: "w" + i, name: "女子" + i, school: sc[(i >> 1) % 4], level: 3 }); for (let i = 0; i < 8; i++) e.pairs.push({ id: "wp" + i, a: "w" + 2 * i, b: "w" + (2 * i + 1), level: 3 }); App.Store.save(e); App.render(); });
+    await p.evaluate(() => { const e = App.ev(); const sc = ["桜ヶ丘", "青葉台", "若葉", "緑ヶ丘"]; for (let i = 0; i < 16; i++) e.players.push({ id: "w" + i, name: "女子" + i, school: sc[(i >> 1) % 4], level: 3 }); for (let i = 0; i < 8; i++) e.pairs.push({ id: "wp" + i, a: "w" + 2 * i, b: "w" + (2 * i + 1), level: 3 }); App.Store.save(e); App.render(); });
     await tap('[data-action="tab"][data-tab="leagues"]');
     await check("リーグ分け");
     const mk = await p.$('[data-action="auto-assign"], [data-action="assign"], [data-action="make-leagues"]');
@@ -122,7 +122,10 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     // 5. 団体戦
     await tap('.tk-crumb [data-action="open-taikai"]');
     await tap('.tk-row:has-text("男子団体") .tk-open');
-    for (const t of ["新庄東", "新庄北", "金山"]) { await p.fill('form[data-form="tm-add"] input[name=name]', t); await p.fill('form[data-form="tm-add"] textarea[name=members]', `${t}A\n${t}B\n${t}C`); await tap('form[data-form="tm-add"] button[type=submit]'); }
+    await tap('[data-action="add-mode"][data-k="paste"]');
+    await p.fill("#paste-box", ["桜ヶ丘", "青葉台", "若葉"].flatMap((t) => [1, 2, 3].map((k) => `${t}${k}\t${t}\t3`)).join("\n")); await p.waitForTimeout(300);
+    await tap('[data-action="imp-go"]');
+    ok((await p.$$(".tm-row")).length === 3, `${dev}: 団体戦も、いつもの名簿の入れ方で学校ごとにチーム`);
     await check("団体戦のチーム");
     await tap('[data-action="tab"][data-tab="bracket"]'); await tap('[data-action="build"]'); await p.waitForTimeout(300);
     await check("団体戦のトーナメント");
