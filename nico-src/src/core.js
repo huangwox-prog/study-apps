@@ -824,7 +824,14 @@ const Core = (() => {
       while (i >> r !== j >> r) r++;
       return r;
     };
-    // 早く当たるほど重い。学校 > 地区(ブロック) > 県。ダブルスのペアは決勝まで当てない(半分ずつに分ける)
+    /* 組み方の優先順位(先生が決める。e.drawPri): 上のものほどずっと重く見る
+       pair = ダブルスのペアを反対の山に / school = 同じ学校 / block = 同じ地区 / pref = 同じ県 / rank = ランクの順(強い人を早く当てない) */
+    const pri = drawPriOf(e),
+      W = {};
+    const SCALE = [1e12, 1e9, 1e6, 1e3, 1];
+    pri.forEach((k, i) => (W[k] = SCALE[i]));
+    const tier0 = slots.map((id) => (id ? tier[id] : 0));
+    // 早く当たるほど重い(1回戦で当たるのがいちばん重い)
     const contrib = (i) => {
       const sc = school(i),
         [pf, bk] = area(i),
@@ -833,12 +840,13 @@ const Core = (() => {
       for (let j = 0; j < N; j++) {
         if (j === i || !slots[j]) continue;
         const w = Math.pow(4, K - meet(i, j));
-        if (sc && school(j) === sc) c += w * 16;
+        if (sc && school(j) === sc) c += w * W.school;
         const [pf2, bk2] = area(j);
-        if (bk && bk2 === bk) c += w * 2;
-        if (pf && pf2 === pf) c += w;
-        if (me && partner[me] && partner[me] === slots[j] && meet(i, j) < K) c += 1e9;
+        if (bk && bk2 === bk) c += w * W.block;
+        if (pf && pf2 === pf) c += w * W.pref;
+        if (me && partner[me] && partner[me] === slots[j] && meet(i, j) < K) c += 4096 * W.pair;
       }
+      if (me) c += Math.abs(tier[me] - tier0[i]) * 4096 * W.rank;
       return c;
     };
     for (let iter = 0; iter < 30; iter++) {
@@ -847,7 +855,7 @@ const Core = (() => {
         for (let j = i + 1; j < N; j++) {
           if (!slots[i] || !slots[j]) continue;
           if (locked && (locked.has(slots[i]) || locked.has(slots[j]))) continue;
-          if (Math.abs(tier[slots[i]] - tier[slots[j]]) > tol) continue;
+          if (pri[0] === "rank" && Math.abs(tier[slots[i]] - tier[slots[j]]) > tol) continue;
           const before = contrib(i) + contrib(j);
           [slots[i], slots[j]] = [slots[j], slots[i]];
           if (contrib(i) + contrib(j) < before) improved = true;
@@ -856,6 +864,14 @@ const Core = (() => {
       if (!improved) break;
     }
   }
+  const DRAW_KEYS = ["pair", "school", "block", "pref", "rank"];
+  const DRAW_LABEL = { pair: "ダブルスのペアを反対の山に", school: "同じ学校を早く当てない", block: "同じ地区を早く当てない", pref: "同じ県を早く当てない", rank: "ランクの順(強い人どうしを早く当てない)" };
+  function drawPriOf(e) {
+    const a = Array.isArray(e.drawPri) ? e.drawPri.filter((k) => DRAW_KEYS.includes(k)) : [];
+    DRAW_KEYS.forEach((k) => a.includes(k) || a.push(k));
+    return a;
+  }
+
   function bracketState(e) {
     const B = e.bracket;
     if (!B) return null;
@@ -2056,6 +2072,7 @@ const Core = (() => {
     if (e.taikai) e.cat = String(e.cat || "").slice(0, 30);
     else delete e.cat;
     e.tFifth = !!e.tFifth;
+    if (e.drawPri) e.drawPri = drawPriOf(e);
     // コート番号(e.ct)と試合中(e.lv)。リーグ戦・トーナメント
     const ctIn = e.ct && typeof e.ct === "object" ? e.ct : {};
     e.ct = {};
@@ -2245,6 +2262,8 @@ const Core = (() => {
     rankTiers,
     seedPositions,
     drawRanks,
+    drawPriOf,
+    DRAW_LABEL,
     roundName,
     bracketEntries,
     buildBracket,

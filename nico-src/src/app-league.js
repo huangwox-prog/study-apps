@@ -410,6 +410,34 @@
     // 画面の幅いっぱいに広げる(小さい画面では元の大きさで横にスクロール。広げすぎないよう1.7倍まで)
     return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${Math.round(W * 1.7)}px;height:auto" role="img" aria-label="トーナメント表">${out}</svg>`;
   }
+  /* 組み方の優先順位(上ほど優先)。↑↓で並べかえる。変えたら「表を作り直す」で反映 */
+  function drawPriHTML(e) {
+    const pri = Core.drawPriOf(e).filter((k) => k !== "pair" || (e.taikai && !isDbl(e) && e.type !== "team"));
+    return `<details class="seedbox drawpri" ${ui.priOpen ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><p class="faint" style="margin:.4rem 0">両方は守れないときに、上のものを先に守ります。シードの位置は協会の規程どおりで、ここでは動きません。変えたら「表を作り直す」を押してください。</p><ol class="pri-list">${pri
+      .map((k, i) => `<li><span class="pri-n">${i + 1}</span><span class="pri-t">${Core.DRAW_LABEL[k]}</span><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${k}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="上へ">↑</button><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${k}" data-d="1" ${i === pri.length - 1 ? "disabled" : ""} aria-label="下へ">↓</button></li>`)
+      .join("")}</ol></details>`;
+  }
+  A["pri-mv"] = (b) => {
+    const e = ev(),
+      all = Core.drawPriOf(e),
+      showPair = e.taikai && !isDbl(e) && e.type !== "team",
+      a = all.filter((k) => k !== "pair" || showPair),
+      i = a.indexOf(b.dataset.k),
+      j = i + Number(b.dataset.d);
+    if (i < 0 || j < 0 || j >= a.length) return;
+    [a[i], a[j]] = [a[j], a[i]];
+    e.drawPri = [...a, ...all.filter((k) => !a.includes(k))];
+    ui.priOpen = true;
+    commit();
+    render();
+  };
+  document.addEventListener(
+    "toggle",
+    (evt) => {
+      if (evt.target && evt.target.classList && evt.target.classList.contains("drawpri")) ui.priOpen = evt.target.open;
+    },
+    true
+  );
   /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
   function partnersFor(e) {
     if (!e.taikai || isDbl(e)) return {};
@@ -601,7 +629,7 @@
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県を早い回戦で当てない${e.taikai && !isDbl(e) ? "(ダブルスのペアは反対の山に)" : ""}</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県をばらけさせる</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>${e.spreadSchools ? drawPriHTML(e) : ""}
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st),

@@ -60,4 +60,16 @@ for (let t = 0; t < 10; t++) {
   if (!same) prefOk++;
 }
 ok(prefOk === 10, `同じ県は1回戦で当たらない(${prefOk}/10)`);
+// 優先順位: 学校と県がぶつかるとき、上にしたほうを守る
+{
+  // 8人: 学校A×4(県X)、学校B×4(県X以外にY)… 県と学校が反対の組み方になるよう作る
+  const mk2 = () => { const e = C.blankEvent({ mode: "tournament", type: "singles" }); for (let i = 0; i < 8; i++) e.players.push({ id: "q" + i, name: "q" + i, school: i % 2 ? "学校A" : "学校B", pref: i < 4 ? "県X" : "県Y", level: 3 }); return e; };
+  const firstRound = (e, f) => { let bad = 0; const sl = e.bracket.slots, pm = {}; e.players.forEach((p) => (pm[p.id] = p)); for (let i = 0; i < 8; i += 2) if (f(pm[sl[i]]) === f(pm[sl[i + 1]])) bad++; return bad; };
+  let sOk = 0, pOk = 0;
+  for (let t = 0; t < 10; t++) {
+    const a = mk2(); a.drawPri = ["school", "pref", "pair", "block", "rank"]; C.buildBracket(a, t); if (firstRound(a, (p) => p.school) === 0) sOk++;
+    const b = mk2(); b.drawPri = ["pref", "school", "pair", "block", "rank"]; C.buildBracket(b, t); if (firstRound(b, (p) => p.pref) === 0) pOk++;
+  }
+  ok(sOk === 10 && pOk === 10, `優先順位を上にしたほうが守られる(学校が上: 1回戦に同じ学校なし ${sOk}/10、県が上: 1回戦に同じ県なし ${pOk}/10)`);
+}
 console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
