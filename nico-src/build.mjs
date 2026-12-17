@@ -10,7 +10,7 @@ const src = join(root, "src"), out = join(root, "nico-new");
 mkdirSync(out, { recursive: true });
 const rd = (n) => readFileSync(join(src, n), "utf8");
 // 画面の土台(前の app-base.js)は src/base/ に機能ごとに分けてある。名前の順につなげて1つの (() => { ... })() にもどす
-const css = rd("style.css"), core = rd("core.js"), a = readdirSync(join(src, "base")).filter((n) => n.endsWith(".js")).sort().map((n) => rd("base/" + n)).join(""), b = rd("app-league.js"), c = rd("app-practice.js"), st = rd("app-stats.js"), tk = rd("app-taikai.js"), ss = rd("app-scoresheet.js"), tm = rd("app-team.js"), d = rd("app-roster.js"), cloud = rd("cloud.js"), share = rd("share.js"), qr = rd("vendor-qrcode.js"), ash = rd("app-share.js"), ppg = rd("print-pages.js"), head = rd("head.html").trim();
+const css = rd("style.css"), core = rd("core.js"), a = readdirSync(join(src, "base")).filter((n) => n.endsWith(".js")).sort().map((n) => rd("base/" + n)).join(""), b = rd("app-league.js"), c = rd("app-practice.js"), st = rd("app-stats.js"), tk = rd("app-taikai.js"), ss = rd("app-scoresheet.js"), tm = rd("app-team.js"), d = rd("app-roster.js"), cloud = rd("cloud.js"), share = rd("share.js"), qr = rd("vendor-qrcode.js"), ash = rd("app-share.js"), ppg = rd("print-pages.js"), head = rd("head.html").trim(), splash = rd("splash.html").trim();
 
 // 公開ページ用:ログイン(Supabase)の部品を入れる。claude.ai 版には入れない
 const page = (withCloud) => `<!doctype html>
@@ -21,7 +21,7 @@ ${head}
 ${css}
 </style></head>
 <body>
-<div class="bg-glow"></div><div class="bg-ring"></div>
+${withCloud ? splash + "\n" : ""}<div class="bg-glow"></div><div class="bg-ring"></div>
 <div id="app"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="print-area"></div>
 <script>
 ${core}
