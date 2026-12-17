@@ -59,6 +59,12 @@
     const extra = { taikai: { id: t.id, name: t.name, venue: t.venue || "" }, cat: c.cat, catOrder: order, createdAt: Date.now() };
     if (t.date) extra.date = t.date;
     App.newEvent(c.how, evName(t.name, c.cat), c.type, extra);
+    // 作ったあとは、種目の一覧(大会の画面)を出す
+    if (App.ev() && App.ev().taikai && App.ev().taikai.id === t.id) {
+      Object.assign(ui, { view: "taikai", taikaiId: t.id, tkAdd: false, confirmDel: null });
+      render();
+      scrollTo(0, 0);
+    }
   }
   F["taikai-create"] = (f) => {
     const d = new FormData(f),

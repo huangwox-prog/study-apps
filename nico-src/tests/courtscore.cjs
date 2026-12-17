@@ -8,7 +8,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
   await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦");
-  await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+  await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
   await p.evaluate(() => { const e = App.ev(); e.games = 3; for (let i = 0; i < 8; i++) e.players.push({ id: "s" + i, name: "選手" + i, school: "学校" + i, level: 3 }); App.makeBracket(e); App.ui.tab = "bracket"; App.render(); });
   const first = await p.$(".bcard");
   ok(!!first, `${W}: トーナメントの試合が、点数の欄つきのカードで並ぶ(押さなくても入れられる)`);
@@ -30,7 +30,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="bfilter"][data-f="all"]');
   await p.screenshot({ path: `/tmp/cs-t-${W}.png`, fullPage: true });
   // リーグ戦
-  await p.click('[data-action="open-taikai"]'); await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] label:has(input[value="league"])'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
+  await p.click('[data-action="open-taikai"]'); await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] label:has(input[value="league"])'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-row:nth-child(2) .tk-open"); await p.waitForTimeout(150);
   await p.evaluate(() => { const e = App.ev(); for (let i = 0; i < 8; i++) e.players.push({ id: "L" + i, name: "選手" + i, school: "学校" + (i % 4), level: 3 }); Core.autoAssign(e, 1); App.ui.tab = "matches"; App.render(); });
   const lm = await p.$(".lmatch");
   ok(!!lm && !!(await lm.$("input.court-in")) && !!(await lm.$("input.score")), `${W}: リーグ戦の試合にもコート番号と点数の欄`);

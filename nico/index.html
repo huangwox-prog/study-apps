@@ -6806,6 +6806,7 @@ ruby.nm rt {
   .lmatch { grid-template-columns: 1fr; padding: 8px; }
   .lm-num { flex-direction: row; justify-content: flex-start; gap: 8px; }
 }
+.m-side.a { align-items: flex-start; }
 
 </style></head>
 <body>
@@ -17334,6 +17335,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const extra = { taikai: { id: t.id, name: t.name, venue: t.venue || "" }, cat: c.cat, catOrder: order, createdAt: Date.now() };
     if (t.date) extra.date = t.date;
     App.newEvent(c.how, evName(t.name, c.cat), c.type, extra);
+    // 作ったあとは、種目の一覧(大会の画面)を出す
+    if (App.ev() && App.ev().taikai && App.ev().taikai.id === t.id) {
+      Object.assign(ui, { view: "taikai", taikaiId: t.id, tkAdd: false, confirmDel: null });
+      render();
+      scrollTo(0, 0);
+    }
   }
   F["taikai-create"] = (f) => {
     const d = new FormData(f),
