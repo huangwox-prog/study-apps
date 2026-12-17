@@ -62,7 +62,7 @@
         const shead =
           ui.plSort === "school" && sk0 !== lastSk
             ? ((lastSk = sk0),
-              `<tr class="school-head ${SC.cls(p.school)}"><td colspan="${cols}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span>${e.mode === "practice" && sk0 ? markChk(e, sk0) : ""}</td></tr>`)
+              `<tr class="school-head ${SC.cls(p.school)}"><td colspan="${cols}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span>${(e.mode === "practice" || e.taikai) && sk0 ? markChk(e, sk0) : ""}</td></tr>`)
             : "";
         const partner = Core.partnerOf(e, p.id);
         return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
@@ -100,8 +100,8 @@
     }
     ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校・チーム</th><th class="rk">ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
     ${
-      e.mode === "practice" && SC.list.length
-        ? `<div class="mark-box"><b>マーキング</b><span class="faint">自分の学校・チームにチェックすると、その選手全員が「対戦」「成績」で薄く塗られます(自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
+      (e.mode === "practice" || e.taikai) && SC.list.length
+        ? `<div class="mark-box"><b>マーキング</b><span class="faint">${e.taikai ? "自分の学校・チームにチェックすると、この大会の全部の実施種目で、その学校の選手がトーナメント表・試合のカードで薄く塗られます(" : "自分の学校・チームにチェックすると、その選手全員が「対戦」「成績」で薄く塗られます("}自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
         : SC.list.length > 1
           ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>`
           : ""

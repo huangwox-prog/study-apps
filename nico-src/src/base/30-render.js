@@ -174,6 +174,9 @@
       n.classList.toggle("is-mine", set.has(id));
     });
     app.querySelectorAll(".member").forEach((m) => m.classList.toggle("is-mine", !!m.querySelector(".plink.is-mine")));
+    // 大会運営: 学校で塗る(トーナメント表・試合のカード)
+    const ms = e && e.taikai ? App.markedSchools(e) : new Set();
+    app.querySelectorAll("[data-sch]").forEach((n) => n.classList.toggle("is-mine", ms.has(canonSchool(n.dataset.sch))));
   }
   App.markMine = markMine;
   App.render = render;

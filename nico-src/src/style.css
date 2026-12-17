@@ -6912,3 +6912,6 @@ ruby.nm rt {
 .m-scores .m-ss { display: block; margin: 0 auto 6px; white-space: nowrap; }
 .tm-head .m-ss { margin-left: auto; }
 .tk-share { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+/* 大会運営: マーキングした学校(自分の学校)を薄く塗る */
+.m-side.is-mine, .tm-head b.is-mine { background: var(--accent-soft); border-radius: 10px; box-shadow: inset 3px 0 0 var(--accent); }
+.bracket-svg text.bt.is-mine { fill: var(--accent); font-weight: 900; }

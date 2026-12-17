@@ -417,8 +417,13 @@
     "mark-school": (b) => {
       const e = ev();
       if (!e) return;
-      App.setMarkSchools(e, [b.dataset.s], !App.markedSchools(e).has(b.dataset.s));
-      Store.save(e);
+      const on = !App.markedSchools(e).has(b.dataset.s);
+      // 大会運営: 大会の全部の実施種目にそろえる
+      const all = e.taikai ? Object.values(events).filter((x) => x.taikai && x.taikai.id === e.taikai.id) : [e];
+      all.forEach((x) => {
+        App.setMarkSchools(x, [b.dataset.s], on);
+        Store.save(x);
+      });
       render();
     },
     "single-toggle": (b) => {
