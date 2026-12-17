@@ -115,7 +115,7 @@
         }</div>`;
       })
       .join("");
-    return `<button class="back-btn" data-action="home"><span>‹</span>はじめの画面</button>
+    return `${tkNavHTML(t.id, null)}
     <section class="hero tk-hero"><span class="kicker">大会運営</span>
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
@@ -126,8 +126,20 @@
       <div class="tk-list">${rows}</div>
       <p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p></section>`;
   };
-  /* 種目の画面のいちばん上: 大会へもどる */
-  App.taikaiBackHTML = (e) => `<button class="back-btn" data-action="open-taikai" data-id="${esc(e.taikai.id)}"><span>‹</span>${esc(e.taikai.name || "大会")}(種目の一覧)</button>`;
+  /* 大会の画面・種目の画面のいちばん上: パンくず(はじめの画面 › 大会 › 種目)と、種目を切り替えるタブ */
+  function tkNavHTML(tid, curId) {
+    const t = info(tid);
+    if (!t) return "";
+    const cur = curId && t.kids.find((x) => x.id === curId);
+    const crumb = `<nav class="tk-crumb" aria-label="いまの場所"><button class="link-btn" data-action="home">はじめの画面</button><span aria-hidden="true">›</span>${
+      cur ? `<button class="link-btn" data-action="open-taikai" data-id="${esc(tid)}">${esc(t.name)}</button><span aria-hidden="true">›</span><b>${esc(cur.cat || cur.name)}</b>` : `<b>${esc(t.name)}</b>`
+    }</nav>`;
+    const tabs = `<div class="tabs tk-tabs" role="tablist"><button class="tab ${cur ? "" : "is-active"}" role="tab" data-action="open-taikai" data-id="${esc(tid)}">種目の一覧</button>${t.kids
+      .map((x) => `<button class="tab ${cur && cur.id === x.id ? "is-active" : ""}" role="tab" data-action="open-event" data-id="${x.id}">${esc(x.cat || x.name)}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></button>`)
+      .join("")}</div>`;
+    return crumb + tabs;
+  }
+  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id);
 
   const setAll = (fn) => {
     const t = info(ui.taikaiId);
