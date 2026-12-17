@@ -31,7 +31,7 @@
       )
       .join("");
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チームを入れる</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map(Core.subName).join("→")})。1チーム1行で入れて、メンバーも入れておくとオーダーを選べます。ランクはシード・組み合わせに使います(5がいちばん強い)。</p></div></div>
-      <form class="tm-add" data-form="tm-add"><label class="field" style="flex:2"><span>チーム名(学校名) <em class="req">必須</em></span><input class="input" name="name" maxlength="30" required placeholder="例: 新庄東高校"></label><label class="field" style="flex:3"><span>メンバー(1行に1人。あとからでも入れられます)</span><textarea class="input" name="members" rows="2" placeholder="例:\n山田 太郎\n佐藤 次郎"></textarea></label><button class="btn btn-primary" type="submit">チームを足す</button></form>
+      <form class="tm-add" data-form="tm-add"><label class="field" style="flex:2"><span>チーム名(学校名) <em class="req">必須</em></span><input class="input" name="name" maxlength="30" required placeholder="例: 新庄東高校"></label><label class="field" style="flex:3"><span>メンバー(1行に1人。あとからでも入れられます)</span><textarea class="input" name="members" rows="2" placeholder="例:\n山田 太郎\n佐藤 次郎"></textarea></label><button class="btn btn-primary" type="submit">チームを追加</button></form>
       <p class="faint" style="margin:0">いま ${e.players.length}チーム</p>
       <div class="tm-list">${rows || `<p class="faint">まだチームがありません。</p>`}</div></section>`;
   }

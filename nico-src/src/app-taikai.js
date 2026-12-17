@@ -39,25 +39,32 @@
     <div class="field"><span>男女</span><div class="seg tk-seg">${SEXES.map(([v, l]) => `<label><input type="radio" name="sex" value="${v}" ${(pre.sex ?? "男子") === v ? "checked" : ""}><b>${l}</b></label>`).join("")}</div></div>
     <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${!pre.type || pre.type === "singles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label><label><input type="radio" name="type" value="team" ${pre.type === "team" ? "checked" : ""}><b>団体戦</b></label></div></div>
     <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><div class="seg tk-seg">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<label><input type="radio" name="fmt" value="${k}" ${i === 0 ? "checked" : ""}><b>${v.label}</b></label>`).join("")}</div></div>
-    <div class="field"><span>やり方</span><div class="choice-grid two">
-      <label class="choice"><input type="radio" name="how" value="tournament" ${pre.how !== "league" ? "checked" : ""}><b>トーナメント</b><span class="faint">シードつきの組み合わせ表</span></label>
-      <label class="choice"><input type="radio" name="how" value="league" ${pre.how === "league" ? "checked" : ""}><b>リーグ戦</b><span class="faint">ブロックごとの総当たり</span></label></div></div>
+    <p class="faint" style="margin:0">トーナメントかリーグ戦か(対戦方式)は、種目を開いた画面の「対戦方式」で、組み合わせを作る前ならいつでも変えられます。</p>
   </div>`;
+  /* アサミの「新規大会の設定」と同じく、大会を作るときに実施種目をまとめて選べる */
+  const PRESETS = [
+    ["男子", "singles"],
+    ["女子", "singles"],
+    ["男子", "doubles"],
+    ["女子", "doubles"],
+    ["混合", "doubles"],
+    ["男子", "team"],
+    ["女子", "team"],
+  ];
   const readCat = (d) => {
     let sex = String(d.get("sex") ?? "男子"),
       type = d.get("type") === "doubles" ? "doubles" : d.get("type") === "team" ? "team" : "singles";
     if (sex === "混合" && type === "singles") type = "doubles";
     const fmt = Core.TEAM_FMT[d.get("fmt")] ? String(d.get("fmt")) : "1d2s";
-    return { sex, type, fmt, how: d.get("how") === "league" ? "league" : "tournament", cat: catName(sex, type) };
+    return { sex, type, fmt, how: "tournament", cat: catName(sex, type) };
   };
   const evName = (tname, cat) => `${tname} ${cat}`.trim();
 
   App.taikaiCreateHTML = () => `<button class="back-btn" data-action="cancel-create"><span>‹</span>戻る</button>
-    <form class="card stack" data-form="taikai-create"><h2>大会を作る</h2>
-      <p class="faint" style="margin:0">大会の中に、男子シングルス・女子ダブルスのように種目を足していけます。種目ごとにトーナメントかリーグ戦を選べます。</p>
-      <label class="field"><span>大会名 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
-      <div class="row"><label class="field" style="flex:1"><span>日付</span><input class="input" type="date" name="date" value="${esc(new Date().toISOString().slice(0, 10))}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
-      <p class="faint" style="margin:0">種目(男子シングルス・女子ダブルスなど)は、作ったあとの画面で足していきます。</p>
+    <form class="card stack" data-form="taikai-create"><h2>新規大会の設定</h2>
+      <label class="field"><span>大会名称 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
+      <div class="row"><label class="field" style="flex:1"><span>開催日</span><input class="input" type="date" name="date" value="${esc(new Date().toISOString().slice(0, 10))}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
+      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b></label>`).join("")}</div></div>
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
 
   function makeKid(t, c, order) {
@@ -80,7 +87,11 @@
     const extra = { taikai: { id: t.id, name: t.name, venue: t.venue }, tkShell: true, cat: "", createdAt: Date.now() };
     if (t.date) extra.date = t.date;
     App.newEvent("league", t.name, "singles", extra);
-    Object.assign(ui, { view: "taikai", taikaiId: t.id, tkAdd: true, confirmDel: null });
+    d.getAll("ev").forEach((v, k) => {
+      const ps = PRESETS[+v];
+      if (ps) makeKid(t, { sex: ps[0], type: ps[1], fmt: "1d2s", how: "tournament", cat: catName(ps[0], ps[1]) }, k + 1);
+    });
+    Object.assign(ui, { view: "taikai", taikaiId: t.id, tkAdd: false, confirmDel: null });
     render();
     scrollTo(0, 0);
   };
@@ -132,11 +143,11 @@
     <section class="hero tk-hero"><span class="kicker">大会運営</span>
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
-      <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>
+      <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>
     </section>
-    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">種目</h2>${ui.tkAdd ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 種目を足す</button>`}</div>
-      ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">この種目を足す</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
-      <div class="tk-list">${rows || `<p class="tk-empty">まだ種目がありません。「＋ 種目を足す」で、男子シングルス・女子ダブルス・団体戦などを足してください。</p>`}</div>
+    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
+      ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
+      <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
     <div class="tk-del">${
       ui.tkDel
@@ -152,12 +163,21 @@
     const crumb = `<nav class="tk-crumb" aria-label="いまの場所"><button class="link-btn" data-action="home">はじめの画面</button><span aria-hidden="true">›</span>${
       cur ? `<button class="link-btn" data-action="open-taikai" data-id="${esc(tid)}">${esc(t.name)}</button><span aria-hidden="true">›</span><b>${esc(cur.cat || cur.name)}</b>` : `<b>${esc(t.name)}</b>`
     }</nav>`;
-    const tabs = `<div class="tabs tk-tabs" role="tablist"><button class="tab ${cur ? "" : "is-active"}" role="tab" data-action="open-taikai" data-id="${esc(tid)}">種目の一覧</button>${t.kids
+    const tabs = `<div class="tabs tk-tabs" role="tablist"><button class="tab ${cur ? "" : "is-active"}" role="tab" data-action="open-taikai" data-id="${esc(tid)}">大会(実施種目の一覧)</button>${t.kids
       .map((x) => `<button class="tab ${cur && cur.id === x.id ? "is-active" : ""}" role="tab" data-action="open-event" data-id="${x.id}">${esc(x.cat || x.name)}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></button>`)
       .join("")}</div>`;
     return crumb + tabs;
   }
-  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id);
+  /* 対戦方式設定(アサミと同じく、種目を作ったあとで決める)。組み合わせを作る前ならいつでも変えられる */
+  const started = (e) => (e.mode === "tournament" ? !!e.bracket : (e.leagues || []).length > 0);
+  function modeBarHTML(e) {
+    const lock = started(e);
+    const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${name}" data-v="${v}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
+    return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
+      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span>${seg("tk-fmt", e.teamFmt, Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.label]))}` : ""
+    }${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
+  }
+  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e);
 
   const setAll = (fn) => {
     const t = info(ui.taikaiId);
@@ -172,6 +192,26 @@
       Object.assign(ui, { view: "taikai", taikaiId: b.dataset.id, confirmDel: null, tkAdd: false, tkDel: false, createMode: null });
       render();
       scrollTo(0, 0);
+    },
+    "tk-mode": (b) => {
+      const e = App.ev();
+      if (!e || started(e) || e.mode === b.dataset.v) return;
+      e.mode = b.dataset.v === "league" ? "league" : "tournament";
+      e.leagues = [];
+      e.bracket = null;
+      if (e.mode === "league") e.seeds = {};
+      App.Store.save(e);
+      App.ui.tab = "players";
+      render();
+      toast(`対戦方式を「${e.mode === "league" ? "リーグ戦" : "トーナメント"}」にしました`);
+    },
+    "tk-fmt": (b) => {
+      const e = App.ev();
+      if (!e || started(e) || !Core.TEAM_FMT[b.dataset.v]) return;
+      e.teamFmt = b.dataset.v;
+      e.tie = {};
+      App.Store.save(e);
+      render();
     },
     "tk-del": () => {
       ui.tkDel = true;

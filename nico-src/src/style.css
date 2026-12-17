@@ -6883,3 +6883,9 @@ ruby.nm rt {
 .tk-empty { margin: 0; padding: 18px; border-radius: 14px; background: var(--surface-strong); color: var(--text-secondary); }
 .tk-del { display: flex; justify-content: flex-end; margin-top: 12px; }
 .tk-del .confirm { flex-direction: column; align-items: flex-start; }
+.tk-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-preset { padding: 8px 14px; border-radius: 999px; background: var(--surface-strong); border: 1px solid var(--hairline); cursor: pointer; }
+.tk-preset:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.tk-modebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--hairline); }
+.tk-mb-l { font-size: 0.82rem; font-weight: 800; color: var(--text-secondary); }
+.tk-mb-n { flex-basis: 100%; font-size: 0.8rem; }

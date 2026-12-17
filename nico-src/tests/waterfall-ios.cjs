@@ -50,14 +50,13 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     await check("大会を作る");
     await p.fill('form[data-form="taikai-create"] input[name=name]', "通しテスト大会");
     await p.fill('form[data-form="taikai-create"] input[name=venue]', "最上総合体育館");
-    await tap('form[data-form="taikai-create"] button[type=submit]'); await tap('form[data-form="taikai-add"] button[type=submit]');
+    await tap('form[data-form="taikai-create"] button[type=submit]'); await tap('[data-action="tk-add"]'); await tap('form[data-form="taikai-add"] button[type=submit]');
     ok(await p.evaluate(() => App.ui.view === "taikai"), `${dev}: 大会ができて種目の一覧`);
     await check("大会の画面");
     // 2. 種目を足す: 女子ダブルス リーグ、男子団体 1複2単 トーナメント
     await tap('[data-action="tk-add"]');
     await tap('form[data-form="taikai-add"] label:has(input[value="女子"])');
     await tap('form[data-form="taikai-add"] label:has(input[value="doubles"])');
-    await tap('form[data-form="taikai-add"] label:has(input[value="league"])');
     await check("種目を足す");
     await tap('form[data-form="taikai-add"] button[type=submit]');
     await tap('[data-action="tk-add"]');
@@ -105,6 +104,8 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     // 4. タブで女子ダブルスへ
     await tap(".tk-tabs .tab:nth-child(3)");
     ok(await p.evaluate(() => App.ev() && App.ev().cat === "女子ダブルス"), `${dev}: 種目のタブで女子ダブルスへ`);
+    await tap('[data-action="tk-mode"][data-v="league"]');
+    ok(await p.evaluate(() => App.ev().mode === "league"), `${dev}: 対戦方式をリーグ戦に変えられる`);
     await p.evaluate(() => { const e = App.ev(); const sc = ["新庄東", "新庄北", "金山", "最上"]; for (let i = 0; i < 16; i++) e.players.push({ id: "w" + i, name: "女子" + i, school: sc[(i >> 1) % 4], level: 3 }); for (let i = 0; i < 8; i++) e.pairs.push({ id: "wp" + i, a: "w" + 2 * i, b: "w" + (2 * i + 1), level: 3 }); App.Store.save(e); App.render(); });
     await tap('[data-action="tab"][data-tab="leagues"]');
     await check("リーグ分け");
