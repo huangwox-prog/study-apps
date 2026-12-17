@@ -6925,6 +6925,9 @@ ruby.nm rt {
 .samples-row b { color: var(--text); font-size: 0.86rem; min-width: 7.5em; }
 .tm-mems { display: flex; flex-wrap: wrap; gap: 6px; }
 .tm-mems span { padding: 3px 10px; border-radius: 999px; background: var(--surface-strong); font-size: 0.85rem; }
+/* 試合のカードのまん中(点数の上)に「スコアシートを印刷」 */
+.m-scores .m-ss { display: block; margin: 0 auto 6px; white-space: nowrap; }
+.tm-head .m-ss { margin-left: auto; }
 
 </style></head>
 <body>
@@ -13948,7 +13951,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       lv = liveOf(e, k, o, o.started);
     if (e.type === "team" && App.tieHTML) return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${App.tieHTML(e, a, b)}</div>`;
     return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
-    <div class="m-scores">${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
+    <div class="m-scores">${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc("l:" + keyOf(a, b))}">スコアシートを印刷</button>`}${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
     <div class="m-side b ${o.winner === b ? "win" : ""}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
   }
   function matchesHTML(e) {
@@ -14113,9 +14116,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function bracketSVG(e, st) {
     const em = entryMap(e),
       { N, K, rounds, slots } = st,
-      rowH = 28,
-      colW = 46,
-      gap = 170,
+      rowH = 30,
+      colW = 58,
+      gap = 150,
       top = 62,
       nameW = isDbl(e) ? 260 : 210,
       half = N / 2,
@@ -14214,7 +14217,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         nm = (id, c) => (id && id !== "?" && em[id] ? esc(nameFlat(em[id])) : who(c));
       out += `<text class="blabel" x="${cx}" y="${y - 18}">${x.label}</text><text class="bt" x="${cx - 70}" y="${y + 4}" text-anchor="end">${nm(x.a, x.L)}</text><text class="bt" x="${cx + 70}" y="${y + 4}" text-anchor="start">${nm(x.b, x.R)}</text><path class="bl${hl(x, x.a) ? " hl" : ""}" d="M${cx - 64} ${y}H${cx}"/><path class="bl${hl(x, x.b) ? " hl" : ""}" d="M${cx + 64} ${y}H${cx}"/>${box(x, cx, y)}`;
     });
-    return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="トーナメント表">${out}</svg>`;
+    // 画面の幅いっぱいに広げる(小さい画面では元の大きさで横にスクロール。広げすぎないよう1.7倍まで)
+    return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${Math.round(W * 1.7)}px;height:auto" role="img" aria-label="トーナメント表">${out}</svg>`;
   }
   /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
   function partnersFor(e) {
@@ -14469,8 +14473,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }).join("");
     const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
     if (e.type === "team" && App.tieHTML)
-      return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b)}</div></div>`;
-    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}${o.winner ? "" : `<button class="link-btn bc-ss" data-action="print-scoresheet" data-k="${esc(k)}">この試合の審判用紙</button>`}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+      return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b, n.o || {})}</div></div>`;
+    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">スコアシートを印刷</button>`}${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* トーナメント表の試合を押したとき: その試合の審判用紙 / 点数を入れる */
   function bmenuHTML(e, st) {
@@ -18109,7 +18113,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ui.bmenu = null;
         App.render();
       }
-      printSheets(b.dataset.k);
+      let k = b.dataset.k;
+      // 団体戦の対戦カードから: チーム2つから試合の鍵を探す
+      const ta = b.dataset.teamA,
+        tb = b.dataset.teamB,
+        e = ev();
+      if (ta && tb && e && e.mode === "tournament") {
+        const n = Core.bracketMatches(Core.bracketState(e)).find((x) => (x.a === ta && x.b === tb) || (x.a === tb && x.b === ta));
+        if (n) k = "b:" + n.mid;
+      }
+      printSheets(k);
     },
   });
 })();
@@ -18157,10 +18170,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
 
   /* ---------- 1対戦(チーム対チーム)の入力 ---------- */
-  function tieHTML(e, a, b) {
+  function tieHTML(e, a, b, oIn) {
     const em = Core.entryMap(e);
     const subs = Core.tieOf(e, a, b),
-      o = Core.outcome(e, a, b),
+      o = oIn || Core.outcome(e, a, b),
       ng = e.subGames === 1 ? 1 : 3;
     const cur = `data-a="${a}" data-b="${b}"`;
     const pick = (side, i, j, val, team) => {
@@ -18186,9 +18199,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       })
       .join("");
     const won = (x) => subs.filter((s) => s.o.winner === x).length;
-    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}">${esc(em[b].name)}</b>${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
+    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}">${esc(em[b].name)}</b>${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">スコアシートを印刷</button>`}${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
   }
-  App.tieHTML = (e, a, b) => (isTeam(e) ? tieHTML(e, a, b) : "");
+  App.tieHTML = (e, a, b, o) => (isTeam(e) ? tieHTML(e, a, b, o) : "");
 
   /* 入れたら: リーグ戦は results、トーナメントは bracket の結果にそろえる */
   function sync(e, a, b) {

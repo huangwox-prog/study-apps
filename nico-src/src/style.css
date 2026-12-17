@@ -6908,3 +6908,6 @@ ruby.nm rt {
 .samples-row b { color: var(--text); font-size: 0.86rem; min-width: 7.5em; }
 .tm-mems { display: flex; flex-wrap: wrap; gap: 6px; }
 .tm-mems span { padding: 3px 10px; border-radius: 999px; background: var(--surface-strong); font-size: 0.85rem; }
+/* 試合のカードのまん中(点数の上)に「スコアシートを印刷」 */
+.m-scores .m-ss { display: block; margin: 0 auto 6px; white-space: nowrap; }
+.tm-head .m-ss { margin-left: auto; }

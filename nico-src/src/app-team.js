@@ -41,10 +41,10 @@
   });
 
   /* ---------- 1対戦(チーム対チーム)の入力 ---------- */
-  function tieHTML(e, a, b) {
+  function tieHTML(e, a, b, oIn) {
     const em = Core.entryMap(e);
     const subs = Core.tieOf(e, a, b),
-      o = Core.outcome(e, a, b),
+      o = oIn || Core.outcome(e, a, b),
       ng = e.subGames === 1 ? 1 : 3;
     const cur = `data-a="${a}" data-b="${b}"`;
     const pick = (side, i, j, val, team) => {
@@ -70,9 +70,9 @@
       })
       .join("");
     const won = (x) => subs.filter((s) => s.o.winner === x).length;
-    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}">${esc(em[b].name)}</b>${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
+    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}">${esc(em[b].name)}</b>${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">スコアシートを印刷</button>`}${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
   }
-  App.tieHTML = (e, a, b) => (isTeam(e) ? tieHTML(e, a, b) : "");
+  App.tieHTML = (e, a, b, o) => (isTeam(e) ? tieHTML(e, a, b, o) : "");
 
   /* 入れたら: リーグ戦は results、トーナメントは bracket の結果にそろえる */
   function sync(e, a, b) {

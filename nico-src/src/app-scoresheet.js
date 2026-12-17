@@ -118,7 +118,16 @@
         ui.bmenu = null;
         App.render();
       }
-      printSheets(b.dataset.k);
+      let k = b.dataset.k;
+      // 団体戦の対戦カードから: チーム2つから試合の鍵を探す
+      const ta = b.dataset.teamA,
+        tb = b.dataset.teamB,
+        e = ev();
+      if (ta && tb && e && e.mode === "tournament") {
+        const n = Core.bracketMatches(Core.bracketState(e)).find((x) => (x.a === ta && x.b === tb) || (x.a === tb && x.b === ta));
+        if (n) k = "b:" + n.mid;
+      }
+      printSheets(k);
     },
   });
 })();
