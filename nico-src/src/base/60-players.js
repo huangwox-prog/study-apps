@@ -1,5 +1,5 @@
   // ---- src/base/60-players.js: 選手の詳細・選手とペア・名簿の貼り付け。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
-  /* ============ 選手の詳細(学年・県・ブロック) ============ */
+  /* ============ 選手の詳細(学年・県・地区。地区は前の「ブロック」) ============ */
   const PREFS =
     "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(
       " "
@@ -12,10 +12,10 @@
   function detailFields(p, attr) {
     const f = (name, label, list, ph) =>
       `<label class="field"><span>${label}</span><input class="input" ${attr(name)} list="${list}" maxlength="12" autocomplete="off" placeholder="${ph}" value="${esc(p[name] || "")}"></label>`;
-    return `<label class="field"><span>学年 ${gradeOrderBtn()}</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "ブロック", "blocks", "例: 東北")}`;
+    return `<label class="field"><span>学年 ${gradeOrderBtn()}</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "地区", "blocks", "例: 最上地区")}`;
   }
 
-  /* 県・ブロックは、同じ高校なら同じ。1人に入れたら、同じ学校の全員に自動で入れる */
+  /* 県・地区は、同じ高校なら同じ。1人に入れたら、同じ学校の全員に自動で入れる */
   const sameSchool = (e, p) =>
     (p.school || "").trim()
       ? e.players.filter((q) => q.id !== p.id && (q.school || "").trim() === p.school.trim())

@@ -7624,18 +7624,48 @@ const Core = (() => {
         decide(third);
       }
     }
+    /* 5〜8位決定戦(えらんだときだけ): 準々決勝で負けた4人で2試合 → 勝った2人で5位決定戦、負けた2人で7位決定戦 */
+    const extra = [];
+    if (e.tFifth && K >= 3) {
+      const qf = rounds[K - 3];
+      if (qf.length === 4 && qf.every((n) => n.real)) {
+        const lose = (s) => (s.o && s.o.winner ? (s.o.winner === s.a ? s.b : s.a) : "?");
+        const win = (s) => (s.o && s.o.winner ? s.o.winner : "?");
+        const mk = (mid, a, b, L, R, src, label) => {
+          const n = { r: K, mid, a, b, L, R, real: true, isExtra: true, src, label };
+          decide(n);
+          extra.push(n);
+          return n;
+        };
+        const x1 = mk("p58a", lose(qf[0]), lose(qf[1]), qf[0], qf[1], "loser", "5〜8位決定戦");
+        const x2 = mk("p58b", lose(qf[2]), lose(qf[3]), qf[2], qf[3], "loser", "5〜8位決定戦");
+        mk("p7", lose(x1), lose(x2), x1, x2, "loser", "7位決定戦");
+        mk("p5", win(x1), win(x2), x1, x2, "winner", "5位決定戦");
+      }
+    }
     let num = 1;
     for (let r = 0; r < K - 1; r++)
       rounds[r].forEach((n) => {
         if (n.real) n.num = num++;
       });
+    extra.forEach((n) => (n.num = num++));
     if (third) third.num = num++;
     const final = rounds[K - 1][0];
     if (final.real) final.num = num++;
     rounds.forEach((nodes) => nodes.forEach((n) => (n.label = roundName(K, n.r))));
     if (third) third.label = "3位決定戦";
     const champion = final.real ? (final.o && final.o.winner) || null : final.out || null;
-    return { N, K, slots, rounds, third, final, champion };
+    // 5〜8位(決まった人だけ)
+    const pl = (mid) => extra.find((n) => n.mid === mid);
+    const place = {};
+    [["p5", 5], ["p7", 7]].forEach(([mid, at]) => {
+      const n = pl(mid);
+      if (n && n.o && n.o.winner) {
+        place[at] = n.o.winner;
+        place[at + 1] = n.o.winner === n.a ? n.b : n.a;
+      }
+    });
+    return { N, K, slots, rounds, third, extra, place, final, champion };
   }
   function bracketMatches(st) {
     const list = [];
@@ -7645,10 +7675,12 @@ const Core = (() => {
       })
     );
     if (st.third) list.push(st.third);
+    (st.extra || []).forEach((n) => list.push(n));
     return list.sort((x, y) => x.num - y.num);
   }
   function findNode(st, mid) {
     if (mid === "third") return st.third;
+    if (/^p(58a|58b|5|7)$/.test(mid)) return (st.extra || []).find((n) => n.mid === mid) || null;
     for (const nodes of st.rounds) for (const n of nodes) if (n.mid === mid) return n;
     return null;
   }
@@ -7823,7 +7855,7 @@ const Core = (() => {
   const blockKey = (p) =>
     String(p.block || "")
       .trim()
-      .replace(/ブロック$/, "");
+      .replace(/(ブロック|地区)$/, "");
   /* 学年: 1〜6 = 中1〜高3(前からの値)、11〜16 = 小1〜小6。0 = なし
      gradeOrd は、上下を比べる数(小1=1 … 小6=6, 中1=7 … 高3=12) */
   const GRADE_LABEL = { 1: "中1", 2: "中2", 3: "中3", 4: "高1", 5: "高2", 6: "高3", 11: "小1", 12: "小2", 13: "小3", 14: "小4", 15: "小5", 16: "小6" };
@@ -8742,6 +8774,7 @@ const Core = (() => {
     else delete e.taikai;
     if (e.taikai) e.cat = String(e.cat || "").slice(0, 30);
     else delete e.cat;
+    e.tFifth = !!e.tFifth;
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";
@@ -12191,7 +12224,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   // ---- src/base/60-players.js: 選手の詳細・選手とペア・名簿の貼り付け。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
-  /* ============ 選手の詳細(学年・県・ブロック) ============ */
+  /* ============ 選手の詳細(学年・県・地区。地区は前の「ブロック」) ============ */
   const PREFS =
     "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(
       " "
@@ -12204,10 +12237,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function detailFields(p, attr) {
     const f = (name, label, list, ph) =>
       `<label class="field"><span>${label}</span><input class="input" ${attr(name)} list="${list}" maxlength="12" autocomplete="off" placeholder="${ph}" value="${esc(p[name] || "")}"></label>`;
-    return `<label class="field"><span>学年 ${gradeOrderBtn()}</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "ブロック", "blocks", "例: 東北")}`;
+    return `<label class="field"><span>学年 ${gradeOrderBtn()}</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "地区", "blocks", "例: 最上地区")}`;
   }
 
-  /* 県・ブロックは、同じ高校なら同じ。1人に入れたら、同じ学校の全員に自動で入れる */
+  /* 県・地区は、同じ高校なら同じ。1人に入れたら、同じ学校の全員に自動で入れる */
   const sameSchool = (e, p) =>
     (p.school || "").trim()
       ? e.players.filter((q) => q.id !== p.id && (q.school || "").trim() === p.school.trim())
@@ -13282,7 +13315,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const same = k === "pref" || k === "block" ? shareSchool(ev(), p, k) : [];
       if (same.length) {
         commit();
-        toast(`${p.school}の全員(${same.length + 1}人)の${k === "pref" ? "県" : "ブロック"}をそろえました`);
+        toast(`${p.school}の全員(${same.length + 1}人)の${k === "pref" ? "県" : "地区"}をそろえました`);
       }
       [p, ...same].forEach((q) => {
         const n = document.querySelector(`[data-detail="${q.id}"]`);
@@ -13759,7 +13792,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     );
     const bottom = top + maxRows * rowH,
       thirdY = bottom + 46,
-      H = st.third ? thirdY + 30 : bottom + 14;
+      ex = st.extra || [],
+      exY = (st.third ? thirdY + 30 : bottom + 14) + 34,
+      H = ex.length ? exY + ex.length * 46 : st.third ? thirdY + 30 : bottom + 14;
     let out = "";
     const box = (n, x, y) =>
       `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
@@ -13817,6 +13852,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const nm = (id) => (id && id !== "?" ? esc(nameFlat(em[id])) : "(準決勝の敗者)");
       out += `<text class="blabel" x="${cx}" y="${thirdY - 20}">3位決定戦</text><text class="bt" x="${cx - 70}" y="${thirdY + 4}" text-anchor="end">${nm(t.a)}</text><text class="bt" x="${cx + 70}" y="${thirdY + 4}" text-anchor="start">${nm(t.b)}</text><path class="bl${hl(t, t.a) ? " hl" : ""}" d="M${cx - 64} ${thirdY}H${cx}"/><path class="bl${hl(t, t.b) ? " hl" : ""}" d="M${cx + 64} ${thirdY}H${cx}"/>${box(t, cx, thirdY)}`;
     }
+    // 5〜8位決定戦
+    ex.forEach((x, k) => {
+      const y = exY + k * 46,
+        who = (c) => (c && c.num ? `(第${c.num}試合の${x.src === "winner" ? "勝者" : "敗者"})` : "(未定)"),
+        nm = (id, c) => (id && id !== "?" && em[id] ? esc(nameFlat(em[id])) : who(c));
+      out += `<text class="blabel" x="${cx}" y="${y - 18}">${x.label}</text><text class="bt" x="${cx - 70}" y="${y + 4}" text-anchor="end">${nm(x.a, x.L)}</text><text class="bt" x="${cx + 70}" y="${y + 4}" text-anchor="start">${nm(x.b, x.R)}</text><path class="bl${hl(x, x.a) ? " hl" : ""}" d="M${cx - 64} ${y}H${cx}"/><path class="bl${hl(x, x.b) ? " hl" : ""}" d="M${cx + 64} ${y}H${cx}"/>${box(x, cx, y)}`;
+    });
     return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="トーナメント表">${out}</svg>`;
   }
   /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
@@ -13860,7 +13902,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       cx = W / 2,
       half = N / 2,
       top = 92,
-      bottom = H - (st.third ? 110 : 30);
+      bottom = H - (st.third ? 110 : 30) - ((st.extra || []).length ? 88 : 0);
     const rowsOf = (h) => slots.slice(h * half, (h + 1) * half).filter(Boolean).length,
       maxRows = Math.max(rowsOf(0), rowsOf(1), 1),
       rowH = Math.min(100, (bottom - top) / maxRows),
@@ -13962,7 +14004,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     const t = st.third;
     if (t) {
-      const ty = Math.min(H - 62, top + maxRows * rowH + 70);
+      const ty = Math.min(H - 62 - ((st.extra || []).length ? 88 : 0), top + maxRows * rowH + 70);
       out += `<text x="${cx}" y="${ty - 22}" font-size="${numFs + 1}" text-anchor="middle">3位決定戦</text><path d="M${cx - 28} ${ty + 26}V${ty}H${cx + 28}V${ty + 26}M${cx} ${ty}V${ty - 10}"/><text x="${cx}" y="${ty + numFs + 3}" font-size="${numFs}" text-anchor="middle">${t.num}</text>`;
       // 3位決定戦: 2人の名前と結果も書く
       const ta = t.a && em[t.a], tb = t.b && em[t.b];
@@ -13971,6 +14013,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const sc = scoreOf(t);
       if (sc) out += `<text x="${cx}" y="${ty + 54}" font-size="${numFs * 0.8}" fill="#d11" text-anchor="middle">${esc(sc)}</text>`;
     }
+    // 5〜8位決定戦: いちばん下に1行ずつ
+    (st.extra || []).forEach((x, k) => {
+      const y = H - 84 + k * 18,
+        nm = (id) => (id && id !== "?" && em[id] ? nameFlat(em[id]) : "(未定)"),
+        sc = scoreOf(x),
+        wa = x.o && x.o.winner === x.a,
+        wb = x.o && x.o.winner === x.b;
+      out += `<text x="40" y="${y}" font-size="${numFs}">第${x.num}試合 ${x.label}</text><text x="${cx - 20}" y="${y}" font-size="${numFs}" text-anchor="end"${wa ? ' font-weight="700" fill="#d11"' : ""}>${esc(nm(x.a))}</text><text x="${cx}" y="${y}" font-size="${numFs * 0.85}" text-anchor="middle" fill="#d11">${esc(sc || "−")}</text><text x="${cx + 20}" y="${y}" font-size="${numFs}"${wb ? ' font-weight="700" fill="#d11"' : ""}>${esc(nm(x.b))}</text>`;
+    });
     const sub = `トーナメント・${dbl ? "ダブルス" : "シングルス"}(${App.countText(e, Object.keys(leafY).length)})　${e.date || ""}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" fill="#000"><text x="${cx}" y="38" font-size="22" font-weight="700" text-anchor="middle">${esc(e.name)}</text><text x="${cx}" y="62" font-size="12" text-anchor="middle">${esc(sub)}</text><g fill="none" stroke="#000" stroke-width="1.3">${out.match(/<path[^>]*>/g)?.join("") || ""}</g>${out.replace(/<path[^>]*>/g, "")}</svg>`;
   }
@@ -13980,7 +14031,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       id = side === 0 ? n.a : n.b;
     if (id && id !== "?" && em[id]) return { text: nameFlat(em[id]), id };
     const c = side === 0 ? n.L : n.R;
-    if (n.isThird) return { text: c && c.num ? `第${c.num}試合の敗者` : "未定" };
+    if (n.isThird || (n.isExtra && n.src === "loser")) return { text: c && c.num ? `第${c.num}試合の敗者` : "未定" };
+    if (n.isExtra) return { text: c && c.num ? `第${c.num}試合の勝者` : "未定" };
     let cc = c;
     while (cc && !cc.real && cc.L) cc = cc.L.cnt ? cc.L : cc.R;
     return { text: cc && cc.num ? `第${cc.num}試合の勝者` : "未定" };
@@ -14000,7 +14052,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・県・ブロックを早い回戦で当てない${e.taikai && !isDbl(e) ? "(ダブルスのペアは反対の山に)" : ""}</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県を早い回戦で当てない${e.taikai && !isDbl(e) ? "(ダブルスのペアは反対の山に)" : ""}</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st),
@@ -14058,7 +14110,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         : [];
     const card = (l, id) =>
       `<div class="rank-card"><span class="faint">${l}</span><b>${id && em[id] ? nameRb(em[id]) : "—"}</b><span class="pschool">${id && em[id] ? esc(em[id].school) : ""}</span></div>`;
-    return `<section class="card"><h2 style="margin-bottom:12px">順位</h2><div class="ranks">${card("優勝", champ)}${card("準優勝", runner)}${(thirds.length ? thirds : [null]).map((id) => card("3位", id)).join("")}</div></section>`;
+    const pl = st.place || {},
+      more = (st.extra || []).length ? [5, 6, 7, 8].map((k) => card(`${k}位`, pl[k] || null)).join("") : "";
+    return `<section class="card"><h2 style="margin-bottom:12px">順位</h2><div class="ranks">${card("優勝", champ)}${card("準優勝", runner)}${(thirds.length ? thirds : [null]).map((id) => card("3位", id)).join("")}${more}</div></section>`;
   }
   App.views.leagues = leaguesHTML;
   App.views.matches = matchesHTML;
@@ -14199,6 +14253,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     spread: (t) => {
       const e = ev();
       e.spreadSchools = t.checked;
+      commit();
+      render();
+    },
+    "t-fifth": (t) => {
+      const e = ev();
+      e.tFifth = t.checked;
       commit();
       render();
     },
@@ -14589,7 +14649,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     level: ["ランクが近い人と当てる", "ランクの差が小さい相手に当てます"],
     grade: ["近い学年どうしで組む", "学年が入っている人だけ、学年の近い相手に当てます"],
     pref: ["同じ県どうしを避ける", "県が入っている人だけ、同じ県どうしを避けます"],
-    block: ["同じブロックどうしを避ける", "ブロックが入っている人だけ、同じブロックどうしを避けます"],
+    block: ["同じ地区どうしを避ける", "地区が入っている人だけ、同じ地区どうしを避けます"],
   };
   const prioOn = (e, k) => Core.PRIO_ON[k](e.practice);
   /* 画面の並び:使う項目を上にまとめ、使わない項目は下に分ける(使わない項目は計算に関係しないので、並びを変えても組み方は同じ) */

@@ -827,18 +827,48 @@ const Core = (() => {
         decide(third);
       }
     }
+    /* 5〜8位決定戦(えらんだときだけ): 準々決勝で負けた4人で2試合 → 勝った2人で5位決定戦、負けた2人で7位決定戦 */
+    const extra = [];
+    if (e.tFifth && K >= 3) {
+      const qf = rounds[K - 3];
+      if (qf.length === 4 && qf.every((n) => n.real)) {
+        const lose = (s) => (s.o && s.o.winner ? (s.o.winner === s.a ? s.b : s.a) : "?");
+        const win = (s) => (s.o && s.o.winner ? s.o.winner : "?");
+        const mk = (mid, a, b, L, R, src, label) => {
+          const n = { r: K, mid, a, b, L, R, real: true, isExtra: true, src, label };
+          decide(n);
+          extra.push(n);
+          return n;
+        };
+        const x1 = mk("p58a", lose(qf[0]), lose(qf[1]), qf[0], qf[1], "loser", "5〜8位決定戦");
+        const x2 = mk("p58b", lose(qf[2]), lose(qf[3]), qf[2], qf[3], "loser", "5〜8位決定戦");
+        mk("p7", lose(x1), lose(x2), x1, x2, "loser", "7位決定戦");
+        mk("p5", win(x1), win(x2), x1, x2, "winner", "5位決定戦");
+      }
+    }
     let num = 1;
     for (let r = 0; r < K - 1; r++)
       rounds[r].forEach((n) => {
         if (n.real) n.num = num++;
       });
+    extra.forEach((n) => (n.num = num++));
     if (third) third.num = num++;
     const final = rounds[K - 1][0];
     if (final.real) final.num = num++;
     rounds.forEach((nodes) => nodes.forEach((n) => (n.label = roundName(K, n.r))));
     if (third) third.label = "3位決定戦";
     const champion = final.real ? (final.o && final.o.winner) || null : final.out || null;
-    return { N, K, slots, rounds, third, final, champion };
+    // 5〜8位(決まった人だけ)
+    const pl = (mid) => extra.find((n) => n.mid === mid);
+    const place = {};
+    [["p5", 5], ["p7", 7]].forEach(([mid, at]) => {
+      const n = pl(mid);
+      if (n && n.o && n.o.winner) {
+        place[at] = n.o.winner;
+        place[at + 1] = n.o.winner === n.a ? n.b : n.a;
+      }
+    });
+    return { N, K, slots, rounds, third, extra, place, final, champion };
   }
   function bracketMatches(st) {
     const list = [];
@@ -848,10 +878,12 @@ const Core = (() => {
       })
     );
     if (st.third) list.push(st.third);
+    (st.extra || []).forEach((n) => list.push(n));
     return list.sort((x, y) => x.num - y.num);
   }
   function findNode(st, mid) {
     if (mid === "third") return st.third;
+    if (/^p(58a|58b|5|7)$/.test(mid)) return (st.extra || []).find((n) => n.mid === mid) || null;
     for (const nodes of st.rounds) for (const n of nodes) if (n.mid === mid) return n;
     return null;
   }
@@ -1026,7 +1058,7 @@ const Core = (() => {
   const blockKey = (p) =>
     String(p.block || "")
       .trim()
-      .replace(/ブロック$/, "");
+      .replace(/(ブロック|地区)$/, "");
   /* 学年: 1〜6 = 中1〜高3(前からの値)、11〜16 = 小1〜小6。0 = なし
      gradeOrd は、上下を比べる数(小1=1 … 小6=6, 中1=7 … 高3=12) */
   const GRADE_LABEL = { 1: "中1", 2: "中2", 3: "中3", 4: "高1", 5: "高2", 6: "高3", 11: "小1", 12: "小2", 13: "小3", 14: "小4", 15: "小5", 16: "小6" };
@@ -1945,6 +1977,7 @@ const Core = (() => {
     else delete e.taikai;
     if (e.taikai) e.cat = String(e.cat || "").slice(0, 30);
     else delete e.cat;
+    e.tFifth = !!e.tFifth;
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";

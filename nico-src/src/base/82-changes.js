@@ -44,7 +44,7 @@
       const same = k === "pref" || k === "block" ? shareSchool(ev(), p, k) : [];
       if (same.length) {
         commit();
-        toast(`${p.school}の全員(${same.length + 1}人)の${k === "pref" ? "県" : "ブロック"}をそろえました`);
+        toast(`${p.school}の全員(${same.length + 1}人)の${k === "pref" ? "県" : "地区"}をそろえました`);
       }
       [p, ...same].forEach((q) => {
         const n = document.querySelector(`[data-detail="${q.id}"]`);

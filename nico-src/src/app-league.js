@@ -238,7 +238,9 @@
     );
     const bottom = top + maxRows * rowH,
       thirdY = bottom + 46,
-      H = st.third ? thirdY + 30 : bottom + 14;
+      ex = st.extra || [],
+      exY = (st.third ? thirdY + 30 : bottom + 14) + 34,
+      H = ex.length ? exY + ex.length * 46 : st.third ? thirdY + 30 : bottom + 14;
     let out = "";
     const box = (n, x, y) =>
       `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
@@ -296,6 +298,13 @@
       const nm = (id) => (id && id !== "?" ? esc(nameFlat(em[id])) : "(準決勝の敗者)");
       out += `<text class="blabel" x="${cx}" y="${thirdY - 20}">3位決定戦</text><text class="bt" x="${cx - 70}" y="${thirdY + 4}" text-anchor="end">${nm(t.a)}</text><text class="bt" x="${cx + 70}" y="${thirdY + 4}" text-anchor="start">${nm(t.b)}</text><path class="bl${hl(t, t.a) ? " hl" : ""}" d="M${cx - 64} ${thirdY}H${cx}"/><path class="bl${hl(t, t.b) ? " hl" : ""}" d="M${cx + 64} ${thirdY}H${cx}"/>${box(t, cx, thirdY)}`;
     }
+    // 5〜8位決定戦
+    ex.forEach((x, k) => {
+      const y = exY + k * 46,
+        who = (c) => (c && c.num ? `(第${c.num}試合の${x.src === "winner" ? "勝者" : "敗者"})` : "(未定)"),
+        nm = (id, c) => (id && id !== "?" && em[id] ? esc(nameFlat(em[id])) : who(c));
+      out += `<text class="blabel" x="${cx}" y="${y - 18}">${x.label}</text><text class="bt" x="${cx - 70}" y="${y + 4}" text-anchor="end">${nm(x.a, x.L)}</text><text class="bt" x="${cx + 70}" y="${y + 4}" text-anchor="start">${nm(x.b, x.R)}</text><path class="bl${hl(x, x.a) ? " hl" : ""}" d="M${cx - 64} ${y}H${cx}"/><path class="bl${hl(x, x.b) ? " hl" : ""}" d="M${cx + 64} ${y}H${cx}"/>${box(x, cx, y)}`;
+    });
     return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="トーナメント表">${out}</svg>`;
   }
   /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
@@ -339,7 +348,7 @@
       cx = W / 2,
       half = N / 2,
       top = 92,
-      bottom = H - (st.third ? 110 : 30);
+      bottom = H - (st.third ? 110 : 30) - ((st.extra || []).length ? 88 : 0);
     const rowsOf = (h) => slots.slice(h * half, (h + 1) * half).filter(Boolean).length,
       maxRows = Math.max(rowsOf(0), rowsOf(1), 1),
       rowH = Math.min(100, (bottom - top) / maxRows),
@@ -441,7 +450,7 @@
     }
     const t = st.third;
     if (t) {
-      const ty = Math.min(H - 62, top + maxRows * rowH + 70);
+      const ty = Math.min(H - 62 - ((st.extra || []).length ? 88 : 0), top + maxRows * rowH + 70);
       out += `<text x="${cx}" y="${ty - 22}" font-size="${numFs + 1}" text-anchor="middle">3位決定戦</text><path d="M${cx - 28} ${ty + 26}V${ty}H${cx + 28}V${ty + 26}M${cx} ${ty}V${ty - 10}"/><text x="${cx}" y="${ty + numFs + 3}" font-size="${numFs}" text-anchor="middle">${t.num}</text>`;
       // 3位決定戦: 2人の名前と結果も書く
       const ta = t.a && em[t.a], tb = t.b && em[t.b];
@@ -450,6 +459,15 @@
       const sc = scoreOf(t);
       if (sc) out += `<text x="${cx}" y="${ty + 54}" font-size="${numFs * 0.8}" fill="#d11" text-anchor="middle">${esc(sc)}</text>`;
     }
+    // 5〜8位決定戦: いちばん下に1行ずつ
+    (st.extra || []).forEach((x, k) => {
+      const y = H - 84 + k * 18,
+        nm = (id) => (id && id !== "?" && em[id] ? nameFlat(em[id]) : "(未定)"),
+        sc = scoreOf(x),
+        wa = x.o && x.o.winner === x.a,
+        wb = x.o && x.o.winner === x.b;
+      out += `<text x="40" y="${y}" font-size="${numFs}">第${x.num}試合 ${x.label}</text><text x="${cx - 20}" y="${y}" font-size="${numFs}" text-anchor="end"${wa ? ' font-weight="700" fill="#d11"' : ""}>${esc(nm(x.a))}</text><text x="${cx}" y="${y}" font-size="${numFs * 0.85}" text-anchor="middle" fill="#d11">${esc(sc || "−")}</text><text x="${cx + 20}" y="${y}" font-size="${numFs}"${wb ? ' font-weight="700" fill="#d11"' : ""}>${esc(nm(x.b))}</text>`;
+    });
     const sub = `トーナメント・${dbl ? "ダブルス" : "シングルス"}(${App.countText(e, Object.keys(leafY).length)})　${e.date || ""}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" fill="#000"><text x="${cx}" y="38" font-size="22" font-weight="700" text-anchor="middle">${esc(e.name)}</text><text x="${cx}" y="62" font-size="12" text-anchor="middle">${esc(sub)}</text><g fill="none" stroke="#000" stroke-width="1.3">${out.match(/<path[^>]*>/g)?.join("") || ""}</g>${out.replace(/<path[^>]*>/g, "")}</svg>`;
   }
@@ -459,7 +477,8 @@
       id = side === 0 ? n.a : n.b;
     if (id && id !== "?" && em[id]) return { text: nameFlat(em[id]), id };
     const c = side === 0 ? n.L : n.R;
-    if (n.isThird) return { text: c && c.num ? `第${c.num}試合の敗者` : "未定" };
+    if (n.isThird || (n.isExtra && n.src === "loser")) return { text: c && c.num ? `第${c.num}試合の敗者` : "未定" };
+    if (n.isExtra) return { text: c && c.num ? `第${c.num}試合の勝者` : "未定" };
     let cc = c;
     while (cc && !cc.real && cc.L) cc = cc.L.cnt ? cc.L : cc.R;
     return { text: cc && cc.num ? `第${cc.num}試合の勝者` : "未定" };
@@ -479,7 +498,7 @@
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・県・ブロックを早い回戦で当てない${e.taikai && !isDbl(e) ? "(ダブルスのペアは反対の山に)" : ""}</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県を早い回戦で当てない${e.taikai && !isDbl(e) ? "(ダブルスのペアは反対の山に)" : ""}</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st),
@@ -537,7 +556,9 @@
         : [];
     const card = (l, id) =>
       `<div class="rank-card"><span class="faint">${l}</span><b>${id && em[id] ? nameRb(em[id]) : "—"}</b><span class="pschool">${id && em[id] ? esc(em[id].school) : ""}</span></div>`;
-    return `<section class="card"><h2 style="margin-bottom:12px">順位</h2><div class="ranks">${card("優勝", champ)}${card("準優勝", runner)}${(thirds.length ? thirds : [null]).map((id) => card("3位", id)).join("")}</div></section>`;
+    const pl = st.place || {},
+      more = (st.extra || []).length ? [5, 6, 7, 8].map((k) => card(`${k}位`, pl[k] || null)).join("") : "";
+    return `<section class="card"><h2 style="margin-bottom:12px">順位</h2><div class="ranks">${card("優勝", champ)}${card("準優勝", runner)}${(thirds.length ? thirds : [null]).map((id) => card("3位", id)).join("")}${more}</div></section>`;
   }
   App.views.leagues = leaguesHTML;
   App.views.matches = matchesHTML;
@@ -678,6 +699,12 @@
     spread: (t) => {
       const e = ev();
       e.spreadSchools = t.checked;
+      commit();
+      render();
+    },
+    "t-fifth": (t) => {
+      const e = ev();
+      e.tFifth = t.checked;
       commit();
       render();
     },
