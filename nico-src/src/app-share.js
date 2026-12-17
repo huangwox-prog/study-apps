@@ -40,7 +40,7 @@
       : "";
 
   App.shareHTML = (e) => {
-    if (!S.open || e.mode !== "practice") return "";
+    if (!S.open || (e.mode !== "practice" && !e.tkShell)) return "";
     if (S.bigCoach && S.coach)
       return `<div class="share-full" data-action="coach-small"><div class="share-full-in"><b>にこシステム 顧問・コーチ用コード</b><div class="share-qr big">${qrSvg(S.coach, coachUrl(S.coach))}</div><div class="share-code num coach">${spaced(S.coach)}</div><span>ほかの学校の顧問・コーチの方: カメラで読み取ってログインすると参加できます</span><button class="btn btn-secondary" data-action="coach-small">閉じる</button></div></div>`;
     if (S.onlyCoach && cloud())
@@ -76,7 +76,7 @@
   function coachHTML(alone) {
     if (S.loading) return "";
     return `<div class="${alone ? "" : "coach-box "}stack">${alone ? "" : `<h3 style="margin:0">顧問・コーチ用コード(ほかの学校の顧問・コーチ用)</h3>`}
-    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。</p>
+    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、${App.ev() && App.ev().tkShell ? `<b>あなたと同じように</b>この大会の実施種目を全部使えます(あとから追加した種目も。選手を入れる・組み合わせ・点数・スコアシート印刷)。大会を消す・実施種目を追加する・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。` : `<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。`}</p>
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach

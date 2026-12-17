@@ -6911,3 +6911,4 @@ ruby.nm rt {
 /* 試合のカードのまん中(点数の上)に「スコアシートを印刷」 */
 .m-scores .m-ss { display: block; margin: 0 auto 6px; white-space: nowrap; }
 .tm-head .m-ss { margin-left: auto; }
+.tk-share { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }

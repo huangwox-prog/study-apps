@@ -135,22 +135,28 @@
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
             ? `<b>「${esc(x.cat)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
-            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button><button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`
+            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button>${App.Store.foreign && App.Store.foreign(x.id) ? "" : `<button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`}`
         }</div>`;
       })
       .join("");
+    const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id)),
+      canShare = !!(window.Cloud && t.shell && !fo && A["coach-open"]);
     return `${tkNavHTML(t.id, null)}
-    <section class="hero tk-hero"><span class="kicker">大会運営</span>
+    <section class="hero tk-hero">${fo ? `<span class="chip chip-cohost">共同開催(ほかの先生の大会)</span>` : ""}<span class="kicker">大会運営</span>
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
       <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>
     </section>
-    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
+    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd || fo ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
+    ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">共同開催</h2><p class="faint" style="margin:4px 0 0">ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></section>` : ""}
+    ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}
     <div class="tk-del">${
-      ui.tkDel
+      fo
+        ? ""
+        : ui.tkDel
         ? `<div class="confirm"><b>大会「${esc(t.name)}」を、種目(${t.kids.length}つ)ごと削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="tk-del-yes">削除する</button><button class="btn btn-ghost btn-sm" data-action="tk-del-no">やめる</button></div></div>`
         : `<button class="btn btn-ghost btn-sm" data-action="tk-del">この大会を削除</button>`
     }</div>`;
@@ -289,7 +295,15 @@
   }
   Object.assign(A, {
     "sample-taikai": () => makeTaikaiSample(),
+    "tk-coach": () => {
+      const t = info(ui.taikaiId);
+      if (!t || !t.shell) return;
+      App.setCurrent(t.shell.id);
+      A["coach-open"]();
+    },
     "open-taikai": (b) => {
+      const sh = shellOf(b.dataset.id);
+      if (sh) App.setCurrent(sh.id);
       Object.assign(ui, { view: "taikai", taikaiId: b.dataset.id, confirmDel: null, tkAdd: false, tkDel: false, createMode: null });
       render();
       scrollTo(0, 0);

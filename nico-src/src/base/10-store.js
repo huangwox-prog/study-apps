@@ -491,10 +491,34 @@
       );
       this.watchForeign();
       /* ほかの顧問・コーチの練習試合は、知らせが届かないこともあるので、ときどき読み直す */
+      let tick = 0;
       setInterval(() => {
         if (document.visibilityState === "hidden") return;
         this.owner.forEach((o, id) => this.refresh(id));
+        // 大会運営の共同開催: 1分ごとに、ほかの先生が追加した実施種目を探す
+        if (++tick % 4 === 0 && [...this.owner.keys()].some((id) => events[id] && events[id].tkShell)) this.pullForeignNew();
       }, 15000);
+    },
+    /* 大会運営の共同開催: 大会(入れ物)に入っていると、実施種目もサーバー側で入れてもらえる。
+       まだこの端末の一覧にない種目(あとから追加された種目など)を読み込む */
+    async pullForeignNew() {
+      if (!this.db || !this.cloud) return;
+      try {
+        const me = this.db.uid,
+          snap = await this.db.collection("events").get();
+        let added = false;
+        for (const d of snap.docs) {
+          if (!d.exists || !me || !d.owner || d.owner === me || events[d.id]) continue;
+          const nd = Object.assign(Core.migrate(d.data()), { id: d.id });
+          this.owner.set(d.id, d.owner);
+          if (d.rev != null) this.rev.set(d.id, d.rev);
+          this.base.set(d.id, clone(nd));
+          events[d.id] = nd;
+          if (this.db.watch) this.db.watch(d.id, d.owner);
+          added = true;
+        }
+        if (added) render();
+      } catch (e) {}
     },
     /* 顧問・コーチ用コードで入った練習試合を、自分の一覧に足す。足せたら true */
     async addForeign(owner, id) {
@@ -509,6 +533,7 @@
         events[id] = d;
         if (this.db.watch) this.db.watch(id, owner);
         render();
+        if (d.tkShell) this.pullForeignNew();
         return true;
       } catch (e) {
         return false;

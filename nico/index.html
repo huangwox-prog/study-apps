@@ -6928,6 +6928,7 @@ ruby.nm rt {
 /* 試合のカードのまん中(点数の上)に「スコアシートを印刷」 */
 .m-scores .m-ss { display: block; margin: 0 auto 6px; white-space: nowrap; }
 .tm-head .m-ss { margin-left: auto; }
+.tk-share { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 
 </style></head>
 <body>
@@ -11527,10 +11528,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       );
       this.watchForeign();
       /* ほかの顧問・コーチの練習試合は、知らせが届かないこともあるので、ときどき読み直す */
+      let tick = 0;
       setInterval(() => {
         if (document.visibilityState === "hidden") return;
         this.owner.forEach((o, id) => this.refresh(id));
+        // 大会運営の共同開催: 1分ごとに、ほかの先生が追加した実施種目を探す
+        if (++tick % 4 === 0 && [...this.owner.keys()].some((id) => events[id] && events[id].tkShell)) this.pullForeignNew();
       }, 15000);
+    },
+    /* 大会運営の共同開催: 大会(入れ物)に入っていると、実施種目もサーバー側で入れてもらえる。
+       まだこの端末の一覧にない種目(あとから追加された種目など)を読み込む */
+    async pullForeignNew() {
+      if (!this.db || !this.cloud) return;
+      try {
+        const me = this.db.uid,
+          snap = await this.db.collection("events").get();
+        let added = false;
+        for (const d of snap.docs) {
+          if (!d.exists || !me || !d.owner || d.owner === me || events[d.id]) continue;
+          const nd = Object.assign(Core.migrate(d.data()), { id: d.id });
+          this.owner.set(d.id, d.owner);
+          if (d.rev != null) this.rev.set(d.id, d.rev);
+          this.base.set(d.id, clone(nd));
+          events[d.id] = nd;
+          if (this.db.watch) this.db.watch(d.id, d.owner);
+          added = true;
+        }
+        if (added) render();
+      } catch (e) {}
     },
     /* 顧問・コーチ用コードで入った練習試合を、自分の一覧に足す。足せたら true */
     async addForeign(owner, id) {
@@ -11545,6 +11570,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         events[id] = d;
         if (this.db.watch) this.db.watch(id, owner);
         render();
+        if (d.tkShell) this.pullForeignNew();
         return true;
       } catch (e) {
         return false;
@@ -17759,22 +17785,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
             ? `<b>「${esc(x.cat)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
-            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button><button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`
+            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button>${App.Store.foreign && App.Store.foreign(x.id) ? "" : `<button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`}`
         }</div>`;
       })
       .join("");
+    const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id)),
+      canShare = !!(window.Cloud && t.shell && !fo && A["coach-open"]);
     return `${tkNavHTML(t.id, null)}
-    <section class="hero tk-hero"><span class="kicker">大会運営</span>
+    <section class="hero tk-hero">${fo ? `<span class="chip chip-cohost">共同開催(ほかの先生の大会)</span>` : ""}<span class="kicker">大会運営</span>
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
       <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>
     </section>
-    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
+    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd || fo ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
+    ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">共同開催</h2><p class="faint" style="margin:4px 0 0">ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></section>` : ""}
+    ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}
     <div class="tk-del">${
-      ui.tkDel
+      fo
+        ? ""
+        : ui.tkDel
         ? `<div class="confirm"><b>大会「${esc(t.name)}」を、種目(${t.kids.length}つ)ごと削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="tk-del-yes">削除する</button><button class="btn btn-ghost btn-sm" data-action="tk-del-no">やめる</button></div></div>`
         : `<button class="btn btn-ghost btn-sm" data-action="tk-del">この大会を削除</button>`
     }</div>`;
@@ -17913,7 +17945,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   Object.assign(A, {
     "sample-taikai": () => makeTaikaiSample(),
+    "tk-coach": () => {
+      const t = info(ui.taikaiId);
+      if (!t || !t.shell) return;
+      App.setCurrent(t.shell.id);
+      A["coach-open"]();
+    },
     "open-taikai": (b) => {
+      const sh = shellOf(b.dataset.id);
+      if (sh) App.setCurrent(sh.id);
       Object.assign(ui, { view: "taikai", taikaiId: b.dataset.id, confirmDel: null, tkAdd: false, tkDel: false, createMode: null });
       render();
       scrollTo(0, 0);
@@ -19040,7 +19080,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       : "";
 
   App.shareHTML = (e) => {
-    if (!S.open || e.mode !== "practice") return "";
+    if (!S.open || (e.mode !== "practice" && !e.tkShell)) return "";
     if (S.bigCoach && S.coach)
       return `<div class="share-full" data-action="coach-small"><div class="share-full-in"><b>にこシステム 顧問・コーチ用コード</b><div class="share-qr big">${qrSvg(S.coach, coachUrl(S.coach))}</div><div class="share-code num coach">${spaced(S.coach)}</div><span>ほかの学校の顧問・コーチの方: カメラで読み取ってログインすると参加できます</span><button class="btn btn-secondary" data-action="coach-small">閉じる</button></div></div>`;
     if (S.onlyCoach && cloud())
@@ -19076,7 +19116,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function coachHTML(alone) {
     if (S.loading) return "";
     return `<div class="${alone ? "" : "coach-box "}stack">${alone ? "" : `<h3 style="margin:0">顧問・コーチ用コード(ほかの学校の顧問・コーチ用)</h3>`}
-    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。</p>
+    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、${App.ev() && App.ev().tkShell ? `<b>あなたと同じように</b>この大会の実施種目を全部使えます(あとから追加した種目も。選手を入れる・組み合わせ・点数・スコアシート印刷)。大会を消す・実施種目を追加する・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。` : `<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。`}</p>
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach
