@@ -291,8 +291,6 @@
         out += `<text class="bchamp" x="${cx}" y="40">優勝 ${esc(nameFlat(em[st.champion]))}</text>`;
       out += scoreLabel(f, cx, fy + 30);
     }
-    if (K >= 2)
-      out += `<text class="blabel" x="${nameW / 2}" y="22">Aブロック</text><text class="blabel" x="${W - nameW / 2}" y="22">Bブロック</text>`;
     const t = st.third;
     if (t) {
       const nm = (id) => (id && id !== "?" ? esc(nameFlat(em[id])) : "(準決勝の敗者)");
@@ -300,6 +298,38 @@
     }
     return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="トーナメント表">${out}</svg>`;
   }
+  /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
+  function partnersFor(e) {
+    if (!e.taikai || isDbl(e)) return {};
+    const key = (p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
+    const mine = {};
+    e.players.forEach((p) => (mine[key(p)] = p.id));
+    const out = {};
+    Object.values(App.events())
+      .filter((x) => x !== e && x.taikai && x.taikai.id === e.taikai.id && x.type === "doubles")
+      .forEach((x) => {
+        const pm = {};
+        x.players.forEach((p) => (pm[p.id] = p));
+        (x.pairs || []).forEach((pr) => {
+          const a = pm[pr.a] && mine[key(pm[pr.a])],
+            b = pm[pr.b] && mine[key(pm[pr.b])];
+          if (a && b) {
+            out[a] = b;
+            out[b] = a;
+          }
+        });
+      });
+    return out;
+  }
+  function makeBracket(e) {
+    e.partnerOf = partnersFor(e);
+    try {
+      Core.buildBracket(e);
+    } finally {
+      delete e.partnerOf;
+    }
+  }
+  App.makeBracket = makeBracket;
   function printSheetSVG(e, st) {
     const em = entryMap(e),
       { N, K, rounds, slots } = st,
@@ -352,6 +382,9 @@
           if (o.k) out += `<text x="${tx + boxW / 2}" y="${ty - fs * 0.82}" font-size="${fs * 0.55}" fill="#444" text-anchor="middle">${esc(o.k)}</text>`;
         });
         out += `<text x="${h === 0 ? lx - 6 : W - lx + 6}" y="${y + fs * 0.32}" font-size="${fs * 0.85}" text-anchor="${h === 0 ? "end" : "start"}">${no++}</text>`;
+        // シード(第何シードか)を名前の外側に
+        const sd = e.bracket && e.bracket.seeds && e.bracket.seeds[slots[s]];
+        if (sd) out += `<text x="${h === 0 ? nameX - 4 : W - nameX + 4}" y="${y + fs * 0.32}" font-size="${fs * 0.7}" font-weight="700" text-anchor="${h === 0 ? "end" : "start"}">[${sd}]</text>`;
       }
     });
     const yOf = {};
@@ -446,7 +479,7 @@
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校を早い回戦で当てない</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・県・ブロックを早い回戦で当てない${e.taikai && !isDbl(e) ? "(ダブルスのペアは反対の山に)" : ""}</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st),
@@ -469,6 +502,7 @@
       cnt = Object.keys(e.seeds).length;
     if (n < 2) return "";
     return `<details class="seedbox"><summary>シードを決める${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
+    <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
     <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}</span></span><select class="select" data-change="seed" data-id="${p.id}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${i + 1}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
   function bpanelHTML(e, st, n) {
@@ -610,7 +644,7 @@
         ui.confirm = "rebuild";
         render();
       } else {
-        Core.buildBracket(e);
+        makeBracket(e);
         ui.bmatch = null;
         commit();
         render();
@@ -619,7 +653,7 @@
     "build-yes": () => {
       const e = ev();
       ui.confirm = null;
-      Core.buildBracket(e);
+      makeBracket(e);
       ui.bmatch = null;
       commit();
       render();

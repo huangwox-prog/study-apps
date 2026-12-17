@@ -683,12 +683,37 @@ const Core = (() => {
     for (let i = 0; i < ranked.length; i++) if (!ranked[i]) ranked[i] = rest.shift();
     return { list: ranked, tol: e.tolerance, locked };
   }
+  /* 日本バドミントン協会の大会運営規程(シードの位置)どおりに、枠ごとの「順位」を決める。
+     第1シード=一番上、第2シード=一番下。3・4 は上半分の一番下と下半分の一番上(どちらに入るかは抽選)。
+     5〜8 は4つに分けたそれぞれの、まだシードのない端(抽選)、9〜16 は8つに分けた端(抽選)…と続ける。
+     最後の段は「1回戦の相手の枠」。不戦勝(人数が足りない枠)は、上のシードの相手から順に入る */
+  function drawRanks(N, rand) {
+    const rankAt = new Array(N).fill(0);
+    if (N === 1) return [1];
+    rankAt[0] = 1;
+    rankAt[N - 1] = 2;
+    let next = 3;
+    for (let size = N / 2; size >= 2; size /= 2) {
+      const news = [];
+      for (let lo = 0; lo < N; lo += size) {
+        const hi = lo + size - 1;
+        if (rankAt[lo] && !rankAt[hi]) news.push({ at: hi, by: rankAt[lo] });
+        else if (rankAt[hi] && !rankAt[lo]) news.push({ at: lo, by: rankAt[hi] });
+      }
+      // いちばん下の段(1回戦の相手)は、弱い順位から強いシードの相手に(第1シードの相手が最後の順位=不戦勝になりやすい)。それ以外は抽選
+      if (size === 2) news.sort((a, b) => b.by - a.by);
+      else shuffle(news, rand);
+      news.forEach((x) => (rankAt[x.at] = next++));
+    }
+    return rankAt;
+  }
   function buildBracket(e, seed) {
     const { list, tol, locked } = bracketEntries(e, seed);
     if (list.length < 2) return false;
     let N = 2;
     while (N < list.length) N *= 2;
-    const slots = seedPositions(N).map((s) => (s <= list.length ? list[s - 1].id : null));
+    const rand = rng(((seed == null ? Date.now() : seed) ^ 0x5eed) >>> 0);
+    const slots = drawRanks(N, rand).map((s) => (s <= list.length ? list[s - 1].id : null));
     if (e.spreadSchools) {
       const tier = {};
       list.forEach((x) => (tier[x.id] = x.tier));
@@ -699,28 +724,50 @@ const Core = (() => {
     e.bracket = { slots, results: {}, seeds };
     return true;
   }
+  /* シングルスで、ダブルスでペアを組む相手(同じ大会のダブルスの種目から。名前と学校で同じ人を探す)。
+     e.partnerOf = {シングルスの選手id: 相手のid} を外から渡す(大会の中のほかの種目は core からは見えないため) */
   function spreadBracket(e, slots, tier, tol, locked) {
     const em = entryMap(e);
     const N = slots.length,
       K = Math.log2(N);
-    const school = (i) => (slots[i] && em[slots[i]] ? em[slots[i]].school : "");
+    const P = (i) => (slots[i] && em[slots[i]]) || null;
+    const school = (i) => (P(i) ? P(i).school || "" : "");
+    const pmap = playerMap(e);
+    const area = (i) => {
+      const p = P(i);
+      if (!p) return ["", ""];
+      const q = (p.ids || []).map((x) => pmap[x]).filter(Boolean);
+      // ダブルスは2人の県・ブロック(同じでなければ1人目)
+      return [prefKey(q[0] || {}), blockKey(q[0] || {})];
+    };
+    const partner = e.partnerOf || {};
     const meet = (i, j) => {
       let r = 1;
       while (i >> r !== j >> r) r++;
       return r;
     };
+    // 早く当たるほど重い。学校 > 地区(ブロック) > 県。ダブルスのペアは決勝まで当てない(半分ずつに分ける)
     const contrib = (i) => {
-      const sc = school(i);
-      if (!sc) return 0;
+      const sc = school(i),
+        [pf, bk] = area(i),
+        me = slots[i];
       let c = 0;
-      for (let j = 0; j < N; j++) if (j !== i && school(j) === sc) c += Math.pow(4, K - meet(i, j));
+      for (let j = 0; j < N; j++) {
+        if (j === i || !slots[j]) continue;
+        const w = Math.pow(4, K - meet(i, j));
+        if (sc && school(j) === sc) c += w * 16;
+        const [pf2, bk2] = area(j);
+        if (bk && bk2 === bk) c += w * 2;
+        if (pf && pf2 === pf) c += w;
+        if (me && partner[me] && partner[me] === slots[j] && meet(i, j) < K) c += 1e9;
+      }
       return c;
     };
     for (let iter = 0; iter < 30; iter++) {
       let improved = false;
       for (let i = 0; i < N; i++)
         for (let j = i + 1; j < N; j++) {
-          if (!slots[i] || !slots[j] || school(i) === school(j)) continue;
+          if (!slots[i] || !slots[j]) continue;
           if (locked && (locked.has(slots[i]) || locked.has(slots[j]))) continue;
           if (Math.abs(tier[slots[i]] - tier[slots[j]]) > tol) continue;
           const before = contrib(i) + contrib(j);
@@ -2053,6 +2100,7 @@ const Core = (() => {
     nextDayGroups,
     rankTiers,
     seedPositions,
+    drawRanks,
     roundName,
     bracketEntries,
     buildBracket,
