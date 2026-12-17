@@ -1,0 +1,368 @@
+/* ============================================================
+   にこシステム 画面 (app-taikai-run) — 大会当日の進行
+   - 参加申込をまとめて入れる: 1回の貼り付けで、全部の実施種目に選手・ペアを振り分ける
+   - かけもちチェック: 別の実施種目で試合中の選手がいる試合に、しるしを出す
+   - 試合の進行: 全部の実施種目の「試合中」と「次に呼べる試合」を1か所に。コートを入れて「試合開始」
+   - 受付(出欠): 来ていない選手に印を付けると、その人の試合をまとめて棄権に
+   人は「名前と学校」で同じ人とみなす(実施種目ごとに選手のデータは別のため)
+   ============================================================ */
+(() => {
+  "use strict";
+  const App = window.App,
+    { A, Ch, ui, esc } = App;
+  const render = () => App.render(),
+    toast = (m) => App.toast(m);
+  const pkey = (p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
+  const all = () => Object.values(App.events() || {});
+  const kidsOf = (tid) => all().filter((x) => x.taikai && x.taikai.id === tid && !x.tkShell);
+  const shellOf = (tid) => all().find((x) => x.tkShell && x.taikai && x.taikai.id === tid) || null;
+  const liveOf = (e, k, o) => !(o && o.winner) && ((e.lv && e.lv[k] === true) || (!(e.lv && e.lv[k] === false) && !!(o && o.started)));
+  const ready = (a, b) => a && a !== "?" && b && b !== "?";
+
+  /* 大会の全部の試合 */
+  function matchesOf(tid) {
+    const out = [];
+    kidsOf(tid).forEach((e) => {
+      const em = Core.entryMap(e),
+        pm = Core.playerMap(e);
+      const keys = (id) => ((em[id] && em[id].ids) || []).map((i) => pm[i]).filter(Boolean).map(pkey);
+      const add = (a, b, o, label, num, k, order, n) => {
+        out.push({ e, a, b, o: o || {}, label, num, k, order, n, A: em[a], B: em[b], ready: ready(a, b), done: !!(o && o.winner), live: ready(a, b) && liveOf(e, k, o), court: (e.ct || {})[k] || "", keys: ready(a, b) ? [...keys(a), ...keys(b)] : [] });
+      };
+      if (e.mode === "tournament" && e.bracket) {
+        const st = Core.bracketState(e);
+        Core.bracketMatches(st).forEach((n) => add(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid, n.r * 1000 + n.num, n));
+      } else if (e.mode === "league")
+        e.leagues.forEach((l, li) => {
+          let c = 0;
+          Core.roundRobin(l.ids).forEach((r, ri) =>
+            r.pairs.forEach(([a, b]) => {
+              c++;
+              add(a, b, Core.outcome(e, a, b), `${Core.letter(li)}リーグ`, `${Core.letter(li)}${c}`, "l:" + Core.keyOf(a, b), ri * 1000 + c, null);
+            })
+          );
+        });
+    });
+    return out;
+  }
+  /* 試合中の人: 名前|学校 → その試合 */
+  function busyMap(tid, list) {
+    const m = new Map();
+    (list || matchesOf(tid)).forEach((x) => x.live && x.keys.forEach((k) => m.set(k, x)));
+    return m;
+  }
+  const nameOfKey = (k) => k.split("|")[0];
+  /* 試合のカードに出す「かけもち中」のしるし */
+  App.busyChipHTML = (e, a, b, k) => {
+    if (!e.taikai || !ready(a, b)) return "";
+    const em = Core.entryMap(e),
+      pm = Core.playerMap(e);
+    const mine = [a, b].flatMap((id) => ((em[id] && em[id].ids) || []).map((i) => pm[i]).filter(Boolean).map(pkey));
+    const bm = busyMap(e.taikai.id),
+      hits = [];
+    mine.forEach((pk) => {
+      const x = bm.get(pk);
+      if (x && !(x.e.id === e.id && x.k === k)) hits.push(`${nameOfKey(pk)}は ${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}${x.court ? `(${x.court}コート)` : ""}で試合中`);
+    });
+    return hits.length ? `<div class="busy-chip" role="note">かけもち: ${hits.map(esc).join(" / ")}</div>` : "";
+  };
+
+  /* ---------- 試合の進行(大会の画面) ---------- */
+  function runHTML(t) {
+    const list = matchesOf(t.id),
+      bm = busyMap(t.id, list),
+      abs = new Set((t.shell && t.shell.absent) || []);
+    const live = list.filter((x) => x.live).sort((x, y) => (x.court || "").localeCompare(y.court || "", "ja", { numeric: true }));
+    const next = list.filter((x) => x.ready && !x.done && !x.live).sort((x, y) => x.order - y.order || String(x.e.catOrder).localeCompare(String(y.e.catOrder)));
+    const vs = (x) => `<b>${esc(x.A ? x.A.name : "")}</b><small>${esc(x.A ? x.A.school || "" : "")}</small> 対 <b>${esc(x.B ? x.B.name : "")}</b><small>${esc(x.B ? x.B.school || "" : "")}</small>`;
+    const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
+    const liveRows = live
+      .map(
+        (x) => `<div class="run-row is-live"><span class="run-ct">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span></span><button class="btn btn-secondary btn-sm" data-action="run-open" data-id="${x.e.id}" data-k="${esc(x.k)}">点数を入れる</button></div>`
+      )
+      .join("");
+    const nextRows = next
+      .slice(0, 24)
+      .map((x) => {
+        const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
+          ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey);
+        return `<div class="run-row ${busy.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
+      })
+      .join("");
+    return `<section class="card stack run"><div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」と出ます。</p></div></div>
+      <h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
+      <h3 class="run-h">次に呼べる試合 <small>${next.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${next.length > 24 ? `<p class="faint" style="margin:0">ほか ${next.length - 24}試合</p>` : ""}</section>`;
+  }
+  App.tkRunHTML = (t) => (t.kids.length ? runHTML(t) : "");
+  const evById = (id) => App.events()[id];
+  Object.assign(A, {
+    "run-start": (b) => {
+      const e = evById(b.dataset.id),
+        k = b.dataset.k;
+      if (!e) return;
+      const inp = document.querySelector(`[data-run-ct="${CSS.escape(e.id + "|" + k)}"]`),
+        v = inp ? inp.value.replace(/[０-９Ａ-Ｚａ-ｚ]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0)).toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 2) : "";
+      e.ct = e.ct || {};
+      e.lv = e.lv || {};
+      if (v) e.ct[k] = v;
+      e.lv[k] = true;
+      App.Store.save(e);
+      render();
+      toast(v ? `${v}コートで試合開始にしました` : "試合開始にしました(コート番号はあとからでも入れられます)");
+    },
+    "run-open": (b) => {
+      const e = evById(b.dataset.id);
+      if (!e) return;
+      App.setCurrent(e.id);
+      Object.assign(ui, { view: "event", tab: e.mode === "tournament" ? "bracket" : "matches", bmatch: b.dataset.k.startsWith("b:") ? b.dataset.k.slice(2) : null, bFilter: "all" });
+      render();
+      const el = b.dataset.k.startsWith("b:") ? document.getElementById("bm-" + b.dataset.k.slice(2)) : document.getElementById("m-" + b.dataset.k.slice(2));
+      if (el) el.scrollIntoView({ block: "center" });
+    },
+    "print-run-ss": (b) => {
+      const e = evById(b.dataset.id);
+      if (!e) return;
+      App.setCurrent(e.id);
+      A["print-scoresheet"]({ dataset: { k: b.dataset.k } });
+    },
+  });
+
+  /* ---------- 受付(出欠) ---------- */
+  function people(t) {
+    const m = new Map();
+    t.kids.forEach((e) =>
+      e.players.forEach((p) => {
+        const k = pkey(p);
+        if (!m.has(k)) m.set(k, { k, name: p.name, school: (p.school || "").trim(), cats: new Set() });
+        m.get(k).cats.add(e.cat || e.name);
+      })
+    );
+    return [...m.values()];
+  }
+  function receptionHTML(t) {
+    if (!t.shell) return "";
+    const ps = people(t),
+      abs = new Set(t.shell.absent || []);
+    if (!ps.length) return "";
+    const by = {};
+    ps.forEach((p) => (by[p.school || "(学校なし)"] = by[p.school || "(学校なし)"] || []).push(p));
+    const open = !!ui.tkRecOpen;
+    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">受付(出欠)</h2> <span class="faint">${ps.length}人${abs.size ? ` · 欠席 ${abs.size}人` : ""}</span></summary><p class="faint">来ていない選手の「欠席」を押すと、その人の試合(全部の実施種目)をまとめて棄権にします。ダブルスはペアごと、団体戦はその人の試合だけです(オーダーから外してください)。もう一度押すと元に戻ります。</p>${Object.keys(by)
+      .sort((a, b) => a.localeCompare(b, "ja"))
+      .map((sc) => `<div class="rec-sch"><b>${esc(sc)}</b><div class="rec-list">${by[sc].map((p) => `<button class="rec-p ${abs.has(p.k) ? "is-abs" : ""}" data-action="rec-abs" data-k="${esc(p.k)}" aria-pressed="${abs.has(p.k)}"><span>${esc(p.name)}</span><small>${[...p.cats].map(esc).join("・")}</small><em>${abs.has(p.k) ? "欠席" : "出席"}</em></button>`).join("")}</div></div>`)
+      .join("")}</details>`;
+  }
+  App.tkReceptionHTML = receptionHTML;
+  document.addEventListener("toggle", (ev) => ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-rec") && (ui.tkRecOpen = ev.target.open), true);
+  /* 欠席の人の試合を棄権にする(欠席でなくなったら、欠席で付けた棄権だけ外す) */
+  function applyAbsent(tid) {
+    const sh = shellOf(tid);
+    if (!sh) return 0;
+    const abs = new Set(sh.absent || []);
+    let n = 0;
+    kidsOf(tid).forEach((e) => {
+      const em = Core.entryMap(e),
+        pm = Core.playerMap(e);
+      const absentEntry = (id) => ((em[id] && em[id].ids) || []).some((i) => pm[i] && abs.has(pkey(pm[i])));
+      e.absWo = e.absWo || {};
+      let changed = false;
+      if (e.type === "team") return; // 団体戦はオーダーで
+      if (e.mode === "tournament" && e.bracket) {
+        for (let pass = 0; pass < 8; pass++) {
+          let any = false;
+          const st = Core.bracketState(e);
+          Core.bracketMatches(st).forEach((x) => {
+            if (!ready(x.a, x.b)) return;
+            const k = "b:" + x.mid,
+              who = absentEntry(x.a) ? x.a : absentEntry(x.b) ? x.b : null;
+            const r = e.bracket.results[x.mid];
+            if (who && !(x.o && x.o.winner)) {
+              Core.setBWo(e, x, who);
+              e.absWo[k] = who;
+              any = changed = true;
+              n++;
+            } else if (!who && e.absWo[k] && r && r.wo === e.absWo[k]) {
+              Core.setBWo(e, x, null);
+              delete e.absWo[k];
+              any = changed = true;
+            }
+          });
+          if (!any) break;
+        }
+      } else if (e.mode === "league")
+        e.leagues.forEach((l) =>
+          Core.roundRobin(l.ids).forEach((r) =>
+            r.pairs.forEach(([a, b]) => {
+              const k = "l:" + Core.keyOf(a, b),
+                who = absentEntry(a) ? a : absentEntry(b) ? b : null,
+                o = Core.outcome(e, a, b);
+              if (who && !o.winner) {
+                Core.setWo(e, a, b, who);
+                e.absWo[k] = who;
+                changed = true;
+                n++;
+              } else if (!who && e.absWo[k] && Core.woOf(e, a, b) === e.absWo[k]) {
+                Core.setWo(e, a, b, null);
+                delete e.absWo[k];
+                changed = true;
+              }
+            })
+          )
+        );
+      if (changed) App.Store.save(e);
+    });
+    return n;
+  }
+  App.tkApplyAbsent = applyAbsent;
+  A["rec-abs"] = (b) => {
+    const tid = ui.taikaiId,
+      sh = shellOf(tid);
+    if (!sh) return;
+    const s = new Set(sh.absent || []),
+      k = b.dataset.k;
+    if (s.has(k)) s.delete(k);
+    else s.add(k);
+    sh.absent = [...s];
+    App.Store.save(sh);
+    const n = applyAbsent(tid);
+    ui.tkRecOpen = true;
+    render();
+    toast(s.has(k) ? `${nameOfKey(k)} を欠席にしました${n ? `(${n}試合を棄権に)` : ""}` : `${nameOfKey(k)} を出席に戻しました`);
+  };
+
+  /* ---------- 参加申込をまとめて入れる ---------- */
+  const z2h = (s) => String(s || "").replace(/[Ａ-Ｚａ-ｚ０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0));
+  function catOfToken(tok) {
+    const s = z2h(tok).replace(/\s+/g, "");
+    if (!s) return null;
+    const sex = /混/.test(s) ? "混合" : /女|GS|GD|WS|WD/i.test(s) ? "女子" : /男|BS|BD|MS|MD/i.test(s) ? "男子" : "";
+    const type = /団体/.test(s) ? "team" : /ダブル|複|D$|D[^a-z]/i.test(s) ? "doubles" : /シングル|単|S$|S[^a-z]/i.test(s) ? "singles" : null;
+    if (!type) return null;
+    return { sex, type, cat: type === "team" ? `${sex}団体` : `${sex}${type === "doubles" ? "ダブルス" : "シングルス"}` };
+  }
+  function parseEntries(text) {
+    const lines = String(text || "")
+      .split(/\r?\n/)
+      .map((l) => l.replace(/\u3000/g, " ").trimEnd())
+      .filter((l) => l.trim());
+    if (!lines.length) return { rows: [], bad: [] };
+    const split = (l) => (l.includes("\t") ? l.split("\t") : l.split(/,|\s{2,}/)).map((x) => x.trim());
+    let cols = { name: 0, school: 1, cat: 2, partner: 3, level: 4, kana: -1, grade: -1 };
+    const h = split(lines[0]);
+    if (h.some((x) => /名前|氏名/.test(x))) {
+      cols = { name: -1, school: -1, cat: -1, partner: -1, level: -1, kana: -1, grade: -1 };
+      h.forEach((x, i) => {
+        if (/ふりがな|フリガナ|かな|カナ/.test(x)) cols.kana = i;
+        else if (/名前|氏名/.test(x) && cols.name < 0) cols.name = i;
+        else if (/学校|所属|チーム/.test(x)) cols.school = i;
+        else if (/種目/.test(x)) cols.cat = i;
+        else if (/ペア|パートナー|相手/.test(x)) cols.partner = i;
+        else if (/ランク|レベル/.test(x)) cols.level = i;
+        else if (/学年/.test(x)) cols.grade = i;
+      });
+      lines.shift();
+    }
+    const rows = [],
+      bad = [];
+    lines.forEach((l) => {
+      const c = split(l),
+        g = (i) => (i >= 0 ? (c[i] || "").trim() : "");
+      const name = g(cols.name).replace(/\s+/g, " "),
+        cats = g(cols.cat)
+          .split(/[、,，・\/／]+/)
+          .map(catOfToken)
+          .filter(Boolean);
+      if (!name || !cats.length) return bad.push(l);
+      const lv = parseInt(z2h(g(cols.level)), 10);
+      rows.push({ name, kana: g(cols.kana), school: g(cols.school), cats, partner: g(cols.partner).replace(/\s+/g, " "), level: lv >= 1 && lv <= 5 ? lv : 3, grade: cols.grade >= 0 && Core.gradeParse ? Core.gradeParse(g(cols.grade), g(cols.school)) || 0 : 0 });
+    });
+    return { rows, bad };
+  }
+  function bulkPlan(t, parsed) {
+    const byCat = {};
+    parsed.rows.forEach((r) => r.cats.forEach((c) => ((byCat[c.cat] = byCat[c.cat] || { c, rows: [] }).rows.push(r))));
+    return Object.values(byCat).map((g) => ({ ...g, kid: t.kids.find((x) => x.cat === g.c.cat && (x.type === g.c.type || (g.c.type === "singles" && x.type === "singles"))) || null }));
+  }
+  function bulkHTML(t) {
+    const txt = ui.tkBulk || "";
+    const parsed = parseEntries(txt),
+      plan = bulkPlan(t, parsed);
+    return `<details class="card bulk" ${ui.tkBulkOpen ? "open" : ""} data-bulk><summary><h2 style="margin:0;display:inline">参加申込をまとめて入れる</h2> <span class="faint">Excelの名簿を1回貼るだけで、全部の実施種目に振り分けます</span></summary>
+      <p class="faint">Excelで「名前・学校・種目・ペアの相手・ランク」の順(1行目に見出しがあれば、ふりがな・学年も読みます)の列を選んでコピーし、下に貼り付けてください。種目は「男子シングルス」「男子S」「女子複」などで、1人が2種目に出るときは「男子S・男子D」のように書けます。ダブルスは2人のどちらかの行に相手の名前があれば組になります。ない実施種目は、取り込むときに足します。</p>
+      <textarea class="input" id="tk-bulk" data-input="tk-bulk" rows="6" style="width:100%;font-family:ui-monospace,Consolas,monospace" placeholder="名前\t学校\t種目\tペアの相手\tランク&#10;佐藤 大翔\t桜ヶ丘\t男子S・男子D\t鈴木 蓮\t5&#10;鈴木 蓮\t桜ヶ丘\t男子D\t\t4">${esc(txt)}</textarea>
+      <div id="tk-bulk-prev">${bulkPrevHTML(parsed, plan)}</div></details>`;
+  }
+  function bulkPrevHTML(parsed, plan) {
+    if (!parsed.rows.length && !parsed.bad.length) return "";
+    return `<div class="stack" style="gap:6px"><b>${parsed.rows.length}人ぶん</b>${plan.map((g) => `<span class="faint">${esc(g.c.cat)}: ${g.rows.length}行${g.kid ? "" : "(この実施種目を足します)"}</span>`).join("")}${parsed.bad.length ? `<span class="perr">読めなかった行 ${parsed.bad.length}: ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}<div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length ? "" : "disabled"}>取り込む</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">やめる</button></div></div>`;
+  }
+  App.tkBulkHTML = bulkHTML;
+  document.addEventListener("toggle", (ev) => ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-bulk") && (ui.tkBulkOpen = ev.target.open), true);
+  const prevIn = App.input;
+  App.input = (t) => {
+    if (prevIn(t)) return true;
+    if (t.dataset.input !== "tk-bulk") {
+      if (t.dataset.runCt != null) return true;
+      return false;
+    }
+    ui.tkBulk = t.value;
+    const tk = App.tkInfo && App.tkInfo(ui.taikaiId),
+      box = document.getElementById("tk-bulk-prev");
+    if (tk && box) {
+      const parsed = parseEntries(t.value);
+      box.innerHTML = bulkPrevHTML(parsed, bulkPlan(tk, parsed));
+    }
+    return true;
+  };
+  A["tk-bulk-clear"] = () => {
+    ui.tkBulk = "";
+    render();
+  };
+  A["tk-bulk-go"] = () => {
+    let t = App.tkInfo(ui.taikaiId);
+    if (!t) return;
+    const parsed = parseEntries(ui.tkBulk || "");
+    let plan = bulkPlan(t, parsed);
+    // ない実施種目を足す
+    plan.filter((g) => !g.kid).forEach((g) => App.tkAddKid(t, { sex: g.c.sex, type: g.c.type, fmt: "1d2s", how: "tournament", cat: g.c.cat }));
+    t = App.tkInfo(ui.taikaiId);
+    plan = bulkPlan(t, parsed);
+    const byName = {};
+    parsed.rows.forEach((r) => (byName[r.name.replace(/\s+/g, "")] = byName[r.name.replace(/\s+/g, "")] || r));
+    let nP = 0,
+      nPair = 0;
+    plan.forEach((g) => {
+      const e = g.kid;
+      if (!e) return;
+      const have = new Map(e.players.map((p) => [pkey(p), p]));
+      const ensure = (r) => {
+        const k = pkey(r);
+        if (have.has(k)) return have.get(k);
+        const p = { id: Math.random().toString(36).slice(2, 10), name: r.name, kana: r.kana || "", school: r.school || "", level: r.level || 3, grade: r.grade || 0 };
+        e.players.push(p);
+        have.set(k, p);
+        nP++;
+        return p;
+      };
+      if (e.type === "doubles") {
+        const paired = new Set(e.pairs.flatMap((x) => [x.a, x.b]));
+        g.rows.forEach((r) => {
+          if (!r.partner) return ensure(r);
+          const mate = byName[r.partner.replace(/\s+/g, "")] || { name: r.partner, school: r.school, level: r.level };
+          const p1 = ensure(r),
+            p2 = ensure(mate);
+          if (paired.has(p1.id) || paired.has(p2.id) || p1.id === p2.id) return;
+          e.pairs.push({ id: Math.random().toString(36).slice(2, 10), a: p1.id, b: p2.id, level: Math.round(((p1.level || 3) + (p2.level || 3)) / 2) });
+          paired.add(p1.id);
+          paired.add(p2.id);
+          nPair++;
+        });
+      } else g.rows.forEach(ensure);
+      App.Store.save(e);
+    });
+    ui.tkBulk = "";
+    ui.tkBulkOpen = false;
+    render();
+    toast(`取り込みました(選手 ${nP}人${nPair ? `・ペア ${nPair}組` : ""})`);
+  };
+})();

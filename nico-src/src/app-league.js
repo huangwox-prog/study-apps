@@ -140,7 +140,7 @@
     const k = "l:" + keyOf(a, b),
       lv = liveOf(e, k, o, o.started);
     if (e.type === "team" && App.tieHTML) return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${App.tieHTML(e, a, b)}</div>`;
-    return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}" data-sch="${esc(A_.school || "")}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
+    return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${o.winner || !App.busyChipHTML ? "" : `<div class="lm-busy">${App.busyChipHTML(e, a, b, k)}</div>`}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}" data-sch="${esc(A_.school || "")}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
     <div class="m-scores">${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc("l:" + keyOf(a, b))}">スコアシートを印刷</button>`}${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
     <div class="m-side b ${o.winner === b ? "win" : ""}" data-sch="${esc(B_.school || "")}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
   }
@@ -692,7 +692,7 @@
     const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}" data-sch="${em[id] ? esc(em[id].school || "") : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
     if (e.type === "team" && App.tieHTML)
       return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b, n.o || {})}</div></div>`;
-    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">スコアシートを印刷</button>`}${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${o.winner || !App.busyChipHTML ? "" : App.busyChipHTML(e, n.a, n.b, k)}<div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">スコアシートを印刷</button>`}${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* トーナメント表の試合を押したとき: その試合の審判用紙 / 点数を入れる */
   function bmenuHTML(e, st) {
@@ -845,6 +845,13 @@
       e.lv[k] = b.dataset.on === "1" ? false : true;
       commit();
       render();
+      // かけもち: 別の実施種目で試合中の人がいたら知らせる
+      if (e.lv[k]) {
+        const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`),
+          card = el && el.closest(".lmatch"),
+          chip = card && card.querySelector(".busy-chip");
+        if (chip) toast(chip.textContent + "。この試合は待たせたほうがいいかもしれません", 6000);
+      }
     },
     bclose: () => {
       ui.bmatch = null;

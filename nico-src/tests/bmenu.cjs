@@ -35,7 +35,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="tab"][data-tab="overview"]'); await p.waitForTimeout(150);
   await p.click('[data-action="make-lower"]'); await p.waitForTimeout(300);
   const lo = await p.evaluate(() => ({ cat: App.ev().cat, n: App.ev().pairs.length, b: !!App.ev().bracket }));
-  ok(/下位T/.test(lo.cat) && lo.n === 4 && lo.b, `${W}: 下位トーナメント(各リーグ3位以下の4組)がボタン1つでできる (${lo.cat})`);
+  ok(/下位T/.test(lo.cat) && lo.n === 8 && lo.b, `${W}: 下位トーナメント(各リーグ3位以下の8組)がボタン1つでできる (${lo.cat})`);
   ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
   await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);

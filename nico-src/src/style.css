@@ -6942,3 +6942,28 @@ ruby.nm rt {
 .tkr-p b { min-width: 22mm; }
 .tkr-p small { display: inline; margin-left: 2mm; }
 .tk-ph { font-size: 11pt; margin: 4mm 0 1mm; }
+/* かけもち・試合の進行・受付・まとめて取り込み */
+.busy-chip { display: inline-block; margin: 2px 0 4px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 138, 0, 0.14); color: #b45309; font-size: 0.8rem; font-weight: 700; }
+.lm-busy { grid-column: 1 / -1; }
+.lm-busy:empty { display: none; }
+.run-h { margin: 6px 0 0; font-size: 1rem; }
+.run-h small { color: var(--text-secondary); font-weight: 600; }
+.run-list { display: grid; gap: 8px; }
+.run-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); flex-wrap: wrap; }
+.run-row.is-live { box-shadow: inset 4px 0 0 rgb(255, 138, 0); }
+.run-row.is-busy { opacity: 0.7; }
+.run-ct { display: grid; place-items: center; min-width: 3.2em; font-size: 1.4rem; font-weight: 900; color: var(--accent); }
+.run-ct small { font-size: 0.65rem; color: var(--text-secondary); font-weight: 600; }
+.run-m { flex: 1; min-width: 14em; display: grid; gap: 2px; }
+.run-cat { font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; }
+.run-vs small { margin: 0 6px 0 4px; color: var(--text-secondary); font-size: 0.78rem; }
+.run-go { display: flex; gap: 6px; align-items: center; }
+.run-go .court-in { width: 3.2em; }
+.rec summary, .bulk summary { cursor: pointer; }
+.rec-sch { margin: 10px 0; }
+.rec-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rec-p { display: grid; text-align: left; gap: 1px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.rec-p small { color: var(--text-secondary); font-size: 0.72rem; }
+.rec-p em { font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--success); }
+.rec-p.is-abs { background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.5); }
+.rec-p.is-abs em { color: #dc2626; }

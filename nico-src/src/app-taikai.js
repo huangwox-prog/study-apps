@@ -32,6 +32,7 @@
     return { id: tid, name: f.taikai.name || "大会", venue: f.taikai.venue || "", date: f.date || "", kids: k, shell: sh };
   };
   App.taikaiShell = (e) => !!(e && e.tkShell);
+  App.tkInfo = (tid) => info(tid);
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
   /* 種目を選ぶ欄(大会を作るときと、種目を足すときで同じ) */
@@ -95,6 +96,12 @@
     render();
     scrollTo(0, 0);
   };
+  /* 画面を移らずに実施種目を足す(まとめて取り込むとき) */
+  App.tkAddKid = (t, c) => {
+    const view = ui.view;
+    makeKid(t, c, Math.max(0, ...t.kids.map((x) => x.catOrder || 0)) + 1);
+    Object.assign(ui, { view, taikaiId: t.id });
+  };
   F["taikai-add"] = (f) => {
     const t = info(ui.taikaiId);
     if (!t) return;
@@ -151,6 +158,9 @@
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
+    ${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}
+    ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
+    ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
     ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button></div></section>` : ""}
     ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">共同開催</h2><p class="faint" style="margin:4px 0 0">ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></section>` : ""}
     ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}
@@ -217,8 +227,8 @@
     const result = (lvA, lvB) => (lvA + rnd() * 1.6 > lvB + rnd() * 1.6 ? 0 : 1);
     // 男子シングルス: 16人、シード4、3位決定戦。1回戦と準々決勝の半分まで結果入り
     const ms = Core.blankEvent(base({ mode: "tournament", type: "singles", name: `${tname} 男子シングルス`, cat: "男子シングルス", catOrder: 1, games: 1, points: 21, tThird: true }));
-    for (let i = 0; i < 16; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i]} ${GIV[i]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 4), grade: 4 + (i % 2) });
-    ["ms0", "ms1", "ms2", "ms3"].forEach((id, k) => (ms.seeds[id] = k + 1));
+    for (let i = 0; i < 32; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i % 16]} ${GIV[(i * 7) % 16]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 8), grade: 4 + (i % 2) });
+    ["ms0", "ms1", "ms2", "ms3", "ms4", "ms5", "ms6", "ms7"].forEach((id, k) => (ms.seeds[id] = k + 1));
     App.makeBracket(ms);
     const pm = (e) => {
       const m = {};
@@ -226,7 +236,7 @@
       return m;
     };
     const lv = pm(ms);
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 20; k++) {
       const st = Core.bracketState(ms);
       const n = Core.bracketMatches(st).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
       if (!n) break;
@@ -239,9 +249,9 @@
     out.push(ms);
     // 女子ダブルス: 8組を2つの予選リーグ。全部の結果入り(「順位一覧」から決勝トーナメントを作れる)
     const wd = Core.blankEvent(base({ mode: "league", type: "doubles", name: `${tname} 女子ダブルス`, cat: "女子ダブルス", catOrder: 2, games: 3, points: 21 }));
-    for (let i = 0; i < 16; i++) wd.players.push({ id: "wd" + i, name: `${FAM[(i + 5) % 16]} ${GIVF[i]}`, kana: "", school: SCH[Math.floor(i / 2) % 6], level: 5 - Math.floor(i / 4), grade: 4 });
-    for (let i = 0; i < 8; i++) wd.pairs.push({ id: "wp" + i, a: "wd" + 2 * i, b: "wd" + (2 * i + 1), level: 5 - Math.floor(i / 2) });
-    wd.leagues = [{ ids: ["wp0", "wp3", "wp4", "wp7"] }, { ids: ["wp1", "wp2", "wp5", "wp6"] }];
+    for (let i = 0; i < 32; i++) wd.players.push({ id: "wd" + i, name: `${FAM[(i + 5) % 16]} ${GIVF[(i * 5) % 16]}`, kana: "", school: SCH[Math.floor(i / 2) % 6], level: 5 - Math.floor(i / 8), grade: 4 });
+    for (let i = 0; i < 16; i++) wd.pairs.push({ id: "wp" + i, a: "wd" + 2 * i, b: "wd" + (2 * i + 1), level: 5 - Math.floor(i / 4) });
+    wd.leagues = [0, 1, 2, 3].map((g) => ({ ids: [0, 1, 2, 3].map((k) => "wp" + (k % 2 ? 4 * k + 3 - g : 4 * k + g)) }));
     const lvp = {};
     wd.pairs.forEach((p) => (lvp[p.id] = p.level));
     wd.leagues.forEach((l) => {
@@ -258,7 +268,7 @@
     out.push(wd);
     // 男子団体(1複2単): 4校×5人(いつもの名簿と同じく1人ずつ。同じ学校の選手が1チーム)。準決勝の1対戦だけ結果入り
     const mt = Core.blankEvent(base({ mode: "tournament", type: "team", name: `${tname} 男子団体`, cat: "男子団体", catOrder: 3, games: 3, points: 21, teamFmt: "1d2s", subGames: 3 }));
-    SCH.slice(0, 4).forEach((sc, i) => [0, 1, 2, 3, 4].forEach((k) => mt.players.push({ id: `mt${i}_${k}`, name: `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k) % 16]}`, kana: "", school: sc, level: Math.max(1, 5 - i - (k > 2 ? 1 : 0)), grade: 4 + (k % 2) })));
+    SCH.concat(["若松", "千歳"]).forEach((sc, i) => [0, 1, 2, 3, 4].forEach((k) => mt.players.push({ id: `mt${i}_${k}`, name: `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k + 5) % 16]}`, kana: "", school: sc, level: Math.max(1, 5 - Math.floor(i / 2) - (k > 2 ? 1 : 0)), grade: 4 + (k % 2) })));
     Core.buildBracket(mt);
     const st = Core.bracketState(mt),
       n = Core.bracketMatches(st)[0],
