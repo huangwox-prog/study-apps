@@ -171,6 +171,77 @@
     <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">コート番号・点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">このリーグの審判用紙を印刷</button></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
+  /* 予選リーグ → 決勝トーナメント(大会運営の種目だけ): 各リーグの上位を、同じ大会の新しいトーナメントの種目にする。
+     リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山 */
+  function finalsHTML(e) {
+    if (!e.taikai || e.mode !== "league" || !e.leagues.length) return "";
+    const n = ui.finTop || 2;
+    const done = e.leagues.every((l) => {
+      const st = Core.standings(e, l);
+      return st.total && st.finished >= st.total;
+    });
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で、同じ大会に「決勝トーナメント」の種目を作ります。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>いまの順位で作ります。"}</p>
+      <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${k}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button></div></section>`;
+  }
+  A["make-finals"] = () => {
+    const e = ev();
+    if (!e || !e.taikai) return;
+    const n = ui.finTop || 2,
+      dbl = isDbl(e);
+    const ranks = e.leagues.map((l) => Core.standings(e, l).sorted.slice(0, n).map((r) => r.id));
+    const ids = ranks.flat();
+    if (ids.length < 2) return toast("2人(2組)以上いないと作れません");
+    const ne = Core.blankEvent({
+      id: uid(),
+      mode: "tournament",
+      type: dbl ? "doubles" : "singles",
+      name: `${e.taikai.name} ${e.cat || ""} 決勝トーナメント`.replace(/\s+/g, " ").trim(),
+      date: e.date,
+      games: e.games,
+      points: e.points,
+      taikai: Object.assign({}, e.taikai),
+      cat: `${e.cat || ""} 決勝T`.trim(),
+      catOrder: (e.catOrder || 0) + 0.5,
+      createdAt: Date.now(),
+      tThird: e.tThird,
+    });
+    const pm = Core.playerMap(e);
+    const copyP = (id) => {
+      if (pm[id] && !ne.players.some((p) => p.id === id)) ne.players.push(JSON.parse(JSON.stringify(pm[id])));
+    };
+    if (dbl) {
+      ids.forEach((pid) => {
+        const pr = e.pairs.find((x) => x.id === pid);
+        if (!pr) return;
+        copyP(pr.a);
+        copyP(pr.b);
+        ne.pairs.push(JSON.parse(JSON.stringify(pr)));
+      });
+    } else ids.forEach(copyP);
+    // リーグ1位をシードに(Aリーグ1位が第1シード)。2位以下はランクで
+    ranks.forEach((r, li) => {
+      if (r[0] && li < 16) ne.seeds[r[0]] = li + 1;
+    });
+    // 同じリーグの1位と2位は反対の山
+    const partnerOf = {};
+    ranks.forEach((r) => {
+      if (r[0] && r[1]) {
+        partnerOf[r[0]] = r[1];
+        partnerOf[r[1]] = r[0];
+      }
+    });
+    ne.partnerOf = partnerOf;
+    try {
+      Core.buildBracket(ne);
+    } finally {
+      delete ne.partnerOf;
+    }
+    if (App.addEventObj(ne, "bracket")) toast(`決勝トーナメント(${ids.length}${dbl ? "組" : "人"})を作りました`);
+  };
+  Ch["fin-top"] = (t) => {
+    ui.finTop = clamp(parseInt(t.value, 10) || 2, 1, 3);
+    render();
+  };
   /* 次の日を作る(5日目まで): 今日の成績が近いどうしで新しいリーグ。それまでの日と同じ相手・同じ県はなるべく別のリーグ */
   const MAX_DAY = 5;
   const dayNoOf = (e) => e.dayNo || (+((e.name || "").match(/([1-5])日目/) || [])[1] || 1);
@@ -202,7 +273,7 @@
   };
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
-    return `${nextDayHTML(e)}<div class="overview">${e.leagues
+    return `${nextDayHTML(e)}${finalsHTML(e)}<div class="overview">${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
         return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
