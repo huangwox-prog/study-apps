@@ -6932,6 +6932,15 @@ ruby.nm rt {
 /* 大会運営: マーキングした学校(自分の学校)を薄く塗る */
 .m-side.is-mine, .tm-head b.is-mine { background: var(--accent-soft); border-radius: 10px; box-shadow: inset 3px 0 0 var(--accent); }
 .bracket-svg text.bt.is-mine { fill: var(--accent); font-weight: 900; }
+.tkp { max-height: 80vh; overflow: auto; width: min(560px, calc(100vw - 24px)); }
+.tkp-list { display: grid; gap: 8px; }
+.tkp-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); border-left: 4px solid var(--hairline); }
+.tkp-row.win { border-left-color: var(--success); }
+.tkp-row.lose { border-left-color: var(--danger, #d33); }
+.tkp-cat { font-weight: 800; }
+.tkp-lab { font-size: 0.82rem; color: var(--text-secondary); text-align: right; }
+.tkp-op small { color: var(--text-secondary); }
+.tkp-res { font-weight: 700; text-align: right; }
 
 </style></head>
 <body>
@@ -12562,7 +12571,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     // 学校別(初期)のときは、学校ごとの見出しを入れる
     const mine = App.mineSet(e);
-    const cols = (dbl ? 1 : 0) + 3 + (dbl ? 1 : 0) + (e.mode === "practice" ? 1 : 0) + 1,
+    const cols = (dbl ? 1 : 0) + 3 + (dbl ? 1 : 0) + (e.mode === "practice" || e.taikai ? 1 : 0) + 1,
       schoolN = {};
     e.players.forEach((p) => {
       const k = (p.school || "").trim();
@@ -12583,7 +12592,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校・チーム">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
       <td>${levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>
       ${dbl ? `<td>${partner ? `<span class="pairtag">${pnr(e, partner)}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
-      ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : ""}
+      ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : e.taikai ? `<td><button class="link-btn" data-action="tk-player" data-id="${p.id}">試合 ›</button></td>` : ""}
       <td><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${cols}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${n}" data-id="${p.id}"`)}</div></td></tr>` : ""}`;
       })
       .join("");
@@ -12611,7 +12620,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           })()
         : ""
     }
-    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校・チーム</th><th class="rk">ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
+    ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校・チーム</th><th class="rk">ランク</th>${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" || e.taikai ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
     ${
       (e.mode === "practice" || e.taikai) && SC.list.length
         ? `<div class="mark-box"><b>マーキング</b><span class="faint">${e.taikai ? "自分の学校・チームにチェックすると、この大会の全部の実施種目で、その学校の選手がトーナメント表・試合のカードで薄く塗られます(" : "自分の学校・チームにチェックすると、その選手全員が「対戦」「成績」で薄く塗られます("}自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
@@ -17844,7 +17853,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span>${seg("tk-fmt", e.teamFmt, Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.label]))}` : ""
     }${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
-  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e);
+  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e) + App.tkPlayerHTML(e);
 
   const setAll = (fn) => {
     const t = info(ui.taikaiId);
@@ -17954,7 +17963,55 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     render();
     scrollTo(0, 0);
   }
+  /* ---------- 選手ごとの試合一覧(大会の全部の実施種目から。名前と学校で同じ人を探す) ---------- */
+  const pkey = (p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
+  function personMatches(tid, key) {
+    const out = [];
+    kids(tid).forEach((e) => {
+      const em = Core.entryMap(e),
+        pm = Core.playerMap(e);
+      const mine = new Set(Object.values(em).filter((x) => (x.ids || []).some((i) => pm[i] && pkey(pm[i]) === key)).map((x) => x.id));
+      if (!mine.size) return;
+      const push = (a, b, o, label, num, k) => {
+        const me = mine.has(a) ? a : b,
+          op = me === a ? b : a;
+        out.push({ cat: e.cat || e.name, eid: e.id, label, num, me: em[me], op: op && op !== "?" ? em[op] : null, o, court: (e.ct || {})[k] || "", won: o && o.winner ? o.winner === me : null });
+      };
+      if (e.mode === "tournament" && e.bracket) {
+        const st = Core.bracketState(e);
+        Core.bracketMatches(st).forEach((n) => {
+          if (mine.has(n.a) || mine.has(n.b)) push(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid);
+        });
+      } else if (e.mode === "league")
+        e.leagues.forEach((l, li) =>
+          Core.roundRobin(l.ids).forEach((r) =>
+            r.pairs.forEach(([a, b]) => {
+              if (mine.has(a) || mine.has(b)) push(a, b, Core.outcome(e, a, b), `${Core.letter(li)}リーグ`, null, "l:" + Core.keyOf(a, b));
+            })
+          )
+        );
+    });
+    return out;
+  }
+  App.tkPlayerHTML = (e) => {
+    if (!ui.tkP || !e.taikai) return "";
+    const p = Core.playerMap(e)[ui.tkP];
+    if (!p) return "";
+    const list = personMatches(e.taikai.id, pkey(p));
+    const row = (m) => `<div class="tkp-row ${m.won === true ? "win" : m.won === false ? "lose" : ""}"><span class="tkp-cat">${esc(m.cat)}</span><span class="tkp-lab">${m.num ? `第${m.num}試合 ` : ""}${esc(m.label)}${m.court ? ` · ${esc(m.court)}コート` : ""}</span><span class="tkp-op">対 ${m.op ? esc(m.op.name) + `<small> ${esc(m.op.school || "")}</small>` : "(まだ決まっていません)"}</span><span class="tkp-res">${m.o && m.o.winner ? `${m.won ? "○ 勝ち" : "● 負け"} ${esc(App.xlScore(e.id === m.eid ? e : App.events()[m.eid], m.o).replace("－", "-"))}` : "まだ"}</span></div>`;
+    return `<div class="bmenu-bg" data-action="tk-player-close"></div><div class="bmenu tkp" role="dialog" aria-label="${esc(p.name)} の試合"><div class="bmenu-h"><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")}</span><button class="bmenu-x" data-action="tk-player-close" aria-label="閉じる">×</button></div><p class="faint" style="margin:0">この大会の全部の実施種目の試合(${list.length})</p><div class="tkp-list">${list.map(row).join("") || `<p class="faint">まだ試合がありません(組み合わせを作ると出ます)。</p>`}</div></div>`;
+  };
+  App.personMatches = personMatches;
+  App.pkey = pkey;
   Object.assign(A, {
+    "tk-player": (b) => {
+      ui.tkP = b.dataset.id;
+      render();
+    },
+    "tk-player-close": () => {
+      ui.tkP = null;
+      render();
+    },
     "sample-taikai": () => makeTaikaiSample(),
     "tk-coach": () => {
       const t = info(ui.taikaiId);

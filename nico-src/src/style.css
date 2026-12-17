@@ -6915,3 +6915,12 @@ ruby.nm rt {
 /* 大会運営: マーキングした学校(自分の学校)を薄く塗る */
 .m-side.is-mine, .tm-head b.is-mine { background: var(--accent-soft); border-radius: 10px; box-shadow: inset 3px 0 0 var(--accent); }
 .bracket-svg text.bt.is-mine { fill: var(--accent); font-weight: 900; }
+.tkp { max-height: 80vh; overflow: auto; width: min(560px, calc(100vw - 24px)); }
+.tkp-list { display: grid; gap: 8px; }
+.tkp-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); border-left: 4px solid var(--hairline); }
+.tkp-row.win { border-left-color: var(--success); }
+.tkp-row.lose { border-left-color: var(--danger, #d33); }
+.tkp-cat { font-weight: 800; }
+.tkp-lab { font-size: 0.82rem; color: var(--text-secondary); text-align: right; }
+.tkp-op small { color: var(--text-secondary); }
+.tkp-res { font-weight: 700; text-align: right; }

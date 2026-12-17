@@ -183,7 +183,7 @@
       e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span>${seg("tk-fmt", e.teamFmt, Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.label]))}` : ""
     }${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
-  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e);
+  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e) + App.tkPlayerHTML(e);
 
   const setAll = (fn) => {
     const t = info(ui.taikaiId);
@@ -293,7 +293,55 @@
     render();
     scrollTo(0, 0);
   }
+  /* ---------- 選手ごとの試合一覧(大会の全部の実施種目から。名前と学校で同じ人を探す) ---------- */
+  const pkey = (p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
+  function personMatches(tid, key) {
+    const out = [];
+    kids(tid).forEach((e) => {
+      const em = Core.entryMap(e),
+        pm = Core.playerMap(e);
+      const mine = new Set(Object.values(em).filter((x) => (x.ids || []).some((i) => pm[i] && pkey(pm[i]) === key)).map((x) => x.id));
+      if (!mine.size) return;
+      const push = (a, b, o, label, num, k) => {
+        const me = mine.has(a) ? a : b,
+          op = me === a ? b : a;
+        out.push({ cat: e.cat || e.name, eid: e.id, label, num, me: em[me], op: op && op !== "?" ? em[op] : null, o, court: (e.ct || {})[k] || "", won: o && o.winner ? o.winner === me : null });
+      };
+      if (e.mode === "tournament" && e.bracket) {
+        const st = Core.bracketState(e);
+        Core.bracketMatches(st).forEach((n) => {
+          if (mine.has(n.a) || mine.has(n.b)) push(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid);
+        });
+      } else if (e.mode === "league")
+        e.leagues.forEach((l, li) =>
+          Core.roundRobin(l.ids).forEach((r) =>
+            r.pairs.forEach(([a, b]) => {
+              if (mine.has(a) || mine.has(b)) push(a, b, Core.outcome(e, a, b), `${Core.letter(li)}リーグ`, null, "l:" + Core.keyOf(a, b));
+            })
+          )
+        );
+    });
+    return out;
+  }
+  App.tkPlayerHTML = (e) => {
+    if (!ui.tkP || !e.taikai) return "";
+    const p = Core.playerMap(e)[ui.tkP];
+    if (!p) return "";
+    const list = personMatches(e.taikai.id, pkey(p));
+    const row = (m) => `<div class="tkp-row ${m.won === true ? "win" : m.won === false ? "lose" : ""}"><span class="tkp-cat">${esc(m.cat)}</span><span class="tkp-lab">${m.num ? `第${m.num}試合 ` : ""}${esc(m.label)}${m.court ? ` · ${esc(m.court)}コート` : ""}</span><span class="tkp-op">対 ${m.op ? esc(m.op.name) + `<small> ${esc(m.op.school || "")}</small>` : "(まだ決まっていません)"}</span><span class="tkp-res">${m.o && m.o.winner ? `${m.won ? "○ 勝ち" : "● 負け"} ${esc(App.xlScore(e.id === m.eid ? e : App.events()[m.eid], m.o).replace("－", "-"))}` : "まだ"}</span></div>`;
+    return `<div class="bmenu-bg" data-action="tk-player-close"></div><div class="bmenu tkp" role="dialog" aria-label="${esc(p.name)} の試合"><div class="bmenu-h"><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")}</span><button class="bmenu-x" data-action="tk-player-close" aria-label="閉じる">×</button></div><p class="faint" style="margin:0">この大会の全部の実施種目の試合(${list.length})</p><div class="tkp-list">${list.map(row).join("") || `<p class="faint">まだ試合がありません(組み合わせを作ると出ます)。</p>`}</div></div>`;
+  };
+  App.personMatches = personMatches;
+  App.pkey = pkey;
   Object.assign(A, {
+    "tk-player": (b) => {
+      ui.tkP = b.dataset.id;
+      render();
+    },
+    "tk-player-close": () => {
+      ui.tkP = null;
+      render();
+    },
     "sample-taikai": () => makeTaikaiSample(),
     "tk-coach": () => {
       const t = info(ui.taikaiId);
