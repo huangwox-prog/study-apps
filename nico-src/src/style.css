@@ -6737,3 +6737,38 @@ ruby.nm rt {
   .pp-break { break-after: page; page-break-after: always; }
   .pp-foot { display: block; text-align: right; font-size: 7pt; color: #666; margin-top: 4px; }
 }
+
+/* ===== 大会運営(app-taikai.js) ===== */
+.make-card.mk-taikai {
+  --mk: var(--arc-3);
+  --mk-soft: var(--arc-3-soft);
+}
+.tk-seg { flex-wrap: wrap; }
+.tk-seg label { position: relative; cursor: pointer; }
+.tk-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.tk-seg b { display: inline-block; padding: 8px 16px; border-radius: 999px; font-weight: 650; font-size: 0.95rem; }
+.tk-seg input:checked + b { background: var(--text); color: var(--bg); }
+.tk-seg input:focus-visible + b { outline: 2px solid var(--arc-1); }
+.tk-cat { display: grid; gap: 12px; }
+.tk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tk-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--surface-soft); font-size: 0.82rem; font-weight: 650; }
+.tk-chip small { font-weight: 500; color: var(--text-secondary); font-size: 0.72rem; }
+.tk-name { font: inherit; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; border: 0; background: transparent; color: inherit; width: 100%; padding: 0; }
+.tk-hero .hero-sub label { display: inline-flex; align-items: center; gap: 6px; }
+.tk-list { display: grid; gap: 10px; }
+.tk-row { display: flex; align-items: stretch; gap: 8px; border: 1px solid var(--hairline, rgba(127,127,127,.25)); border-radius: 16px; background: var(--surface); }
+.tk-row.is-confirm { flex-direction: column; align-items: flex-start; padding: 14px 16px; }
+.tk-open { flex: 1; display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "cat how go" "meta st go"; gap: 2px 12px; align-items: center; text-align: left; padding: 14px 16px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; border-radius: 16px; }
+.tk-open:hover { background: var(--surface-soft); }
+.tk-open b { grid-area: cat; font-size: 1.15rem; }
+.tk-open .faint { grid-area: meta; }
+.tk-how { grid-area: how; font-size: 0.82rem; font-weight: 700; color: var(--arc-1); }
+.tk-st { grid-area: st; font-size: 0.8rem; color: var(--text-secondary); }
+.tk-go { grid-area: go; font-size: 1.6rem; color: var(--text-secondary); }
+.tk-row .event-del { align-self: center; margin-right: 10px; }
+.tk-add { padding: 14px; border-radius: 16px; background: var(--surface-soft); }
+@media (max-width: 600px) {
+  .tk-open { grid-template-columns: 1fr auto; grid-template-areas: "cat go" "how go" "meta go" "st go"; gap: 2px 8px; padding: 12px 14px; }
+  .tk-open b { font-size: 1.05rem; }
+  .tk-row .event-del { margin-right: 6px; padding: 6px 8px; }
+}

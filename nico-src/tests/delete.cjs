@@ -15,7 +15,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.goto(U); await P.evaluate(() => localStorage.clear());
   await login();
   // 試合を1つ作って、アカウントに保存しておく
-  await P.click('[data-action="pick-mode"][data-mode="league"]'); await P.fill("input[name=name]", "消える試合"); await P.click('form[data-form="create"] button[type=submit]');
+  await P.evaluate(() => App.A["pick-mode"]({ dataset: { mode: "league" } })); await P.fill("input[name=name]", "消える試合"); await P.click('form[data-form="create"] button[type=submit]');
   await P.waitForTimeout(1500);
   ok(await P.evaluate(() => JSON.parse(localStorage.getItem("__mockdb")).events.some((r) => r.user_id === "u-1")), "試合がアカウントに保存された(準備)");
   ok(await P.evaluate(() => Object.keys(localStorage).some((k) => k.endsWith(":u-1"))), "この端末にもアカウント用の控えがある(準備)");

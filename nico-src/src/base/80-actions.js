@@ -3,7 +3,7 @@
   const A = App.A,
     Ch = App.Ch,
     F = App.F;
-  function newEvent(mode, name, type) {
+  function newEvent(mode, name, type, extra) {
     if (isGuest() && !guestMakeLeft()) {
       guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
       return;
@@ -14,6 +14,7 @@
       mode,
       type: mode === "practice" ? "singles" : type,
     });
+    if (extra) Object.assign(e, extra);
     if (mode === "practice") {
       e.games = 3;
       e.points = 15;

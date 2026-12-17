@@ -6755,6 +6755,41 @@ ruby.nm rt {
   .pp-foot { display: block; text-align: right; font-size: 7pt; color: #666; margin-top: 4px; }
 }
 
+/* ===== 大会運営(app-taikai.js) ===== */
+.make-card.mk-taikai {
+  --mk: var(--arc-3);
+  --mk-soft: var(--arc-3-soft);
+}
+.tk-seg { flex-wrap: wrap; }
+.tk-seg label { position: relative; cursor: pointer; }
+.tk-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.tk-seg b { display: inline-block; padding: 8px 16px; border-radius: 999px; font-weight: 650; font-size: 0.95rem; }
+.tk-seg input:checked + b { background: var(--text); color: var(--bg); }
+.tk-seg input:focus-visible + b { outline: 2px solid var(--arc-1); }
+.tk-cat { display: grid; gap: 12px; }
+.tk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tk-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--surface-soft); font-size: 0.82rem; font-weight: 650; }
+.tk-chip small { font-weight: 500; color: var(--text-secondary); font-size: 0.72rem; }
+.tk-name { font: inherit; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; border: 0; background: transparent; color: inherit; width: 100%; padding: 0; }
+.tk-hero .hero-sub label { display: inline-flex; align-items: center; gap: 6px; }
+.tk-list { display: grid; gap: 10px; }
+.tk-row { display: flex; align-items: stretch; gap: 8px; border: 1px solid var(--hairline, rgba(127,127,127,.25)); border-radius: 16px; background: var(--surface); }
+.tk-row.is-confirm { flex-direction: column; align-items: flex-start; padding: 14px 16px; }
+.tk-open { flex: 1; display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "cat how go" "meta st go"; gap: 2px 12px; align-items: center; text-align: left; padding: 14px 16px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; border-radius: 16px; }
+.tk-open:hover { background: var(--surface-soft); }
+.tk-open b { grid-area: cat; font-size: 1.15rem; }
+.tk-open .faint { grid-area: meta; }
+.tk-how { grid-area: how; font-size: 0.82rem; font-weight: 700; color: var(--arc-1); }
+.tk-st { grid-area: st; font-size: 0.8rem; color: var(--text-secondary); }
+.tk-go { grid-area: go; font-size: 1.6rem; color: var(--text-secondary); }
+.tk-row .event-del { align-self: center; margin-right: 10px; }
+.tk-add { padding: 14px; border-radius: 16px; background: var(--surface-soft); }
+@media (max-width: 600px) {
+  .tk-open { grid-template-columns: 1fr auto; grid-template-areas: "cat go" "how go" "meta go" "st go"; gap: 2px 8px; padding: 12px 14px; }
+  .tk-open b { font-size: 1.05rem; }
+  .tk-row .event-del { margin-right: 6px; padding: 6px 8px; }
+}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -8654,6 +8689,12 @@ const Core = (() => {
     if (Array.isArray(e.pastPairs)) e.pastPairs = e.pastPairs.filter((x) => typeof x === "string").slice(0, 20000);
     else delete e.pastPairs;
     if (e.dayNo != null) e.dayNo = clamp(parseInt(e.dayNo, 10) || 1, 1, 5);
+    // 大会運営: どの大会の種目か(大会ごとにまとめて見せる)。cat は種目名(例: 男子シングルス)
+    if (e.taikai && typeof e.taikai === "object" && typeof e.taikai.id === "string" && e.taikai.id)
+      e.taikai = { id: e.taikai.id.slice(0, 40), name: String(e.taikai.name || "").slice(0, 60), venue: String(e.taikai.venue || "").slice(0, 60) };
+    else delete e.taikai;
+    if (e.taikai) e.cat = String(e.cat || "").slice(0, 30);
+    else delete e.cat;
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";
@@ -11246,6 +11287,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     practice: ["練習試合"],
     league: ["リーグ戦"],
     tournament: ["トーナメント"],
+    taikai: ["大会運営"],
   };
   const modeName = (e) => MODES[e.mode][0];
   function pname(e, id) {
@@ -11419,7 +11461,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
      残さないと、QRコードやURLで開いた人が「戻る」を押すと、にこシステムから出てしまう */
   let histKey = null,
     popping = false;
-  const navKey = () => (ui.view === "event" && currentId && events[currentId] ? "e:" + currentId : ui.view === "roster" ? "roster" : "home");
+  const navKey = () => (ui.view === "event" && currentId && events[currentId] ? "e:" + currentId : ui.view === "roster" ? "roster" : ui.view === "taikai" && ui.taikaiId ? "t:" + ui.taikaiId : "home");
   function syncHistory() {
     if (!ready) return;
     const k = navKey();
@@ -11449,6 +11491,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       ui.view = "event";
     } else if (k === "roster" && App.views.roster) ui.view = "roster";
+    else if (k.startsWith("t:") && App.views.taikai) {
+      ui.view = "taikai";
+      ui.taikaiId = k.slice(2);
+    }
     else ui.view = "home";
     popping = true;
     try {
@@ -11459,7 +11505,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     scrollTo(0, 0);
   });
   function pageHTML(e) {
-    return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : homeHTML()}</main>${acctSetHTML()}${billInvHTML()}${billDocsHTML()}${reportHTML(e)}`;
+    return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : ui.view === "taikai" && App.views.taikai ? App.views.taikai() : homeHTML()}</main>${acctSetHTML()}${billInvHTML()}${billDocsHTML()}${reportHTML(e)}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
@@ -11734,8 +11780,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     practice: "来た人だけで、回転ごとに組み合わせを自動で作る",
     league: "総当たりの対戦表と、規程どおりの順位",
     tournament: "シードつきの組み合わせ表と、3位決定戦",
+    taikai: "種目ごとにリーグ戦かトーナメント。組み合わせ表・審判用紙・結果まで",
   };
   const MAKE_ART = {
+    taikai: `<svg viewBox="0 0 120 64" fill="none"><g stroke="currentColor" stroke-width="1.5" opacity=".45"><path d="M4 6h44v40H4zM4 19h44M4 32h44M18 6v40M33 6v40"/></g><g fill="currentColor"><rect x="4" y="6" width="14" height="13" opacity=".9"/><rect x="18" y="19" width="15" height="13" opacity=".9"/><rect x="33" y="32" width="15" height="14" opacity=".9"/></g><path d="M64 8h16v12H64M64 30h16v12H64M80 14h14v22H80M94 25h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="110" cy="25" r="6" fill="currentColor"/><path d="M4 56h112" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".3"/></svg>`,
     practice: `<svg viewBox="0 0 120 64" fill="none"><g fill="currentColor"><rect x="4" y="6" width="40" height="12" rx="6" opacity=".9"/><rect x="76" y="6" width="40" height="12" rx="6" opacity=".45"/><rect x="4" y="26" width="40" height="12" rx="6" opacity=".45"/><rect x="76" y="26" width="40" height="12" rx="6" opacity=".9"/><rect x="4" y="46" width="40" height="12" rx="6" opacity=".9"/><rect x="76" y="46" width="40" height="12" rx="6" opacity=".45"/></g><path d="M52 12h16M52 32h16M52 52h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>`,
     league: `<svg viewBox="0 0 120 64" fill="none"><g stroke="currentColor" stroke-width="1.5" opacity=".45"><path d="M28 4h80v56H28zM28 18h80M28 32h80M28 46h80M48 4v56M68 4v56M88 4v56"/></g><g fill="currentColor"><rect x="28" y="4" width="20" height="14" opacity=".9"/><rect x="48" y="18" width="20" height="14" opacity=".9"/><rect x="68" y="32" width="20" height="14" opacity=".9"/><rect x="88" y="46" width="20" height="14" opacity=".9"/><circle cx="14" cy="11" r="4"/><circle cx="14" cy="25" r="4" opacity=".7"/><circle cx="14" cy="39" r="4" opacity=".5"/><circle cx="14" cy="53" r="4" opacity=".3"/></g></svg>`,
     tournament: `<svg viewBox="0 0 120 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24v12H4M4 26h24v12H4M28 12h20v20H28M48 22h20" opacity=".5"/><path d="M116 6H92v12h24M116 26H92v12h24M92 12H72v20h20M72 22H68" opacity=".5"/><path d="M4 46h24v12H4M28 52h20M116 46H92v12h24M92 52H72" opacity=".5"/><circle cx="60" cy="22" r="7" fill="currentColor" stroke="none"/></svg>`,
@@ -11743,7 +11791,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function homeHTML() {
     const list = sortedEvents();
     if (ui.createMode) return createHTML(ui.createMode);
-    const makeGrid = `<div class="make-grid">${Object.entries(MODES)
+    const makeGrid = `<div class="make-grid">${["practice", "taikai"]
+      .map((k) => [k, MODES[k]])
       .map(([k, [n]]) => `<button class="make-card mk-${k}" data-action="pick-mode" data-mode="${k}"><span class="mk-art" aria-hidden="true">${MAKE_ART[k] || ""}</span><b>${n}</b><span class="mk-desc">${MAKE_DESC[k] || ""}</span></button>`)
       .join("")}</div>`;
     if (isGuest()) {
@@ -11763,10 +11812,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${left ? makeGrid : ""}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
-    ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(mine)}</div></section>` : ""}
     ${
       old.length
-        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます${GUEST_LIMITS ? `(人の追加は${GUEST_ADDS}人まで)` : ""}。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
+        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます${GUEST_LIMITS ? `(人の追加は${GUEST_ADDS}人まで)` : ""}。</p><div class="event-grid">${cardsHTML(old)}</div>
       <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
         : ""
     }
@@ -11778,7 +11827,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button></p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
-    ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cur.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
   }
@@ -11927,7 +11976,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const t = Core.totals(x);
     return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
   }
+  /* ホームの一覧: 大会運営の種目は、大会ごとに1枚のカードにまとめる */
+  function cardsHTML(arr) {
+    const seen = new Set();
+    return arr
+      .map((x) => {
+        const tid = x.taikai && x.taikai.id;
+        if (!tid || !App.taikaiCardHTML) return eventCardHTML(x);
+        if (seen.has(tid)) return "";
+        seen.add(tid);
+        return App.taikaiCardHTML(tid);
+      })
+      .join("");
+  }
+  App.eventCardHTML = eventCardHTML;
   function createHTML(mode) {
+    if (mode === "taikai" && App.taikaiCreateHTML) return App.taikaiCreateHTML();
     const dbl = mode !== "practice";
     return `<button class="back-btn" data-action="cancel-create"><span>‹</span>戻る</button>
     <form class="card stack" data-form="create"><h2>${MODES[mode][0]}を作る</h2>
@@ -12031,7 +12095,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const tabs = tabsFor(e);
     if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
     const body = (App.views[ui.tab] || (() => ""))(e);
-    return `${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
+    return `${e.taikai && App.taikaiBackHTML ? App.taikaiBackHTML(e) : ""}${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
     ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}${App.chatModalHTML ? App.chatModalHTML(e) : ""}`;
   }
   function heroHTML(e) {
@@ -12623,7 +12687,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const A = App.A,
     Ch = App.Ch,
     F = App.F;
-  function newEvent(mode, name, type) {
+  function newEvent(mode, name, type, extra) {
     if (isGuest() && !guestMakeLeft()) {
       guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
       return;
@@ -12634,6 +12698,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       mode,
       type: mode === "practice" ? "singles" : type,
     });
+    if (extra) Object.assign(e, extra);
     if (mode === "practice") {
       e.games = 3;
       e.points = 15;
@@ -16964,6 +17029,177 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   addEventListener("afterprint", () => {
     document.body.classList.remove("has-print");
     App.printRoundId = null;
+  });
+})();
+
+/* ============================================================
+   にこシステム 画面 (app-taikai) — 大会運営
+   - ホームの「リーグ戦」「トーナメント」を1つにまとめたもの。大会(名前・日付・会場)の中に種目を足していく
+   - 種目は1つずつ、ふつうのリーグ戦・トーナメントの試合(event)。e.taikai = {id, name, venue} と e.cat(種目名)で大会につなぐ
+   - 大会そのものは保存しない(種目の event に大会の名前などを持たせる)。種目が0になったら大会も消える
+   ============================================================ */
+(() => {
+  "use strict";
+  const App = window.App,
+    { A, F, ui, esc } = App;
+  const render = () => App.render(),
+    toast = (m) => App.toast(m);
+  const SEXES = [
+    ["男子", "男子"],
+    ["女子", "女子"],
+    ["混合", "混合(ダブルスだけ)"],
+    ["", "男女なし"],
+  ];
+  const catName = (sex, type) => `${sex === "混合" ? "混合" : sex}${type === "doubles" ? "ダブルス" : "シングルス"}`;
+  const all = () => Object.values(App.events() || {});
+  const kids = (tid) =>
+    all()
+      .filter((x) => x.taikai && x.taikai.id === tid)
+      .sort((a, b) => (a.catOrder || 0) - (b.catOrder || 0) || (a.createdAt || 0) - (b.createdAt || 0) || String(a.cat).localeCompare(String(b.cat), "ja"));
+  const info = (tid) => {
+    const k = kids(tid);
+    if (!k.length) return null;
+    const f = k[0];
+    return { id: tid, name: f.taikai.name || "大会", venue: f.taikai.venue || "", date: f.date || "", kids: k };
+  };
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+  /* 種目を選ぶ欄(大会を作るときと、種目を足すときで同じ) */
+  const catFields = (pre = {}) => `<div class="tk-cat">
+    <div class="field"><span>男女</span><div class="seg tk-seg">${SEXES.map(([v, l]) => `<label><input type="radio" name="sex" value="${v}" ${(pre.sex ?? "男子") === v ? "checked" : ""}><b>${l}</b></label>`).join("")}</div></div>
+    <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${pre.type !== "doubles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label></div></div>
+    <div class="field"><span>やり方</span><div class="choice-grid two">
+      <label class="choice"><input type="radio" name="how" value="tournament" ${pre.how !== "league" ? "checked" : ""}><b>トーナメント</b><span class="faint">シードつきの組み合わせ表</span></label>
+      <label class="choice"><input type="radio" name="how" value="league" ${pre.how === "league" ? "checked" : ""}><b>リーグ戦</b><span class="faint">ブロックごとの総当たり</span></label></div></div>
+  </div>`;
+  const readCat = (d) => {
+    let sex = String(d.get("sex") ?? "男子"),
+      type = d.get("type") === "doubles" ? "doubles" : "singles";
+    if (sex === "混合") type = "doubles";
+    return { sex, type, how: d.get("how") === "league" ? "league" : "tournament", cat: catName(sex, type) };
+  };
+  const evName = (tname, cat) => `${tname} ${cat}`.trim();
+
+  App.taikaiCreateHTML = () => `<button class="back-btn" data-action="cancel-create"><span>‹</span>戻る</button>
+    <form class="card stack" data-form="taikai-create"><h2>大会を作る</h2>
+      <p class="faint" style="margin:0">大会の中に、男子シングルス・女子ダブルスのように種目を足していけます。種目ごとにトーナメントかリーグ戦を選べます。</p>
+      <label class="field"><span>大会名 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
+      <div class="row"><label class="field" style="flex:1"><span>日付</span><input class="input" type="date" name="date" value="${esc(new Date().toISOString().slice(0, 10))}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
+      <h3 style="margin:.4rem 0 0">はじめの種目</h3>
+      ${catFields()}
+      <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
+
+  function makeKid(t, c, order) {
+    const extra = { taikai: { id: t.id, name: t.name, venue: t.venue || "" }, cat: c.cat, catOrder: order, createdAt: Date.now() };
+    if (t.date) extra.date = t.date;
+    App.newEvent(c.how, evName(t.name, c.cat), c.type, extra);
+  }
+  F["taikai-create"] = (f) => {
+    const d = new FormData(f),
+      name = String(d.get("name") || "").trim();
+    if (!name) return toast("大会名を入れてください");
+    makeKid({ id: uid(), name, venue: String(d.get("venue") || "").trim(), date: String(d.get("date") || "") }, readCat(d), 1);
+  };
+  F["taikai-add"] = (f) => {
+    const t = info(ui.taikaiId);
+    if (!t) return;
+    const c = readCat(new FormData(f));
+    if (t.kids.some((x) => x.cat === c.cat && x.mode === c.how)) toast(`「${c.cat}」はもうあります(同じ種目をもう1つ作りました)`);
+    ui.tkAdd = false;
+    makeKid(t, c, Math.max(0, ...t.kids.map((x) => x.catOrder || 0)) + 1);
+  };
+
+  /* ホームの大会カード */
+  App.taikaiCardHTML = (tid) => {
+    const t = info(tid);
+    if (!t) return "";
+    const tot = t.kids.reduce(
+      (s, x) => {
+        const q = Core.totals(x);
+        return [s[0] + q.finished, s[1] + q.total];
+      },
+      [0, 0]
+    );
+    return `<div class="card event-card tk-card"><button class="event-open" data-action="open-taikai" data-id="${esc(tid)}"><span class="chip chip-live">大会運営</span><b class="event-name">${esc(t.name)}</b><span class="faint">${esc(t.date)}${t.venue ? ` · ${esc(t.venue)}` : ""} · ${t.kids.length}種目 · 試合 ${tot[0]}/${tot[1]}</span><span class="tk-chips">${t.kids.map((x) => `<span class="tk-chip">${esc(x.cat || "")}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></span>`).join("")}</span></button></div>`;
+  };
+
+  /* 大会の画面: 種目の一覧と、種目を足す */
+  App.views.taikai = () => {
+    const t = info(ui.taikaiId);
+    if (!t) {
+      ui.view = "home";
+      setTimeout(render, 0);
+      return "";
+    }
+    const rows = t.kids
+      .map((x) => {
+        const q = Core.totals(x),
+          n = (x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0;
+        const st = !n ? "選手を入れる" : x.mode === "league" ? (x.leagues && x.leagues.length ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前") : x.bracket ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前";
+        return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
+          ui.confirmDel === x.id
+            ? `<b>「${esc(x.cat)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
+            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${n}${x.type === "doubles" ? "組" : "人"} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button><button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`
+        }</div>`;
+      })
+      .join("");
+    return `<button class="back-btn" data-action="home"><span>‹</span>はじめの画面</button>
+    <section class="hero tk-hero"><span class="kicker">大会運営</span>
+      <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
+      <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
+      <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>
+    </section>
+    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">種目</h2>${ui.tkAdd ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 種目を足す</button>`}</div>
+      ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">この種目を足す</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
+      <div class="tk-list">${rows}</div>
+      <p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p></section>`;
+  };
+  /* 種目の画面のいちばん上: 大会へもどる */
+  App.taikaiBackHTML = (e) => `<button class="back-btn" data-action="open-taikai" data-id="${esc(e.taikai.id)}"><span>‹</span>${esc(e.taikai.name || "大会")}(種目の一覧)</button>`;
+
+  const setAll = (fn) => {
+    const t = info(ui.taikaiId);
+    if (!t) return;
+    t.kids.forEach((x) => {
+      fn(x);
+      App.Store.save(x);
+    });
+  };
+  Object.assign(A, {
+    "open-taikai": (b) => {
+      Object.assign(ui, { view: "taikai", taikaiId: b.dataset.id, confirmDel: null, tkAdd: false, createMode: null });
+      render();
+      scrollTo(0, 0);
+    },
+    "tk-add": () => {
+      ui.tkAdd = true;
+      render();
+    },
+    "tk-add-no": () => {
+      ui.tkAdd = false;
+      render();
+    },
+  });
+  const Ch = App.Ch || (App.Ch = {});
+  Object.assign(Ch, {
+    "tk-name": (el) => {
+      const v = el.value.trim();
+      if (!v) return;
+      setAll((x) => {
+        const old = x.taikai.name;
+        x.taikai.name = v;
+        if (x.name === evName(old, x.cat)) x.name = evName(v, x.cat);
+      });
+      render();
+    },
+    "tk-date": (el) => {
+      setAll((x) => (x.date = el.value));
+      render();
+    },
+    "tk-venue": (el) => {
+      setAll((x) => (x.taikai.venue = el.value.trim()));
+      render();
+    },
   });
 })();
 

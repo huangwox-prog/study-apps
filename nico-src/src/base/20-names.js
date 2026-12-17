@@ -4,6 +4,7 @@
     practice: ["練習試合"],
     league: ["リーグ戦"],
     tournament: ["トーナメント"],
+    taikai: ["大会運営"],
   };
   const modeName = (e) => MODES[e.mode][0];
   function pname(e, id) {

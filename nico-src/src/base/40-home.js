@@ -5,8 +5,10 @@
     practice: "来た人だけで、回転ごとに組み合わせを自動で作る",
     league: "総当たりの対戦表と、規程どおりの順位",
     tournament: "シードつきの組み合わせ表と、3位決定戦",
+    taikai: "種目ごとにリーグ戦かトーナメント。組み合わせ表・審判用紙・結果まで",
   };
   const MAKE_ART = {
+    taikai: `<svg viewBox="0 0 120 64" fill="none"><g stroke="currentColor" stroke-width="1.5" opacity=".45"><path d="M4 6h44v40H4zM4 19h44M4 32h44M18 6v40M33 6v40"/></g><g fill="currentColor"><rect x="4" y="6" width="14" height="13" opacity=".9"/><rect x="18" y="19" width="15" height="13" opacity=".9"/><rect x="33" y="32" width="15" height="14" opacity=".9"/></g><path d="M64 8h16v12H64M64 30h16v12H64M80 14h14v22H80M94 25h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="110" cy="25" r="6" fill="currentColor"/><path d="M4 56h112" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".3"/></svg>`,
     practice: `<svg viewBox="0 0 120 64" fill="none"><g fill="currentColor"><rect x="4" y="6" width="40" height="12" rx="6" opacity=".9"/><rect x="76" y="6" width="40" height="12" rx="6" opacity=".45"/><rect x="4" y="26" width="40" height="12" rx="6" opacity=".45"/><rect x="76" y="26" width="40" height="12" rx="6" opacity=".9"/><rect x="4" y="46" width="40" height="12" rx="6" opacity=".9"/><rect x="76" y="46" width="40" height="12" rx="6" opacity=".45"/></g><path d="M52 12h16M52 32h16M52 52h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>`,
     league: `<svg viewBox="0 0 120 64" fill="none"><g stroke="currentColor" stroke-width="1.5" opacity=".45"><path d="M28 4h80v56H28zM28 18h80M28 32h80M28 46h80M48 4v56M68 4v56M88 4v56"/></g><g fill="currentColor"><rect x="28" y="4" width="20" height="14" opacity=".9"/><rect x="48" y="18" width="20" height="14" opacity=".9"/><rect x="68" y="32" width="20" height="14" opacity=".9"/><rect x="88" y="46" width="20" height="14" opacity=".9"/><circle cx="14" cy="11" r="4"/><circle cx="14" cy="25" r="4" opacity=".7"/><circle cx="14" cy="39" r="4" opacity=".5"/><circle cx="14" cy="53" r="4" opacity=".3"/></g></svg>`,
     tournament: `<svg viewBox="0 0 120 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24v12H4M4 26h24v12H4M28 12h20v20H28M48 22h20" opacity=".5"/><path d="M116 6H92v12h24M116 26H92v12h24M92 12H72v20h20M72 22H68" opacity=".5"/><path d="M4 46h24v12H4M28 52h20M116 46H92v12h24M92 52H72" opacity=".5"/><circle cx="60" cy="22" r="7" fill="currentColor" stroke="none"/></svg>`,
@@ -14,7 +16,8 @@
   function homeHTML() {
     const list = sortedEvents();
     if (ui.createMode) return createHTML(ui.createMode);
-    const makeGrid = `<div class="make-grid">${Object.entries(MODES)
+    const makeGrid = `<div class="make-grid">${["practice", "taikai"]
+      .map((k) => [k, MODES[k]])
       .map(([k, [n]]) => `<button class="make-card mk-${k}" data-action="pick-mode" data-mode="${k}"><span class="mk-art" aria-hidden="true">${MAKE_ART[k] || ""}</span><b>${n}</b><span class="mk-desc">${MAKE_DESC[k] || ""}</span></button>`)
       .join("")}</div>`;
     if (isGuest()) {
@@ -34,10 +37,10 @@
     ${left ? makeGrid : ""}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button>${GUEST_LIMITS ? `(見本は人の追加${GUEST_ADDS}人まで)` : ""}</p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
-    ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${mine.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(mine)}</div></section>` : ""}
     ${
       old.length
-        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます${GUEST_LIMITS ? `(人の追加は${GUEST_ADDS}人まで)` : ""}。</p><div class="event-grid">${old.map(eventCardHTML).join("")}</div>
+        ? `<section class="card stack"><h3 style="margin:0">前に使ったことがある人</h3><p class="faint" style="margin:0">この端末に前のデータがあります。このまま開けます${GUEST_LIMITS ? `(人の追加は${GUEST_ADDS}人まで)` : ""}。</p><div class="event-grid">${cardsHTML(old)}</div>
       <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
         : ""
     }
@@ -49,7 +52,7 @@
     ${makeGrid}
     <p class="faint" style="margin:0">見てみたいとき: <button class="link-btn" data-action="sample" data-type="practice64">見本の練習試合(64人・名簿だけ)</button> <button class="link-btn" data-action="sample" data-type="demo">見本(64人・結果入り。成績の見え方を見る)</button></p>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
-    ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cur.map(eventCardHTML).join("")}</div></section>` : ""}
+    ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
   }
@@ -198,7 +201,22 @@
     const t = Core.totals(x);
     return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
   }
+  /* ホームの一覧: 大会運営の種目は、大会ごとに1枚のカードにまとめる */
+  function cardsHTML(arr) {
+    const seen = new Set();
+    return arr
+      .map((x) => {
+        const tid = x.taikai && x.taikai.id;
+        if (!tid || !App.taikaiCardHTML) return eventCardHTML(x);
+        if (seen.has(tid)) return "";
+        seen.add(tid);
+        return App.taikaiCardHTML(tid);
+      })
+      .join("");
+  }
+  App.eventCardHTML = eventCardHTML;
   function createHTML(mode) {
+    if (mode === "taikai" && App.taikaiCreateHTML) return App.taikaiCreateHTML();
     const dbl = mode !== "practice";
     return `<button class="back-btn" data-action="cancel-create"><span>‹</span>戻る</button>
     <form class="card stack" data-form="create"><h2>${MODES[mode][0]}を作る</h2>

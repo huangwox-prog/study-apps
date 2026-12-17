@@ -1892,6 +1892,12 @@ const Core = (() => {
     if (Array.isArray(e.pastPairs)) e.pastPairs = e.pastPairs.filter((x) => typeof x === "string").slice(0, 20000);
     else delete e.pastPairs;
     if (e.dayNo != null) e.dayNo = clamp(parseInt(e.dayNo, 10) || 1, 1, 5);
+    // 大会運営: どの大会の種目か(大会ごとにまとめて見せる)。cat は種目名(例: 男子シングルス)
+    if (e.taikai && typeof e.taikai === "object" && typeof e.taikai.id === "string" && e.taikai.id)
+      e.taikai = { id: e.taikai.id.slice(0, 40), name: String(e.taikai.name || "").slice(0, 60), venue: String(e.taikai.venue || "").slice(0, 60) };
+    else delete e.taikai;
+    if (e.taikai) e.cat = String(e.cat || "").slice(0, 30);
+    else delete e.cat;
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
     e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";

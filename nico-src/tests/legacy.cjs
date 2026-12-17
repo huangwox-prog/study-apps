@@ -11,7 +11,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.goto(U); await P.waitForSelector("#auth-form, .home-title");
   if (await P.$("#auth-form")) { await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]"); }
   await P.waitForSelector(".home-title"); await P.waitForTimeout(300);
-  const make = async (n) => { await P.click('[data-action="pick-mode"][data-mode="league"]'); await P.fill("input[name=name]", n); await P.click('form[data-form="create"] button[type=submit]'); await P.waitForTimeout(300); await P.click('[data-action="home"]').catch(() => {}); await P.waitForTimeout(300); };
+  const make = async (n) => { await P.evaluate(() => App.A["pick-mode"]({ dataset: { mode: "league" } })); await P.fill("input[name=name]", n); await P.click('form[data-form="create"] button[type=submit]'); await P.waitForTimeout(300); await P.click('[data-action="home"]').catch(() => {}); await P.waitForTimeout(300); };
   await make("昔の試合1"); await make("昔の試合2"); await make("新しい試合");
   await P.waitForTimeout(1200);
   // 2つを「有料化の前」にする(日付と最後に使った日を昔に)

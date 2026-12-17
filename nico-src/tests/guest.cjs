@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.goto("http://localhost:8769/clear/cloud.html"); await p.waitForSelector("#auth-form");
   await p.click("[data-auth-guest]"); await p.waitForSelector(".home-title");
   const modes = await p.$$eval('.make-grid [data-action="pick-mode"]', (a) => a.map((x) => x.dataset.mode));
-  ok(modes.join() === "practice,league,tournament", "ゲスト: 練習試合・リーグ戦・トーナメントを作れる " + modes);
+  ok(modes.join() === "practice,taikai", "ゲスト: 練習試合・大会運営を作れる " + modes);
   ok(!(await p.textContent(".home-head")).includes("あと"), "ゲスト: 「あと○試合」の制限表示なし");
   await p.screenshot({ path: "guest-home.png", fullPage: true });
   ok((await p.$$(".event-card")).length === 1, "ゲスト: 前のデータが開ける");
@@ -33,13 +33,21 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.click('.modal [data-action="share-close"]');
   // 4つ以上作れる(練習試合・リーグ戦・トーナメント)
   for (const [k, mode] of [[1, "practice"], [2, "league"], [3, "tournament"], [4, "practice"]]) {
-    await p.click('[data-action="home"]'); await p.click(`[data-action="pick-mode"][data-mode="${mode}"]`); await p.waitForSelector('form[data-form="create"]');
-    await p.fill('form[data-form="create"] input[name=name]', "ゲストの" + k); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
+    await p.click('[data-action="home"]');
+    if (mode === "practice") {
+      await p.click(`[data-action="pick-mode"][data-mode="${mode}"]`); await p.waitForSelector('form[data-form="create"]');
+      await p.fill('form[data-form="create"] input[name=name]', "ゲストの" + k); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
+    } else {
+      // リーグ戦・トーナメントは「大会運営」から
+      await p.click('[data-action="pick-mode"][data-mode="taikai"]'); await p.waitForSelector('form[data-form="taikai-create"]');
+      await p.fill('form[data-form="taikai-create"] input[name=name]', "ゲストの" + k); await p.click(`form[data-form="taikai-create"] label:has(input[value="${mode}"])`);
+      await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForSelector("#new-name");
+    }
     for (const n of ["か1", "か2", "か3", "か4", "か5"]) await add(n);
     ok((await p.evaluate(() => App.ev().mode)) === mode && (await players()) === 5, `ゲスト: ${k}つ目(${mode})を作って5人入れられる`);
   }
   // リーグ戦を組める
-  await p.click('[data-action="home"]'); await p.click('.event-open:has-text("ゲストの2")'); await p.waitForSelector("#new-name");
+  await p.click('[data-action="home"]'); await p.click('.event-open:has-text("ゲストの2")'); await p.click(".tk-open"); await p.waitForSelector("#new-name");
   const tabs = await p.$$eval('[data-action="tab"]', (a) => a.map((x) => x.dataset.tab)); ok(tabs.length >= 2, "リーグ戦: タブが出る " + tabs);
   // ログインしたら作るボタンが出る
   await p.click('[data-action="home"]'); await p.click('[data-action="go-login"]'); await p.waitForSelector("#auth-form");
