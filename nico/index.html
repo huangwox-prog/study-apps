@@ -6808,6 +6808,47 @@ ruby.nm rt {
 }
 .m-side.a { align-items: flex-start; }
 
+/* ===== 審判用紙(スコアシート) app-scoresheet.js ===== */
+@page ss { size: A4 portrait; margin: 8mm; @bottom-right { content: none; } }
+#print-area .ss-wrap { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; color: #000; }
+.ss-page { page: ss; break-after: page; page-break-after: always; width: 194mm; min-height: 270mm; position: relative; font-size: 9.5pt; color: #000; background: #fff; }
+.ss-page:last-child { break-after: auto; page-break-after: auto; }
+.ss-title { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 2mm; margin-bottom: 2mm; }
+.ss-title b { font-size: 16pt; letter-spacing: 0.2em; }
+.ss-title span { font-size: 11pt; font-weight: 700; }
+.ss-page table { border-collapse: collapse; width: 100%; }
+.ss-head td, .ss-sign td { border: 1px solid #000; padding: 1.2mm 2mm; height: 7mm; }
+.ss-k { width: 18mm; background: #eee; font-size: 8pt; font-weight: 700; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ss-v { font-size: 10pt; font-weight: 700; }
+.ss-v.ss-big { font-size: 13pt; }
+.ss-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 3mm; align-items: center; margin: 3mm 0; }
+.ss-side { border: 1.5px solid #000; padding: 2mm 3mm; min-height: 16mm; }
+.ss-side:last-child { text-align: right; }
+.ss-names b { display: block; font-size: 12pt; }
+.ss-sch { font-size: 9pt; }
+.ss-mid { text-align: center; }
+.ss-res { width: auto !important; margin: 0 auto; }
+.ss-res th, .ss-res td { border: 1px solid #000; padding: 1mm 2mm; font-size: 8.5pt; min-width: 13mm; height: 6mm; }
+.ss-ruleline { display: block; font-size: 7.5pt; margin-top: 1mm; }
+.ss-game { margin-top: 2.5mm; break-inside: avoid; }
+.ss-ghead { display: flex; gap: 4mm; align-items: baseline; font-size: 9pt; margin-bottom: 1mm; }
+.ss-ghead span { font-size: 7.5pt; }
+.ss-gscore { margin-left: auto; font-size: 9pt !important; }
+.ss-gscore i { display: inline-block; width: 10mm; border-bottom: 1px solid #000; }
+.ss-grid { table-layout: fixed; margin-bottom: 1mm; }
+.ss-grid col { width: auto; }
+.ss-grid col.ss-gname { width: 26mm; }
+.ss-grid col.ss-gsr { width: 6mm; }
+.ss-grid th, .ss-grid td { border: 0.6px solid #000; height: 5.2mm; padding: 0; }
+.ss-grid th { font-size: 7.5pt; text-align: left; padding: 0 1mm; overflow: hidden; white-space: nowrap; font-weight: 700; }
+.ss-grid td.ss-sr { background: #f2f2f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ss-grid tr.ss-sep th, .ss-grid tr.ss-sep td { border-top: 1.6px solid #000; }
+.ss-sign { margin-top: 3mm; }
+.ss-sign td.ss-v { width: 40mm; }
+.ss-legend { font-size: 6.8pt; margin: 2mm 0 0; line-height: 1.5; }
+.ss-made { position: absolute; right: 0; bottom: 0; font-size: 7pt; color: #666; }
+.bc-ss { margin-left: 10px; font-size: 0.78rem; }
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -13752,7 +13793,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       )
       .join("");
     return `${leaguePillsHTML(e)}<section class="card ${lgClass(li)}"><div class="card-head"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h2 style="color:var(--lg)">${letter(li)}リーグ 星取表</h2><p class="faint">○ 勝ち ● 負け。順位は BWF 一般競技規程 16.2 のとおり。</p></div></div></div>${hoshiHTML(e, li)}</section>
-    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div></div>
+    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">コート番号・点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">このリーグの審判用紙を印刷</button></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
   /* 次の日を作る(5日目まで): 今日の成績が近いどうしで新しいリーグ。それまでの日と同じ相手・同じ県はなるべく別のリーグ */
@@ -14153,7 +14194,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(A_.text)} 第${g + 1}ゲーム"><span>-</span><input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(B_.text)} 第${g + 1}ゲーム"></div>`;
     }).join("");
     const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
-    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}${o.winner ? "" : `<button class="link-btn bc-ss" data-action="print-scoresheet" data-k="${esc(k)}">この試合の審判用紙</button>`}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* 相手がまだ決まっていない試合 */
   function bwaitHTML(e, n) {
@@ -17448,6 +17489,111 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       setAll((x) => (x.taikai.venue = el.value.trim()));
       render();
     },
+  });
+})();
+
+/* ============================================================
+   にこシステム 画面 (app-scoresheet) — 審判用紙(スコアシート)の印刷
+   - 日本バドミントン協会のスコアシートと同じ並び: 上に大会名・種目・試合番号・コート・主審・サービスジャッジ・開始/終了時刻、
+     選手名とゲームの得点、ゲームごとの得点を書くマス目(サーバーS・レシーバーRの欄つき)、下に勝者署名・主審署名と記号の説明
+   - 1試合で A4 1枚。リーグ戦・トーナメントの「審判用紙を印刷」から(まだ終わっていない、相手が決まっている試合)
+   ============================================================ */
+(() => {
+  "use strict";
+  const App = window.App,
+    { A, ui, esc } = App;
+  const ev = App.ev,
+    toast = (m) => App.toast(m);
+
+  /* 1ゲーム分のマス目: 2段 × 30列(21点制。15点制も同じ) */
+  const COLS = 30;
+  function gameGrid(rows, g, pts) {
+    const band = (bi) => `<table class="ss-grid"><colgroup><col class="ss-gname"><col class="ss-gsr">${"<col>".repeat(COLS)}</colgroup><tbody>${rows
+      .map((r, ri) => `<tr class="${ri === rows.length / 2 ? "ss-sep" : ""}"><th>${bi === 0 ? esc(r) : ""}</th><td class="ss-sr"></td>${"<td></td>".repeat(COLS)}</tr>`)
+      .join("")}</tbody></table>`;
+    return `<div class="ss-game"><div class="ss-ghead"><b>第${g + 1}ゲーム</b><span>${pts}点${g === 2 ? "(ファイナルゲーム: どちらかが" + Math.ceil(pts / 2) + "点でチェンジエンズ)" : ""}</span><span class="ss-gscore">得点 <i></i> − <i></i></span></div>${band(0)}${band(1)}</div>`;
+  }
+  /* 1試合分 */
+  function sheetHTML(e, m) {
+    const t = e.taikai || null,
+      dbl = e.type === "doubles";
+    const nm = (s) => (dbl ? s.names || [s.name, ""] : [s.name || ""]),
+      A_ = nm(m.A),
+      B_ = nm(m.B);
+    const rows = dbl ? [A_[0], A_[1], B_[0], B_[1]] : [A_[0], B_[0]];
+    const games = e.games === 3 ? 3 : 1;
+    const side = (s, names) => `<div class="ss-side"><div class="ss-names">${names.map((x) => `<b>${esc(x || "")}</b>`).join("")}</div><div class="ss-sch">${esc(s.school || "")}</div></div>`;
+    const box = (l, v, cls = "") => `<td class="ss-k">${l}</td><td class="ss-v ${cls}">${v ? esc(v) : ""}</td>`;
+    return `<section class="ss-page">
+      <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span></div>
+      <table class="ss-head"><tbody>
+        <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (dbl ? "ダブルス" : "シングルス"))}</tr>
+        <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
+        <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
+      </tbody></table>
+      <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><thead><tr><th></th>${Array.from({ length: games }, (_, g) => `<th>第${g + 1}G</th>`).join("")}<th>ゲーム数</th></tr></thead><tbody><tr><th>得点</th>${"<td>　−　</td>".repeat(games)}<td>　−　</td></tr></tbody></table><span class="ss-ruleline">${e.points}点${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
+      ${Array.from({ length: games }, (_, g) => gameGrid(rows, g, e.points)).join("")}
+      <table class="ss-sign"><tbody><tr><td class="ss-k">勝者</td><td class="ss-v"></td><td class="ss-k">勝者署名</td><td class="ss-v"></td><td class="ss-k">主審署名</td><td class="ss-v"></td></tr></tbody></table>
+      <p class="ss-legend">S:サーバー R:レシーバー L:左 R:右 ／ W:警告 F:不品行によるフォルト D:失格 I:負傷 S:中断 キケン:棄権 レ:レフェリー C:サービスコートの訂正 O:オーバールール ／ 20点オール(15点制は14点オール)になったら次のマスに斜線、ゲームが終わったら二重の斜線</p>
+      <div class="ss-made">にこシステムで作成</div>
+    </section>`;
+  }
+
+  /* 印刷する試合: 相手が決まっていて、まだ終わっていないもの(onlyId があればその1試合) */
+  function matchesFor(e, onlyKey) {
+    const em = Core.entryMap(e),
+      out = [];
+    if (e.mode === "tournament") {
+      const st = Core.bracketState(e);
+      if (!st) return out;
+      Core.bracketMatches(st).forEach((n) => {
+        if (!(n.a && n.a !== "?" && n.b && n.b !== "?")) return;
+        const k = "b:" + n.mid;
+        if (onlyKey ? k !== onlyKey : n.o && n.o.winner) return;
+        out.push({ A: em[n.a], B: em[n.b], no: n.num, round: n.label, court: (e.ct || {})[k] || "" });
+      });
+    } else if (e.mode === "league") {
+      e.leagues.forEach((l, li) => {
+        if (!onlyKey && ui.league != null && ui.league !== li) return;
+        let no = 0;
+        Core.roundRobin(l.ids).forEach((r) =>
+          r.pairs.forEach(([a, b]) => {
+            no++;
+            const k = "l:" + Core.keyOf(a, b);
+            const o = Core.outcome(e, a, b);
+            if (onlyKey ? k !== onlyKey : o.winner) return;
+            if (em[a] && em[b]) out.push({ A: em[a], B: em[b], no: `${Core.letter(li)}${no}`, round: `${Core.letter(li)}リーグ`, court: (e.ct || {})[k] || "" });
+          })
+        );
+      });
+    }
+    return out;
+  }
+  function printSheets(onlyKey) {
+    const e = ev();
+    if (!e) return;
+    if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+    const list = matchesFor(e, onlyKey);
+    if (!list.length) return toast("印刷する試合がありません(相手が決まっていて、まだ終わっていない試合を印刷します)");
+    const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
+    App.printOverride = html;
+    const area = document.getElementById("print-area");
+    if (area) area.innerHTML = html;
+    document.body.classList.add("has-print", "print-ss");
+    const done = () => {
+      App.printOverride = null;
+      document.body.classList.remove("has-print", "print-ss");
+      removeEventListener("afterprint", done);
+    };
+    addEventListener("afterprint", done);
+    try {
+      window.print();
+    } catch (x) {}
+  }
+  App.scoreSheetHTML = (e, onlyKey) => matchesFor(e, onlyKey).map((m) => sheetHTML(e, m)).join("");
+  Object.assign(A, {
+    "print-scoresheets": () => printSheets(null),
+    "print-scoresheet": (b) => printSheets(b.dataset.k),
   });
 })();
 

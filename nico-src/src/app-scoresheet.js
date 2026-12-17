@@ -1,0 +1,104 @@
+/* ============================================================
+   にこシステム 画面 (app-scoresheet) — 審判用紙(スコアシート)の印刷
+   - 日本バドミントン協会のスコアシートと同じ並び: 上に大会名・種目・試合番号・コート・主審・サービスジャッジ・開始/終了時刻、
+     選手名とゲームの得点、ゲームごとの得点を書くマス目(サーバーS・レシーバーRの欄つき)、下に勝者署名・主審署名と記号の説明
+   - 1試合で A4 1枚。リーグ戦・トーナメントの「審判用紙を印刷」から(まだ終わっていない、相手が決まっている試合)
+   ============================================================ */
+(() => {
+  "use strict";
+  const App = window.App,
+    { A, ui, esc } = App;
+  const ev = App.ev,
+    toast = (m) => App.toast(m);
+
+  /* 1ゲーム分のマス目: 2段 × 30列(21点制。15点制も同じ) */
+  const COLS = 30;
+  function gameGrid(rows, g, pts) {
+    const band = (bi) => `<table class="ss-grid"><colgroup><col class="ss-gname"><col class="ss-gsr">${"<col>".repeat(COLS)}</colgroup><tbody>${rows
+      .map((r, ri) => `<tr class="${ri === rows.length / 2 ? "ss-sep" : ""}"><th>${bi === 0 ? esc(r) : ""}</th><td class="ss-sr"></td>${"<td></td>".repeat(COLS)}</tr>`)
+      .join("")}</tbody></table>`;
+    return `<div class="ss-game"><div class="ss-ghead"><b>第${g + 1}ゲーム</b><span>${pts}点${g === 2 ? "(ファイナルゲーム: どちらかが" + Math.ceil(pts / 2) + "点でチェンジエンズ)" : ""}</span><span class="ss-gscore">得点 <i></i> − <i></i></span></div>${band(0)}${band(1)}</div>`;
+  }
+  /* 1試合分 */
+  function sheetHTML(e, m) {
+    const t = e.taikai || null,
+      dbl = e.type === "doubles";
+    const nm = (s) => (dbl ? s.names || [s.name, ""] : [s.name || ""]),
+      A_ = nm(m.A),
+      B_ = nm(m.B);
+    const rows = dbl ? [A_[0], A_[1], B_[0], B_[1]] : [A_[0], B_[0]];
+    const games = e.games === 3 ? 3 : 1;
+    const side = (s, names) => `<div class="ss-side"><div class="ss-names">${names.map((x) => `<b>${esc(x || "")}</b>`).join("")}</div><div class="ss-sch">${esc(s.school || "")}</div></div>`;
+    const box = (l, v, cls = "") => `<td class="ss-k">${l}</td><td class="ss-v ${cls}">${v ? esc(v) : ""}</td>`;
+    return `<section class="ss-page">
+      <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span></div>
+      <table class="ss-head"><tbody>
+        <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (dbl ? "ダブルス" : "シングルス"))}</tr>
+        <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
+        <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
+      </tbody></table>
+      <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><thead><tr><th></th>${Array.from({ length: games }, (_, g) => `<th>第${g + 1}G</th>`).join("")}<th>ゲーム数</th></tr></thead><tbody><tr><th>得点</th>${"<td>　−　</td>".repeat(games)}<td>　−　</td></tr></tbody></table><span class="ss-ruleline">${e.points}点${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
+      ${Array.from({ length: games }, (_, g) => gameGrid(rows, g, e.points)).join("")}
+      <table class="ss-sign"><tbody><tr><td class="ss-k">勝者</td><td class="ss-v"></td><td class="ss-k">勝者署名</td><td class="ss-v"></td><td class="ss-k">主審署名</td><td class="ss-v"></td></tr></tbody></table>
+      <p class="ss-legend">S:サーバー R:レシーバー L:左 R:右 ／ W:警告 F:不品行によるフォルト D:失格 I:負傷 S:中断 キケン:棄権 レ:レフェリー C:サービスコートの訂正 O:オーバールール ／ 20点オール(15点制は14点オール)になったら次のマスに斜線、ゲームが終わったら二重の斜線</p>
+      <div class="ss-made">にこシステムで作成</div>
+    </section>`;
+  }
+
+  /* 印刷する試合: 相手が決まっていて、まだ終わっていないもの(onlyId があればその1試合) */
+  function matchesFor(e, onlyKey) {
+    const em = Core.entryMap(e),
+      out = [];
+    if (e.mode === "tournament") {
+      const st = Core.bracketState(e);
+      if (!st) return out;
+      Core.bracketMatches(st).forEach((n) => {
+        if (!(n.a && n.a !== "?" && n.b && n.b !== "?")) return;
+        const k = "b:" + n.mid;
+        if (onlyKey ? k !== onlyKey : n.o && n.o.winner) return;
+        out.push({ A: em[n.a], B: em[n.b], no: n.num, round: n.label, court: (e.ct || {})[k] || "" });
+      });
+    } else if (e.mode === "league") {
+      e.leagues.forEach((l, li) => {
+        if (!onlyKey && ui.league != null && ui.league !== li) return;
+        let no = 0;
+        Core.roundRobin(l.ids).forEach((r) =>
+          r.pairs.forEach(([a, b]) => {
+            no++;
+            const k = "l:" + Core.keyOf(a, b);
+            const o = Core.outcome(e, a, b);
+            if (onlyKey ? k !== onlyKey : o.winner) return;
+            if (em[a] && em[b]) out.push({ A: em[a], B: em[b], no: `${Core.letter(li)}${no}`, round: `${Core.letter(li)}リーグ`, court: (e.ct || {})[k] || "" });
+          })
+        );
+      });
+    }
+    return out;
+  }
+  function printSheets(onlyKey) {
+    const e = ev();
+    if (!e) return;
+    if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+    const list = matchesFor(e, onlyKey);
+    if (!list.length) return toast("印刷する試合がありません(相手が決まっていて、まだ終わっていない試合を印刷します)");
+    const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
+    App.printOverride = html;
+    const area = document.getElementById("print-area");
+    if (area) area.innerHTML = html;
+    document.body.classList.add("has-print", "print-ss");
+    const done = () => {
+      App.printOverride = null;
+      document.body.classList.remove("has-print", "print-ss");
+      removeEventListener("afterprint", done);
+    };
+    addEventListener("afterprint", done);
+    try {
+      window.print();
+    } catch (x) {}
+  }
+  App.scoreSheetHTML = (e, onlyKey) => matchesFor(e, onlyKey).map((m) => sheetHTML(e, m)).join("");
+  Object.assign(A, {
+    "print-scoresheets": () => printSheets(null),
+    "print-scoresheet": (b) => printSheets(b.dataset.k),
+  });
+})();
