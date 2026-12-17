@@ -6984,6 +6984,23 @@ ruby.nm rt {
 .rec-p em { font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--success); }
 .rec-p.is-abs { background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.5); }
 .rec-p.is-abs em { color: #dc2626; }
+/* 大会運営の選手用ページ(見るだけ) */
+.tks-list { display: grid; gap: 8px; }
+.tks-row { padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); }
+.tks-row.is-live { box-shadow: inset 4px 0 0 rgb(255, 138, 0); }
+.tks-row.is-hit { outline: 2px solid var(--accent); }
+.tks-h { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; }
+.tks-live { color: #c2410c; }
+.tks-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-top: 4px; }
+.tks-vs > :last-child { text-align: right; }
+.tks-vs b.win { color: var(--success); }
+.tks-vs small { display: block; color: var(--text-secondary); font-size: 0.75rem; }
+.tks-sc { font-weight: 800; font-variant-numeric: tabular-nums; }
+.tks-lh { margin: 8px 0 0; font-size: 1rem; }
+.tks-st { width: 100%; border-collapse: collapse; }
+.tks-st td { padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
+.tks-st small { margin-left: 6px; color: var(--text-secondary); }
+.tks-st tr.is-hit td { background: var(--accent-soft); }
 
 </style></head>
 <body>
@@ -10215,7 +10232,7 @@ if (typeof module !== "undefined") module.exports = Core;
         const old = {};
         (before.rounds || []).forEach((r) => r.matches.forEach((m) => (old[m.id] = m)));
         S.flash = new Set();
-        data.rounds.forEach((r) =>
+        (data.rounds || []).forEach((r) =>
           r.matches.forEach((m) => {
             const o = old[m.id];
             if (o && (!sameG(o.g, m.g) || (o.ct || "") !== (m.ct || ""))) S.flash.add(m.id);
@@ -10274,6 +10291,83 @@ if (typeof module !== "undefined") module.exports = Core;
       } catch (x) {}
     }
   }
+  /* ---------- 大会運営の選手用ページ(見るだけ。点数は入れられない) ---------- */
+  const tkEv = (k) => (typeof Core !== "undefined" ? Core.migrate(Object.assign({ v: Core.SCHEMA }, JSON.parse(JSON.stringify(k)))) : null);
+  const tkNo = (n) => (typeof n === "number" ? `第${n}試合` : n);
+  function tkMatches(d) {
+    const out = [];
+    (d.kids || []).forEach((k, ki) => {
+      const e = tkEv(k);
+      if (!e) return;
+      const em = Core.entryMap(e);
+      const lv = (key, o) => !(o && o.winner) && ((e.lv && e.lv[key] === true) || (!(e.lv && e.lv[key] === false) && !!(o && o.started)));
+      const add = (a, b, o, label, num, key, order) =>
+        out.push({ ki, cat: e.cat || e.name, label, num, A: em[a], B: em[b], o: o || {}, aId: a, bId: b, court: (e.ct || {})[key] || "", live: a && b && a !== "?" && b !== "?" && lv(key, o), order, e });
+      if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => add(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid, n.r * 1000 + n.num));
+      else if (e.mode === "league")
+        e.leagues.forEach((l, li) => {
+          let c = 0;
+          Core.roundRobin(l.ids).forEach((r, ri) => r.pairs.forEach(([a, b]) => add(a, b, Core.outcome(e, a, b), `${Core.letter(li)}リーグ`, `${Core.letter(li)}${++c}`, "l:" + Core.keyOf(a, b), ri * 1000 + c)));
+        });
+    });
+    return out;
+  }
+  function tkScore(m) {
+    const o = m.o || {};
+    if (o.wo) return "不戦勝";
+    if (!o.winner) return "";
+    const g = o.ga != null ? `${o.ga}-${o.gb}` : "";
+    return g;
+  }
+  function tkRow(m, q) {
+    const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}${esc(x.name)}</b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
+    const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
+    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${esc(m.cat)} · ${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}</span>${nm(m.B, m.bId)}</div></div>`;
+  }
+  function taikaiHTML(d) {
+    const ms = tkMatches(d),
+      q = (S.tkQ || "").replace(/\s+/g, ""),
+      cur = S.tkCat == null ? (q ? "me" : 0) : S.tkCat;
+    const tabs = `<div class="tabs tk-tabs" role="tablist">${q ? `<button class="tab ${cur === "me" ? "is-active" : ""}" data-tk="me">見つかった試合</button>` : ""}${(d.kids || []).map((k, i) => `<button class="tab ${cur === i ? "is-active" : ""}" data-tk="${i}">${esc(k.cat || k.name)}</button>`).join("")}</div>`;
+    let body = "";
+    if (cur === "me") {
+      const mine = ms.filter((m) => [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q)));
+      body = mine.length ? mine.map((m) => tkRow(m, q)).join("") : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
+    } else {
+      const k = (d.kids || [])[cur];
+      const list = ms.filter((m) => m.ki === cur).sort((x, y) => x.order - y.order);
+      let stand = "";
+      if (k && k.mode === "league") {
+        const e = tkEv(k);
+        stand = e.leagues
+          .map((l, li) => {
+            const st = Core.standings(e, l);
+            return `<h3 class="tks-lh">${Core.letter(li)}リーグ</h3><table class="tks-st"><tbody>${st.sorted.map((r) => `<tr class="${q && r.p.name.replace(/\s+/g, "").includes(q) ? "is-hit" : ""}"><td>${st.finished ? r.rank : "−"}</td><td><b>${esc(r.p.name)}</b><small>${esc(r.p.school || "")}</small></td><td>${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>`;
+          })
+          .join("");
+      }
+      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + list.map((m) => tkRow(m, q)).join("");
+    }
+    return `<section class="card stack tks"><div><span class="kicker">大会</span><h2 style="margin:2px 0 0">${esc(d.name || "")}</h2><span class="faint">${esc(d.date || "")}${d.venue ? ` · ${esc(d.venue)}` : ""}</span></div>
+      <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>
+      ${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
+  }
+  function bindTaikai(root) {
+    root.querySelectorAll("[data-tk]").forEach((b) =>
+      b.addEventListener("click", () => {
+        S.tkCat = b.dataset.tk === "me" ? "me" : Number(b.dataset.tk);
+        drawNow();
+      })
+    );
+    const qi = root.querySelector("#tks-q");
+    if (qi)
+      qi.addEventListener("input", (ev) => {
+        if (ev.isComposing) return;
+        S.tkQ = qi.value;
+        S.tkCat = qi.value.trim() ? "me" : S.tkCat === "me" ? 0 : S.tkCat;
+        draw();
+      });
+  }
   function drawNow(onlyList, into) {
     const root = into || app();
     if (!root) return;
@@ -10304,6 +10398,12 @@ if (typeof module !== "undefined") module.exports = Core;
       });
       bind(root);
       if (!S.busy) inp.focus();
+      return;
+    }
+    if (S.data.kind === "taikai") {
+      root.innerHTML = `<div class="sh-wrap">${top}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      bind(root);
+      bindTaikai(root);
       return;
     }
     const e = ev(),
@@ -11064,6 +11164,13 @@ if (typeof module !== "undefined") module.exports = Core;
       }
     },
     isOn: () => !!S.on,
+    /* テスト用: 大会の選手用ページをサーバーなしで描く */
+    _tkTest(d) {
+      S.on = true;
+      S.data = d;
+      S.err = "";
+      drawNow();
+    },
     /* URL が ?code=12345678 か #join のとき、生徒用ページで開く */
     wanted() {
       const p = new URLSearchParams(location.search);
@@ -14150,7 +14257,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.addEventListener(
     "toggle",
     (evt) => {
-      if (evt.target && evt.target.classList && evt.target.classList.contains("seedbox")) ui.seedOpen = evt.target.open;
+      const t = evt.target;
+      if (t && t.classList && t.classList.contains("seedbox")) {
+        if (t.classList.contains("drawpri")) ui.priOpen = t.open;
+        else ui.seedOpen = t.open;
+      }
     },
     true
   );
@@ -17985,8 +18096,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
     ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
     ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button></div></section>` : ""}
-    ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">共同開催</h2><p class="faint" style="margin:4px 0 0">ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></section>` : ""}
-    ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}
+    ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「選手用コード」を選手に見せると、選手は自分のスマホで全部の実施種目の組み合わせ・自分の試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}
+    ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}
     <div class="tk-del">${
       fo
         ? ""
@@ -18048,7 +18159,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return strong ? [21, lose] : [lose, 21];
     };
     const result = (lvA, lvB) => (lvA + rnd() * 1.6 > lvB + rnd() * 1.6 ? 0 : 1);
-    // 男子シングルス: 16人、シード4、3位決定戦。1回戦と準々決勝の半分まで結果入り
+    // 男子シングルス: 16人、シード4、3位決定戦。全部の結果入り
     const ms = Core.blankEvent(base({ mode: "tournament", type: "singles", name: `${tname} 男子シングルス`, cat: "男子シングルス", catOrder: 1, games: 1, points: 21, tThird: true }));
     for (let i = 0; i < 32; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i % 16]} ${GIV[(i * 7) % 16]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 8), grade: 4 + (i % 2) });
     ["ms0", "ms1", "ms2", "ms3", "ms4", "ms5", "ms6", "ms7"].forEach((id, k) => (ms.seeds[id] = k + 1));
@@ -18059,7 +18170,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return m;
     };
     const lv = pm(ms);
-    for (let k = 0; k < 20; k++) {
+    for (let k = 0; k < 200; k++) {
       const st = Core.bracketState(ms);
       const n = Core.bracketMatches(st).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
       if (!n) break;
@@ -18068,7 +18179,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       Core.setBScore(ms, n, 0, 0, g[0]);
       Core.setBScore(ms, n, 0, 1, g[1]);
     }
-    ms.ct = { "b:r1-0": "1" };
     out.push(ms);
     // 女子ダブルス: 8組を2つの予選リーグ。全部の結果入り(「順位一覧」から決勝トーナメントを作れる)
     const wd = Core.blankEvent(base({ mode: "league", type: "doubles", name: `${tname} 女子ダブルス`, cat: "女子ダブルス", catOrder: 2, games: 3, points: 21 }));
@@ -18089,34 +18199,39 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
     });
     out.push(wd);
-    // 男子団体(1複2単): 4校×5人(いつもの名簿と同じく1人ずつ。同じ学校の選手が1チーム)。準決勝の1対戦だけ結果入り
+    // 男子団体(1複2単): 4校×5人(いつもの名簿と同じく1人ずつ。同じ学校の選手が1チーム)。全部の結果入り
     const mt = Core.blankEvent(base({ mode: "tournament", type: "team", name: `${tname} 男子団体`, cat: "男子団体", catOrder: 3, games: 3, points: 21, teamFmt: "1d2s", subGames: 3 }));
     SCH.concat(["若松", "千歳"]).forEach((sc, i) => [0, 1, 2, 3, 4].forEach((k) => mt.players.push({ id: `mt${i}_${k}`, name: `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k + 5) % 16]}`, kana: "", school: sc, level: Math.max(1, 5 - Math.floor(i / 2) - (k > 2 ? 1 : 0)), grade: 4 + (k % 2) })));
     Core.buildBracket(mt);
-    const st = Core.bracketState(mt),
-      n = Core.bracketMatches(st)[0],
-      emt = Core.entryMap(mt),
-      ta = emt[n.a],
-      tb = emt[n.b];
-    [
-      [[ta.members[0]], [tb.members[0]]],
-      [[ta.members[1], ta.members[2]], [tb.members[1], tb.members[2]]],
-      [[ta.members[3]], [tb.members[3]]],
-    ].forEach(([pa, pb], i) => {
-      Core.tieSetPlayers(mt, n.a, n.b, i, 0, pa);
-      Core.tieSetPlayers(mt, n.a, n.b, i, 1, pb);
-      if (i < 2) [score(true), score(i === 0)].forEach((g, gi) => {
-        Core.tieSetScore(mt, n.a, n.b, i, gi, 0, g[0]);
-        Core.tieSetScore(mt, n.a, n.b, i, gi, 1, g[1]);
+    const lvT = (t) => t.members.reduce((a, id) => a + (mt.players.find((p) => p.id === id) || { level: 3 }).level, 0);
+    for (let k = 0; k < 50; k++) {
+      const n = Core.bracketMatches(Core.bracketState(mt)).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
+      if (!n) break;
+      const emt = Core.entryMap(mt),
+        ta = emt[n.a],
+        tb = emt[n.b],
+        w = result(lvT(ta) / 5, lvT(tb) / 5),
+        close = rnd() < 0.5; // 2-1 の対戦(2番目の試合だけ負けたほうが取る)
+      [
+        [[ta.members[0]], [tb.members[0]]],
+        [[ta.members[1], ta.members[2]], [tb.members[1], tb.members[2]]],
+        [[ta.members[3]], [tb.members[3]]],
+      ].forEach(([pa, pb], i) => {
+        Core.tieSetPlayers(mt, n.a, n.b, i, 0, pa);
+        Core.tieSetPlayers(mt, n.a, n.b, i, 1, pb);
+        if (i === 2 && !close) return;
+        const subW = close && i === 1 ? 1 - w : w;
+        const gs = rnd() < 0.3 ? [score(subW === 0), score(subW !== 0), score(subW === 0)] : [score(subW === 0), score(subW === 0)];
+        gs.forEach((g, gi) => {
+          Core.tieSetScore(mt, n.a, n.b, i, gi, 0, g[0]);
+          Core.tieSetScore(mt, n.a, n.b, i, gi, 1, g[1]);
+        });
       });
-    });
-    // 複が1-1なので3ゲーム目
-    Core.tieSetScore(mt, n.a, n.b, 1, 2, 0, 21);
-    Core.tieSetScore(mt, n.a, n.b, 1, 2, 1, 17);
-    Core.tieGames(mt, n.a, n.b).forEach(([x, y], i) => {
-      Core.setBScore(mt, n, i, 0, x);
-      Core.setBScore(mt, n, i, 1, y);
-    });
+      Core.tieGames(mt, n.a, n.b).forEach(([x, y], i) => {
+        Core.setBScore(mt, n, i, 0, x);
+        Core.setBScore(mt, n, i, 1, y);
+      });
+    }
     out.push(mt);
     out.forEach((e) => {
       const ne = Core.migrate(e);
@@ -18287,6 +18402,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       render();
     },
     "sample-taikai": () => makeTaikaiSample(),
+    "tk-share": () => {
+      const t = info(ui.taikaiId);
+      if (!t || !t.shell) return;
+      App.setCurrent(t.shell.id);
+      A["share-open"]();
+    },
     "tk-coach": () => {
       const t = info(ui.taikaiId);
       if (!t || !t.shell) return;
@@ -19807,7 +19928,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if (!S.code && fo)
       body = `<p style="margin:0">主催の顧問・コーチが選手用コードを止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
     else if (!S.code)
-      body = `<p style="margin:0">コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。</p>
+      body = `<p style="margin:0">${e.tkShell ? "コードを作ると、選手が自分のスマホで、この大会の全部の実施種目の組み合わせ・自分の試合・結果を見られるようになります(点数は入れられません)。" : "コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。"}</p>
       <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
     else
       body = `${S.enabled && qrSvg(S.code) ? `<button class="share-qr" data-action="share-big" aria-label="QRコードを大きく表示">${qrSvg(S.code)}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">スマホのカメラで読み取ると入れます。押すと大きく表示します。</p>` : ""}
@@ -19820,8 +19941,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
-    <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p>
-    ${fo ? "" : coachHTML()}</div></div>`;
+    <p class="faint" style="margin:0;font-size:.8rem">${e.tkShell ? "コードを知っている人は、この大会の選手の名前・学校と組み合わせ・結果を見られます。点数を入れる・組み合わせを変えることはできません。ランクやメモは見えません。" : "コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。"}</p>
+    ${fo || e.tkShell ? "" : coachHTML()}</div></div>`;
   };
   /* 顧問・コーチ用コード: ほかの学校の顧問・コーチが、自分のアカウントで入って、自分のマイ選手を入れる・成績を見る・点数を入れる */
   function coachHTML(alone) {
@@ -20007,6 +20128,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   /* ============ 顧問・コーチどうしの連絡(チャット) ============ */
   const T = {}; // id → { msgs, last, open, busy, err, timer }
+  const QUICK_TK = ["コートが空きました", "次の試合を呼びます", "選手がまだ来ていません", "結果を入れ終わりました", "了解です"];
+  const quickOf = (e) => (e && e.tkShell ? QUICK_TK : QUICK);
   const QUICK = ["自分のチームの選手を追加してください", "追加できました", "回転を作りました", "点数を入れ終わりました", "了解です"];
   const ownerOf = (e) => (App.Store.foreign(e.id) ? App.Store.owner.get(e.id) : cloud() && cloud().user.id);
   const readKey = (e) => "nico-chat-read:" + (cloud() ? cloud().user.id : "") + ":" + ownerOf(e) + "/" + e.id;
@@ -20017,11 +20140,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return 0;
     }
   };
+  /* 大会運営: どの種目の画面からでも、大会全体で1つの連絡(大会の入れ物の id で話す) */
+  const shellFor = (tid) => Object.values(App.events()).find((y) => y.tkShell && y.taikai && y.taikai.id === tid) || null;
+  const chatOf = (x) => (x && x.taikai && !x.tkShell ? shellFor(x.taikai.id) || x : x);
+  const chatEv = () => (App.ui.view === "taikai" && App.ui.taikaiId ? shellFor(App.ui.taikaiId) : chatOf(App.ev()));
   function chatState(e) {
     const t = (T[e.id] = T[e.id] || { msgs: [], last: 0, open: false, busy: false, err: "", loaded: false });
     if (!t.timer) {
       const tick = () => {
-        const cur = App.ev();
+        const cur = chatEv();
         if (!cur || cur.id !== e.id || !cloud()) {
           t.timer = null;
           return;
@@ -20082,7 +20209,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   };
   /* 右下に浮かぶ「連絡」ボタンと、開いたときの連絡の画面(PCは右側に出して、試合の画面も見ながら使える。スマホは全画面) */
   App.chatModalHTML = (e) => {
-    if (!cloud() || !e || e.mode !== "practice" || !cohosted(e)) return "";
+    e = chatOf(e);
+    if (!cloud() || !e || !(e.mode === "practice" || e.tkShell)) return "";
+    if (e.tkShell) {
+      const m = M[e.id];
+      if (!m || (!m.loading && Date.now() - (m.at || 0) > 60000)) setTimeout(() => loadMembers(e), 0);
+    }
+    if (!cohosted(e)) return "";
     const t = chatState(e),
       me = cloud().user.id,
       unread = t.msgs.filter((m) => m.id > lastRead(e) && m.by !== me).length;
@@ -20121,7 +20254,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${
       window.Cloud.nickname && !window.Cloud.nickname()
         ? `<form class="chat-nick" data-form="chat-nick"><b>連絡するには、ニックネームをつけてください</b><span>ほかの顧問・コーチに、だれが書いたか分かるように表示されます(20文字まで・あとで変えられます)。</span><div class="chat-nick-row"><input class="input" name="nick" id="chat-nick" maxlength="20" required autocomplete="nickname" placeholder="例: 山田"><button class="chat-send" type="submit">決める</button></div></form>`
-        : `<div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+        : `<div class="chat-quick">${quickOf(e).map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
     <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="1" maxlength="300" placeholder="連絡を書く"></textarea><button class="chat-send" type="submit" ${t.busy ? "disabled" : ""} aria-label="送る">送る</button></form>`
     }</aside>`;
   }
@@ -20184,7 +20317,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (x) x.focus();
     },
     chat: async (f) => {
-      const e = App.ev();
+      const e = chatEv();
       if (!e) return;
       const v = f.elements.body.value;
       f.elements.body.value = "";
@@ -20215,7 +20348,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       App.render();
     },
     "chat-open": () => {
-      const e = App.ev();
+      const e = chatEv();
       if (!e) return;
       const t = chatState(e);
       t.open = true;
@@ -20227,24 +20360,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (box) box.scrollTop = box.scrollHeight;
     },
     "chat-close": () => {
-      const e = App.ev();
+      const e = chatEv();
       if (e && T[e.id]) T[e.id].open = false;
       App.render();
     },
     "chat-close-bg": (b, evt) => {
       if (evt && evt.target !== b) return;
-      const e = App.ev();
+      const e = chatEv();
       if (e && T[e.id]) T[e.id].open = false;
       App.render();
     },
     "nick-from-chat": () => {
-      const e = App.ev();
+      const e = chatEv();
       if (e && T[e.id]) T[e.id].open = false;
       App.A["acct-settings"]();
     },
     "chat-quick": (b) => {
-      const e = App.ev();
-      if (e) sendChat(e, QUICK[Number(b.dataset.i)]);
+      const e = chatEv();
+      if (e) sendChat(e, quickOf(e)[Number(b.dataset.i)]);
     },
     "member-remove": async (b) => {
       const c = cloud(),

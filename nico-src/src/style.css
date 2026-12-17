@@ -6967,3 +6967,20 @@ ruby.nm rt {
 .rec-p em { font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--success); }
 .rec-p.is-abs { background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.5); }
 .rec-p.is-abs em { color: #dc2626; }
+/* 大会運営の選手用ページ(見るだけ) */
+.tks-list { display: grid; gap: 8px; }
+.tks-row { padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); }
+.tks-row.is-live { box-shadow: inset 4px 0 0 rgb(255, 138, 0); }
+.tks-row.is-hit { outline: 2px solid var(--accent); }
+.tks-h { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; }
+.tks-live { color: #c2410c; }
+.tks-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-top: 4px; }
+.tks-vs > :last-child { text-align: right; }
+.tks-vs b.win { color: var(--success); }
+.tks-vs small { display: block; color: var(--text-secondary); font-size: 0.75rem; }
+.tks-sc { font-weight: 800; font-variant-numeric: tabular-nums; }
+.tks-lh { margin: 8px 0 0; font-size: 1rem; }
+.tks-st { width: 100%; border-collapse: collapse; }
+.tks-st td { padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
+.tks-st small { margin-left: 6px; color: var(--text-secondary); }
+.tks-st tr.is-hit td { background: var(--accent-soft); }

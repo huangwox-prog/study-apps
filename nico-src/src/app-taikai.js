@@ -162,8 +162,8 @@
     ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
     ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
     ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button></div></section>` : ""}
-    ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">共同開催</h2><p class="faint" style="margin:4px 0 0">ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></section>` : ""}
-    ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}
+    ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「選手用コード」を選手に見せると、選手は自分のスマホで全部の実施種目の組み合わせ・自分の試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}
+    ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}
     <div class="tk-del">${
       fo
         ? ""
@@ -225,7 +225,7 @@
       return strong ? [21, lose] : [lose, 21];
     };
     const result = (lvA, lvB) => (lvA + rnd() * 1.6 > lvB + rnd() * 1.6 ? 0 : 1);
-    // 男子シングルス: 16人、シード4、3位決定戦。1回戦と準々決勝の半分まで結果入り
+    // 男子シングルス: 16人、シード4、3位決定戦。全部の結果入り
     const ms = Core.blankEvent(base({ mode: "tournament", type: "singles", name: `${tname} 男子シングルス`, cat: "男子シングルス", catOrder: 1, games: 1, points: 21, tThird: true }));
     for (let i = 0; i < 32; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i % 16]} ${GIV[(i * 7) % 16]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 8), grade: 4 + (i % 2) });
     ["ms0", "ms1", "ms2", "ms3", "ms4", "ms5", "ms6", "ms7"].forEach((id, k) => (ms.seeds[id] = k + 1));
@@ -236,7 +236,7 @@
       return m;
     };
     const lv = pm(ms);
-    for (let k = 0; k < 20; k++) {
+    for (let k = 0; k < 200; k++) {
       const st = Core.bracketState(ms);
       const n = Core.bracketMatches(st).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
       if (!n) break;
@@ -245,7 +245,6 @@
       Core.setBScore(ms, n, 0, 0, g[0]);
       Core.setBScore(ms, n, 0, 1, g[1]);
     }
-    ms.ct = { "b:r1-0": "1" };
     out.push(ms);
     // 女子ダブルス: 8組を2つの予選リーグ。全部の結果入り(「順位一覧」から決勝トーナメントを作れる)
     const wd = Core.blankEvent(base({ mode: "league", type: "doubles", name: `${tname} 女子ダブルス`, cat: "女子ダブルス", catOrder: 2, games: 3, points: 21 }));
@@ -266,34 +265,39 @@
         }
     });
     out.push(wd);
-    // 男子団体(1複2単): 4校×5人(いつもの名簿と同じく1人ずつ。同じ学校の選手が1チーム)。準決勝の1対戦だけ結果入り
+    // 男子団体(1複2単): 4校×5人(いつもの名簿と同じく1人ずつ。同じ学校の選手が1チーム)。全部の結果入り
     const mt = Core.blankEvent(base({ mode: "tournament", type: "team", name: `${tname} 男子団体`, cat: "男子団体", catOrder: 3, games: 3, points: 21, teamFmt: "1d2s", subGames: 3 }));
     SCH.concat(["若松", "千歳"]).forEach((sc, i) => [0, 1, 2, 3, 4].forEach((k) => mt.players.push({ id: `mt${i}_${k}`, name: `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k + 5) % 16]}`, kana: "", school: sc, level: Math.max(1, 5 - Math.floor(i / 2) - (k > 2 ? 1 : 0)), grade: 4 + (k % 2) })));
     Core.buildBracket(mt);
-    const st = Core.bracketState(mt),
-      n = Core.bracketMatches(st)[0],
-      emt = Core.entryMap(mt),
-      ta = emt[n.a],
-      tb = emt[n.b];
-    [
-      [[ta.members[0]], [tb.members[0]]],
-      [[ta.members[1], ta.members[2]], [tb.members[1], tb.members[2]]],
-      [[ta.members[3]], [tb.members[3]]],
-    ].forEach(([pa, pb], i) => {
-      Core.tieSetPlayers(mt, n.a, n.b, i, 0, pa);
-      Core.tieSetPlayers(mt, n.a, n.b, i, 1, pb);
-      if (i < 2) [score(true), score(i === 0)].forEach((g, gi) => {
-        Core.tieSetScore(mt, n.a, n.b, i, gi, 0, g[0]);
-        Core.tieSetScore(mt, n.a, n.b, i, gi, 1, g[1]);
+    const lvT = (t) => t.members.reduce((a, id) => a + (mt.players.find((p) => p.id === id) || { level: 3 }).level, 0);
+    for (let k = 0; k < 50; k++) {
+      const n = Core.bracketMatches(Core.bracketState(mt)).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
+      if (!n) break;
+      const emt = Core.entryMap(mt),
+        ta = emt[n.a],
+        tb = emt[n.b],
+        w = result(lvT(ta) / 5, lvT(tb) / 5),
+        close = rnd() < 0.5; // 2-1 の対戦(2番目の試合だけ負けたほうが取る)
+      [
+        [[ta.members[0]], [tb.members[0]]],
+        [[ta.members[1], ta.members[2]], [tb.members[1], tb.members[2]]],
+        [[ta.members[3]], [tb.members[3]]],
+      ].forEach(([pa, pb], i) => {
+        Core.tieSetPlayers(mt, n.a, n.b, i, 0, pa);
+        Core.tieSetPlayers(mt, n.a, n.b, i, 1, pb);
+        if (i === 2 && !close) return;
+        const subW = close && i === 1 ? 1 - w : w;
+        const gs = rnd() < 0.3 ? [score(subW === 0), score(subW !== 0), score(subW === 0)] : [score(subW === 0), score(subW === 0)];
+        gs.forEach((g, gi) => {
+          Core.tieSetScore(mt, n.a, n.b, i, gi, 0, g[0]);
+          Core.tieSetScore(mt, n.a, n.b, i, gi, 1, g[1]);
+        });
       });
-    });
-    // 複が1-1なので3ゲーム目
-    Core.tieSetScore(mt, n.a, n.b, 1, 2, 0, 21);
-    Core.tieSetScore(mt, n.a, n.b, 1, 2, 1, 17);
-    Core.tieGames(mt, n.a, n.b).forEach(([x, y], i) => {
-      Core.setBScore(mt, n, i, 0, x);
-      Core.setBScore(mt, n, i, 1, y);
-    });
+      Core.tieGames(mt, n.a, n.b).forEach(([x, y], i) => {
+        Core.setBScore(mt, n, i, 0, x);
+        Core.setBScore(mt, n, i, 1, y);
+      });
+    }
     out.push(mt);
     out.forEach((e) => {
       const ne = Core.migrate(e);
@@ -464,6 +468,12 @@
       render();
     },
     "sample-taikai": () => makeTaikaiSample(),
+    "tk-share": () => {
+      const t = info(ui.taikaiId);
+      if (!t || !t.shell) return;
+      App.setCurrent(t.shell.id);
+      A["share-open"]();
+    },
     "tk-coach": () => {
       const t = info(ui.taikaiId);
       if (!t || !t.shell) return;

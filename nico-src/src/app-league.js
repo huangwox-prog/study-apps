@@ -176,7 +176,11 @@
   document.addEventListener(
     "toggle",
     (evt) => {
-      if (evt.target && evt.target.classList && evt.target.classList.contains("seedbox")) ui.seedOpen = evt.target.open;
+      const t = evt.target;
+      if (t && t.classList && t.classList.contains("seedbox")) {
+        if (t.classList.contains("drawpri")) ui.priOpen = t.open;
+        else ui.seedOpen = t.open;
+      }
     },
     true
   );

@@ -64,7 +64,9 @@
     // 生徒用コードの関数(supabase/share.sql と同じ決まり)
     async rpc(fn, a) { if (navigator.onLine === false) return { data: null, error: { message: "TypeError: Failed to fetch" } }; 
       const find = (c) => { if (tries >= 10) throw new Error("too many tries"); const s = /^[0-9]{8}$/.test(c) && DB.shares.find((x) => x.code === c && x.enabled); if (!s) tries++; return s; };
-      const get = (c) => { const s = find(c); if (!s) return null; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id); const d = ev && ev.data; if (!d || d.mode !== "practice") return null;
+      const get = (c) => { const s = find(c); if (!s) return null; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id); const d = ev && ev.data; if (d && d.tkShell) { const kids = DB.events.filter((r) => r.user_id === s.user_id && r.data.taikai && r.data.taikai.id === d.taikai.id && !r.data.tkShell).map((r) => r.data).sort((x, y) => (x.catOrder || 0) - (y.catOrder || 0));
+          return { kind: "taikai", name: d.taikai.name, venue: d.taikai.venue, date: d.date, kids: kids.map((k) => ({ id: k.id, cat: k.cat, catOrder: k.catOrder, name: k.name, mode: k.mode, type: k.type, games: k.games, points: k.points, teamFmt: k.teamFmt, subGames: k.subGames, tThird: k.tThird, tFifth: k.tFifth, players: (k.players || []).map((p) => ({ id: p.id, name: p.name, school: p.school, kana: p.kana })), pairs: (k.pairs || []).map((q) => ({ id: q.id, a: q.a, b: q.b })), leagues: k.leagues || [], results: k.results || {}, bracket: k.bracket ? { slots: k.bracket.slots, results: k.bracket.results, seeds: k.bracket.seeds } : null, ct: k.ct, lv: k.lv, tie: k.tie })), updatedAt: d.updatedAt }; }
+          if (!d || d.mode !== "practice") return null;
         return JSON.parse(JSON.stringify({ name: d.name, date: d.date, games: d.games, points: d.points, players: d.players.map((p) => ({ id: p.id, name: p.name, school: p.school })),
           rounds: d.practice.rounds.map((r) => ({ id: r.id, day: r.day, matches: r.matches.map((m) => ({ id: m.id, ct: m.ct, a: m.a, b: m.b, g: m.g || [], win: m.win, live: m.live })) })), updatedAt: d.updatedAt })); };
       try {

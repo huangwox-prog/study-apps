@@ -56,7 +56,7 @@
     else if (!S.code && fo)
       body = `<p style="margin:0">主催の顧問・コーチが選手用コードを止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
     else if (!S.code)
-      body = `<p style="margin:0">コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。</p>
+      body = `<p style="margin:0">${e.tkShell ? "コードを作ると、選手が自分のスマホで、この大会の全部の実施種目の組み合わせ・自分の試合・結果を見られるようになります(点数は入れられません)。" : "コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。"}</p>
       <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
     else
       body = `${S.enabled && qrSvg(S.code) ? `<button class="share-qr" data-action="share-big" aria-label="QRコードを大きく表示">${qrSvg(S.code)}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">スマホのカメラで読み取ると入れます。押すと大きく表示します。</p>` : ""}
@@ -69,8 +69,8 @@
       return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 試合コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
-    <p class="faint" style="margin:0;font-size:.8rem">コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。</p>
-    ${fo ? "" : coachHTML()}</div></div>`;
+    <p class="faint" style="margin:0;font-size:.8rem">${e.tkShell ? "コードを知っている人は、この大会の選手の名前・学校と組み合わせ・結果を見られます。点数を入れる・組み合わせを変えることはできません。ランクやメモは見えません。" : "コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。"}</p>
+    ${fo || e.tkShell ? "" : coachHTML()}</div></div>`;
   };
   /* 顧問・コーチ用コード: ほかの学校の顧問・コーチが、自分のアカウントで入って、自分のマイ選手を入れる・成績を見る・点数を入れる */
   function coachHTML(alone) {
@@ -256,6 +256,8 @@
 
   /* ============ 顧問・コーチどうしの連絡(チャット) ============ */
   const T = {}; // id → { msgs, last, open, busy, err, timer }
+  const QUICK_TK = ["コートが空きました", "次の試合を呼びます", "選手がまだ来ていません", "結果を入れ終わりました", "了解です"];
+  const quickOf = (e) => (e && e.tkShell ? QUICK_TK : QUICK);
   const QUICK = ["自分のチームの選手を追加してください", "追加できました", "回転を作りました", "点数を入れ終わりました", "了解です"];
   const ownerOf = (e) => (App.Store.foreign(e.id) ? App.Store.owner.get(e.id) : cloud() && cloud().user.id);
   const readKey = (e) => "nico-chat-read:" + (cloud() ? cloud().user.id : "") + ":" + ownerOf(e) + "/" + e.id;
@@ -266,11 +268,15 @@
       return 0;
     }
   };
+  /* 大会運営: どの種目の画面からでも、大会全体で1つの連絡(大会の入れ物の id で話す) */
+  const shellFor = (tid) => Object.values(App.events()).find((y) => y.tkShell && y.taikai && y.taikai.id === tid) || null;
+  const chatOf = (x) => (x && x.taikai && !x.tkShell ? shellFor(x.taikai.id) || x : x);
+  const chatEv = () => (App.ui.view === "taikai" && App.ui.taikaiId ? shellFor(App.ui.taikaiId) : chatOf(App.ev()));
   function chatState(e) {
     const t = (T[e.id] = T[e.id] || { msgs: [], last: 0, open: false, busy: false, err: "", loaded: false });
     if (!t.timer) {
       const tick = () => {
-        const cur = App.ev();
+        const cur = chatEv();
         if (!cur || cur.id !== e.id || !cloud()) {
           t.timer = null;
           return;
@@ -331,7 +337,13 @@
   };
   /* 右下に浮かぶ「連絡」ボタンと、開いたときの連絡の画面(PCは右側に出して、試合の画面も見ながら使える。スマホは全画面) */
   App.chatModalHTML = (e) => {
-    if (!cloud() || !e || e.mode !== "practice" || !cohosted(e)) return "";
+    e = chatOf(e);
+    if (!cloud() || !e || !(e.mode === "practice" || e.tkShell)) return "";
+    if (e.tkShell) {
+      const m = M[e.id];
+      if (!m || (!m.loading && Date.now() - (m.at || 0) > 60000)) setTimeout(() => loadMembers(e), 0);
+    }
+    if (!cohosted(e)) return "";
     const t = chatState(e),
       me = cloud().user.id,
       unread = t.msgs.filter((m) => m.id > lastRead(e) && m.by !== me).length;
@@ -370,7 +382,7 @@
     ${
       window.Cloud.nickname && !window.Cloud.nickname()
         ? `<form class="chat-nick" data-form="chat-nick"><b>連絡するには、ニックネームをつけてください</b><span>ほかの顧問・コーチに、だれが書いたか分かるように表示されます(20文字まで・あとで変えられます)。</span><div class="chat-nick-row"><input class="input" name="nick" id="chat-nick" maxlength="20" required autocomplete="nickname" placeholder="例: 山田"><button class="chat-send" type="submit">決める</button></div></form>`
-        : `<div class="chat-quick">${QUICK.map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+        : `<div class="chat-quick">${quickOf(e).map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
     <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="1" maxlength="300" placeholder="連絡を書く"></textarea><button class="chat-send" type="submit" ${t.busy ? "disabled" : ""} aria-label="送る">送る</button></form>`
     }</aside>`;
   }
@@ -433,7 +445,7 @@
       if (x) x.focus();
     },
     chat: async (f) => {
-      const e = App.ev();
+      const e = chatEv();
       if (!e) return;
       const v = f.elements.body.value;
       f.elements.body.value = "";
@@ -464,7 +476,7 @@
       App.render();
     },
     "chat-open": () => {
-      const e = App.ev();
+      const e = chatEv();
       if (!e) return;
       const t = chatState(e);
       t.open = true;
@@ -476,24 +488,24 @@
       if (box) box.scrollTop = box.scrollHeight;
     },
     "chat-close": () => {
-      const e = App.ev();
+      const e = chatEv();
       if (e && T[e.id]) T[e.id].open = false;
       App.render();
     },
     "chat-close-bg": (b, evt) => {
       if (evt && evt.target !== b) return;
-      const e = App.ev();
+      const e = chatEv();
       if (e && T[e.id]) T[e.id].open = false;
       App.render();
     },
     "nick-from-chat": () => {
-      const e = App.ev();
+      const e = chatEv();
       if (e && T[e.id]) T[e.id].open = false;
       App.A["acct-settings"]();
     },
     "chat-quick": (b) => {
-      const e = App.ev();
-      if (e) sendChat(e, QUICK[Number(b.dataset.i)]);
+      const e = chatEv();
+      if (e) sendChat(e, quickOf(e)[Number(b.dataset.i)]);
     },
     "member-remove": async (b) => {
       const c = cloud(),

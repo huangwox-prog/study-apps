@@ -11,7 +11,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click(".tk-row:nth-child(1) .tk-open"); await p.waitForTimeout(200); await p.click('[data-action="tab"][data-tab="bracket"]'); await p.waitForTimeout(200);
   await p.evaluate(() => { window.__pr = 0; window.print = () => window.__pr++; });
   // まだの試合(相手が決まっている)を表で押す
-  const mid = await p.evaluate(() => { const st = Core.bracketState(App.ev()); const n = Core.bracketMatches(st).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?"); return n.mid; });
+  const mid = await p.evaluate(() => { const e = App.ev(), st = Core.bracketState(e); const n = Core.bracketMatches(st).find((x) => x.mid !== "third" && x.r === st.rounds.length - 1); delete e.bracket.results[n.mid]; App.render(); return n.mid; }); // 見本は全部終わっているので、決勝の結果を消してから
   await p.evaluate((m) => document.querySelector(`.bnode[data-mid="${m}"]`).scrollIntoView({ block: "center" }), mid);
   const box = await (await p.$(`.bnode[data-mid="${mid}"]`)).boundingBox();
   await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(200);

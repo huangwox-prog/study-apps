@@ -150,7 +150,7 @@
         const old = {};
         (before.rounds || []).forEach((r) => r.matches.forEach((m) => (old[m.id] = m)));
         S.flash = new Set();
-        data.rounds.forEach((r) =>
+        (data.rounds || []).forEach((r) =>
           r.matches.forEach((m) => {
             const o = old[m.id];
             if (o && (!sameG(o.g, m.g) || (o.ct || "") !== (m.ct || ""))) S.flash.add(m.id);
@@ -209,6 +209,83 @@
       } catch (x) {}
     }
   }
+  /* ---------- 大会運営の選手用ページ(見るだけ。点数は入れられない) ---------- */
+  const tkEv = (k) => (typeof Core !== "undefined" ? Core.migrate(Object.assign({ v: Core.SCHEMA }, JSON.parse(JSON.stringify(k)))) : null);
+  const tkNo = (n) => (typeof n === "number" ? `第${n}試合` : n);
+  function tkMatches(d) {
+    const out = [];
+    (d.kids || []).forEach((k, ki) => {
+      const e = tkEv(k);
+      if (!e) return;
+      const em = Core.entryMap(e);
+      const lv = (key, o) => !(o && o.winner) && ((e.lv && e.lv[key] === true) || (!(e.lv && e.lv[key] === false) && !!(o && o.started)));
+      const add = (a, b, o, label, num, key, order) =>
+        out.push({ ki, cat: e.cat || e.name, label, num, A: em[a], B: em[b], o: o || {}, aId: a, bId: b, court: (e.ct || {})[key] || "", live: a && b && a !== "?" && b !== "?" && lv(key, o), order, e });
+      if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => add(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid, n.r * 1000 + n.num));
+      else if (e.mode === "league")
+        e.leagues.forEach((l, li) => {
+          let c = 0;
+          Core.roundRobin(l.ids).forEach((r, ri) => r.pairs.forEach(([a, b]) => add(a, b, Core.outcome(e, a, b), `${Core.letter(li)}リーグ`, `${Core.letter(li)}${++c}`, "l:" + Core.keyOf(a, b), ri * 1000 + c)));
+        });
+    });
+    return out;
+  }
+  function tkScore(m) {
+    const o = m.o || {};
+    if (o.wo) return "不戦勝";
+    if (!o.winner) return "";
+    const g = o.ga != null ? `${o.ga}-${o.gb}` : "";
+    return g;
+  }
+  function tkRow(m, q) {
+    const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}${esc(x.name)}</b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
+    const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
+    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${esc(m.cat)} · ${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}</span>${nm(m.B, m.bId)}</div></div>`;
+  }
+  function taikaiHTML(d) {
+    const ms = tkMatches(d),
+      q = (S.tkQ || "").replace(/\s+/g, ""),
+      cur = S.tkCat == null ? (q ? "me" : 0) : S.tkCat;
+    const tabs = `<div class="tabs tk-tabs" role="tablist">${q ? `<button class="tab ${cur === "me" ? "is-active" : ""}" data-tk="me">見つかった試合</button>` : ""}${(d.kids || []).map((k, i) => `<button class="tab ${cur === i ? "is-active" : ""}" data-tk="${i}">${esc(k.cat || k.name)}</button>`).join("")}</div>`;
+    let body = "";
+    if (cur === "me") {
+      const mine = ms.filter((m) => [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q)));
+      body = mine.length ? mine.map((m) => tkRow(m, q)).join("") : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
+    } else {
+      const k = (d.kids || [])[cur];
+      const list = ms.filter((m) => m.ki === cur).sort((x, y) => x.order - y.order);
+      let stand = "";
+      if (k && k.mode === "league") {
+        const e = tkEv(k);
+        stand = e.leagues
+          .map((l, li) => {
+            const st = Core.standings(e, l);
+            return `<h3 class="tks-lh">${Core.letter(li)}リーグ</h3><table class="tks-st"><tbody>${st.sorted.map((r) => `<tr class="${q && r.p.name.replace(/\s+/g, "").includes(q) ? "is-hit" : ""}"><td>${st.finished ? r.rank : "−"}</td><td><b>${esc(r.p.name)}</b><small>${esc(r.p.school || "")}</small></td><td>${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>`;
+          })
+          .join("");
+      }
+      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + list.map((m) => tkRow(m, q)).join("");
+    }
+    return `<section class="card stack tks"><div><span class="kicker">大会</span><h2 style="margin:2px 0 0">${esc(d.name || "")}</h2><span class="faint">${esc(d.date || "")}${d.venue ? ` · ${esc(d.venue)}` : ""}</span></div>
+      <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>
+      ${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
+  }
+  function bindTaikai(root) {
+    root.querySelectorAll("[data-tk]").forEach((b) =>
+      b.addEventListener("click", () => {
+        S.tkCat = b.dataset.tk === "me" ? "me" : Number(b.dataset.tk);
+        drawNow();
+      })
+    );
+    const qi = root.querySelector("#tks-q");
+    if (qi)
+      qi.addEventListener("input", (ev) => {
+        if (ev.isComposing) return;
+        S.tkQ = qi.value;
+        S.tkCat = qi.value.trim() ? "me" : S.tkCat === "me" ? 0 : S.tkCat;
+        draw();
+      });
+  }
   function drawNow(onlyList, into) {
     const root = into || app();
     if (!root) return;
@@ -239,6 +316,12 @@
       });
       bind(root);
       if (!S.busy) inp.focus();
+      return;
+    }
+    if (S.data.kind === "taikai") {
+      root.innerHTML = `<div class="sh-wrap">${top}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      bind(root);
+      bindTaikai(root);
       return;
     }
     const e = ev(),
@@ -999,6 +1082,13 @@
       }
     },
     isOn: () => !!S.on,
+    /* テスト用: 大会の選手用ページをサーバーなしで描く */
+    _tkTest(d) {
+      S.on = true;
+      S.data = d;
+      S.err = "";
+      drawNow();
+    },
     /* URL が ?code=12345678 か #join のとき、生徒用ページで開く */
     wanted() {
       const p = new URLSearchParams(location.search);

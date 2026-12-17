@@ -77,7 +77,7 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     ok(await p.evaluate(() => App.ev().players.length === 16), `${dev}: 手で2人 + 貼り付けで14人 = 16人`);
     // シード
     await tap('[data-action="tab"][data-tab="bracket"]');
-    await p.evaluate(() => { const d = document.querySelector(".seedbox"); if (d) d.open = true; });
+    await p.evaluate(() => { const d = document.querySelector(".seedbox:not(.drawpri)"); if (d) d.open = true; });
     const seedSel = await p.$$('.seedbox select[data-change="seed"]');
     if (seedSel.length >= 2) { await seedSel[0].selectOption("1"); await p.waitForTimeout(150); const s2 = await p.$$('.seedbox select[data-change="seed"]'); await s2[1].selectOption("2"); await p.waitForTimeout(150); }
     await check("トーナメント(作る前)");
