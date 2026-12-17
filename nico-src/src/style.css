@@ -6880,3 +6880,6 @@ ruby.nm rt {
 }
 
 .tm-pick { min-width: 6.5em; width: 100%; }
+.tk-empty { margin: 0; padding: 18px; border-radius: 14px; background: var(--surface-strong); color: var(--text-secondary); }
+.tk-del { display: flex; justify-content: flex-end; margin-top: 12px; }
+.tk-del .confirm { flex-direction: column; align-items: flex-start; }

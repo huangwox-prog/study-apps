@@ -50,7 +50,7 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     await check("大会を作る");
     await p.fill('form[data-form="taikai-create"] input[name=name]', "通しテスト大会");
     await p.fill('form[data-form="taikai-create"] input[name=venue]', "最上総合体育館");
-    await tap('form[data-form="taikai-create"] button[type=submit]');
+    await tap('form[data-form="taikai-create"] button[type=submit]'); await tap('form[data-form="taikai-add"] button[type=submit]');
     ok(await p.evaluate(() => App.ui.view === "taikai"), `${dev}: 大会ができて種目の一覧`);
     await check("大会の画面");
     // 2. 種目を足す: 女子ダブルス リーグ、男子団体 1複2単 トーナメント

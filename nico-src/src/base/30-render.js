@@ -119,6 +119,12 @@
     scrollTo(0, 0);
   });
   function pageHTML(e) {
+    // 大会運営の「大会そのもの」(種目のない入れ物)を開いたら、大会の画面(種目の一覧)を出す
+    if (e && e.tkShell && App.views.taikai) {
+      ui.view = "taikai";
+      ui.taikaiId = e.taikai.id;
+      e = null;
+    }
     return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : ui.view === "taikai" && App.views.taikai ? App.views.taikai() : homeHTML()}</main>${acctSetHTML()}${billInvHTML()}${billDocsHTML()}${reportHTML(e)}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。

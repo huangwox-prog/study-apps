@@ -40,8 +40,8 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
     } else {
       // リーグ戦・トーナメントは「大会運営」から
       await p.click('[data-action="pick-mode"][data-mode="taikai"]'); await p.waitForSelector('form[data-form="taikai-create"]');
-      await p.fill('form[data-form="taikai-create"] input[name=name]', "ゲストの" + k); await p.click(`form[data-form="taikai-create"] label:has(input[value="${mode}"])`);
-      await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.click(".tk-open"); await p.waitForSelector("#new-name");
+      await p.fill('form[data-form="taikai-create"] input[name=name]', "ゲストの" + k); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click(`form[data-form="taikai-add"] label:has(input[value="${mode}"])`);
+       await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.click(".tk-open"); await p.waitForSelector("#new-name");
     }
     for (const n of ["か1", "か2", "か3", "か4", "か5"]) await add(n);
     ok((await p.evaluate(() => App.ev().mode)) === mode && (await players()) === 5, `ゲスト: ${k}つ目(${mode})を作って5人入れられる`);

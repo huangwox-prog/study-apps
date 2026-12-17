@@ -7,12 +7,12 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦");
-  ok(!(await p.isVisible('form[data-form="taikai-create"] .tk-fmt')), `${W}: 団体戦を選ぶまで「団体戦の形」は出ない`);
-  await p.click('form[data-form="taikai-create"] label:has(input[value="team"])');
-  ok(await p.isVisible('form[data-form="taikai-create"] .tk-fmt'), `${W}: 団体戦を選ぶと形(1複2単・2複3単・2複1単)が出る`);
-  await p.click('form[data-form="taikai-create"] label:has(input[value="2d3s"])');
-  await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+  ok(!(await p.isVisible('form[data-form="taikai-add"] .tk-fmt')), `${W}: 団体戦を選ぶまで「団体戦の形」は出ない`);
+  await p.click('form[data-form="taikai-add"] label:has(input[value="team"])');
+  ok(await p.isVisible('form[data-form="taikai-add"] .tk-fmt'), `${W}: 団体戦を選ぶと形(1複2単・2複3単・2複1単)が出る`);
+  await p.click('form[data-form="taikai-add"] label:has(input[value="2d3s"])');
+   await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
   const row = await p.textContent(".tk-row");
   ok(/男子団体/.test(row) && /チーム/.test(row), `${W}: 種目「男子団体」(チームの数で出る)`);
   await p.click(".tk-open"); await p.waitForTimeout(150);

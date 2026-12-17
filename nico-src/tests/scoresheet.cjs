@@ -7,9 +7,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const p = await (await br.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦 地区予選"); await p.fill('form[data-form="taikai-create"] input[name=venue]', "市民体育館");
-  await p.click('form[data-form="taikai-create"] label:has(input[value="doubles"])');
-  await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
+  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦 地区予選"); await p.fill('form[data-form="taikai-create"] input[name=venue]', "市民体育館"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+  await p.click('form[data-form="taikai-add"] label:has(input[value="doubles"])');
+   await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
   await p.evaluate(() => { const e = App.ev(); e.games = 3; for (let i = 0; i < 16; i++) e.players.push({ id: "s" + i, name: "山田" + "一二三四五六七八九十"[i % 10] + i, school: "学校" + (i % 4), level: 3 }); for (let i = 0; i < 8; i++) e.pairs.push({ id: "pr" + i, a: "s" + 2 * i, b: "s" + (2 * i + 1), level: 3 }); App.makeBracket(e); e.ct = { "b:r1-0": "3" }; App.ui.tab = "bracket"; App.render(); });
   await p.evaluate(() => { window.print = () => {}; });
   await p.click('[data-action="print-scoresheets"]'); await p.waitForTimeout(200);

@@ -12,9 +12,16 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('.make-card[data-mode="taikai"]');
   await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦");
   await p.fill('form[data-form="taikai-create"] input[name=venue]', "市民体育館");
-  await p.click('form[data-form="taikai-create"] label:has(input[value="女子"])');
+  ok(!(await p.$('form[data-form="taikai-create"] input[name=sex]')), `${W}: 大会を作るときは種目を選ばなくていい`);
   await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => App.ui.view === "taikai" && document.querySelectorAll(".tk-row").length === 1), `${W}: 作ると、まず大会の画面(種目の一覧)が出る`);
+  ok(await p.evaluate(() => App.ui.view === "taikai" && document.querySelectorAll(".tk-row").length === 0 && !!document.querySelector(".tk-empty") && !!document.querySelector('form[data-form="taikai-add"]')), `${W}: 作ると、種目0の大会の画面(種目を足す欄が開いている)`);
+  await p.click('[data-action="home"]'); await p.waitForTimeout(150);
+  ok(/0種目/.test(await p.textContent(".tk-card")), `${W}: 種目0でもホームに大会のカード`);
+  await p.click('.tk-card [data-action="open-taikai"]'); await p.waitForTimeout(150);
+  await p.click('[data-action="tk-add"]');
+  await p.click('form[data-form="taikai-add"] label:has(input[value="女子"])');
+  await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.querySelectorAll(".tk-row").length === 1), `${W}: 種目を足すと一覧に1つ`);
   await p.click(".tk-open"); await p.waitForTimeout(150);
   let s = await p.evaluate(() => { const e = App.ev(); return { mode: e.mode, cat: e.cat, name: e.name, t: e.taikai, back: !!document.querySelector('[data-action="open-taikai"]') }; });
   ok(s.mode === "tournament" && s.cat === "女子シングルス" && s.name === "新人戦 女子シングルス" && s.t.venue === "市民体育館" && s.back, `${W}: 最初の種目(女子シングルス・トーナメント)を押すと種目の画面`);
@@ -31,20 +38,23 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="open-taikai"]'); await p.waitForTimeout(150);
   ok((await p.$$(".tk-row")).length === 2, `${W}: 大会の画面に種目が2つ`);
   await p.fill(".tk-name", "新人戦 地区予選"); await p.press(".tk-name", "Tab"); await p.waitForTimeout(150);
-  const names = await p.evaluate(() => Object.values(App.events()).map((x) => x.name).sort());
+  const names = await p.evaluate(() => Object.values(App.events()).filter((x) => !x.tkShell).map((x) => x.name).sort());
   ok(names.join("|") === "新人戦 地区予選 女子シングルス|新人戦 地区予選 男子ダブルス", `${W}: 大会名を変えると種目の名前もそろって変わる`);
   await p.click('[data-action="home"]'); await p.waitForTimeout(150);
   const hc = await p.$$eval(".event-card", (c) => c.map((x) => x.textContent));
   ok(hc.length === 1 && /大会運営/.test(hc[0]) && /2種目/.test(hc[0]), `${W}: ホームでは大会が1枚のカードにまとまる`);
-  await p.click('[data-action="open-taikai"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => { const sh = Object.values(App.events()).find((x) => x.tkShell); App.ui.view = "event"; App.setCurrent ? App.setCurrent(sh.id) : null; });
+  await p.click('.tk-card [data-action="open-taikai"]'); await p.waitForTimeout(150);
   await p.goBack(); await p.waitForTimeout(150);
   ok(await p.evaluate(() => App.ui.view === "home"), `${W}: スマホの「戻る」で大会からホームへ`);
   await p.goForward(); await p.waitForTimeout(150);
   ok(await p.evaluate(() => App.ui.view === "taikai"), `${W}: 「進む」で大会へ`);
-  // 削除: 種目を全部消すと大会もなくなる
+  // 種目を全部消しても大会は残る。「この大会を削除」で全部消える
   for (let i = 0; i < 2; i++) { await p.click('.tk-row [data-action="del-home"]'); await p.click('[data-action="del-home-yes"]'); await p.waitForTimeout(150); }
-  await p.waitForTimeout(100);
-  ok(await p.evaluate(() => App.ui.view === "home" && !Object.keys(App.events()).length), `${W}: 種目を全部消すと大会もなくなってホームへ`);
+  ok(await p.evaluate(() => App.ui.view === "taikai" && !!document.querySelector(".tk-empty")), `${W}: 種目を全部消しても大会は残る`);
+  // 切り替えの選択から大会(入れ物)を選んでも、大会の画面
+  await p.click('[data-action="tk-del"]'); await p.click('[data-action="tk-del-yes"]'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => App.ui.view === "home" && !Object.keys(App.events()).length), `${W}: 「この大会を削除」で全部消えてホームへ`);
   const shot = `/tmp/tk-${W}.png`; await p.click('.make-card[data-mode="taikai"]'); await p.screenshot({ path: shot, fullPage: true });
   ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
