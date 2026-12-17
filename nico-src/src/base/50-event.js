@@ -111,7 +111,7 @@
             [`${t.finished}/${t.total}`, "試合 終了/全体"],
           ];
     const fmt = `${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
-    return `<section class="hero"><span class="kicker">${modeName(e)}${isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
+    return `<section class="hero"><span class="kicker">${modeName(e)}${e.type === "team" ? `・団体戦(${(Core.TEAM_FMT[e.teamFmt] || {}).label || ""})` : isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>

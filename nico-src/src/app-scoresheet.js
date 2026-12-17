@@ -22,18 +22,18 @@
   /* 1試合分 */
   function sheetHTML(e, m) {
     const t = e.taikai || null,
-      dbl = e.type === "doubles";
+      dbl = m.sub ? m.sub === "doubles" : e.type === "doubles";
     const nm = (s) => (dbl ? s.names || [s.name, ""] : [s.name || ""]),
       A_ = nm(m.A),
       B_ = nm(m.B);
     const rows = dbl ? [A_[0], A_[1], B_[0], B_[1]] : [A_[0], B_[0]];
-    const games = e.games === 3 ? 3 : 1;
+    const games = e.type === "team" ? (e.subGames === 1 ? 1 : 3) : e.games === 3 ? 3 : 1;
     const side = (s, names) => `<div class="ss-side"><div class="ss-names">${names.map((x) => `<b>${esc(x || "")}</b>`).join("")}</div><div class="ss-sch">${esc(s.school || "")}</div></div>`;
     const box = (l, v, cls = "") => `<td class="ss-k">${l}</td><td class="ss-v ${cls}">${v ? esc(v) : ""}</td>`;
     return `<section class="ss-page">
       <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span></div>
       <table class="ss-head"><tbody>
-        <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (dbl ? "ダブルス" : "シングルス"))}</tr>
+        <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス"))}</tr>
         <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
         <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
       </tbody></table>
@@ -75,11 +75,25 @@
     }
     return out;
   }
+  /* 団体戦: 1対戦を、中の試合(単1・複1…)ごとに1枚ずつ。選手はオーダーが入っていればその名前、なければ空欄 */
+  function expandTeam(e, list) {
+    if (e.type !== "team") return list;
+    const out = [];
+    list.forEach((m) => {
+      Core.tieOf(e, m.A.id, m.B.id).forEach((s) => {
+        if (s.o.winner) return;
+        const dbl = s.k[0] === "D";
+        const side = (team, names) => ({ name: dbl ? "" : names[0] || "", names: dbl ? [names[0] || "", names[1] || ""] : undefined, school: team.name, dbl });
+        out.push({ A: side(m.A, s.pa), B: side(m.B, s.pb), no: m.no, round: `${m.round} ${s.label}`, court: m.court, sub: dbl ? "doubles" : "singles" });
+      });
+    });
+    return out;
+  }
   function printSheets(onlyKey) {
     const e = ev();
     if (!e) return;
     if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
-    const list = matchesFor(e, onlyKey);
+    const list = expandTeam(e, matchesFor(e, onlyKey));
     if (!list.length) return toast("印刷する試合がありません(相手が決まっていて、まだ終わっていない試合を印刷します)");
     const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
     App.printOverride = html;
@@ -96,7 +110,7 @@
       window.print();
     } catch (x) {}
   }
-  App.scoreSheetHTML = (e, onlyKey) => matchesFor(e, onlyKey).map((m) => sheetHTML(e, m)).join("");
+  App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey)).map((m) => sheetHTML(e, m)).join("");
   Object.assign(A, {
     "print-scoresheets": () => printSheets(null),
     "print-scoresheet": (b) => printSheets(b.dataset.k),

@@ -139,6 +139,7 @@
       cur = `data-a="${a}" data-b="${b}"`;
     const k = "l:" + keyOf(a, b),
       lv = liveOf(e, k, o, o.started);
+    if (e.type === "team" && App.tieHTML) return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${App.tieHTML(e, a, b)}</div>`;
     return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
     <div class="m-scores">${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
     <div class="m-side b ${o.winner === b ? "win" : ""}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
@@ -640,6 +641,8 @@
       return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(A_.text)} 第${g + 1}ゲーム"><span>-</span><input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(B_.text)} 第${g + 1}ゲーム"></div>`;
     }).join("");
     const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
+    if (e.type === "team" && App.tieHTML)
+      return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b)}</div></div>`;
     return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}${o.winner ? "" : `<button class="link-btn bc-ss" data-action="print-scoresheet" data-k="${esc(k)}">この試合の審判用紙</button>`}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* 相手がまだ決まっていない試合 */
@@ -690,7 +693,9 @@
     const x = games[g] || [null, null];
     const win = key.startsWith("ps-")
       ? Core.pOutcome(e, { g: games, win: null }).winner
-      : Core.outcomeOf(e, games, "a", "b", null, null).winner;
+      : key.startsWith("ts-")
+        ? Core.outcomeOf({ games: e.subGames === 1 ? 1 : 3, points: e.points }, games, "a", "b", null, null).winner
+        : Core.outcomeOf(e, games, "a", "b", null, null).winner;
     let next = s === 0 ? `${key}-${g}-1` : win ? null : g + 1 < e.games ? `${key}-${g + 1}-0` : null;
     if (s === 1 && x[0] == null) next = `${key}-${g}-0`;
     if (next) {

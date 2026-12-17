@@ -6854,6 +6854,32 @@ ruby.nm rt {
 .tk-tabs { margin: 0 0 16px; }
 .tk-tabs .tab small { margin-left: 6px; font-size: 0.7rem; font-weight: 600; opacity: 0.7; }
 
+/* ===== 団体戦 app-team.js ===== */
+.tk-cat:not(:has(input[name="type"][value="team"]:checked)) .tk-fmt { display: none; }
+.tm-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.tm-list { display: grid; gap: 10px; }
+.tm-row { border: 1px solid var(--hairline); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
+.tm-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tm-name { flex: 1; min-width: 10rem; font-weight: 800; }
+.tm-lv { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; }
+.tm-tie { display: grid; gap: 6px; min-width: 0; }
+.tm-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 1.05rem; }
+.tm-head b.win { color: var(--success); }
+.tm-score { font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.tm-sub { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; background: var(--surface-strong); }
+.tm-sub.is-done { opacity: 0.95; }
+.tm-lab { font-size: 0.8rem; font-weight: 800; display: grid; gap: 2px; }
+.tm-ps { display: grid; gap: 4px; }
+.tm-ps.win .tm-pick { border-color: var(--success); font-weight: 700; }
+.tm-pick { font-size: 0.85rem; padding: 4px 8px; }
+.tm-sc { display: grid; gap: 4px; justify-items: center; }
+.tm-games { display: flex; gap: 6px; }
+@media (max-width: 700px) {
+  .tm-sub { grid-template-columns: 1fr 1fr; }
+  .tm-lab { grid-column: 1 / -1; }
+  .tm-sc { grid-column: 1 / -1; order: 3; }
+}
+
 </style></head>
 <body>
 <div class="bg-glow"></div><div class="bg-ring"></div>
@@ -6975,10 +7001,22 @@ const Core = (() => {
     e.pairs = e.pairs.filter((p) => p.id !== pairId);
   }
 
-  /* 出場単位(entry)。シングルス=選手、ダブルス=ペア */
+  /* 出場単位(entry)。シングルス=選手、ダブルス=ペア、団体戦=チーム(選手の欄に1チーム1行) */
   function isDbl(e) {
     return e.type === "doubles";
   }
+  /* 団体戦の形: 試合の順番(S=シングルス D=ダブルス)。勝ち数の過半数で勝ち */
+  const TEAM_FMT = {
+    "1d2s": { label: "1複2単", order: ["S1", "D1", "S2"] },
+    "2d3s": { label: "2複3単", order: ["S1", "D1", "S2", "D2", "S3"] },
+    "2d1s": { label: "2複1単", order: ["D1", "S1", "D2"] },
+  };
+  const isTeam = (e) => e.type === "team";
+  const teamOrder = (e) => (TEAM_FMT[e.teamFmt] || TEAM_FMT["1d2s"]).order;
+  const subName = (k) => `第${k[1]}${k[0] === "S" ? "シングルス" : "ダブルス"}`;
+  /* 1対戦の「ゲーム」の数と、勝つのに要る数。団体戦は、1つ1つの試合を1ゲームとして数える */
+  const gN = (e) => (isTeam(e) ? teamOrder(e).length : e.games);
+  const needOf = (e) => (isTeam(e) ? Math.ceil(teamOrder(e).length / 2) : e.games === 1 ? 1 : 2);
   function entries(e) {
     if (!isDbl(e))
       return e.players.map((p) => ({
@@ -7253,7 +7291,7 @@ const Core = (() => {
   function gamesOf(e, a, b) {
     const r = e.results[keyOf(a, b)];
     const g = (r && r.g) || [];
-    return g.slice(0, e.games).map((x) => (a < b ? [x[0], x[1]] : [x[1], x[0]]));
+    return g.slice(0, gN(e)).map((x) => (a < b ? [x[0], x[1]] : [x[1], x[0]]));
   }
   function cleanResult(R, key) {
     const r = R[key];
@@ -7295,7 +7333,7 @@ const Core = (() => {
     return (r && r.win) || null;
   };
   function outcomeOf(e, games, a, b, wo, win) {
-    const need = e.games === 1 ? 1 : 2;
+    const need = needOf(e);
     if (wo === a || wo === b) {
       const winner = wo === a ? b : a,
         P = need * e.points;
@@ -7325,7 +7363,7 @@ const Core = (() => {
       pa = 0,
       pb = 0,
       started = false;
-    games.slice(0, e.games).forEach(([x, y]) => {
+    games.slice(0, gN(e)).forEach(([x, y]) => {
       if (x != null || y != null) started = true;
       if (x == null || y == null) return;
       pa += x;
@@ -7336,12 +7374,60 @@ const Core = (() => {
     const winner = ga >= need ? a : gb >= need ? b : null;
     return { winner, ga, gb, pa, pb, started };
   }
+  /* ---------- 団体戦: 1対戦の中の試合(単1・複1…) ---------- */
+  const subEv = (e) => ({ games: e.subGames === 1 ? 1 : 3, points: e.points });
+  function tieOf(e, a, b) {
+    const key = keyOf(a, b),
+      raw = (e.tie && e.tie[key]) || { subs: [] },
+      flip = !(a < b);
+    return teamOrder(e).map((k, i) => {
+      const s = raw.subs[i] || {};
+      const g = (s.g || []).map((x) => (flip ? [x[1], x[0]] : [x[0], x[1]]));
+      const wo = s.wo ? (flip ? (s.wo === "a" ? "b" : "a") : s.wo) : null;
+      const o = outcomeOf(subEv(e), g, "a", "b", wo, null);
+      return { k, label: subName(k), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
+    });
+  }
+  /* 団体戦の試合の点数・選手・棄権を入れる(a, b の向きで渡す。しまうときは keyOf の向きにする) */
+  function tieSub(e, a, b, i) {
+    const key = keyOf(a, b);
+    e.tie = e.tie || {};
+    const t = e.tie[key] || (e.tie[key] = { subs: [] });
+    while (t.subs.length <= i) t.subs.push({});
+    const s = t.subs[i];
+    s.g = s.g || [];
+    return { s, flip: !(a < b) };
+  }
+  function tieSetScore(e, a, b, i, gi, side, val) {
+    const { s, flip } = tieSub(e, a, b, i);
+    while (s.g.length <= gi) s.g.push([null, null]);
+    s.g[gi][flip ? 1 - side : side] = val;
+  }
+  function tieSetWo(e, a, b, i, who) {
+    const { s, flip } = tieSub(e, a, b, i);
+    if (who === "a" || who === "b") s.wo = flip ? (who === "a" ? "b" : "a") : who;
+    else delete s.wo;
+  }
+  function tieSetPlayers(e, a, b, i, side, names) {
+    const { s, flip } = tieSub(e, a, b, i);
+    s[(flip ? 1 - side : side) === 0 ? "pa" : "pb"] = names.map((x) => String(x || "").slice(0, 30));
+  }
+  const tieGames = (e, a, b) => tieOf(e, a, b).map((x) => (x.o.winner ? [x.o.ga, x.o.gb] : [null, null]));
+  /* リーグ戦: 団体戦の試合を入れたら、対戦の結果(results)をそろえる */
+  function tieSync(e, a, b) {
+    const g = tieGames(e, a, b);
+    g.forEach(([x, y], i) => {
+      setScore(e, a, b, i, 0, x);
+      setScore(e, a, b, i, 1, y);
+    });
+  }
   const outcome = (e, a, b) => outcomeOf(e, gamesOf(e, a, b), a, b, woOf(e, a, b), winOf(e, a, b));
   function extraGame(e, games) {
-    const need = e.games === 1 ? 1 : 2;
+    if (isTeam(e)) return false;
+    const need = needOf(e);
     let ga = 0,
       gb = 0;
-    for (const [x, y] of games.slice(0, e.games)) {
+    for (const [x, y] of games.slice(0, gN(e))) {
       if (x == null && y == null) continue;
       if (ga >= need || gb >= need) return true;
       if (x != null && y != null) {
@@ -8853,7 +8939,15 @@ const Core = (() => {
     });
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
-    e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";
+    e.type = e.mode !== "practice" && (e.type === "doubles" || e.type === "team") ? e.type : "singles";
+    if (e.type === "team") {
+      e.teamFmt = TEAM_FMT[e.teamFmt] ? e.teamFmt : "1d2s";
+      e.subGames = e.subGames === 1 ? 1 : 3;
+      if (!e.tie || typeof e.tie !== "object") e.tie = {};
+    } else {
+      delete e.teamFmt;
+      delete e.tie;
+    }
     e.games = e.games === 3 ? 3 : 1;
     e.points = [11, 15, 21].includes(e.points) ? e.points : 21;
     e.players = (Array.isArray(e.players) ? e.players : [])
@@ -8994,6 +9088,18 @@ const Core = (() => {
     setScore,
     setWo,
     setWin,
+    TEAM_FMT,
+    isTeam,
+    teamOrder,
+    subName,
+    tieOf,
+    tieSetScore,
+    tieSetWo,
+    tieSetPlayers,
+    tieGames,
+    tieSync,
+    gN,
+    needOf,
     woOf,
     winOf,
     outcomeOf,
@@ -11456,10 +11562,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return p ? p.name || "(名前なし)" : "—";
   };
   function unitWord(e) {
-    return isDbl(e) ? "ペア" : "選手";
+    return e.type === "team" ? "チーム" : isDbl(e) ? "ペア" : "選手";
   }
   function countText(e, n) {
-    return isDbl(e) ? `${n}組` : `${n}人`;
+    return e.type === "team" ? `${n}チーム` : isDbl(e) ? `${n}組` : `${n}人`;
   }
   function schoolColors(e) {
     const list = [...new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean))].sort((a, b) =>
@@ -12276,7 +12382,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             [`${t.finished}/${t.total}`, "試合 終了/全体"],
           ];
     const fmt = `${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
-    return `<section class="hero"><span class="kicker">${modeName(e)}${isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
+    return `<section class="hero"><span class="kicker">${modeName(e)}${e.type === "team" ? `・団体戦(${(Core.TEAM_FMT[e.teamFmt] || {}).label || ""})` : isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>
@@ -13769,6 +13875,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       cur = `data-a="${a}" data-b="${b}"`;
     const k = "l:" + keyOf(a, b),
       lv = liveOf(e, k, o, o.started);
+    if (e.type === "team" && App.tieHTML) return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${App.tieHTML(e, a, b)}</div>`;
     return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
     <div class="m-scores">${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
     <div class="m-side b ${o.winner === b ? "win" : ""}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
@@ -14270,6 +14377,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(A_.text)} 第${g + 1}ゲーム"><span>-</span><input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(B_.text)} 第${g + 1}ゲーム"></div>`;
     }).join("");
     const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
+    if (e.type === "team" && App.tieHTML)
+      return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b)}</div></div>`;
     return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}${o.winner ? "" : `<button class="link-btn bc-ss" data-action="print-scoresheet" data-k="${esc(k)}">この試合の審判用紙</button>`}</div><div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* 相手がまだ決まっていない試合 */
@@ -14320,7 +14429,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const x = games[g] || [null, null];
     const win = key.startsWith("ps-")
       ? Core.pOutcome(e, { g: games, win: null }).winner
-      : Core.outcomeOf(e, games, "a", "b", null, null).winner;
+      : key.startsWith("ts-")
+        ? Core.outcomeOf({ games: e.subGames === 1 ? 1 : 3, points: e.points }, games, "a", "b", null, null).winner
+        : Core.outcomeOf(e, games, "a", "b", null, null).winner;
     let next = s === 0 ? `${key}-${g}-1` : win ? null : g + 1 < e.games ? `${key}-${g + 1}-0` : null;
     if (s === 1 && x[0] == null) next = `${key}-${g}-0`;
     if (next) {
@@ -17406,10 +17517,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const SEXES = [
     ["男子", "男子"],
     ["女子", "女子"],
-    ["混合", "混合(ダブルスだけ)"],
+    ["混合", "混合"],
     ["", "男女なし"],
   ];
-  const catName = (sex, type) => `${sex === "混合" ? "混合" : sex}${type === "doubles" ? "ダブルス" : "シングルス"}`;
+  const catName = (sex, type) => (type === "team" ? `${sex || ""}団体` : `${sex === "混合" ? "混合" : sex}${type === "doubles" ? "ダブルス" : "シングルス"}`);
   const all = () => Object.values(App.events() || {});
   const kids = (tid) =>
     all()
@@ -17426,16 +17537,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* 種目を選ぶ欄(大会を作るときと、種目を足すときで同じ) */
   const catFields = (pre = {}) => `<div class="tk-cat">
     <div class="field"><span>男女</span><div class="seg tk-seg">${SEXES.map(([v, l]) => `<label><input type="radio" name="sex" value="${v}" ${(pre.sex ?? "男子") === v ? "checked" : ""}><b>${l}</b></label>`).join("")}</div></div>
-    <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${pre.type !== "doubles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label></div></div>
+    <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${!pre.type || pre.type === "singles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label><label><input type="radio" name="type" value="team" ${pre.type === "team" ? "checked" : ""}><b>団体戦</b></label></div></div>
+    <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><div class="seg tk-seg">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<label><input type="radio" name="fmt" value="${k}" ${i === 0 ? "checked" : ""}><b>${v.label}</b></label>`).join("")}</div></div>
     <div class="field"><span>やり方</span><div class="choice-grid two">
       <label class="choice"><input type="radio" name="how" value="tournament" ${pre.how !== "league" ? "checked" : ""}><b>トーナメント</b><span class="faint">シードつきの組み合わせ表</span></label>
       <label class="choice"><input type="radio" name="how" value="league" ${pre.how === "league" ? "checked" : ""}><b>リーグ戦</b><span class="faint">ブロックごとの総当たり</span></label></div></div>
   </div>`;
   const readCat = (d) => {
     let sex = String(d.get("sex") ?? "男子"),
-      type = d.get("type") === "doubles" ? "doubles" : "singles";
-    if (sex === "混合") type = "doubles";
-    return { sex, type, how: d.get("how") === "league" ? "league" : "tournament", cat: catName(sex, type) };
+      type = d.get("type") === "doubles" ? "doubles" : d.get("type") === "team" ? "team" : "singles";
+    if (sex === "混合" && type === "singles") type = "doubles";
+    const fmt = Core.TEAM_FMT[d.get("fmt")] ? String(d.get("fmt")) : "1d2s";
+    return { sex, type, fmt, how: d.get("how") === "league" ? "league" : "tournament", cat: catName(sex, type) };
   };
   const evName = (tname, cat) => `${tname} ${cat}`.trim();
 
@@ -17450,6 +17563,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function makeKid(t, c, order) {
     const extra = { taikai: { id: t.id, name: t.name, venue: t.venue || "" }, cat: c.cat, catOrder: order, createdAt: Date.now() };
+    if (c.type === "team") Object.assign(extra, { teamFmt: c.fmt, subGames: 3, games: 3 });
     if (t.date) extra.date = t.date;
     App.newEvent(c.how, evName(t.name, c.cat), c.type, extra);
     // 作ったあとは、種目の一覧(大会の画面)を出す
@@ -17469,7 +17583,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const t = info(ui.taikaiId);
     if (!t) return;
     const c = readCat(new FormData(f));
-    if (t.kids.some((x) => x.cat === c.cat && x.mode === c.how)) toast(`「${c.cat}」はもうあります(同じ種目をもう1つ作りました)`);
+    if (t.kids.some((x) => x.cat === c.cat && x.mode === c.how && x.type === c.type)) toast(`「${c.cat}」はもうあります(同じ種目をもう1つ作りました)`);
     ui.tkAdd = false;
     makeKid(t, c, Math.max(0, ...t.kids.map((x) => x.catOrder || 0)) + 1);
   };
@@ -17504,7 +17618,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
             ? `<b>「${esc(x.cat)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
-            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${n}${x.type === "doubles" ? "組" : "人"} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button><button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`
+            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button><button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`
         }</div>`;
       })
       .join("");
@@ -17604,18 +17718,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* 1試合分 */
   function sheetHTML(e, m) {
     const t = e.taikai || null,
-      dbl = e.type === "doubles";
+      dbl = m.sub ? m.sub === "doubles" : e.type === "doubles";
     const nm = (s) => (dbl ? s.names || [s.name, ""] : [s.name || ""]),
       A_ = nm(m.A),
       B_ = nm(m.B);
     const rows = dbl ? [A_[0], A_[1], B_[0], B_[1]] : [A_[0], B_[0]];
-    const games = e.games === 3 ? 3 : 1;
+    const games = e.type === "team" ? (e.subGames === 1 ? 1 : 3) : e.games === 3 ? 3 : 1;
     const side = (s, names) => `<div class="ss-side"><div class="ss-names">${names.map((x) => `<b>${esc(x || "")}</b>`).join("")}</div><div class="ss-sch">${esc(s.school || "")}</div></div>`;
     const box = (l, v, cls = "") => `<td class="ss-k">${l}</td><td class="ss-v ${cls}">${v ? esc(v) : ""}</td>`;
     return `<section class="ss-page">
       <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span></div>
       <table class="ss-head"><tbody>
-        <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (dbl ? "ダブルス" : "シングルス"))}</tr>
+        <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス"))}</tr>
         <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
         <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
       </tbody></table>
@@ -17657,11 +17771,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     return out;
   }
+  /* 団体戦: 1対戦を、中の試合(単1・複1…)ごとに1枚ずつ。選手はオーダーが入っていればその名前、なければ空欄 */
+  function expandTeam(e, list) {
+    if (e.type !== "team") return list;
+    const out = [];
+    list.forEach((m) => {
+      Core.tieOf(e, m.A.id, m.B.id).forEach((s) => {
+        if (s.o.winner) return;
+        const dbl = s.k[0] === "D";
+        const side = (team, names) => ({ name: dbl ? "" : names[0] || "", names: dbl ? [names[0] || "", names[1] || ""] : undefined, school: team.name, dbl });
+        out.push({ A: side(m.A, s.pa), B: side(m.B, s.pb), no: m.no, round: `${m.round} ${s.label}`, court: m.court, sub: dbl ? "doubles" : "singles" });
+      });
+    });
+    return out;
+  }
   function printSheets(onlyKey) {
     const e = ev();
     if (!e) return;
     if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
-    const list = matchesFor(e, onlyKey);
+    const list = expandTeam(e, matchesFor(e, onlyKey));
     if (!list.length) return toast("印刷する試合がありません(相手が決まっていて、まだ終わっていない試合を印刷します)");
     const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
     App.printOverride = html;
@@ -17678,11 +17806,188 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       window.print();
     } catch (x) {}
   }
-  App.scoreSheetHTML = (e, onlyKey) => matchesFor(e, onlyKey).map((m) => sheetHTML(e, m)).join("");
+  App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey)).map((m) => sheetHTML(e, m)).join("");
   Object.assign(A, {
     "print-scoresheets": () => printSheets(null),
     "print-scoresheet": (b) => printSheets(b.dataset.k),
   });
+})();
+
+/* ============================================================
+   にこシステム 画面 (app-team) — 団体戦(大会運営の種目)
+   - チーム = 選手の欄の1行(name = チーム名、school = チーム名、members = メンバーの名前)
+   - 1対戦の中の試合(1複2単・2複3単・2複1単)を Core.tie* で入れる。決まった試合は対戦の「ゲーム」に
+     (取ったゲーム数)として入り、リーグ戦の順位・トーナメントの勝ち上がりはふつうと同じしくみで決まる
+   ============================================================ */
+(() => {
+  "use strict";
+  const App = window.App,
+    { A, Ch, F, ui, esc } = App;
+  const ev = App.ev,
+    render = () => App.render(),
+    toast = (m) => App.toast(m),
+    commit = () => App.Store.save(ev());
+  const isTeam = (e) => !!e && e.type === "team";
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const lines = (t) =>
+    String(t || "")
+      .split(/[\n,、，]/)
+      .map((x) => x.replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .slice(0, 30);
+
+  /* ---------- 選手の画面: チームとメンバー ---------- */
+  function teamPlayersHTML(e) {
+    const fmt = Core.TEAM_FMT[e.teamFmt] || {};
+    const rows = e.players
+      .map(
+        (p) => `<div class="tm-row"><div class="tm-top"><input class="input tm-name" data-change="tm-name" data-id="${p.id}" value="${esc(p.name)}" maxlength="30" aria-label="チーム名"><label class="tm-lv">ランク <select class="select" data-change="tm-lv" data-id="${p.id}">${[1, 2, 3, 4, 5].map((v) => `<option ${Math.round(p.level || 3) === v ? "selected" : ""}>${v}</option>`).join("")}</select></label><button class="btn btn-ghost btn-sm" data-action="tm-del" data-id="${p.id}">削除</button></div>
+        <label class="field"><span>メンバー(1行に1人。オーダーを入れるときに選べます)</span><textarea class="input tm-mem" rows="3" data-change="tm-mem" data-id="${p.id}" placeholder="例:\n山田 太郎\n佐藤 次郎">${esc((p.members || []).join("\n"))}</textarea></label></div>`
+      )
+      .join("");
+    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チームを入れる</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map(Core.subName).join("→")})。1チーム1行で入れて、メンバーも入れておくとオーダーを選べます。ランクはシード・組み合わせに使います(5がいちばん強い)。</p></div></div>
+      <form class="tm-add" data-form="tm-add"><label class="field" style="flex:2"><span>チーム名(学校名) <em class="req">必須</em></span><input class="input" name="name" maxlength="30" required placeholder="例: 新庄東高校"></label><label class="field" style="flex:3"><span>メンバー(1行に1人。あとからでも入れられます)</span><textarea class="input" name="members" rows="2" placeholder="例:\n山田 太郎\n佐藤 次郎"></textarea></label><button class="btn btn-primary" type="submit">チームを足す</button></form>
+      <p class="faint" style="margin:0">いま ${e.players.length}チーム</p>
+      <div class="tm-list">${rows || `<p class="faint">まだチームがありません。</p>`}</div></section>`;
+  }
+  const origPlayers = App.views.players;
+  App.views.players = (e) => (isTeam(e) ? teamPlayersHTML(e) : origPlayers(e));
+  F["tm-add"] = (f) => {
+    const e = ev(),
+      d = new FormData(f),
+      name = String(d.get("name") || "").trim();
+    if (!name) return toast("チーム名を入れてください");
+    if (e.players.some((p) => p.name === name)) return toast("同じ名前のチームがもうあります");
+    e.players.push({ id: uid(), name, kana: "", school: name, level: 3, grade: 0, members: lines(d.get("members")) });
+    commit();
+    render();
+    const n = document.querySelector('form[data-form="tm-add"] input[name=name]');
+    if (n) n.focus();
+  };
+  const pOf = (id) => ev().players.find((p) => p.id === id);
+  Object.assign(Ch, {
+    "tm-name": (t) => {
+      const p = pOf(t.dataset.id),
+        v = t.value.trim();
+      if (!p || !v) return;
+      p.name = p.school = v;
+      commit();
+      render();
+    },
+    "tm-lv": (t) => {
+      const p = pOf(t.dataset.id);
+      if (!p) return;
+      p.level = Number(t.value) || 3;
+      commit();
+    },
+    "tm-mem": (t) => {
+      const p = pOf(t.dataset.id);
+      if (!p) return;
+      p.members = lines(t.value);
+      commit();
+      render();
+    },
+  });
+  A["tm-del"] = (b) => {
+    const e = ev();
+    if (e.bracket || (e.leagues || []).some((l) => l.ids.includes(b.dataset.id))) return toast("組み合わせを作ったあとは消せません(組み合わせを作り直してから)");
+    e.players = e.players.filter((p) => p.id !== b.dataset.id);
+    commit();
+    render();
+  };
+
+  /* ---------- 1対戦(チーム対チーム)の入力 ---------- */
+  function tieHTML(e, a, b) {
+    const em = Core.entryMap(e),
+      pm = {};
+    e.players.forEach((p) => (pm[p.id] = p));
+    const subs = Core.tieOf(e, a, b),
+      o = Core.outcome(e, a, b),
+      ng = e.subGames === 1 ? 1 : 3;
+    const cur = `data-a="${a}" data-b="${b}"`;
+    const pick = (side, i, j, val, team) => {
+      const mem = (team && team.members) || [];
+      const opts = [...new Set([...mem, val].filter(Boolean))];
+      return `<select class="select tm-pick" data-change="tm-pick" ${cur} data-i="${i}" data-side="${side}" data-j="${j}" aria-label="選手"><option value="">(選手)</option>${opts.map((m) => `<option ${m === val ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
+    };
+    const rows = subs
+      .map((s, i) => {
+        const dbl = s.k[0] === "D",
+          w = s.o.winner;
+        const side = (sd) => {
+          const names = sd === 0 ? s.pa : s.pb,
+            team = pm[sd === 0 ? a : b];
+          return `<div class="tm-ps ${w === (sd === 0 ? "a" : "b") ? "win" : ""}">${pick(sd, i, 0, names[0], team)}${dbl ? pick(sd, i, 1, names[1], team) : ""}</div>`;
+        };
+        const games = Array.from({ length: ng }, (_, g) => {
+          const [x, y] = s.g[g] || [null, null];
+          return `<div class="game"><input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="0" value="${x ?? ""}" ${s.wo ? "disabled" : ""} aria-label="${esc(s.label)} 第${g + 1}ゲーム"><span>-</span><input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="1" value="${y ?? ""}" ${s.wo ? "disabled" : ""}></div>`;
+        }).join("");
+        const wo = `<select class="select wo-select ${s.wo ? "is-on" : ""}" data-change="tm-wo" ${cur} data-i="${i}" aria-label="棄権"><option value="">棄権なし</option><option value="a" ${s.wo === "a" ? "selected" : ""}>${esc(em[a].name)} が棄権</option><option value="b" ${s.wo === "b" ? "selected" : ""}>${esc(em[b].name)} が棄権</option></select>`;
+        return `<div class="tm-sub ${w ? "is-done" : ""}"><div class="tm-lab">${esc(s.label)}${w ? `<span class="chip chip-ok">${w === "a" ? esc(em[a].name) : esc(em[b].name)}</span>` : ""}</div>${side(0)}<div class="tm-sc"><div class="tm-games">${games}</div>${wo}</div>${side(1)}</div>`;
+      })
+      .join("");
+    const won = (x) => subs.filter((s) => s.o.winner === x).length;
+    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}">${esc(em[b].name)}</b>${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
+  }
+  App.tieHTML = (e, a, b) => (isTeam(e) ? tieHTML(e, a, b) : "");
+
+  /* 入れたら: リーグ戦は results、トーナメントは bracket の結果にそろえる */
+  function sync(e, a, b) {
+    if (e.mode === "tournament" && e.bracket) {
+      const st = Core.bracketState(e);
+      const n = Core.bracketMatches(st).find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+      if (!n) return;
+      const g = Core.tieGames(e, n.a, n.b);
+      g.forEach(([x, y], i) => {
+        Core.setBScore(e, n, i, 0, x);
+        Core.setBScore(e, n, i, 1, y);
+      });
+    } else Core.tieSync(e, a, b);
+  }
+  Object.assign(Ch, {
+    "tm-pick": (t) => {
+      const e = ev(),
+        { a, b } = t.dataset,
+        i = +t.dataset.i,
+        side = +t.dataset.side,
+        j = +t.dataset.j;
+      const cur = Core.tieOf(e, a, b)[i],
+        names = (side === 0 ? cur.pa : cur.pb).slice();
+      names[j] = t.value;
+      Core.tieSetPlayers(e, a, b, i, side, names);
+      commit();
+    },
+    "tm-wo": (t) => {
+      const e = ev(),
+        { a, b } = t.dataset;
+      Core.tieSetWo(e, a, b, +t.dataset.i, t.value || null);
+      sync(e, a, b);
+      commit();
+      render();
+    },
+  });
+  const prevIn = App.input;
+  App.input = (t) => {
+    if (prevIn(t)) return true;
+    if (t.dataset.input !== "tscore") return false;
+    const e = ev(),
+      { a, b } = t.dataset,
+      i = +t.dataset.i,
+      g = +t.dataset.g,
+      s = +t.dataset.s;
+    App.scoreCommit(
+      e,
+      t,
+      (n) => {
+        Core.tieSetScore(e, a, b, i, g, s, n);
+        sync(e, a, b);
+      },
+      () => Core.tieOf(e, a, b)[i].g,
+      `ts-${Core.keyOf(a, b)}-${i}`
+    );
+    return true;
+  };
 })();
 
 /* ============================================================

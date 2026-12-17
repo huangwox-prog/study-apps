@@ -13,10 +13,10 @@
   const SEXES = [
     ["男子", "男子"],
     ["女子", "女子"],
-    ["混合", "混合(ダブルスだけ)"],
+    ["混合", "混合"],
     ["", "男女なし"],
   ];
-  const catName = (sex, type) => `${sex === "混合" ? "混合" : sex}${type === "doubles" ? "ダブルス" : "シングルス"}`;
+  const catName = (sex, type) => (type === "team" ? `${sex || ""}団体` : `${sex === "混合" ? "混合" : sex}${type === "doubles" ? "ダブルス" : "シングルス"}`);
   const all = () => Object.values(App.events() || {});
   const kids = (tid) =>
     all()
@@ -33,16 +33,18 @@
   /* 種目を選ぶ欄(大会を作るときと、種目を足すときで同じ) */
   const catFields = (pre = {}) => `<div class="tk-cat">
     <div class="field"><span>男女</span><div class="seg tk-seg">${SEXES.map(([v, l]) => `<label><input type="radio" name="sex" value="${v}" ${(pre.sex ?? "男子") === v ? "checked" : ""}><b>${l}</b></label>`).join("")}</div></div>
-    <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${pre.type !== "doubles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label></div></div>
+    <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${!pre.type || pre.type === "singles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label><label><input type="radio" name="type" value="team" ${pre.type === "team" ? "checked" : ""}><b>団体戦</b></label></div></div>
+    <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><div class="seg tk-seg">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<label><input type="radio" name="fmt" value="${k}" ${i === 0 ? "checked" : ""}><b>${v.label}</b></label>`).join("")}</div></div>
     <div class="field"><span>やり方</span><div class="choice-grid two">
       <label class="choice"><input type="radio" name="how" value="tournament" ${pre.how !== "league" ? "checked" : ""}><b>トーナメント</b><span class="faint">シードつきの組み合わせ表</span></label>
       <label class="choice"><input type="radio" name="how" value="league" ${pre.how === "league" ? "checked" : ""}><b>リーグ戦</b><span class="faint">ブロックごとの総当たり</span></label></div></div>
   </div>`;
   const readCat = (d) => {
     let sex = String(d.get("sex") ?? "男子"),
-      type = d.get("type") === "doubles" ? "doubles" : "singles";
-    if (sex === "混合") type = "doubles";
-    return { sex, type, how: d.get("how") === "league" ? "league" : "tournament", cat: catName(sex, type) };
+      type = d.get("type") === "doubles" ? "doubles" : d.get("type") === "team" ? "team" : "singles";
+    if (sex === "混合" && type === "singles") type = "doubles";
+    const fmt = Core.TEAM_FMT[d.get("fmt")] ? String(d.get("fmt")) : "1d2s";
+    return { sex, type, fmt, how: d.get("how") === "league" ? "league" : "tournament", cat: catName(sex, type) };
   };
   const evName = (tname, cat) => `${tname} ${cat}`.trim();
 
@@ -57,6 +59,7 @@
 
   function makeKid(t, c, order) {
     const extra = { taikai: { id: t.id, name: t.name, venue: t.venue || "" }, cat: c.cat, catOrder: order, createdAt: Date.now() };
+    if (c.type === "team") Object.assign(extra, { teamFmt: c.fmt, subGames: 3, games: 3 });
     if (t.date) extra.date = t.date;
     App.newEvent(c.how, evName(t.name, c.cat), c.type, extra);
     // 作ったあとは、種目の一覧(大会の画面)を出す
@@ -76,7 +79,7 @@
     const t = info(ui.taikaiId);
     if (!t) return;
     const c = readCat(new FormData(f));
-    if (t.kids.some((x) => x.cat === c.cat && x.mode === c.how)) toast(`「${c.cat}」はもうあります(同じ種目をもう1つ作りました)`);
+    if (t.kids.some((x) => x.cat === c.cat && x.mode === c.how && x.type === c.type)) toast(`「${c.cat}」はもうあります(同じ種目をもう1つ作りました)`);
     ui.tkAdd = false;
     makeKid(t, c, Math.max(0, ...t.kids.map((x) => x.catOrder || 0)) + 1);
   };
@@ -111,7 +114,7 @@
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
             ? `<b>「${esc(x.cat)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
-            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${n}${x.type === "doubles" ? "組" : "人"} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button><button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`
+            : `<button class="tk-open" data-action="open-event" data-id="${x.id}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button><button class="event-del" data-action="del-home" data-id="${x.id}" aria-label="削除">削除</button>`
         }</div>`;
       })
       .join("");

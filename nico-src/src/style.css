@@ -6836,3 +6836,29 @@ ruby.nm rt {
 .tk-crumb b { color: var(--text); }
 .tk-tabs { margin: 0 0 16px; }
 .tk-tabs .tab small { margin-left: 6px; font-size: 0.7rem; font-weight: 600; opacity: 0.7; }
+
+/* ===== 団体戦 app-team.js ===== */
+.tk-cat:not(:has(input[name="type"][value="team"]:checked)) .tk-fmt { display: none; }
+.tm-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.tm-list { display: grid; gap: 10px; }
+.tm-row { border: 1px solid var(--hairline); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
+.tm-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tm-name { flex: 1; min-width: 10rem; font-weight: 800; }
+.tm-lv { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; }
+.tm-tie { display: grid; gap: 6px; min-width: 0; }
+.tm-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 1.05rem; }
+.tm-head b.win { color: var(--success); }
+.tm-score { font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.tm-sub { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; background: var(--surface-strong); }
+.tm-sub.is-done { opacity: 0.95; }
+.tm-lab { font-size: 0.8rem; font-weight: 800; display: grid; gap: 2px; }
+.tm-ps { display: grid; gap: 4px; }
+.tm-ps.win .tm-pick { border-color: var(--success); font-weight: 700; }
+.tm-pick { font-size: 0.85rem; padding: 4px 8px; }
+.tm-sc { display: grid; gap: 4px; justify-items: center; }
+.tm-games { display: flex; gap: 6px; }
+@media (max-width: 700px) {
+  .tm-sub { grid-template-columns: 1fr 1fr; }
+  .tm-lab { grid-column: 1 / -1; }
+  .tm-sc { grid-column: 1 / -1; order: 3; }
+}

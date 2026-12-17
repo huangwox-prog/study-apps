@@ -114,10 +114,22 @@ const Core = (() => {
     e.pairs = e.pairs.filter((p) => p.id !== pairId);
   }
 
-  /* 出場単位(entry)。シングルス=選手、ダブルス=ペア */
+  /* 出場単位(entry)。シングルス=選手、ダブルス=ペア、団体戦=チーム(選手の欄に1チーム1行) */
   function isDbl(e) {
     return e.type === "doubles";
   }
+  /* 団体戦の形: 試合の順番(S=シングルス D=ダブルス)。勝ち数の過半数で勝ち */
+  const TEAM_FMT = {
+    "1d2s": { label: "1複2単", order: ["S1", "D1", "S2"] },
+    "2d3s": { label: "2複3単", order: ["S1", "D1", "S2", "D2", "S3"] },
+    "2d1s": { label: "2複1単", order: ["D1", "S1", "D2"] },
+  };
+  const isTeam = (e) => e.type === "team";
+  const teamOrder = (e) => (TEAM_FMT[e.teamFmt] || TEAM_FMT["1d2s"]).order;
+  const subName = (k) => `第${k[1]}${k[0] === "S" ? "シングルス" : "ダブルス"}`;
+  /* 1対戦の「ゲーム」の数と、勝つのに要る数。団体戦は、1つ1つの試合を1ゲームとして数える */
+  const gN = (e) => (isTeam(e) ? teamOrder(e).length : e.games);
+  const needOf = (e) => (isTeam(e) ? Math.ceil(teamOrder(e).length / 2) : e.games === 1 ? 1 : 2);
   function entries(e) {
     if (!isDbl(e))
       return e.players.map((p) => ({
@@ -392,7 +404,7 @@ const Core = (() => {
   function gamesOf(e, a, b) {
     const r = e.results[keyOf(a, b)];
     const g = (r && r.g) || [];
-    return g.slice(0, e.games).map((x) => (a < b ? [x[0], x[1]] : [x[1], x[0]]));
+    return g.slice(0, gN(e)).map((x) => (a < b ? [x[0], x[1]] : [x[1], x[0]]));
   }
   function cleanResult(R, key) {
     const r = R[key];
@@ -434,7 +446,7 @@ const Core = (() => {
     return (r && r.win) || null;
   };
   function outcomeOf(e, games, a, b, wo, win) {
-    const need = e.games === 1 ? 1 : 2;
+    const need = needOf(e);
     if (wo === a || wo === b) {
       const winner = wo === a ? b : a,
         P = need * e.points;
@@ -464,7 +476,7 @@ const Core = (() => {
       pa = 0,
       pb = 0,
       started = false;
-    games.slice(0, e.games).forEach(([x, y]) => {
+    games.slice(0, gN(e)).forEach(([x, y]) => {
       if (x != null || y != null) started = true;
       if (x == null || y == null) return;
       pa += x;
@@ -475,12 +487,60 @@ const Core = (() => {
     const winner = ga >= need ? a : gb >= need ? b : null;
     return { winner, ga, gb, pa, pb, started };
   }
+  /* ---------- 団体戦: 1対戦の中の試合(単1・複1…) ---------- */
+  const subEv = (e) => ({ games: e.subGames === 1 ? 1 : 3, points: e.points });
+  function tieOf(e, a, b) {
+    const key = keyOf(a, b),
+      raw = (e.tie && e.tie[key]) || { subs: [] },
+      flip = !(a < b);
+    return teamOrder(e).map((k, i) => {
+      const s = raw.subs[i] || {};
+      const g = (s.g || []).map((x) => (flip ? [x[1], x[0]] : [x[0], x[1]]));
+      const wo = s.wo ? (flip ? (s.wo === "a" ? "b" : "a") : s.wo) : null;
+      const o = outcomeOf(subEv(e), g, "a", "b", wo, null);
+      return { k, label: subName(k), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
+    });
+  }
+  /* 団体戦の試合の点数・選手・棄権を入れる(a, b の向きで渡す。しまうときは keyOf の向きにする) */
+  function tieSub(e, a, b, i) {
+    const key = keyOf(a, b);
+    e.tie = e.tie || {};
+    const t = e.tie[key] || (e.tie[key] = { subs: [] });
+    while (t.subs.length <= i) t.subs.push({});
+    const s = t.subs[i];
+    s.g = s.g || [];
+    return { s, flip: !(a < b) };
+  }
+  function tieSetScore(e, a, b, i, gi, side, val) {
+    const { s, flip } = tieSub(e, a, b, i);
+    while (s.g.length <= gi) s.g.push([null, null]);
+    s.g[gi][flip ? 1 - side : side] = val;
+  }
+  function tieSetWo(e, a, b, i, who) {
+    const { s, flip } = tieSub(e, a, b, i);
+    if (who === "a" || who === "b") s.wo = flip ? (who === "a" ? "b" : "a") : who;
+    else delete s.wo;
+  }
+  function tieSetPlayers(e, a, b, i, side, names) {
+    const { s, flip } = tieSub(e, a, b, i);
+    s[(flip ? 1 - side : side) === 0 ? "pa" : "pb"] = names.map((x) => String(x || "").slice(0, 30));
+  }
+  const tieGames = (e, a, b) => tieOf(e, a, b).map((x) => (x.o.winner ? [x.o.ga, x.o.gb] : [null, null]));
+  /* リーグ戦: 団体戦の試合を入れたら、対戦の結果(results)をそろえる */
+  function tieSync(e, a, b) {
+    const g = tieGames(e, a, b);
+    g.forEach(([x, y], i) => {
+      setScore(e, a, b, i, 0, x);
+      setScore(e, a, b, i, 1, y);
+    });
+  }
   const outcome = (e, a, b) => outcomeOf(e, gamesOf(e, a, b), a, b, woOf(e, a, b), winOf(e, a, b));
   function extraGame(e, games) {
-    const need = e.games === 1 ? 1 : 2;
+    if (isTeam(e)) return false;
+    const need = needOf(e);
     let ga = 0,
       gb = 0;
-    for (const [x, y] of games.slice(0, e.games)) {
+    for (const [x, y] of games.slice(0, gN(e))) {
       if (x == null && y == null) continue;
       if (ga >= need || gb >= need) return true;
       if (x != null && y != null) {
@@ -1992,7 +2052,15 @@ const Core = (() => {
     });
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";
-    e.type = e.mode !== "practice" && e.type === "doubles" ? "doubles" : "singles";
+    e.type = e.mode !== "practice" && (e.type === "doubles" || e.type === "team") ? e.type : "singles";
+    if (e.type === "team") {
+      e.teamFmt = TEAM_FMT[e.teamFmt] ? e.teamFmt : "1d2s";
+      e.subGames = e.subGames === 1 ? 1 : 3;
+      if (!e.tie || typeof e.tie !== "object") e.tie = {};
+    } else {
+      delete e.teamFmt;
+      delete e.tie;
+    }
     e.games = e.games === 3 ? 3 : 1;
     e.points = [11, 15, 21].includes(e.points) ? e.points : 21;
     e.players = (Array.isArray(e.players) ? e.players : [])
@@ -2133,6 +2201,18 @@ const Core = (() => {
     setScore,
     setWo,
     setWin,
+    TEAM_FMT,
+    isTeam,
+    teamOrder,
+    subName,
+    tieOf,
+    tieSetScore,
+    tieSetWo,
+    tieSetPlayers,
+    tieGames,
+    tieSync,
+    gN,
+    needOf,
     woOf,
     winOf,
     outcomeOf,

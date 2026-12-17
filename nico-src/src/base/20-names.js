@@ -16,10 +16,10 @@
     return p ? p.name || "(名前なし)" : "—";
   };
   function unitWord(e) {
-    return isDbl(e) ? "ペア" : "選手";
+    return e.type === "team" ? "チーム" : isDbl(e) ? "ペア" : "選手";
   }
   function countText(e, n) {
-    return isDbl(e) ? `${n}組` : `${n}人`;
+    return e.type === "team" ? `${n}チーム` : isDbl(e) ? `${n}組` : `${n}人`;
   }
   function schoolColors(e) {
     const list = [...new Set(e.players.map((p) => (p.school || "").trim()).filter(Boolean))].sort((a, b) =>
