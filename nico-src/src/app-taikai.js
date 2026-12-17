@@ -187,7 +187,107 @@
       App.Store.save(x);
     });
   };
+  /* 見本の大会運営(結果入り): 男子シングルス(トーナメント・シード)、女子ダブルス(予選リーグ)、男子団体(1複2単) */
+  function makeTaikaiSample() {
+    const tid = uid(),
+      tname = "見本 新人戦 最上地区予選",
+      venue = "最上総合体育館",
+      date = new Date().toISOString().slice(0, 10),
+      evs = App.events(),
+      out = [];
+    const base = (extra) => Object.assign({ id: uid(), date, taikai: { id: tid, name: tname, venue }, createdAt: Date.now(), guestSample: App.isGuest ? App.isGuest() : false }, extra);
+    out.push(Core.blankEvent(base({ mode: "league", type: "singles", name: tname, tkShell: true, cat: "" })));
+    const SCH = ["新庄東", "新庄北", "新庄神室", "金山", "最上", "真室川"];
+    const FAM = ["佐藤", "鈴木", "高橋", "伊藤", "渡辺", "山本", "中村", "小林", "加藤", "吉田", "山田", "佐々木", "斎藤", "松本", "井上", "木村"];
+    const GIV = ["大翔", "蓮", "悠真", "陽太", "湊", "樹", "颯", "蒼", "陸", "海斗", "律", "奏太", "健", "翼", "拓海", "優斗"];
+    const GIVF = ["結衣", "陽菜", "葵", "凛", "芽依", "美咲", "紗希", "心春", "杏", "彩花", "莉子", "真央", "優奈", "七海", "千尋", "柚希"];
+    let seedR = 7;
+    const rnd = () => ((seedR = (seedR * 16807) % 2147483647) / 2147483647);
+    const score = (strong) => {
+      const lose = 8 + Math.floor(rnd() * 12);
+      return strong ? [21, lose] : [lose, 21];
+    };
+    const result = (lvA, lvB) => (lvA + rnd() * 1.6 > lvB + rnd() * 1.6 ? 0 : 1);
+    // 男子シングルス: 16人、シード4、3位決定戦。1回戦と準々決勝の半分まで結果入り
+    const ms = Core.blankEvent(base({ mode: "tournament", type: "singles", name: `${tname} 男子シングルス`, cat: "男子シングルス", catOrder: 1, games: 1, points: 21, tThird: true }));
+    for (let i = 0; i < 16; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i]} ${GIV[i]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 4), grade: 4 + (i % 2) });
+    ["ms0", "ms1", "ms2", "ms3"].forEach((id, k) => (ms.seeds[id] = k + 1));
+    App.makeBracket(ms);
+    const pm = (e) => {
+      const m = {};
+      e.players.forEach((p) => (m[p.id] = p));
+      return m;
+    };
+    const lv = pm(ms);
+    for (let k = 0; k < 10; k++) {
+      const st = Core.bracketState(ms);
+      const n = Core.bracketMatches(st).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
+      if (!n) break;
+      const w = result(lv[n.a].level, lv[n.b].level),
+        g = score(w === 0);
+      Core.setBScore(ms, n, 0, 0, g[0]);
+      Core.setBScore(ms, n, 0, 1, g[1]);
+    }
+    ms.ct = { "b:r1-0": "1" };
+    out.push(ms);
+    // 女子ダブルス: 8組を2つの予選リーグ。全部の結果入り(「順位一覧」から決勝トーナメントを作れる)
+    const wd = Core.blankEvent(base({ mode: "league", type: "doubles", name: `${tname} 女子ダブルス`, cat: "女子ダブルス", catOrder: 2, games: 3, points: 21 }));
+    for (let i = 0; i < 16; i++) wd.players.push({ id: "wd" + i, name: `${FAM[(i + 5) % 16]} ${GIVF[i]}`, kana: "", school: SCH[Math.floor(i / 2) % 6], level: 5 - Math.floor(i / 4), grade: 4 });
+    for (let i = 0; i < 8; i++) wd.pairs.push({ id: "wp" + i, a: "wd" + 2 * i, b: "wd" + (2 * i + 1), level: 5 - Math.floor(i / 2) });
+    wd.leagues = [{ ids: ["wp0", "wp3", "wp4", "wp7"] }, { ids: ["wp1", "wp2", "wp5", "wp6"] }];
+    const lvp = {};
+    wd.pairs.forEach((p) => (lvp[p.id] = p.level));
+    wd.leagues.forEach((l) => {
+      for (let i = 0; i < l.ids.length; i++)
+        for (let j = i + 1; j < l.ids.length; j++) {
+          const [a, b] = [l.ids[i], l.ids[j]],
+            w = result(lvp[a], lvp[b]);
+          [score(w === 0), score(w === 0)].forEach((g, gi) => {
+            Core.setScore(wd, a, b, gi, 0, g[0]);
+            Core.setScore(wd, a, b, gi, 1, g[1]);
+          });
+        }
+    });
+    out.push(wd);
+    // 男子団体(1複2単): 4チーム、メンバーつき。準決勝の1対戦だけ結果入り
+    const mt = Core.blankEvent(base({ mode: "tournament", type: "team", name: `${tname} 男子団体`, cat: "男子団体", catOrder: 3, games: 3, points: 21, teamFmt: "1d2s", subGames: 3 }));
+    SCH.slice(0, 4).forEach((sc, i) => mt.players.push({ id: "mt" + i, name: sc, kana: "", school: sc, level: 5 - i, grade: 0, members: [0, 1, 2, 3, 4].map((k) => `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k) % 16]}`) }));
+    Core.buildBracket(mt);
+    const st = Core.bracketState(mt),
+      n = Core.bracketMatches(st)[0],
+      ta = mt.players.find((p) => p.id === n.a),
+      tb = mt.players.find((p) => p.id === n.b);
+    [
+      [[ta.members[0]], [tb.members[0]]],
+      [[ta.members[1], ta.members[2]], [tb.members[1], tb.members[2]]],
+      [[ta.members[3]], [tb.members[3]]],
+    ].forEach(([pa, pb], i) => {
+      Core.tieSetPlayers(mt, n.a, n.b, i, 0, pa);
+      Core.tieSetPlayers(mt, n.a, n.b, i, 1, pb);
+      if (i < 2) [score(true), score(i === 0)].forEach((g, gi) => {
+        Core.tieSetScore(mt, n.a, n.b, i, gi, 0, g[0]);
+        Core.tieSetScore(mt, n.a, n.b, i, gi, 1, g[1]);
+      });
+    });
+    // 複が1-1なので3ゲーム目
+    Core.tieSetScore(mt, n.a, n.b, 1, 2, 0, 21);
+    Core.tieSetScore(mt, n.a, n.b, 1, 2, 1, 17);
+    Core.tieGames(mt, n.a, n.b).forEach(([x, y], i) => {
+      Core.setBScore(mt, n, i, 0, x);
+      Core.setBScore(mt, n, i, 1, y);
+    });
+    out.push(mt);
+    out.forEach((e) => {
+      const ne = Core.migrate(e);
+      evs[ne.id] = ne;
+      App.Store.save(ne);
+    });
+    Object.assign(ui, { view: "taikai", taikaiId: tid, tkAdd: false, confirmDel: null, createMode: null });
+    render();
+    scrollTo(0, 0);
+  }
   Object.assign(A, {
+    "sample-taikai": () => makeTaikaiSample(),
     "open-taikai": (b) => {
       Object.assign(ui, { view: "taikai", taikaiId: b.dataset.id, confirmDel: null, tkAdd: false, tkDel: false, createMode: null });
       render();
