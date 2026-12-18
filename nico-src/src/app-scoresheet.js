@@ -80,8 +80,12 @@
     if (e.type !== "team") return list;
     const out = [];
     list.forEach((m) => {
-      Core.tieOf(e, m.A.id, m.B.id).forEach((s) => {
+      const subs = Core.tieOf(e, m.A.id, m.B.id),
+        need = Core.needOf(e),
+        decided = subs.filter((s) => s.o.winner === "a").length >= need || subs.filter((s) => s.o.winner === "b").length >= need;
+      subs.forEach((s) => {
         if (s.o.winner) return;
+        if (decided && e.tieCut !== false) return; // 勝ちが決まった対戦の残り(打ち切り)は、審判用紙を出さない
         const dbl = s.k[0] === "D";
         const side = (team, names) => ({ name: dbl ? "" : names[0] || "", names: dbl ? [names[0] || "", names[1] || ""] : undefined, school: team.name, dbl });
         out.push({ A: side(m.A, s.pa), B: side(m.B, s.pb), no: m.no, round: `${m.round} ${s.label}`, court: m.court, sub: dbl ? "doubles" : "singles" });

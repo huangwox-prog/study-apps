@@ -80,8 +80,12 @@
       const opts = [...new Set([...mem, val].filter(Boolean))];
       return `<select class="select tm-pick" data-change="tm-pick" ${cur} data-i="${i}" data-side="${side}" data-j="${j}" aria-label="選手"><option value="">(選手)</option>${opts.map((m) => `<option ${m === val ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
     };
+    // 打ち切り: 対戦の勝ちが決まったら、まだ始めていない残りの試合はしない(大会ごとに「最後までやる」も選べる)
+    const decided = subs.filter((s) => s.o.winner === "a").length >= Core.needOf(e) || subs.filter((s) => s.o.winner === "b").length >= Core.needOf(e);
+    const untouched = (s) => !s.o.winner && !s.wo && !(s.g || []).some((g) => g && (g[0] != null || g[1] != null));
     const rows = subs
       .map((s, i) => {
+        if (e.tieCut !== false && decided && untouched(s)) return `<div class="tm-sub is-cut"><div class="tm-lab">${esc(s.label)}<span class="chip">打ち切り</span></div><span class="faint">勝ちが決まったので行いません</span></div>`;
         const dbl = s.k[0] === "D",
           w = s.o.winner;
         const side = (sd) => {

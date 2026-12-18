@@ -362,6 +362,7 @@
         return;
       }
       keys.forEach((k) => have.add(k));
+      r.names = r.names.map((nm) => (nm ? String(nm).replace(/[\u3000\s]+/g, " ").trim() : nm)); // 全角の空白は半角1つに
       out.push(r);
     });
     return { rows: out, empty, dup };
@@ -380,7 +381,7 @@
       .map((r) => `${esc(r.names.join("・"))}(${esc(r.school) || "学校なし"}・ランク${r.level})`)
       .join("、");
     const notes = [
-      res.dup ? `もう入っている ${res.dup}行はとばします` : "",
+      res.dup ? `同じ名前・学校の人がもう入っている(または2回書いてある)ので、${res.dup}行はまとめて1人にします` : "",
       !imp.free && imp.tenScaled
         ? "ランクに6以上があるので、10段階とみなして5段階に直しています(ちがうときは、ランクの列を1〜5にしてください)"
         : "",
@@ -440,7 +441,7 @@
     ui.imp = null;
     commit();
     render();
-    toast(`${res.rows.length}行を取り込みました${res.dup ? `(${res.dup}行はとばしました)` : ""}`);
+    toast(`${res.rows.length}行を取り込みました${res.dup ? `(重複していた${res.dup}行はまとめました)` : ""}`);
   }
   Object.assign(App, { pairCapable, importGo, importPreviewHTML, analyzeImport });
   App.pairBarFor = (e) =>

@@ -2131,7 +2131,7 @@ const Core = (() => {
       .filter((p) => p && p.id)
       .map((p) => ({
         id: String(p.id),
-        name: String(p.name || ""),
+        name: String(p.name || "").replace(/[\u3000\s]+/g, " ").trim(), // 全角の空白も半角1つにそろえる
         ...(p.kana ? { kana: String(p.kana).slice(0, 40) } : {}),
         ...(p.gender === "m" || p.gender === "f" ? { gender: p.gender } : {}),
         school: String(p.school || ""),

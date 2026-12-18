@@ -6904,6 +6904,9 @@ ruby.nm rt {
 .seed-row .seed-rk { margin-left: 8px; font-weight: 700; color: var(--accent); }
 .tk-flow { display: block; font-size: 0.72rem; font-weight: 600; opacity: 0.7; }
 .tk-preset-w { display: inline-flex; align-items: center; gap: 4px; }
+.tm-sub.is-cut { opacity: 0.55; display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.tm-sub.is-cut .chip { margin-left: 8px; }
+.tk-modebar .tk-cut { font-size: 0.85rem; }
 
 </style></head>
 <body>
@@ -9118,7 +9121,7 @@ const Core = (() => {
       .filter((p) => p && p.id)
       .map((p) => ({
         id: String(p.id),
-        name: String(p.name || ""),
+        name: String(p.name || "").replace(/[\u3000\s]+/g, " ").trim(), // 全角の空白も半角1つにそろえる
         ...(p.kana ? { kana: String(p.kana).slice(0, 40) } : {}),
         ...(p.gender === "m" || p.gender === "f" ? { gender: p.gender } : {}),
         school: String(p.school || ""),
@@ -13067,6 +13070,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return;
       }
       keys.forEach((k) => have.add(k));
+      r.names = r.names.map((nm) => (nm ? String(nm).replace(/[\u3000\s]+/g, " ").trim() : nm)); // 全角の空白は半角1つに
       out.push(r);
     });
     return { rows: out, empty, dup };
@@ -13085,7 +13089,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       .map((r) => `${esc(r.names.join("・"))}(${esc(r.school) || "学校なし"}・ランク${r.level})`)
       .join("、");
     const notes = [
-      res.dup ? `もう入っている ${res.dup}行はとばします` : "",
+      res.dup ? `同じ名前・学校の人がもう入っている(または2回書いてある)ので、${res.dup}行はまとめて1人にします` : "",
       !imp.free && imp.tenScaled
         ? "ランクに6以上があるので、10段階とみなして5段階に直しています(ちがうときは、ランクの列を1〜5にしてください)"
         : "",
@@ -13145,7 +13149,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ui.imp = null;
     commit();
     render();
-    toast(`${res.rows.length}行を取り込みました${res.dup ? `(${res.dup}行はとばしました)` : ""}`);
+    toast(`${res.rows.length}行を取り込みました${res.dup ? `(重複していた${res.dup}行はまとめました)` : ""}`);
   }
   Object.assign(App, { pairCapable, importGo, importPreviewHTML, analyzeImport });
   App.pairBarFor = (e) =>
@@ -13952,7 +13956,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     "add-player": (f) => {
       const e = ev(),
         d = new FormData(f),
-        name = String(d.get("name") || "").trim(),
+        name = String(d.get("name") || "").replace(/[\u3000\s]+/g, " ").trim(),
         school = String(d.get("school") || "").trim();
       if (!name) return;
       if (!school) {
@@ -18119,7 +18123,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const lock = started(e);
     const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${name}" data-v="${v}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
     return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
-      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span>${seg("tk-fmt", e.teamFmt, Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.label]))}<span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span>` : ""
+      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span>${seg("tk-fmt", e.teamFmt, Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.label]))}<span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
     }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
   App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e) + App.tkPlayerHTML(e);
@@ -18477,6 +18481,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
   const Ch = App.Ch || (App.Ch = {});
   Object.assign(Ch, {
+    "tk-cut": (el) => {
+      const e = App.ev();
+      if (!e || e.type !== "team") return;
+      e.tieCut = !!el.checked;
+      App.Store.save(e);
+      render();
+      toast(e.tieCut ? "勝ちが決まったら、残りの試合は打ち切りにします" : "勝ちが決まっても、残りの試合を最後まで行います");
+    },
     "tk-name": (el) => {
       const v = el.value.trim();
       if (!v) return;
@@ -18581,8 +18593,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (e.type !== "team") return list;
     const out = [];
     list.forEach((m) => {
-      Core.tieOf(e, m.A.id, m.B.id).forEach((s) => {
+      const subs = Core.tieOf(e, m.A.id, m.B.id),
+        need = Core.needOf(e),
+        decided = subs.filter((s) => s.o.winner === "a").length >= need || subs.filter((s) => s.o.winner === "b").length >= need;
+      subs.forEach((s) => {
         if (s.o.winner) return;
+        if (decided && e.tieCut !== false) return; // 勝ちが決まった対戦の残り(打ち切り)は、審判用紙を出さない
         const dbl = s.k[0] === "D";
         const side = (team, names) => ({ name: dbl ? "" : names[0] || "", names: dbl ? [names[0] || "", names[1] || ""] : undefined, school: team.name, dbl });
         out.push({ A: side(m.A, s.pa), B: side(m.B, s.pb), no: m.no, round: `${m.round} ${s.label}`, court: m.court, sub: dbl ? "doubles" : "singles" });
@@ -18715,8 +18731,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const opts = [...new Set([...mem, val].filter(Boolean))];
       return `<select class="select tm-pick" data-change="tm-pick" ${cur} data-i="${i}" data-side="${side}" data-j="${j}" aria-label="選手"><option value="">(選手)</option>${opts.map((m) => `<option ${m === val ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
     };
+    // 打ち切り: 対戦の勝ちが決まったら、まだ始めていない残りの試合はしない(大会ごとに「最後までやる」も選べる)
+    const decided = subs.filter((s) => s.o.winner === "a").length >= Core.needOf(e) || subs.filter((s) => s.o.winner === "b").length >= Core.needOf(e);
+    const untouched = (s) => !s.o.winner && !s.wo && !(s.g || []).some((g) => g && (g[0] != null || g[1] != null));
     const rows = subs
       .map((s, i) => {
+        if (e.tieCut !== false && decided && untouched(s)) return `<div class="tm-sub is-cut"><div class="tm-lab">${esc(s.label)}<span class="chip">打ち切り</span></div><span class="faint">勝ちが決まったので行いません</span></div>`;
         const dbl = s.k[0] === "D",
           w = s.o.winner;
         const side = (sd) => {
@@ -19253,6 +19273,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       .join("");
     return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
       <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}
+      ${(() => { const d = parsed.rows.length - new Set(parsed.rows.map((r) => pkey(r))).size; return d ? `<span class="faint">同じ名前・学校が2回ある行が${d}行あります(1人にまとめます。種目は合わせて入ります)</span>` : ""; })()}
       ${parsed.bad.length ? `<span class="perr">読めなかった行が ${parsed.bad.length}行あります(名前か種目がない): ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}
       <div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length ? "" : "disabled"}>この${parsed.rows.length}人を入れる</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">消す</button></div></div>`;
   }
@@ -19337,8 +19358,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ui.tkBulk = "";
     ui.tkBulkOpen = false;
     render();
-    const nPeople = new Set(parsed.rows.map((r) => pkey(r))).size;
-    toast(`取り込みました(選手 ${nPeople}人${nPair ? `・ペア ${nPair}組` : ""})`);
+    const nPeople = new Set(parsed.rows.map((r) => pkey(r))).size,
+      nDup = parsed.rows.length - nPeople;
+    toast(`取り込みました(選手 ${nPeople}人${nPair ? `・ペア ${nPair}組` : ""})${nDup ? `。同じ名前・学校が2回あった${nDup}行は1人にまとめました` : ""}`);
   };
 })();
 

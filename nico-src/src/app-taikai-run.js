@@ -455,6 +455,7 @@
       .join("");
     return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
       <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}
+      ${(() => { const d = parsed.rows.length - new Set(parsed.rows.map((r) => pkey(r))).size; return d ? `<span class="faint">同じ名前・学校が2回ある行が${d}行あります(1人にまとめます。種目は合わせて入ります)</span>` : ""; })()}
       ${parsed.bad.length ? `<span class="perr">読めなかった行が ${parsed.bad.length}行あります(名前か種目がない): ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}
       <div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length ? "" : "disabled"}>この${parsed.rows.length}人を入れる</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">消す</button></div></div>`;
   }
@@ -539,7 +540,8 @@
     ui.tkBulk = "";
     ui.tkBulkOpen = false;
     render();
-    const nPeople = new Set(parsed.rows.map((r) => pkey(r))).size;
-    toast(`取り込みました(選手 ${nPeople}人${nPair ? `・ペア ${nPair}組` : ""})`);
+    const nPeople = new Set(parsed.rows.map((r) => pkey(r))).size,
+      nDup = parsed.rows.length - nPeople;
+    toast(`取り込みました(選手 ${nPeople}人${nPair ? `・ペア ${nPair}組` : ""})${nDup ? `。同じ名前・学校が2回あった${nDup}行は1人にまとめました` : ""}`);
   };
 })();

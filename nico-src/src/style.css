@@ -6887,3 +6887,6 @@ ruby.nm rt {
 .seed-row .seed-rk { margin-left: 8px; font-weight: 700; color: var(--accent); }
 .tk-flow { display: block; font-size: 0.72rem; font-weight: 600; opacity: 0.7; }
 .tk-preset-w { display: inline-flex; align-items: center; gap: 4px; }
+.tm-sub.is-cut { opacity: 0.55; display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.tm-sub.is-cut .chip { margin-left: 8px; }
+.tk-modebar .tk-cut { font-size: 0.85rem; }

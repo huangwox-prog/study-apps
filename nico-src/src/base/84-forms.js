@@ -89,7 +89,7 @@
     "add-player": (f) => {
       const e = ev(),
         d = new FormData(f),
-        name = String(d.get("name") || "").trim(),
+        name = String(d.get("name") || "").replace(/[\u3000\s]+/g, " ").trim(),
         school = String(d.get("school") || "").trim();
       if (!name) return;
       if (!school) {
