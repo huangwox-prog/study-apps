@@ -432,3 +432,12 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - アプリを開いた最初の1回だけ(sessionStorage の `nico-splash`)。同じ起動中の再読み込みでは出ない。
 - ロゴの形は `App.LOGO` と同じ図形を、パーツごとの小さなSVGに分けたもの。ロゴを変えたら splash.html も直す。
 - ちらつき・重さ対策(12/18):動かすのは HTML の箱の transform だけ(GPUで動く)。SVG の中身は動かさない。出ている間は裏のアプリ(ぼかし入りのカード)を opacity:0 にして描かない(止まっている間に戻す)。Cloudflare Turnstile は重いので、アニメーションが消えてから出す(cloud.js の mountCaptcha が `nico-splash-done` を待つ)。
+
+## CSS の整理(2026-12-18)
+
+- 使っていないクラスを削除: `bm-list` `sh-id` `c-mine` `rank-seg` `rp-*`(7個) `pp-mono` `bc-ss` `tm-add`、変数 `--highlight`。
+  ※ `lg-0`〜`7`・`step-1`〜`4`・`mk-*` は JS で `lg-${n}` のように組み立てているので使っている。消さないこと。
+- 同じセレクタの重複ルールを21組まとめた(間に同じ強さで同じ性質を決めるルールがあるものはまとめない。古い iPad 用の書き直しは残す)。
+- `.card` の `backdrop-filter`(後ろのぼかし)をやめた。iPad の Safari で重く、固まる原因になっていた。見た目はほぼ同じ(差 0.01% 未満)。
+  上のバー(.topbar)とリーグの切り替え(.league-switch)のぼかしは、1枚ずつで下を文字が流れるので残している。
+- 見比べ: `tests/cssdiff.cjs`(全部の画面・ボタンを押した先の、全要素のスタイルと位置を前後で比べる)。

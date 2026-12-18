@@ -11,7 +11,6 @@
   --border: rgba(9, 10, 14, 0.14);
   --border-soft: rgba(9, 10, 14, 0.09);
   --hairline: rgba(9, 10, 14, 0.1);
-  --highlight: rgba(255, 255, 255, 0.9);
   --arc-1: #2f4cf0;
   --arc-2: #8134ea;
   --arc-3: #08967e;
@@ -69,7 +68,6 @@
   --border: rgba(255, 255, 255, 0.16);
   --border-soft: rgba(255, 255, 255, 0.1);
   --hairline: rgba(255, 255, 255, 0.12);
-  --highlight: rgba(255, 255, 255, 0.12);
   --arc-1: #6c85ff;
   --arc-2: #b077ff;
   --arc-3: #2ad9b8;
@@ -473,8 +471,8 @@ h3 {
 .card {
   position: relative;
   background: var(--surface);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  /* 後ろをぼかす backdrop-filter は付けない(12/18)。カードは画面に何十枚も出るので、iPad の Safari ではスクロールのたびに
+     全部のぼかしを描き直して重くなり、固まることもあった。後ろはなめらかなグラデーションなので、ぼかしても見た目はほぼ同じ */
   border: 1px solid var(--border-soft);
   border-radius: var(--radius) var(--radius) var(--radius) var(--arc-corner);
   padding: clamp(16px, 3vw, 26px);
@@ -1407,11 +1405,6 @@ details[open] > summary {
 .rank-card b {
   overflow-wrap: anywhere;
 }
-.bm-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 .bm-row {
   display: grid;
   grid-template-columns: 2.6em 5.2em minmax(0, 1fr) auto;
@@ -1902,10 +1895,6 @@ details[open] > summary {
     width: 100%;
     max-width: 100%;
   }
-  .view-switch.seg button {
-    word-break: keep-all;
-    overflow-wrap: normal;
-  }
   .sh-page .pmatch {
     column-gap: 6px;
     padding: 10px 8px;
@@ -2180,9 +2169,6 @@ details[open] > summary {
   align-items: flex-end;
   text-align: right;
 }
-.team.win {
-  box-shadow: inset 0 0 0 2px var(--success);
-}
 .team-grip {
   position: absolute;
   left: 0;
@@ -2196,6 +2182,7 @@ details[open] > summary {
   border-radius: 10px 0 0 10px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   background: transparent;
+  cursor: pointer;
 }
 .team.b .team-grip {
   left: auto;
@@ -2370,10 +2357,6 @@ details[open] > summary {
   white-space: nowrap;
   line-height: 1.3;
 }
-.sheet .sh-id {
-  background: color-mix(in srgb, var(--success) 15%, transparent);
-  font-weight: 700;
-}
 .sheet .sh-name {
   text-align: left;
   min-width: 9em;
@@ -2400,6 +2383,7 @@ details[open] > summary {
 .sheet .sh-sc {
   padding: 0;
   min-width: 6.5em;
+  position: relative;
 }
 .sheet .sh-g {
   display: grid;
@@ -3100,7 +3084,6 @@ details[open] > summary {
     --border: rgba(9, 10, 14, 0.14);
     --border-soft: rgba(9, 10, 14, 0.09);
     --hairline: rgba(9, 10, 14, 0.1);
-    --highlight: rgba(255, 255, 255, 0.9);
     --arc-1: #2f4cf0;
     --arc-2: #8134ea;
     --arc-3: #08967e;
@@ -3195,13 +3178,6 @@ details[open] > summary {
   gap: 10px;
   padding: 10px 12px 10px 8px;
   border-radius: 14px 14px 14px 22px;
-}
-.prio-card.is-off {
-  opacity: 0.55;
-}
-.prio-card.drop-over {
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 .prio-card.drag-src {
   opacity: 0.35;
@@ -3369,6 +3345,7 @@ details[open] > summary {
   opacity: 0.5;
 }
 .prio-card.drop-over {
+  border-color: var(--accent);
   border: 2px solid var(--accent);
   background: var(--accent-soft);
 }
@@ -3905,11 +3882,6 @@ details[open] > summary {
   font-weight: 800;
   margin-left: auto;
 }
-.rs-note {
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface-soft);
-}
 .rs-note p {
   margin: 4px 0 0;
   color: var(--text-secondary);
@@ -4307,10 +4279,6 @@ details[open] > summary {
 @media (max-width: 640px) {
   .acct small {
     max-width: 9em;
-  }
-}
-@media (max-width: 640px) {
-  .acct small {
     display: none;
   }
   .acct b {
@@ -4648,25 +4616,10 @@ details[open] > summary {
   gap: 6px;
   margin: 8px 0 0;
 }
-.mem {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: var(--surface-strong);
-  font-size: 0.86rem;
-  font-weight: 650;
-  color: var(--ink-text);
-}
 .mem small {
   font-weight: 500;
   font-size: 0.72rem;
   color: var(--ink-text-2);
-}
-.mem-owner {
-  border-color: var(--accent);
 }
 .chat-badge {
   display: inline-block;
@@ -4750,6 +4703,14 @@ details[open] > summary {
   opacity: 0.85;
 }
 .mem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  font-size: 0.86rem;
+  font-weight: 650;
   background: rgba(255, 255, 255, 0.08);
   border-color: var(--ink-border);
   color: var(--ink-text);
@@ -5030,23 +4991,12 @@ details[open] > summary {
     width: 100vw;
     border-left: 0;
   }
-  .chat-fab {
-    right: 14px;
-    bottom: 14px;
-    padding: 12px 16px;
-  }
 }
 .chat-fab-s {
   display: none;
 }
 body:has(.chat-fab) main.page {
   padding-bottom: 130px;
-}
-@media (max-width: 640px) {
-  .chat-fab .chat-fab-s {
-    display: inline;
-    font-size: 0.95rem;
-  }
 }
 /* 「続きから」は横に3つまで */
 /* 印刷・PDFには、ランクを絶対に出さない(保護者や選手に渡すため)。どの画面から印刷しても */
@@ -5066,16 +5016,9 @@ body:has(.chat-fab) main.page {
 /* 自分のチームの選手: 名前を薄く塗る(対戦・成績) */
 .plink.is-mine,
 [data-pid].is-mine {
-  background: rgba(255, 190, 0, 0.32);
   border-radius: 5px;
-  box-shadow: 0 0 0 2px rgba(255, 190, 0, 0.32);
-}
-.member.is-mine {
-  background: rgba(255, 190, 0, 0.14);
-  border-radius: 8px;
-}
-.is-mine-row td {
-  background: rgba(255, 190, 0, 0.12);
+  background: rgba(255, 200, 0, 0.16);
+  box-shadow: 0 0 0 2px rgba(255, 200, 0, 0.16);
 }
 .mine-chk {
   display: inline-flex;
@@ -5099,9 +5042,6 @@ body:has(.chat-fab) main.page {
   border-color: #e0a100;
   background: rgba(255, 190, 0, 0.18);
   font-weight: 700;
-}
-th.c-mine {
-  white-space: nowrap;
 }
 @media print {
   .plink.is-mine,
@@ -5127,6 +5067,7 @@ th.c-mine {
     bottom: 16px;
   }
   .chat-fab .chat-fab-s {
+    display: inline;
     font-size: 1.25rem;
   }
 }
@@ -5224,12 +5165,8 @@ th.c-mine {
   background: transparent;
 }
 /* マーキングはもっと薄く */
-.plink.is-mine,
-[data-pid].is-mine {
-  background: rgba(255, 200, 0, 0.16);
-  box-shadow: 0 0 0 2px rgba(255, 200, 0, 0.16);
-}
 .member.is-mine {
+  border-radius: 8px;
   background: rgba(255, 200, 0, 0.07);
 }
 .is-mine-row td {
@@ -5246,6 +5183,8 @@ th.c-mine {
 /* 印刷: 名前の列を固定(スクロール用)にしない。固定のままだと枠線が消えて、行がつながって見えた */
 @media (max-width: 640px) {
   .view-switch.seg button {
+    word-break: keep-all;
+    overflow-wrap: normal;
     flex: 1 1 0;
     min-width: 0;
     padding: 8px 4px;
@@ -5323,7 +5262,6 @@ th.c-mine {
     content: "回転目";
   }
   .sheet .sh-gap,
-  .sheet .sh-id,
   .sheet .rk {
     display: none !important;
   }
@@ -5887,9 +5825,6 @@ th.c-mine {
   padding: 0;
   border-radius: 999px;
   color: var(--accent);
-}
-.team-grip {
-  cursor: pointer;
 }
 @media (pointer: coarse) {
   .team-grip {
@@ -6462,10 +6397,6 @@ ruby.nm rt {
   text-align: left;
   position: static;
 }
-.rank-seg {
-  align-self: flex-start;
-  flex: 0 0 auto;
-}
 
 /* 運営からのお知らせ */
 .bell-admin {
@@ -6488,57 +6419,10 @@ ruby.nm rt {
 }
 
 /* 1回転ごとの印刷(掲示用) */
-.rp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12pt;
-}
-.rp-table th,
-.rp-table td {
-  border: 1px solid #999;
-  padding: 6px 8px;
-  vertical-align: middle;
-  text-align: left;
-}
-.rp-table th { background: #eee; font-size: 10pt; }
-.rp-table td.num { text-align: center; font-weight: 700; width: 3em; }
-.rp-table .rp-vs { text-align: center; width: 2.5em; color: #666; }
-.rp-table .rp-score { width: 7em; }
-.rp-nm { display: block; font-weight: 700; }
-.rp-nm small { margin-left: 6px; font-weight: 400; color: #555; font-size: 0.8em; }
-.rp-table tr { break-inside: avoid; }
-.rp-rest { margin-top: 10px; font-size: 10pt; }
-
-.rp-table .rp-score { white-space: nowrap; }
-.rp-g { display: block; text-align: center; font-variant-numeric: tabular-nums; }
-.rp-g b { font-weight: 400; }
-.rp-g b.w { font-weight: 800; }
-.rp-table td.rp-win { background: #f1f1f1; }
-.rp-table td.rp-win .rp-nm::before { content: "○ "; }
 
 .bracket-svg .bkana { font-size: 9px; fill: var(--text-faint, #888); pointer-events: none; }
 
 /* 回転ごとの印刷は白黒(色を使わず、勝った側は太字と「勝ち」で分かる) */
-.pp-mono,
-.pp-mono * {
-  color: #000 !important;
-  background: transparent !important;
-}
-.pp-mono [style*="border"],
-.pp-mono .sh-win,
-.pp-mono td {
-  border-color: #888 !important;
-}
-.pp-mono .sh-winname {
-  box-shadow: inset 4px 0 0 #000 !important;
-}
-.pp-mono .sh-winmark {
-  border: 1px solid #000;
-}
-.pp-mono .sh-g .w {
-  font-weight: 800;
-  text-decoration: underline;
-}
 
 /* 成績の「PDFにする回転」: 学校でしぼると同じ大きさの欄+大きいボタン */
 .sheet-round-pick {
@@ -6563,41 +6447,13 @@ ruby.nm rt {
 }
 
 /* 対戦結果: 取ったゲーム数(2−1 など) */
-.sheet .sh-tot {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  font-size: 1.25em;
-  font-weight: 800;
-  padding: 2px 0;
-  border-bottom: 1px solid var(--hairline);
-}
 .sheet .sh-tot i { font-style: normal; padding: 0 4px; color: var(--text-tertiary); }
-.sheet .sh-tot b { font-weight: 700; color: var(--text-secondary); }
 .sheet .sh-tot b.w { color: var(--error); font-weight: 900; }
 /* ゲーム数(2−1)と1ゲームずつの点数を見分けやすく:
    ゲーム数は大きく・下に太い線。点数は小さめ・灰色(取った点だけ赤) */
-.sheet .sh-tot {
-  font-size: 1.55em;
-  line-height: 1.25;
-  padding: 4px 0 5px;
-  border-bottom: 2px solid var(--text);
-  background: var(--surface-soft);
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-.sheet .sh-tot b { color: var(--text); }
-.sheet .sh-tot::before {
-  content: "ゲーム";
-  position: absolute;
-  font-size: 0.42em;
-  font-weight: 700;
-  color: var(--text-tertiary);
-  margin: -1px 0 0 4px;
-}
-.sheet .sh-sc { position: relative; }
-.sheet .sh-tot { position: relative; }
-.sheet .sh-tot::before { left: 0; top: 2px; }
+.sheet .sh-tot b { font-weight: 700; color: var(--text); }
+.sheet .sh-tot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-weight: 800; font-size: 1.55em; line-height: 1.25; padding: 4px 0 5px; border-bottom: 2px solid var(--text); background: var(--surface-soft); -webkit-print-color-adjust: exact; print-color-adjust: exact; position: relative; padding-top: 3px; }
+.sheet .sh-tot::before { content: "ゲーム"; position: absolute; font-size: 0.42em; font-weight: 700; color: var(--text-tertiary); margin: -1px 0 0 4px; left: 0; top: 2px; }
 .sheet .sh-tot + .sh-g,
 .sheet .sh-tot ~ .sh-g {
   font-size: 0.82em;
@@ -6657,7 +6513,7 @@ ruby.nm rt {
 .rs-table .rs-yet,
 .rs-table .rs-none { color: #777; }
 .rs-table tr { break-inside: avoid; page-break-inside: avoid; }
-.rs-note { font-size: 7.5pt; margin-top: 4px; color: #333; }
+.rs-note { padding: 10px 12px; border-radius: 14px; background: var(--surface-soft); font-size: 7.5pt; margin-top: 4px; color: #333; }
 
 /* 必須のしるし(小さく) */
 .req {
@@ -6830,7 +6686,6 @@ ruby.nm rt {
 .ss-sign td.ss-v { width: 40mm; }
 .ss-legend { font-size: 6.8pt; margin: 2mm 0 0; line-height: 1.5; }
 .ss-made { position: absolute; right: 0; bottom: 0; font-size: 7pt; color: #666; }
-.bc-ss { margin-left: 10px; font-size: 0.78rem; }
 .tk-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.88rem; margin: 0 0 10px; color: var(--text-secondary); }
 .tk-crumb .link-btn { font-weight: 650; }
 .tk-crumb b { color: var(--text); }
@@ -6839,7 +6694,6 @@ ruby.nm rt {
 
 /* ===== 団体戦 app-team.js ===== */
 .tk-cat:not(:has(input[name="type"][value="team"]:checked)) .tk-fmt { display: none; }
-.tm-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .tm-list { display: grid; gap: 10px; }
 .tm-row { border: 1px solid var(--hairline); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
 .tm-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -6854,7 +6708,6 @@ ruby.nm rt {
 .tm-lab { font-size: 0.8rem; font-weight: 800; display: grid; gap: 2px; }
 .tm-ps { display: grid; gap: 4px; }
 .tm-ps.win .tm-pick { border-color: var(--success); font-weight: 700; }
-.tm-pick { font-size: 0.85rem; padding: 4px 8px; }
 .tm-sc { display: grid; gap: 4px; justify-items: center; }
 .tm-games { display: flex; gap: 6px; }
 @media (max-width: 960px) {
@@ -6879,7 +6732,7 @@ ruby.nm rt {
   .tm-sc { min-width: 0; }
 }
 
-.tm-pick { min-width: 6.5em; width: 100%; }
+.tm-pick { font-size: 0.85rem; padding: 4px 8px; min-width: 6.5em; width: 100%; }
 .tk-empty { margin: 0; padding: 18px; border-radius: 14px; background: var(--surface-strong); color: var(--text-secondary); }
 .tk-del { display: flex; justify-content: flex-end; margin-top: 12px; }
 .tk-del .confirm { flex-direction: column; align-items: flex-start; }
@@ -7019,4 +6872,3 @@ ruby.nm rt {
   margin: 0 0 1px;
   line-height: 1.1;
 }
-.sheet .sh-tot { padding-top: 3px; }
