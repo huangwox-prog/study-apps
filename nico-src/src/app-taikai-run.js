@@ -12,7 +12,13 @@
     { A, Ch, ui, esc } = App;
   const render = () => App.render(),
     toast = (m) => App.toast(m);
-  const pkey = (p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
+  /* 名前|学校(空白なし)で同じ人とみなす。画面に出すときは、空白入りのもとの名前を使う */
+  const NAMES = new Map();
+  const pkey = (p) => {
+    const k = `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
+    if (p.name && !NAMES.has(k)) NAMES.set(k, p.name.trim().replace(/\s+/g, " "));
+    return k;
+  };
   const all = () => Object.values(App.events() || {});
   const kidsOf = (tid) => all().filter((x) => x.taikai && x.taikai.id === tid && !x.tkShell);
   const shellOf = (tid) => all().find((x) => x.tkShell && x.taikai && x.taikai.id === tid) || null;
@@ -112,7 +118,7 @@
     (list || matchesOf(tid)).forEach((x) => x.live && x.keys.forEach((k) => m.set(k, x)));
     return m;
   }
-  const nameOfKey = (k) => k.split("|")[0];
+  const nameOfKey = (k) => NAMES.get(k) || k.split("|")[0];
   /* 試合のカードに出す「かけもち中」のしるし */
   App.busyChipHTML = (e, a, b, k) => {
     if (!e.taikai || !ready(a, b)) return "";
