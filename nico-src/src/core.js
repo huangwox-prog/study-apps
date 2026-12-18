@@ -124,15 +124,19 @@ const Core = (() => {
        2複3単 = 複1→複2→単1→単2→単3(高校の団体戦・インターハイ予選など)
        2複1単 = 複1→単→複2(中学校の団体戦) */
   const TEAM_FMT = {
-    "1d2s": { label: "1複2単", order: ["D1", "S1", "S2"] },
-    "2d3s": { label: "2複3単", order: ["D1", "D2", "S1", "S2", "S3"] },
-    "2d1s": { label: "2複1単", order: ["D1", "S1", "D2"] },
+    "1d2s": { label: "1複2単", order: ["D1", "S1", "S2"], flow: "複→単1→単2" },
+    "2d3s": { label: "2複3単", order: ["D1", "D2", "S1", "S2", "S3"], flow: "複1→複2→単1→単2→単3" },
+    "2d1s": { label: "2複1単", order: ["D1", "S1", "D2"], flow: "複1→単→複2" },
   };
   /* 前の版の順番(しまってある試合の並びを、新しい順番に入れ替えるため) */
   const TEAM_FMT_V1 = { "1d2s": ["S1", "D1", "S2"], "2d3s": ["S1", "D1", "S2", "D2", "S3"], "2d1s": ["D1", "S1", "D2"] };
   const isTeam = (e) => e.type === "team";
   const teamOrder = (e) => (TEAM_FMT[e.teamFmt] || TEAM_FMT["1d2s"]).order;
-  const subName = (k) => `第${k[1]}${k[0] === "S" ? "シングルス" : "ダブルス"}`;
+  /* 試合の名前。その形にダブルス(シングルス)が1つだけなら「第1」を付けない(1複2単の「ダブルス」、2複1単の「シングルス」) */
+  const subName = (k, order) => {
+    const kind = k[0] === "S" ? "シングルス" : "ダブルス";
+    return order && order.filter((x) => x[0] === k[0]).length === 1 ? kind : `第${k[1]}${kind}`;
+  };
   /* 1対戦の「ゲーム」の数と、勝つのに要る数。団体戦は、1つ1つの試合を1ゲームとして数える */
   const gN = (e) => (isTeam(e) ? teamOrder(e).length : e.games);
   const needOf = (e) => (isTeam(e) ? Math.ceil(teamOrder(e).length / 2) : e.games === 1 ? 1 : 2);
@@ -522,7 +526,7 @@ const Core = (() => {
       const g = (s.g || []).map((x) => (flip ? [x[1], x[0]] : [x[0], x[1]]));
       const wo = s.wo ? (flip ? (s.wo === "a" ? "b" : "a") : s.wo) : null;
       const o = outcomeOf(subEv(e), g, "a", "b", wo, null);
-      return { k, label: subName(k), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
+      return { k, label: subName(k, teamOrder(e)), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
     });
   }
   /* 団体戦の試合の点数・選手・棄権を入れる(a, b の向きで渡す。しまうときは keyOf の向きにする) */
@@ -1879,7 +1883,7 @@ const Core = (() => {
         spreadSchools: true,
         tolerance: 0,
         tTop: 2,
-        tThird: false, /* 3位決定戦: 協会・インターハイの全国大会は行わないので、最初は「しない」 */
+        tThird: true,
         players: [],
         pairs: [],
         leagues: [],

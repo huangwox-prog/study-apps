@@ -24,7 +24,7 @@
         (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span>${t.ids.length < App.teamMinMembers(e.teamFmt) ? `<span class="busy-chip">${esc(fmt.label || "")}には${App.teamMinMembers(e.teamFmt)}人以上いります</span>` : ""}<label class="tm-lv">チームのランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${used(t.id) ? "disabled" : ""}><option value="">自動(${Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level})</option>${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${e.teamLv && e.teamLv[t.id] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
       )
       .join("");
-    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map(Core.subName).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。チームのランク(シード・組み合わせに使う)は、ふだんはメンバーのランクから自動で決まります。</p></div></div>
+    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map((k) => Core.subName(k, Core.teamOrder(e))).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。チームのランク(シード・組み合わせに使う)は、ふだんはメンバーのランクから自動で決まります。</p></div></div>
       <div class="tm-list">${rows || `<p class="faint">まだチームがありません。選手を入れると、学校・チームごとにここに出ます。</p>`}</div></section>`;
   }
   const origPlayers = App.views.players;
