@@ -255,6 +255,12 @@
         ? decodeURIComponent((location.hash + location.search).replace(/\+/g, " "))
         : "";
       // 生徒用(?code=… か #join)は、ログインなしで生徒用ページだけを開く。顧問・コーチの画面には進まない
+      // 審判用(?ref=…)は、ログインなしで審判用ページだけを開く
+      const ref = window.Ref ? window.Ref.wanted() : null;
+      if (ref) {
+        window.Ref.open(ref);
+        return new Promise(() => {});
+      }
       const join = window.Share ? window.Share.wanted() : null;
       if (join !== null) {
         window.Share.open(join);

@@ -77,6 +77,20 @@
         if (fn === "share_create") { if (!session) throw new Error("login required"); const uid = session.user.id; if (!DB.events.some((r) => r.user_id === uid && r.id === a.p_event)) throw new Error("event not found");
           DB.shares = DB.shares.filter((x) => !(x.user_id === uid && x.event_id === a.p_event)); let c; do c = String(Math.floor(Math.random() * 1e8)).padStart(8, "0"); while (DB.shares.some((x) => x.code === c));
           DB.shares.push({ code: c, user_id: uid, event_id: a.p_event, enabled: true }); persist(); return { data: c, error: null }; }
+        // 審判用(supabase の ref_* と同じ決まり)
+        if (fn === "ref_create") { if (!session) throw new Error("login required"); const sh = DB.events.find((r) => r.user_id === session.user.id && r.id === a.p_shell && r.data.tkShell); if (!sh) throw new Error("event not found"); DB.ref_codes = DB.ref_codes || []; let c = DB.ref_codes.find((x) => x.user_id === session.user.id && x.taikai_id === sh.data.taikai.id); if (!c || a.p_new) { DB.ref_codes = DB.ref_codes.filter((x) => x !== c); c = { code: "Ref" + Math.random().toString(36).slice(2, 11).padEnd(9, "0"), user_id: session.user.id, taikai_id: sh.data.taikai.id }; DB.ref_codes.push(c); persist(); } return { data: c.code, error: null }; }
+        if (fn === "ref_get" || fn === "ref_score") {
+          const rc = (DB.ref_codes || []).find((x) => x.code === a.p_code); if (!rc) { tries++; if (tries > 10) throw new Error("too many tries"); return { data: null, error: null }; }
+          const row = DB.events.find((r) => r.user_id === rc.user_id && r.id === a.p_event && r.data.taikai && r.data.taikai.id === rc.taikai_id && !r.data.tkShell); if (!row) return { data: null, error: null };
+          const view = (d) => JSON.parse(JSON.stringify({ id: d.id, taikai: d.taikai.name, cat: d.cat, name: d.name, mode: d.mode, type: d.type, games: d.games, points: d.points, tThird: d.tThird, tFifth: d.tFifth, players: (d.players || []).map((p) => ({ id: p.id, name: p.name, school: p.school })), pairs: (d.pairs || []).map((q) => ({ id: q.id, a: q.a, b: q.b })), leagues: d.leagues || [], results: d.results || {}, bracket: d.bracket ? { slots: d.bracket.slots, results: d.bracket.results, seeds: d.bracket.seeds } : undefined, ct: d.ct, updatedAt: d.updatedAt }));
+          if (fn === "ref_get") return { data: view(row.data), error: null };
+          const d = row.data; if (d.type === "team") throw new Error("team not supported");
+          const k = a.p_key, J = (x) => JSON.stringify(x || []);
+          if (d.mode === "tournament" && /^b:/.test(k)) { const mid = k.slice(2); d.bracket.results = d.bracket.results || {}; let cur = d.bracket.results[mid]; if (cur && (cur.a !== a.p_a || cur.b !== a.p_b)) cur = null; if (cur && (cur.wo || cur.win)) throw new Error("conflict"); if (a.p_base && J(cur && cur.g) !== J(a.p_base)) throw new Error("conflict"); d.bracket.results[mid] = { a: a.p_a, b: a.p_b, g: a.p_g }; }
+          else if (d.mode === "league" && /^l:/.test(k)) { const kk = k.slice(2); d.results = d.results || {}; const cur = d.results[kk]; if (cur && (cur.wo || cur.win)) throw new Error("conflict"); if (a.p_base && J(cur && cur.g) !== J(a.p_base)) throw new Error("conflict"); d.results[kk] = { g: a.p_g }; }
+          else throw new Error("match not found");
+          d.updatedAt = Date.now(); bump(row); persist(); return { data: view(d), error: null };
+        }
         if (fn === "share_get") return { data: get(a.p_code), error: null };
         if (fn === "share_score") { const s = find(a.p_code); if (!s) return { data: null, error: null }; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id);
           const r = ev.data.practice.rounds.find((x) => x.id === a.p_round); if (!r) throw new Error("round not found"); const m = r.matches.find((x) => x.id === a.p_mid); if (!m) throw new Error("match not found");

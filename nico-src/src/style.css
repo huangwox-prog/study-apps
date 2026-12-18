@@ -6918,3 +6918,7 @@ body.board-on { overflow: hidden; }
 .plan .plan-in { gap: 10px; margin-top: 10px; }
 .plan .plan-in .field { flex: 1 1 120px; }
 .plan-t td:first-child { font-variant-numeric: tabular-nums; font-weight: 700; }
+/* 審判用のQR(スコアシートの右上) */
+.ss-title .ss-qr { margin-left: auto; display: flex; align-items: center; gap: 2mm; font-weight: 400; }
+#print-area .ss-qr svg, .ss-qr svg { width: 20mm !important; height: 20mm !important; max-width: 20mm !important; max-height: 20mm !important; display: block; flex: none; }
+.ss-title .ss-qr small { font-size: 7pt; font-weight: 400; line-height: 1.3; white-space: nowrap; }

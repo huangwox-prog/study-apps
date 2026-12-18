@@ -19,6 +19,49 @@
       .join("")}</tbody></table>`;
     return `<div class="ss-game"><div class="ss-ghead"><b>第${g + 1}ゲーム</b><span>${pts}点${g === 2 ? "(ファイナルゲーム: どちらかが" + Math.ceil(pts / 2) + "点でチェンジエンズ)" : ""}</span><span class="ss-gscore">得点 <i></i> − <i></i></span></div>${band(0)}${band(1)}</div>`;
   }
+  /* 審判用のQR: 大会の個人戦で、主催者がログインしていて審判コードがあるとき。読むと、その試合の点数を入れるページが開く */
+  const all = () => Object.values(App.events ? App.events() : {});
+  const refShell = (e) => {
+    if (!e || !e.taikai || e.tkShell || e.type === "team") return null;
+    if (!(window.Cloud && window.Cloud.client && window.Cloud.user)) return null;
+    if (App.Store.foreign && App.Store.foreign(e.id)) return null;
+    const sh = all().find((x) => x.tkShell && x.taikai && x.taikai.id === e.taikai.id);
+    return sh && !(App.Store.foreign && App.Store.foreign(sh.id)) ? sh : null;
+  };
+  const refUrl = (code, e, key) => `${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}&e=${encodeURIComponent(e.id)}&k=${encodeURIComponent(key)}`;
+  function refQR(e, m) {
+    const sh = refShell(e);
+    if (!sh || !sh.refCode || !m.key || typeof window.qrcode !== "function") return "";
+    try {
+      const q = window.qrcode(0, "M");
+      q.addData(refUrl(sh.refCode, e, m.key));
+      q.make();
+      return `<span class="ss-qr">${q.createSvgTag({ cellSize: 3, margin: 0, scalable: true, alt: "審判用のQRコード" })}<small>審判はここから<br>点数を入れられます</small></span>`;
+    } catch (x) {
+      return "";
+    }
+  }
+  /* 印刷の前に、審判コードがなければ作る(大会ごとに1つ。作れなかったらQRなしで印刷) */
+  async function ensureRef(e) {
+    const sh = refShell(e);
+    if (!sh || sh.refCode) return;
+    try {
+      // 作ったばかりの大会は、まだサーバーに届いていないことがある。先に保存してから作る
+      const St = App.Store;
+      if (St.pending && St.pending.has(sh.id) && St.flush) {
+        clearTimeout(St.timers && St.timers.get(sh.id));
+        await St.flush(sh.id);
+      }
+      const { data, error } = await window.Cloud.client.rpc("ref_create", { p_shell: sh.id });
+      if (error || !data) return;
+      sh.refCode = data;
+      App.Store.save(sh);
+    } catch (x) {}
+  }
+  App.tkRefUrl = (e, key) => {
+    const sh = refShell(e);
+    return sh && sh.refCode ? refUrl(sh.refCode, e, key) : "";
+  };
   /* 1試合分 */
   function sheetHTML(e, m) {
     const t = e.taikai || null,
@@ -31,7 +74,7 @@
     const side = (s, names) => `<div class="ss-side"><div class="ss-names">${names.map((x) => `<b>${esc(x || "")}</b>`).join("")}</div><div class="ss-sch">${esc(s.school || "")}</div></div>`;
     const box = (l, v, cls = "") => `<td class="ss-k">${l}</td><td class="ss-v ${cls}">${v ? esc(v) : ""}</td>`;
     return `<section class="ss-page">
-      <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span></div>
+      <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span>${refQR(e, m)}</div>
       <table class="ss-head"><tbody>
         <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス"))}</tr>
         <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
@@ -56,7 +99,7 @@
         if (!(n.a && n.a !== "?" && n.b && n.b !== "?")) return;
         const k = "b:" + n.mid;
         if (onlyKey ? k !== onlyKey : n.o && n.o.winner) return;
-        out.push({ A: em[n.a], B: em[n.b], no: n.num, round: n.label, court: (e.ct || {})[k] || "" });
+        out.push({ A: em[n.a], B: em[n.b], no: n.num, round: n.label, court: (e.ct || {})[k] || "", key: k });
       });
     } else if (e.mode === "league") {
       e.leagues.forEach((l, li) => {
@@ -68,7 +111,7 @@
             const k = "l:" + Core.keyOf(a, b);
             const o = Core.outcome(e, a, b);
             if (onlyKey ? k !== onlyKey : o.winner) return;
-            if (em[a] && em[b]) out.push({ A: em[a], B: em[b], no: `${Core.letter(li)}${no}`, round: `${Core.letter(li)}リーグ`, court: (e.ct || {})[k] || "" });
+            if (em[a] && em[b]) out.push({ A: em[a], B: em[b], no: `${Core.letter(li)}${no}`, round: `${Core.letter(li)}リーグ`, court: (e.ct || {})[k] || "", key: k });
           })
         );
       });
@@ -93,10 +136,11 @@
     });
     return out;
   }
-  function printSheets(onlyKey) {
+  async function printSheets(onlyKey) {
     const e = ev();
     if (!e) return;
     if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+    await ensureRef(e);
     const list = expandTeam(e, matchesFor(e, onlyKey));
     if (!list.length) return toast("印刷する試合がありません(相手が決まっていて、まだ終わっていない試合を印刷します)");
     const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
