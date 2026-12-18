@@ -601,8 +601,39 @@ const Core = (() => {
    顧問・コーチが最後に知っていた形(base)とくらべて「サーバーでは変わった(選手が入れた)のに、顧問・コーチはさわっていない」
    試合の点数・勝ち・コートを、顧問・コーチのデータ(local)に取り込む。両方が変えていたら顧問・コーチのほうを残す。
    取り込んだら true */
+  /* 大会(リーグ戦・トーナメント)で、試合ごとに入れるもの。顧問・コーチが別々の試合を同時に入れても、両方残す */
+  const SHARED_MAPS = ["results", "ct", "lv", "tie", "fin", "absWo"];
+  function mergeMaps(local, server, base) {
+    const J = (v) => JSON.stringify(v === undefined ? null : v);
+    let changed = false;
+    const one = (L, S, B, set) => {
+      S = S || {};
+      B = B || {};
+      new Set([...Object.keys(S), ...Object.keys(B)]).forEach((k) => {
+        // ほかの人が変えた(サーバーが読んだ時とちがう)のに、こちらは変えていない → ほかの人の分を入れる
+        if (J(S[k]) !== J(B[k]) && J(L[k]) === J(B[k])) {
+          if (S[k] === undefined) delete L[k];
+          else L[k] = JSON.parse(J(S[k]));
+          changed = true;
+        }
+      });
+    };
+    SHARED_MAPS.forEach((f) => {
+      if (!server[f] && !base[f]) return;
+      local[f] = local[f] || {};
+      one(local[f], server[f], base[f]);
+    });
+    if (local.bracket && server.bracket && base.bracket && J(local.bracket.slots) === J(server.bracket.slots)) one((local.bracket.results = local.bracket.results || {}), server.bracket.results, base.bracket.results);
+    // 受付の欠席(大会の入れ物)
+    if (J(server.absent) !== J(base.absent) && J(local.absent) === J(base.absent)) {
+      local.absent = server.absent ? JSON.parse(J(server.absent)) : [];
+      changed = true;
+    }
+    return changed;
+  }
   function mergeShared(local, server, base) {
-    if (!local || !server || !base || local.mode !== "practice") return false;
+    if (!local || !server || !base) return false;
+    if (local.mode !== "practice") return mergeMaps(local, server, base);
     const idx = (d) => {
       const m = {};
       ((d.practice && d.practice.rounds) || []).forEach((r) =>
@@ -646,6 +677,9 @@ const Core = (() => {
     return JSON.stringify(d, function (k, v) {
       if (k === "updatedAt" || ((k === "id" || k === "mt" || k === "ms") && this === d)) return undefined; // mt: 顧問・コーチそれぞれの「自分のチーム」の印(人ごとに別なので、ぶつからない)
       if (this && Array.isArray(this.a) && Array.isArray(this.b) && (k === "g" || k === "win" || k === "ct" || k === "live")) return undefined;
+      // 大会: 試合ごとの点数・コート・試合中・終わった時刻・欠席は、組み立てに入れない(別々に合わせる)
+      if (this === d && (SHARED_MAPS.includes(k) || k === "absent")) return undefined;
+      if (d.bracket && this === d.bracket && k === "results") return undefined;
       return v;
     });
   }

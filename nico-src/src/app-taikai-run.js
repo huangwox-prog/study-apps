@@ -95,11 +95,25 @@
   }
   {
     const save0 = App.Store.save.bind(App.Store);
+    let applying = false;
     App.Store.save = (e, ...r) => {
       try {
         stampFin(e);
       } catch (_) {}
-      return save0(e, ...r);
+      const out = save0(e, ...r);
+      // 受付で欠席にした人がいるときは、あとから組み合わせを作った試合も棄権にする(抽選の前に欠席を付けた場合など)
+      if (!applying && e && e.taikai && !e.tkShell && App.tkApplyAbsent) {
+        const sh = shellOf(e.taikai.id);
+        if (sh && (sh.absent || []).length) {
+          applying = true;
+          try {
+            const n = App.tkApplyAbsent(e.taikai.id);
+            if (n) setTimeout(() => toast(`受付で欠席の人の試合(${n}試合)を棄権にしました`), 0);
+          } catch (_) {}
+          applying = false;
+        }
+      }
+      return out;
     };
   }
   /* 試合のあとの休み(分)。大会ごとに決める。決めていなければ 15分(高校の大会などでよく使われる間隔) */
