@@ -29,6 +29,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok((await p.$$(".run .rest-chip")).length === 0, `${W}: 「なし」にすると出ない`);
     await p.selectOption('[data-change="run-rest"]', "20"); await p.waitForTimeout(200);
     ok(/あと(19|20)分/.test(await p.$eval(".run .rest-chip", (x) => x.textContent)), `${W}: 20分にすると あと20分`);
+    // 種目ごとに変える: 女子ダブルスだけ30分
+    await p.click('.tk-row .tk-open >> nth=1'); await p.waitForTimeout(300);
+    ok(/大会と同じ\(20分\)/.test(await p.$eval('[data-change="kid-rest"] option:checked', (o) => o.textContent)), `${W}: 種目の画面は「大会と同じ(20分)」`);
+    await p.selectOption('[data-change="kid-rest"]', "30"); await p.waitForTimeout(200);
+    await p.evaluate(() => { App.ui.view = "taikai"; App.render(); }); await p.waitForTimeout(200);
+    ok(/あと(29|30)分/.test(await p.$eval(".run .rest-chip", (x) => x.textContent)), `${W}: 女子ダブルスだけ30分になる`);
+    await p.evaluate(() => { const e = Object.values(App.events()).find((x) => x.cat === "女子ダブルス"); delete e.restMin; App.render(); });
     // 団体戦の順番
     const ord = await p.evaluate(() => Object.fromEntries(Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.order.join(",")])));
     ok(ord["1d2s"] === "D1,S1,S2" && ord["2d3s"] === "D1,D2,S1,S2,S3" && ord["2d1s"] === "D1,S1,D2", `${W}: 団体戦の順番 ${JSON.stringify(ord)}`);

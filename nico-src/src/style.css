@@ -6877,3 +6877,4 @@ ruby.nm rt {
 .run-rest { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 0.9rem; }
 .run-rest select { width: auto; min-width: 6em; }
 .run-rest .faint { font-weight: 400; font-size: 0.8rem; }
+.tk-modebar .tk-rest { width: auto; min-width: 9em; }
