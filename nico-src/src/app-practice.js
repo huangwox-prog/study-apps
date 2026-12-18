@@ -1470,7 +1470,8 @@
       evt.preventDefault();
       drag.cx = evt.clientX;
       drag.cy = evt.clientY;
-      drag.ghost.style.transform = `translate(${evt.clientX + 12}px,${evt.clientY + 12}px)`;
+      const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; // PCでは表示を110%にしているので、指の位置に合わせる
+      drag.ghost.style.transform = `translate(${(evt.clientX + 12) / z}px,${(evt.clientY + 12) / z}px)`;
       updateOver();
       if (!drag.raf) drag.raf = requestAnimationFrame(autoScroll);
     },

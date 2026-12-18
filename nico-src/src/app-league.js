@@ -141,7 +141,7 @@
       lv = liveOf(e, k, o, o.started);
     if (e.type === "team" && App.tieHTML) return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${App.tieHTML(e, a, b)}</div>`;
     return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${o.winner || !App.busyChipHTML ? "" : `<div class="lm-busy">${App.busyChipHTML(e, a, b, k)}</div>`}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}" data-sch="${esc(A_.school || "")}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
-    <div class="m-scores">${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc("l:" + keyOf(a, b))}">スコアシートを印刷</button>`}${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
+    <div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc("l:" + keyOf(a, b))}">スコアシートを印刷</button>${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
     <div class="m-side b ${o.winner === b ? "win" : ""}" data-sch="${esc(B_.school || "")}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
   }
   function matchesHTML(e) {
@@ -347,9 +347,10 @@
       ex = st.extra || [],
       exY = (st.third ? thirdY + 30 : bottom + 14) + 34,
       H = ex.length ? exY + ex.length * 46 : st.third ? thirdY + 30 : bottom + 14;
-    let out = "";
+    let out = "",
+      fg = ""; // 試合の番号と点数は線より上に描く(線が文字に重ならないように)
     const box = (n, x, y) =>
-      `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect class="bhit" x="${x - 24}" y="${y - 20}" width="48" height="40" fill="transparent" stroke="none"/><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
+      `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect class="bhit" x="${x - 24}" y="${y - 20}" width="48" height="40" fill="transparent" stroke="none"/><rect class="bbg" x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
     const scoreLabel = (n, x, y) =>
       n.o && n.o.winner
         ? `<text class="bsc" x="${x}" y="${y - 6}">${esc(App.xlScore(e, n.o).replace("－", "-").replace("不戦", "不戦"))}</text>`
@@ -379,8 +380,8 @@
           out += `<path class="bl${hl(n, co) ? " hl" : ""}" d="M${X(h, ri)} ${cy}H${X(h, ri + 1)}V${y}"/>`;
         });
         if (n.real) {
-          out += box(n, X(h, ri + 1), y);
-          out += scoreLabel(n, X(h, ri + 1) + (h === 0 ? colW / 2 : -colW / 2), y);
+          fg += box(n, X(h, ri + 1), y);
+          fg += scoreLabel(n, X(h, ri + 1) + (h === 0 ? colW / 2 : -colW / 2), y);
         }
       });
     }
@@ -393,11 +394,11 @@
       out += `<path class="bl${hl(f, co) ? " hl" : ""}" d="M${X(c, K - 1)} ${cy}H${cx}V${fy}"/>`;
     });
     if (f.real) {
-      out += box(f, cx, fy);
+      fg += box(f, cx, fy);
       out += `<text class="blabel" x="${cx}" y="22">決勝</text>`;
       if (st.champion && st.champion !== "?")
         out += `<text class="bchamp" x="${cx}" y="40">優勝 ${esc(nameFlat(em[st.champion]))}</text>`;
-      out += scoreLabel(f, cx, fy + 30);
+      fg += scoreLabel(f, cx, fy + 30);
     }
     const t = st.third;
     if (t) {
@@ -412,7 +413,7 @@
       out += `<text class="blabel" x="${cx}" y="${y - 18}">${x.label}</text><text class="bt" x="${cx - 70}" y="${y + 4}" text-anchor="end">${nm(x.a, x.L)}</text><text class="bt" x="${cx + 70}" y="${y + 4}" text-anchor="start">${nm(x.b, x.R)}</text><path class="bl${hl(x, x.a) ? " hl" : ""}" d="M${cx - 64} ${y}H${cx}"/><path class="bl${hl(x, x.b) ? " hl" : ""}" d="M${cx + 64} ${y}H${cx}"/>${box(x, cx, y)}`;
     });
     // 画面の幅いっぱいに広げる(小さい画面では元の大きさで横にスクロール。広げすぎないよう1.7倍まで)
-    return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${Math.round(W * 1.7)}px;height:auto" role="img" aria-label="トーナメント表">${out}</svg>`;
+    return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${Math.round(W * 1.7)}px;height:auto" role="img" aria-label="トーナメント表">${out}${fg}</svg>`;
   }
   /* 組み方の優先順位(上ほど優先)。↑↓で並べかえる。変えたら「表を作り直す」で反映 */
   function drawPriHTML(e) {
@@ -696,7 +697,7 @@
     const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}" data-sch="${em[id] ? esc(em[id].school || "") : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
     if (e.type === "team" && App.tieHTML)
       return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b, n.o || {})}</div></div>`;
-    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${o.winner || !App.busyChipHTML ? "" : App.busyChipHTML(e, n.a, n.b, k)}<div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores">${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">スコアシートを印刷</button>`}${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${o.winner || !App.busyChipHTML ? "" : App.busyChipHTML(e, n.a, n.b, k)}<div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">スコアシートを印刷</button>${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* トーナメント表の試合を押したとき: その試合の審判用紙 / 点数を入れる */
   function bmenuHTML(e, st) {
@@ -709,7 +710,7 @@
       B_ = sideName(e, n, 1).text;
     return `<div class="bmenu-bg" data-action="bmenu-close"></div><div class="bmenu" role="dialog" aria-label="第${n.num}試合"><div class="bmenu-h"><b>第${n.num}試合</b><span class="faint">${n.label}</span><button class="bmenu-x" data-action="bmenu-close" aria-label="閉じる">×</button></div><div class="bmenu-vs"><b>${esc(A_)}</b><span>対</span><b>${esc(B_)}</b></div>${
       ready
-        ? `<div class="bmenu-acts">${done ? "" : `<button class="btn btn-primary" data-action="print-scoresheet" data-k="b:${n.mid}">この試合の審判用紙を出す</button>`}<button class="btn btn-secondary" data-action="bmenu-score" data-mid="${n.mid}">${done ? "点数を見る・直す" : "点数を入れる"}</button></div>${done ? `<p class="faint" style="margin:0">この試合は終わっています。</p>` : ""}`
+        ? `<div class="bmenu-acts"><button class="btn ${done ? "btn-secondary" : "btn-primary"}" data-action="print-scoresheet" data-k="b:${n.mid}">この試合の審判用紙を出す</button><button class="btn btn-secondary" data-action="bmenu-score" data-mid="${n.mid}">${done ? "点数を見る・直す" : "点数を入れる"}</button></div>${done ? `<p class="faint" style="margin:0">この試合は終わっています。</p>` : ""}`
         : `<p class="faint" style="margin:0">まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます。</p>`
     }</div>`;
   }
@@ -817,9 +818,18 @@
       commit();
       render();
     },
+    // 表の試合番号を押すと、その試合の審判用紙(PDF)をすぐ出す。相手が決まっていないときだけ小さな画面で知らせる
     bpick: (b) => {
-      ui.bmenu = b.dataset.mid;
+      const e = App.ev(),
+        n = e && Core.findNode(Core.bracketState(e), b.dataset.mid),
+        ready = n && n.a && n.a !== "?" && n.b && n.b !== "?";
       ui.bmatch = b.dataset.mid;
+      if (ready && App.A["print-scoresheet"]) {
+        ui.bmenu = null;
+        App.A["print-scoresheet"]({ dataset: { k: "b:" + b.dataset.mid } });
+        return;
+      }
+      ui.bmenu = b.dataset.mid;
       render();
     },
     "bmenu-close": () => {

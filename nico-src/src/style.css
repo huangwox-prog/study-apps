@@ -6984,3 +6984,10 @@ ruby.nm rt {
 .tks-st td { padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
 .tks-st small { margin-left: 6px; color: var(--text-secondary); }
 .tks-st tr.is-hit td { background: var(--accent-soft); }
+/* PC(マウス・広い画面)は表示を110%に。印刷・スマホ・タブレットは変えない */
+@media screen and (min-width: 1100px) and (pointer: fine) {
+  html { zoom: 1.1; }
+}
+/* トーナメント表の試合番号: 下の線が透けないよう、不透明な台を敷く */
+.bracket-svg .bnode rect.bbg { fill: #fff; stroke: none; }
+:root[data-theme="dark"] .bracket-svg .bnode rect.bbg { fill: #12141a; }

@@ -70,7 +70,7 @@
       })
       .join("");
     const won = (x) => subs.filter((s) => s.o.winner === x).length;
-    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${esc(em[b].name)}</b>${o.winner ? "" : `<button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">スコアシートを印刷</button>`}${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
+    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${esc(em[b].name)}</b><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">スコアシートを印刷</button>${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
   }
   App.tieHTML = (e, a, b, o) => (isTeam(e) ? tieHTML(e, a, b, o) : "");
 

@@ -5,6 +5,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
   for (const W of [1280, 390]) {
   const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  await p.addInitScript(() => { window.print = () => {}; });
   await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
   await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click('[data-action="tk-add"]');
@@ -21,11 +22,11 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const done = await p.evaluate((m) => { const st = Core.bracketState(App.ev()); const n = Core.findNode(st, m); return n.o && n.o.winner === n.a; }, mid);
   ok(done, `${W}: 点数を入れると勝ちが決まって、次の試合に上がる`);
   ok(!(await p.$(`#bm-${mid} [data-action="llive"]`)), `${W}: 終わった試合は「試合開始」が消える`);
-  // 表の番号を押すと、その試合のカードへ
+  // 表の番号を押すと、その試合の審判用紙がすぐ出る
   const m2 = await p.evaluate(() => Core.bracketMatches(Core.bracketState(App.ev()))[2].mid);
   await p.evaluate((m) => document.querySelector(`[data-action="bpick"][data-mid="${m}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })), m2); await p.waitForTimeout(400);
-  ok(await p.$(`#bm-${m2}.is-sel`) && (await p.$(".bmenu")), `${W}: 表の試合番号を押すと、その試合が選ばれて小さな画面が出る`);
-  await p.click(".bmenu-x"); await p.waitForTimeout(100);
+  ok((await p.$$("#print-area .ss-page")).length === 1 && !(await p.$(".bmenu")), `${W}: 表の試合番号を押すと、その試合の審判用紙が出る`);
+  await p.evaluate(() => { window.dispatchEvent(new Event("afterprint")); document.body.classList.remove("has-print", "print-ss"); App.printOverride = null; App.render(); });
   await p.click('[data-action="bfilter"][data-f="done"]'); await p.waitForTimeout(100);
   ok((await p.$$(".bcard")).length === 1, `${W}: 「終わった」で終わった試合だけ`);
   await p.click('[data-action="bfilter"][data-f="all"]');

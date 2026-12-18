@@ -46,7 +46,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const pages = await p.evaluate(() => document.querySelectorAll("#print-area .ss-page").length);
   ok(pages === 5, `${W}: 審判用紙は、終わっていない対戦の中の試合ごとに1枚(${pages}枚)`);
   await p.evaluate(() => { document.body.classList.remove("has-print", "print-ss"); App.printOverride = null; App.render(); });
-  const tb = await p.$$('.bcard .tm-head [data-action="print-scoresheet"]');
+  const tb = await p.$$('.bcard:not(.is-done) .tm-head [data-action="print-scoresheet"]');
   if (tb.length) { await tb[0].click(); await p.waitForTimeout(100); const nn = await p.evaluate(() => document.querySelectorAll("#print-area .ss-page").length); ok(nn === 5, `${W}: 団体戦の対戦カードの「スコアシートを印刷」は、その対戦の試合ぶん(${nn})`); await p.evaluate(() => { document.body.classList.remove("has-print", "print-ss"); App.printOverride = null; }); }
   await p.screenshot({ path: `/tmp/team-${W}.png`, fullPage: true });
   ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
