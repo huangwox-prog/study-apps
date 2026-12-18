@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>にこシステム｜バドミントン対戦表メーカー - 練習試合・合同練習の組み合わせを自動作成</title>
 <meta name="description" content="バドミントン部の顧問・コーチ向けWebアプリ。名簿を入れれば、ランクが近く・他校と当たり・同じ相手が続かない練習試合の組み合わせを回転ごとに自動作成。リーグ戦・トーナメント、成績集計、Excelへのコピーと印刷にも対応。インストール不要で、PCとスマホで同じデータを使えます。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
 <link rel="canonical" href="https://huangwox-prog.github.io/study-apps/loveall/">
 <meta property="og:title" content="にこシステム｜バドミントン対戦表メーカー">
 <meta property="og:description" content="合同練習・練習試合の組み合わせを、ランクと学校を見て自動で。顧問・コーチの段取りを減らすWebアプリ。">
@@ -42,7 +43,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,56px) clamp(28px,5vw,80px);align-items:center}
 @media(max-width:900px){.hero .in{grid-template-columns:1fr}}
 .tag{font-size:.85rem;font-weight:700;color:var(--blue);margin:0 0 18px}
-.hero h1{font-size:clamp(1.8rem,.4rem + 3.2vw,3.3rem);line-height:1.22;letter-spacing:-.03em;margin:0 0 24px;font-weight:900}
+.hero h1{font-size:clamp(1.8rem,.4rem + 3.2vw,3.3rem);line-height:1.3;letter-spacing:.02em;margin:0 0 24px;font-weight:800}
 .hero .hh{grid-column:1/-1}
 .hero h1{margin:0!important}
 .hero h1 s{text-decoration-thickness:.09em;text-decoration-color:var(--blue)}
@@ -57,7 +58,10 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 /* before / after */
 .ba{background:var(--paper);padding:clamp(48px,7vw,96px) 0;border-bottom:1px solid var(--line)}
 h1,h2{word-break:auto-phrase;text-wrap:balance}
-h2{font-size:clamp(1.5rem,1.1rem + 1.6vw,2.4rem);line-height:1.35;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:clamp(1.5rem,1.1rem + 1.6vw,2.4rem);line-height:1.4;letter-spacing:.02em;margin:0 0 12px;font-weight:800}
+/* 見出しは丸ゴシック(部活のプリントのようなやわらかさ)。読めないときは今までのゴシック */
+.hero h1,h2{font-family:"M PLUS Rounded 1c",var(--font)}
+.hero h1{word-break:keep-all;overflow-wrap:anywhere}
 .ba .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:32px;border-top:2px solid var(--ink)}
 .ba .row{display:contents}
 .ba .c{padding:18px 20px 18px 0;border-bottom:1px solid var(--line)}
@@ -171,7 +175,7 @@ footer a{color:var(--faint)}
 </div></header>
 
 <section class="hero"><div class="in">
-  <div class="hh"><p class="tag">バドミントン部の練習試合・合同練習に</p><h1>ホワイトボードに組み合わせを書くのは、もう終わり。</h1></div>
+  <div class="hh"><p class="tag">バドミントン部の練習試合・合同練習に</p><h1>ホワイトボードに<wbr>組み合わせを<wbr>書くのは、<wbr>もう終わり。</h1></div>
   <div>
     
     <p class="lead">名簿を貼って、ランクを付けて、ボタンを押すだけ。ランクが近い人どうし、なるべく他校の人と、前と同じ相手にならないように、回転ごとに対戦表を作ります。点数は選手がスマホで入れられます。</p>
