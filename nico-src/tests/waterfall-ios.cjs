@@ -90,12 +90,14 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     await p.tap(`#${c1} input.court-in`); await p.keyboard.type("1"); await p.tap(`#${c1} [data-action="llive"]`); await p.waitForTimeout(150);
     ok(await p.$(`#${c1}.is-live`), `${dev}: コート番号を入れて「試合開始」`);
     const mid = c1.slice(3);
-    await p.tap(`#bs-${mid}-0-0`); await p.keyboard.type("21"); await p.waitForTimeout(150);
+    // 大会は 15点・2ゲーム先取
+    await p.tap(`#bs-${mid}-0-0`); await p.keyboard.type("15"); await p.waitForTimeout(150);
     const fid = await p.evaluate(() => document.activeElement && document.activeElement.id);
-    ok(fid === `bs-${mid}-0-1`, `${dev}: 21 と打つと相手の欄に移る(${fid})`);
-    await p.keyboard.type("15"); await p.waitForTimeout(200);
+    ok(fid === `bs-${mid}-0-1`, `${dev}: 15 と打つと相手の欄に移る(${fid})`);
+    await p.keyboard.type("9"); await p.waitForTimeout(150);
+    await p.tap(`#bs-${mid}-1-0`); await p.keyboard.type("15"); await p.waitForTimeout(150); await p.keyboard.type("11"); await p.waitForTimeout(200);
     const w = await p.evaluate((m) => { const n = Core.findNode(Core.bracketState(App.ev()), m); return n.o && n.o.winner; }, mid);
-    ok(!!w, `${dev}: 1ゲームマッチで勝ちが決まる`);
+    ok(!!w, `${dev}: 2ゲーム取ると勝ちが決まる`);
     // 審判用紙
     await p.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
     await tap('[data-action="print-scoresheets"]');

@@ -486,6 +486,9 @@ const Core = (() => {
         pa: winner === a ? P : 0,
         pb: winner === b ? P : 0,
         started: true,
+        // 途中棄権: 試合が始まってから棄権(棄権する前の点数がある)。協会の規程どおり、棄権直前のスコアも残す
+        ret: !isEmptyGames(games),
+        retScore: isEmptyGames(games) ? "" : games.filter((g) => g && (g[0] != null || g[1] != null)).map((g) => `${g[0] ?? 0}-${g[1] ?? 0}`).join(" "),
       };
     }
     if ((win === a || win === b) && isEmptyGames(games)) {

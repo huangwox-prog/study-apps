@@ -232,7 +232,7 @@
   }
   function tkScore(m) {
     const o = m.o || {};
-    if (o.wo) return "不戦勝";
+    if (o.wo) return o.ret ? "途中棄権" : "不戦勝";
     if (!o.winner) return "";
     const g = o.ga != null ? `${o.ga}-${o.gb}` : "";
     return g;

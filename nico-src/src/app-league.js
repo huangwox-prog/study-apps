@@ -115,7 +115,7 @@
     return `<select class="select wo-select ${cur ? "is-on" : ""}" ${attrs} aria-label="棄権"><option value="">棄権なし</option><option value="${a}" ${cur === a ? "selected" : ""}>${esc(na)} が棄権</option><option value="${b}" ${cur === b ? "selected" : ""}>${esc(nb)} が棄権</option></select>`;
   }
   function statusChip(e, o, games) {
-    if (o.wo) return `<span class="chip chip-warn">不戦勝</span>`;
+    if (o.wo) return `<span class="chip chip-warn">${o.ret ? "途中棄権" : "不戦勝"}</span>`;
     if (o.winner)
       return Core.extraGame(e, games)
         ? `<span class="chip chip-warn">いらないゲームあり</span>`
@@ -555,7 +555,7 @@
       if (!n.o || !n.o.winner) return "";
       const gs = ((res && res.g) || []).filter((x) => x[0] != null || x[1] != null);
       if (gs.length) return gs.map(([x, y]) => `${x ?? ""}-${y ?? ""}`).join(" ");
-      return res && res.wo ? "不戦" : "";
+      return res && res.wo ? ((res.g || []).some((g) => g && (g[0] != null || g[1] != null)) ? "途中棄権" : "不戦") : "";
     };
     for (let ri = 0; ri < K - 1; ri++) {
       const per = rounds[ri].length;

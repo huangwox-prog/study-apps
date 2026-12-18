@@ -6886,3 +6886,4 @@ ruby.nm rt {
 .tk-preset .tk-preset-fmt { margin-left: 8px; width: auto; padding: 2px 6px; font-size: 0.85rem; }
 .seed-row .seed-rk { margin-left: 8px; font-weight: 700; color: var(--accent); }
 .tk-flow { display: block; font-size: 0.72rem; font-weight: 600; opacity: 0.7; }
+.tk-preset-w { display: inline-flex; align-items: center; gap: 4px; }

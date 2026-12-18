@@ -65,7 +65,7 @@
     <form class="card stack" data-form="taikai-create"><h2>新規大会の設定</h2>
       <label class="field"><span>大会名称 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
       <div class="row"><label class="field" style="flex:1"><span>開催日</span><input class="input" type="date" name="date" value="${esc(new Date().toISOString().slice(0, 10))}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
-      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${i}" aria-label="${catName(sx, ty)}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}">${v.label}(${v.flow})</option>`).join("")}</select>` : ""}</label>`).join("")}</div></div>
+      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<span class="tk-preset-w"><label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b></label>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${i}" aria-label="${catName(sx, ty)}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}">${v.label}(${v.flow})</option>`).join("")}</select>` : ""}</span>`).join("")}</div></div>
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
 
   function makeKid(t, c, order) {

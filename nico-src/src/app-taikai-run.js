@@ -58,7 +58,7 @@
   function doneKeys(e) {
     const s = new Set();
     // 棄権(不戦勝)の試合は、実際には試合をしていないので休みを数えない
-    const played = (o) => o && o.winner && !o.wo;
+    const played = (o) => o && o.winner && (!o.wo || o.ret); // 途中棄権は試合をしたので数える
     if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => played(n.o) && s.add("b:" + n.mid));
     else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => played(Core.outcome(e, a, b)) && s.add("l:" + Core.keyOf(a, b)))));
     return s;
@@ -77,6 +77,20 @@
     Object.keys(e.fin).forEach((k) => {
       if (!now.has(k)) delete e.fin[k], (ch = true);
     });
+    // 前の試合の結果を変えて勝ち上がる人が変わると、次の試合に入れてあった結果は外れる(しまったまま・元に戻せば出る)。そのことを知らせる
+    if (e.mode === "tournament" && e.bracket) {
+      const lost = [...prev].filter((k) => !now.has(k) && k.startsWith("b:"));
+      if (lost.length) {
+        const ns = Core.bracketMatches(Core.bracketState(e));
+        const off = lost
+          .map((k) => ns.find((n) => n.mid === k.slice(2)))
+          .filter((n) => {
+            const r = n && e.bracket.results[n.mid];
+            return r && r.a && r.b && (r.a !== n.a || r.b !== n.b);
+          });
+        if (off.length) setTimeout(() => toast(`勝ち上がる人が変わったので、第${off.map((n) => n.num).join("・第")}試合の結果を外しました(前の結果に戻すと、また出ます)`), 0);
+      }
+    }
     return ch;
   }
   {

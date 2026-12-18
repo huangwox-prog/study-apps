@@ -8,7 +8,7 @@
     }
     return out;
   };
-  const xlScore = (e, o) => (o.wo ? "不戦" : o.quick ? "" : e.games === 1 ? `${o.pa}－${o.pb}` : `${o.ga}－${o.gb}`);
+  const xlScore = (e, o) => (o.wo ? (o.ret ? `途中棄権(${o.retScore})` : "不戦") : o.quick ? "" : e.games === 1 ? `${o.pa}－${o.pb}` : `${o.ga}－${o.gb}`);
   const gameHeads = (e) => (e.games === 1 ? ["スコア"] : ["第1ゲーム", "第2ゲーム", "第3ゲーム"]);
   Object.assign(App, { xlGames, xlScore, gameHeads });
   function exportBlocks(e) {

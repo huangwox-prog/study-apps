@@ -6903,6 +6903,7 @@ ruby.nm rt {
 .tk-preset .tk-preset-fmt { margin-left: 8px; width: auto; padding: 2px 6px; font-size: 0.85rem; }
 .seed-row .seed-rk { margin-left: 8px; font-weight: 700; color: var(--accent); }
 .tk-flow { display: block; font-size: 0.72rem; font-weight: 600; opacity: 0.7; }
+.tk-preset-w { display: inline-flex; align-items: center; gap: 4px; }
 
 </style></head>
 <body>
@@ -7472,6 +7473,9 @@ const Core = (() => {
         pa: winner === a ? P : 0,
         pb: winner === b ? P : 0,
         started: true,
+        // 途中棄権: 試合が始まってから棄権(棄権する前の点数がある)。協会の規程どおり、棄権直前のスコアも残す
+        ret: !isEmptyGames(games),
+        retScore: isEmptyGames(games) ? "" : games.filter((g) => g && (g[0] != null || g[1] != null)).map((g) => `${g[0] ?? 0}-${g[1] ?? 0}`).join(" "),
       };
     }
     if ((win === a || win === b) && isEmptyGames(games)) {
@@ -10268,7 +10272,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   function tkScore(m) {
     const o = m.o || {};
-    if (o.wo) return "不戦勝";
+    if (o.wo) return o.ret ? "途中棄権" : "不戦勝";
     if (!o.winner) return "";
     const g = o.ga != null ? `${o.ga}-${o.gb}` : "";
     return g;
@@ -13162,7 +13166,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     return out;
   };
-  const xlScore = (e, o) => (o.wo ? "不戦" : o.quick ? "" : e.games === 1 ? `${o.pa}－${o.pb}` : `${o.ga}－${o.gb}`);
+  const xlScore = (e, o) => (o.wo ? (o.ret ? `途中棄権(${o.retScore})` : "不戦") : o.quick ? "" : e.games === 1 ? `${o.pa}－${o.pb}` : `${o.ga}－${o.gb}`);
   const gameHeads = (e) => (e.games === 1 ? ["スコア"] : ["第1ゲーム", "第2ゲーム", "第3ゲーム"]);
   Object.assign(App, { xlGames, xlScore, gameHeads });
   function exportBlocks(e) {
@@ -14153,7 +14157,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return `<select class="select wo-select ${cur ? "is-on" : ""}" ${attrs} aria-label="棄権"><option value="">棄権なし</option><option value="${a}" ${cur === a ? "selected" : ""}>${esc(na)} が棄権</option><option value="${b}" ${cur === b ? "selected" : ""}>${esc(nb)} が棄権</option></select>`;
   }
   function statusChip(e, o, games) {
-    if (o.wo) return `<span class="chip chip-warn">不戦勝</span>`;
+    if (o.wo) return `<span class="chip chip-warn">${o.ret ? "途中棄権" : "不戦勝"}</span>`;
     if (o.winner)
       return Core.extraGame(e, games)
         ? `<span class="chip chip-warn">いらないゲームあり</span>`
@@ -14593,7 +14597,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (!n.o || !n.o.winner) return "";
       const gs = ((res && res.g) || []).filter((x) => x[0] != null || x[1] != null);
       if (gs.length) return gs.map(([x, y]) => `${x ?? ""}-${y ?? ""}`).join(" ");
-      return res && res.wo ? "不戦" : "";
+      return res && res.wo ? ((res.g || []).some((g) => g && (g[0] != null || g[1] != null)) ? "途中棄権" : "不戦") : "";
     };
     for (let ri = 0; ri < K - 1; ri++) {
       const per = rounds[ri].length;
@@ -17986,7 +17990,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <form class="card stack" data-form="taikai-create"><h2>新規大会の設定</h2>
       <label class="field"><span>大会名称 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
       <div class="row"><label class="field" style="flex:1"><span>開催日</span><input class="input" type="date" name="date" value="${esc(new Date().toISOString().slice(0, 10))}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
-      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${i}" aria-label="${catName(sx, ty)}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}">${v.label}(${v.flow})</option>`).join("")}</select>` : ""}</label>`).join("")}</div></div>
+      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<span class="tk-preset-w"><label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b></label>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${i}" aria-label="${catName(sx, ty)}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}">${v.label}(${v.flow})</option>`).join("")}</select>` : ""}</span>`).join("")}</div></div>
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
 
   function makeKid(t, c, order) {
@@ -18852,7 +18856,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function doneKeys(e) {
     const s = new Set();
     // 棄権(不戦勝)の試合は、実際には試合をしていないので休みを数えない
-    const played = (o) => o && o.winner && !o.wo;
+    const played = (o) => o && o.winner && (!o.wo || o.ret); // 途中棄権は試合をしたので数える
     if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => played(n.o) && s.add("b:" + n.mid));
     else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => played(Core.outcome(e, a, b)) && s.add("l:" + Core.keyOf(a, b)))));
     return s;
@@ -18871,6 +18875,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     Object.keys(e.fin).forEach((k) => {
       if (!now.has(k)) delete e.fin[k], (ch = true);
     });
+    // 前の試合の結果を変えて勝ち上がる人が変わると、次の試合に入れてあった結果は外れる(しまったまま・元に戻せば出る)。そのことを知らせる
+    if (e.mode === "tournament" && e.bracket) {
+      const lost = [...prev].filter((k) => !now.has(k) && k.startsWith("b:"));
+      if (lost.length) {
+        const ns = Core.bracketMatches(Core.bracketState(e));
+        const off = lost
+          .map((k) => ns.find((n) => n.mid === k.slice(2)))
+          .filter((n) => {
+            const r = n && e.bracket.results[n.mid];
+            return r && r.a && r.b && (r.a !== n.a || r.b !== n.b);
+          });
+        if (off.length) setTimeout(() => toast(`勝ち上がる人が変わったので、第${off.map((n) => n.num).join("・第")}試合の結果を外しました(前の結果に戻すと、また出ます)`), 0);
+      }
+    }
     return ch;
   }
   {
