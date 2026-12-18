@@ -7079,9 +7079,10 @@ ruby.nm rt {
   function hide(){if(done)return;done=true;el.classList.add('ns-out');setTimeout(function(){el.remove()},400);}
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* 画面に1回描かれてから動かし始める(アプリの読み込み中に始まって途中が飛ぶのを防ぐ) */
-  function go(){el.classList.add('ns-go');setTimeout(hide,reduce?600:2200);}
+  /* 最初に0.4秒の空白(背景だけ)を置いてから動き始める。全体は2.2秒 */
+  function go(){go=function(){};setTimeout(function(){el.classList.add('ns-go');},reduce?0:400);setTimeout(hide,reduce?600:2200);}
   requestAnimationFrame(function(){requestAnimationFrame(go);});
-  setTimeout(function(){if(!el.classList.contains('ns-go'))go();},700);
+  setTimeout(function(){go();},700);
   el.addEventListener('click',hide); // タップでスキップ
 })();
 </script>
