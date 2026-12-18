@@ -160,11 +160,11 @@
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
-    ${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}
-    ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
-    ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
-    ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button></div></section>` : ""}
     ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「選手用コード」を選手に見せると、選手は自分のスマホで全部の実施種目の組み合わせ・自分の試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}
+    ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button></div></section>` : ""}
+    ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
+    ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
+    ${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}
     ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}
     <div class="tk-del">${
       fo
