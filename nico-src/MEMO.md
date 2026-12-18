@@ -428,7 +428,7 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 ## 起動アニメーション(2026-12-18)
 
 - `src/splash.html`。build で公開ページの `<body>` の直後に入る(claude.ai 版には入れない)。
-- シャトル(o)が飛んできて着地 → n・i・c、SYSTEM が出る → オーロラ色の光が走る。1.8秒で消える。タップでスキップ。
+- シャトル(o)が飛んできて着地 → n・i・c、SYSTEM が出る → オーロラ色の光が走る。2.2秒で消える(動きは1.5秒で終わり、残りはロゴを見せる時間)。タップでスキップ。
 - アプリを開いた最初の1回だけ(sessionStorage の `nico-splash`)。同じ起動中の再読み込みでは出ない。
 - ロゴの形は `App.LOGO` と同じ図形を、パーツごとの小さなSVGに分けたもの。ロゴを変えたら splash.html も直す。
 - ちらつき対策(12/18):動かすのは HTML の箱の transform と opacity だけ(GPUで動く)。SVG の中身は動かさない。画面に1回描かれてから動き始める。
