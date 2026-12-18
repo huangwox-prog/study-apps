@@ -7008,6 +7008,12 @@ ruby.nm rt {
 /* トーナメント表の試合番号: 下の線が透けないよう、不透明な台を敷く */
 .bracket-svg .bnode rect.bbg { fill: #fff; stroke: none; }
 :root[data-theme="dark"] .bracket-svg .bnode rect.bbg { fill: #12141a; }
+/* ペアのランク: スマホでは名前の下に1〜5のボタンを並べる */
+@media (max-width: 600px) {
+  .pair-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .pair-row .pair-lv-pick { grid-column: 1; grid-row: 2; }
+  .pair-row [data-action="pair-del"] { grid-column: 2; grid-row: 1 / span 2; }
+}
 
 </style></head>
 <body>
@@ -12892,7 +12898,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           lv = Core.pairLevel(e, pr),
           cross = Core.isCrossSchool(e, pr);
         return `<div class="pair-row"><div class="pname">${esc(A.name)}・${esc(B.name)}<span class="pschool">${esc(Core.schoolsOf(A, B))}${cross ? " (学校がちがう)" : ""} · ペアのランク</span></div>
-      <span class="pair-lv"><button data-action="pair-lv" data-id="${pr.id}" data-d="-1" aria-label="ペアのランクを下げる">−</button><output>${lvTxt(lv)}</output><button data-action="pair-lv" data-id="${pr.id}" data-d="1" aria-label="ペアのランクを上げる">＋</button></span>
+      <span class="pair-lv-pick">${levelPicker(`data-action="pair-level-set" data-pair="${pr.id}"`, Math.round(lv))}</span>
       <button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${pr.id}">解除</button></div>`;
       })
       .join("");

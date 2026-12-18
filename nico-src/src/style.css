@@ -6991,3 +6991,9 @@ ruby.nm rt {
 /* トーナメント表の試合番号: 下の線が透けないよう、不透明な台を敷く */
 .bracket-svg .bnode rect.bbg { fill: #fff; stroke: none; }
 :root[data-theme="dark"] .bracket-svg .bnode rect.bbg { fill: #12141a; }
+/* ペアのランク: スマホでは名前の下に1〜5のボタンを並べる */
+@media (max-width: 600px) {
+  .pair-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .pair-row .pair-lv-pick { grid-column: 1; grid-row: 2; }
+  .pair-row [data-action="pair-del"] { grid-column: 2; grid-row: 1 / span 2; }
+}

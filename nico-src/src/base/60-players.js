@@ -126,7 +126,7 @@
           lv = Core.pairLevel(e, pr),
           cross = Core.isCrossSchool(e, pr);
         return `<div class="pair-row"><div class="pname">${esc(A.name)}・${esc(B.name)}<span class="pschool">${esc(Core.schoolsOf(A, B))}${cross ? " (学校がちがう)" : ""} · ペアのランク</span></div>
-      <span class="pair-lv"><button data-action="pair-lv" data-id="${pr.id}" data-d="-1" aria-label="ペアのランクを下げる">−</button><output>${lvTxt(lv)}</output><button data-action="pair-lv" data-id="${pr.id}" data-d="1" aria-label="ペアのランクを上げる">＋</button></span>
+      <span class="pair-lv-pick">${levelPicker(`data-action="pair-level-set" data-pair="${pr.id}"`, Math.round(lv))}</span>
       <button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${pr.id}">解除</button></div>`;
       })
       .join("");
