@@ -579,6 +579,14 @@
     },
     /* Cloudflare Turnstile(ロボットでないかの確認)。たいていは何もしなくても自動で終わる */
     mountCaptcha() {
+      /* 起動アニメーション(splash.html)の間は待つ。この確認は重い処理が走り、アニメーションがカクつくため */
+      if (document.getElementById("nico-splash")) {
+        if (!this.capWait) {
+          this.capWait = true;
+          document.addEventListener("nico-splash-done", () => ((this.capWait = false), this.mountCaptcha()), { once: true });
+        }
+        return;
+      }
       const go = () => {
         const box = document.getElementById("auth-cap");
         if (!box || !window.turnstile) return;

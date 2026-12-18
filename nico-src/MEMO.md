@@ -431,4 +431,4 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - シャトル(o)が飛んできて着地 → n・i・c、SYSTEM が出る → オーロラ色の光が走る。最初に0.4秒の空白 → 動き約1.5秒 → 2.2秒で消える。タップでスキップ。
 - アプリを開いた最初の1回だけ(sessionStorage の `nico-splash`)。同じ起動中の再読み込みでは出ない。
 - ロゴの形は `App.LOGO` と同じ図形を、パーツごとの小さなSVGに分けたもの。ロゴを変えたら splash.html も直す。
-- ちらつき対策(12/18):動かすのは HTML の箱の transform と opacity だけ(GPUで動く)。SVG の中身は動かさない。画面に1回描かれてから動き始める。
+- ちらつき・重さ対策(12/18):動かすのは HTML の箱の transform だけ(GPUで動く)。SVG の中身は動かさない。出ている間は裏のアプリ(ぼかし入りのカード)を opacity:0 にして描かない(止まっている間に戻す)。Cloudflare Turnstile は重いので、アニメーションが消えてから出す(cloud.js の mountCaptcha が `nico-splash-done` を待つ)。
