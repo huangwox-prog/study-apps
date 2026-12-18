@@ -14714,7 +14714,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県をばらけさせる</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>${e.spreadSchools ? drawPriHTML(e) : ""}
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県をばらけさせる</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${e.spreadSchools ? drawPriHTML(e) : ""}
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st),
@@ -14981,7 +14981,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       render();
       toast("シードの指定を解除しました");
     },
-    "print-bracket": () => App.doPrint(),
+    "print-bracket": () => {
+      App.printBlank = false;
+      App.doPrint();
+    },
+    "print-bracket-blank": () => {
+      App.printBlank = true;
+      App.doPrint();
+    },
   });
   Object.assign(Ch, {
     split: (t) => {
@@ -17832,8 +17839,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         // 対戦の画面の「印刷・PDF」: 成績の「対戦結果」とまったく同じ形で、その回転だけ
         html = sheetPrintHTML(e, App.printRoundId);
       } else if (e.mode === "tournament" && ui.tab === "bracket") {
-        const st = Core.bracketState(e);
-        if (st) html = App.printSheetSVG(e, st);
+        // 「結果なしで印刷」: 組み合わせだけの白い表(会場に貼る・手で書き込む用)。結果・コート・試合中は消した写しで描く
+        let src = e;
+        if (App.printBlank) {
+          src = JSON.parse(JSON.stringify(e));
+          if (src.bracket) src.bracket.results = {};
+          src.tie = {};
+          src.ct = {};
+          src.lv = {};
+        }
+        const st = Core.bracketState(src);
+        if (st) html = App.printSheetSVG(src, st);
       } else if (e.mode === "practice" && ui.tab === "pstats" && e.practice.rounds.length) {
         const box = document.createElement("div");
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
@@ -17929,6 +17945,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   addEventListener("afterprint", () => {
     document.body.classList.remove("has-print");
     App.printRoundId = null;
+    App.printBlank = false;
   });
 })();
 

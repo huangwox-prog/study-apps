@@ -633,7 +633,7 @@
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県をばらけさせる</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷</button>` : ""}</div>${e.spreadSchools ? drawPriHTML(e) : ""}
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県をばらけさせる</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${e.spreadSchools ? drawPriHTML(e) : ""}
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st),
@@ -900,7 +900,14 @@
       render();
       toast("シードの指定を解除しました");
     },
-    "print-bracket": () => App.doPrint(),
+    "print-bracket": () => {
+      App.printBlank = false;
+      App.doPrint();
+    },
+    "print-bracket-blank": () => {
+      App.printBlank = true;
+      App.doPrint();
+    },
   });
   Object.assign(Ch, {
     split: (t) => {

@@ -708,8 +708,17 @@
         // 対戦の画面の「印刷・PDF」: 成績の「対戦結果」とまったく同じ形で、その回転だけ
         html = sheetPrintHTML(e, App.printRoundId);
       } else if (e.mode === "tournament" && ui.tab === "bracket") {
-        const st = Core.bracketState(e);
-        if (st) html = App.printSheetSVG(e, st);
+        // 「結果なしで印刷」: 組み合わせだけの白い表(会場に貼る・手で書き込む用)。結果・コート・試合中は消した写しで描く
+        let src = e;
+        if (App.printBlank) {
+          src = JSON.parse(JSON.stringify(e));
+          if (src.bracket) src.bracket.results = {};
+          src.tie = {};
+          src.ct = {};
+          src.lv = {};
+        }
+        const st = Core.bracketState(src);
+        if (st) html = App.printSheetSVG(src, st);
       } else if (e.mode === "practice" && ui.tab === "pstats" && e.practice.rounds.length) {
         const box = document.createElement("div");
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
@@ -805,5 +814,6 @@
   addEventListener("afterprint", () => {
     document.body.classList.remove("has-print");
     App.printRoundId = null;
+    App.printBlank = false;
   });
 })();

@@ -1,0 +1,31 @@
+// トーナメント表: 結果入りと結果なしの2通りで印刷できる
+const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
+let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+(async () => {
+  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const p = await (await br.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  await p.addInitScript(() => { window.print = () => { window.__pr = (window.__pr || 0) + 1; }; });
+  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await p.click('[data-action="sample-taikai"]'); await p.waitForTimeout(400);
+  await p.click(".tk-row .tk-open >> nth=0"); await p.waitForTimeout(400);
+  await p.click('[data-action="tab"][data-tab="bracket"]'); await p.waitForTimeout(300);
+  const champ = await p.evaluate(() => { const st = Core.bracketState(App.ev()); const f = Core.bracketMatches(st).find((x) => x.mid !== "third" && x.r === st.rounds.length - 1); return Core.entryMap(App.ev())[f.o.winner].name; });
+  await p.click('[data-action="print-bracket"]'); await p.waitForTimeout(300);
+  const full = await p.evaluate(() => document.getElementById("print-area").innerHTML);
+  await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await p.click('[data-action="print-bracket-blank"]'); await p.waitForTimeout(300);
+  const blank = await p.evaluate(() => document.getElementById("print-area").innerHTML);
+  const cnt = (h, re) => (h.match(re) || []).length;
+  ok(cnt(full, /#d11/g) > 10, "結果入り: 勝ちの赤線・赤字がある " + cnt(full, /#d11/g));
+  ok(cnt(blank, /#d11/g) === 0, "結果なし: 赤線・赤字がない");
+  ok(cnt(blank, /\d+-\d+/g) < cnt(full, /\d+-\d+/g), "結果なし: 点数がない");
+  ok(blank.includes("選手") || blank.length > 2000, "結果なし: 1回戦の名前は出る");
+  console.log("champ", champ, cnt(blank, new RegExp(champ, "g")), cnt(full, new RegExp(champ, "g"))); ok(cnt(blank, new RegExp(champ, "g")) < cnt(full, new RegExp(champ, "g")), "結果なし: 優勝者の名前は1回だけ(1回戦の枠)");
+  await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await p.click('[data-action="print-bracket"]'); await p.waitForTimeout(300);
+  ok(cnt(await p.evaluate(() => document.getElementById("print-area").innerHTML), /#d11/g) > 10, "もう一度「結果入り」を押すと元どおり");
+  ok(await p.evaluate(() => App.ev().bracket && Object.keys(App.ev().bracket.results).length > 20), "画面の結果は消えていない");
+  ok(!errs.length, "エラーなし " + errs.join(" / "));
+  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+})();
