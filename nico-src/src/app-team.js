@@ -21,7 +21,7 @@
     const used = (id) => !!e.bracket || (e.leagues || []).some((l) => l.ids.includes(id));
     const rows = ts
       .map(
-        (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span><label class="tm-lv">チームのランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${used(t.id) ? "disabled" : ""}><option value="">自動(${Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level})</option>${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${e.teamLv && e.teamLv[t.id] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
+        (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span>${t.ids.length < App.teamMinMembers(e.teamFmt) ? `<span class="busy-chip">${esc(fmt.label || "")}には${App.teamMinMembers(e.teamFmt)}人以上いります</span>` : ""}<label class="tm-lv">チームのランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${used(t.id) ? "disabled" : ""}><option value="">自動(${Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level})</option>${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${e.teamLv && e.teamLv[t.id] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
       )
       .join("");
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map(Core.subName).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。チームのランク(シード・組み合わせに使う)は、ふだんはメンバーのランクから自動で決まります。</p></div></div>
@@ -41,6 +41,34 @@
   });
 
   /* ---------- 1対戦(チーム対チーム)の入力 ---------- */
+  /* オーダーの確認(止めはしない。要項は大会ごとなので、注意だけ出す)
+     どの形でも: 同じ選手がシングルス2つ・ダブルス2つに出る、ダブルスの2人が同じ人
+     2複3単(高校の学校対抗): 第1シングルスの選手はダブルスと兼ねられない
+     2複1単(中学の団体戦): 単と複1・複2、複1と複2は兼ねられない */
+  function lineupWarnings(e, subs, em, a, b) {
+    const out = [];
+    [0, 1].forEach((sd) => {
+      const team = em[sd === 0 ? a : b];
+      if (!team) return;
+      const tn = team.name;
+      const who = subs.map((s) => (sd === 0 ? s.pa : s.pb).filter(Boolean));
+      const inS = {},
+        inD = {};
+      subs.forEach((s, i) => {
+        const ns = who[i];
+        if (s.k[0] === "D" && ns.length === 2 && ns[0] === ns[1]) out.push(`${tn}: ${s.label}の2人が同じ選手です`);
+        ns.forEach((n) => ((s.k[0] === "S" ? inS : inD)[n] = (s.k[0] === "S" ? inS : inD)[n] || []).push(s.label));
+      });
+      Object.entries(inS).forEach(([n, l]) => l.length > 1 && out.push(`${tn}: ${n}がシングルスに2回(${l.join("・")})`));
+      Object.entries(inD).forEach(([n, l]) => new Set(l).size > 1 && out.push(`${tn}: ${n}がダブルスに2回(${[...new Set(l)].join("・")})`));
+      const s1 = subs.findIndex((s) => s.k === "S1");
+      if (e.teamFmt === "2d3s" && s1 >= 0) who[s1].forEach((n) => inD[n] && out.push(`${tn}: ${n}は第1シングルスなのでダブルスと兼ねられません(高校の学校対抗の要項)`));
+      if (e.teamFmt === "2d1s") Object.keys(inS).forEach((n) => inD[n] && out.push(`${tn}: ${n}がシングルスとダブルスを兼ねています(中学の団体戦は兼ねられません)`));
+    });
+    return out;
+  }
+  /* その形の団体戦に要る最低の人数(兼ねてよい範囲で) */
+  App.teamMinMembers = (fmt) => ({ "1d2s": 3, "2d3s": 5, "2d1s": 5 })[fmt] || 3;
   function tieHTML(e, a, b, oIn) {
     const em = Core.entryMap(e);
     const subs = Core.tieOf(e, a, b),
@@ -70,7 +98,8 @@
       })
       .join("");
     const won = (x) => subs.filter((s) => s.o.winner === x).length;
-    return `<div class="tm-tie ${o.winner ? "is-done" : ""}"><div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${esc(em[b].name)}</b><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">スコアシートを印刷</button>${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
+    const warns = lineupWarnings(e, subs, em, a, b);
+    return `<div class="tm-tie ${o.winner ? "is-done" : ""}">${warns.length ? `<div class="tm-warn" role="note">${warns.map((w) => `<span class="busy-chip">${esc(w)}</span>`).join("")}</div>` : ""}<div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${esc(em[a].name)}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${esc(em[b].name)}</b><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">スコアシートを印刷</button>${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
   }
   App.tieHTML = (e, a, b, o) => (isTeam(e) ? tieHTML(e, a, b, o) : "");
 

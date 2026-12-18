@@ -57,8 +57,10 @@
   const seen = {}; // event id → Set(終わっている試合の key)
   function doneKeys(e) {
     const s = new Set();
-    if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => n.o && n.o.winner && s.add("b:" + n.mid));
-    else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => Core.outcome(e, a, b).winner && s.add("l:" + Core.keyOf(a, b)))));
+    // 棄権(不戦勝)の試合は、実際には試合をしていないので休みを数えない
+    const played = (o) => o && o.winner && !o.wo;
+    if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => played(n.o) && s.add("b:" + n.mid));
+    else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => played(Core.outcome(e, a, b)) && s.add("l:" + Core.keyOf(a, b)))));
     return s;
   }
   function stampFin(e) {
@@ -160,26 +162,30 @@
     // 休み中の人がいる試合は後ろへ(出られるようになる時刻が早い順)
     const waitOf = (x) => Math.max(0, ...rmx(x).values());
     const next = list.filter((x) => x.ready && !x.done && !x.live).sort((x, y) => (waitOf(x) > 0) - (waitOf(y) > 0) || waitOf(x) - waitOf(y) || x.order - y.order || String(x.e.catOrder).localeCompare(String(y.e.catOrder)));
-    const vs = (x) => `<b>${esc(x.A ? x.A.name : "")}</b><small>${esc(x.A ? x.A.school || "" : "")}</small> 対 <b>${esc(x.B ? x.B.name : "")}</b><small>${esc(x.B ? x.B.school || "" : "")}</small>`;
+    const sch = (q) => (q && q.school && q.school !== q.name ? q.school : ""); // 団体戦はチーム名=学校名なので出さない
+    const vs = (x) => `<b>${esc(x.A ? x.A.name : "")}</b><small>${esc(sch(x.A))}</small> 対 <b>${esc(x.B ? x.B.name : "")}</b><small>${esc(sch(x.B))}</small>`;
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
     const liveRows = live
       .map(
         (x) => `<div class="run-row is-live"><span class="run-ct">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span></span><button class="btn btn-secondary btn-sm" data-action="run-open" data-id="${x.e.id}" data-k="${esc(x.k)}">点数を入れる</button></div>`
       )
       .join("");
-    const nextRows = next
-      .slice(0, 24)
-      .map((x) => {
+    // 呼べる試合と、休みが終わるのを待っている試合を分けて出す(休み待ちが後ろに隠れないように)
+    const nowNext = next.filter((x) => !waitOf(x)),
+      waitNext = next.filter((x) => waitOf(x));
+    const rowOf = (x) => {
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
         return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
-      })
-      .join("");
+      };
+    const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
+      waitRows = waitNext.slice(0, 12).map(rowOf).join("");
     return `<section class="card stack run"><div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間(大会の要項に合わせて)。種目ごとに変えるときは、その種目の画面の上で</span></label>
       <h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
-      <h3 class="run-h">次に呼べる試合 <small>${next.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${next.length > 24 ? `<p class="faint" style="margin:0">ほか ${next.length - 24}試合</p>` : ""}</section>`;
+      <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
+      ${waitNext.length ? `<h3 class="run-h">休みが終わるのを待っている試合 <small>${waitNext.length}</small></h3><div class="run-list">${waitRows}</div>${waitNext.length > 12 ? `<p class="faint" style="margin:0">ほか ${waitNext.length - 12}試合</p>` : ""}` : ""}</section>`;
   }
   App.tkRunHTML = (t) => (t.kids.length ? runHTML(t) : "");
   const evById = (id) => App.events()[id];
@@ -231,6 +237,12 @@
       if (!e) return;
       App.setCurrent(e.id);
       Object.assign(ui, { view: "event", tab: e.mode === "tournament" ? "bracket" : "matches", bmatch: b.dataset.k.startsWith("b:") ? b.dataset.k.slice(2) : null, bFilter: "all" });
+      // リーグ戦: その試合のリーグを開く(開いていたリーグのままだと、ほかのリーグの試合が見つからない)
+      if (b.dataset.k.startsWith("l:")) {
+        const [x, y] = b.dataset.k.slice(2).split("__");
+        const li = (e.leagues || []).findIndex((l) => l.ids.includes(x) && l.ids.includes(y));
+        if (li >= 0) ui.league = li;
+      }
       render();
       const el = b.dataset.k.startsWith("b:") ? document.getElementById("bm-" + b.dataset.k.slice(2)) : document.getElementById("m-" + b.dataset.k.slice(2));
       if (el) el.scrollIntoView({ block: "center" });
@@ -513,6 +525,7 @@
     ui.tkBulk = "";
     ui.tkBulkOpen = false;
     render();
-    toast(`取り込みました(選手 ${nP}人${nPair ? `・ペア ${nPair}組` : ""})`);
+    const nPeople = new Set(parsed.rows.map((r) => pkey(r))).size;
+    toast(`取り込みました(選手 ${nPeople}人${nPair ? `・ペア ${nPair}組` : ""})`);
   };
 })();

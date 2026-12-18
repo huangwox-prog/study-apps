@@ -92,7 +92,7 @@
   }
   function heroHTML(e) {
     const t = Core.totals(e);
-    const n = isDbl(e) ? e.pairs.length : e.players.length;
+    const n = isDbl(e) ? e.pairs.length : e.type === "team" ? Core.entries(e).length : e.players.length;
     const stats =
       e.mode === "practice"
         ? [

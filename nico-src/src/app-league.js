@@ -34,7 +34,7 @@
     const sizeBtn = (k) => {
       const s = Core.groupSizesFor({ ...e, groupSize: k }, n);
       const over = s.some((x) => Core.dayCount(e, x) > 1);
-      return `<button class="size-b ${e.groupSize === k ? "cur" : ""} ${over ? "over" : ""}" data-action="gsize" data-k="${k}">${k}人<small>${s.length ? s.length + "リーグ" : "—"}</small></button>`;
+      return `<button class="size-b ${e.groupSize === k ? "cur" : ""} ${over ? "over" : ""}" data-action="gsize" data-k="${k}">${k}${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}<small>${s.length ? s.length + "リーグ" : "—"}</small></button>`;
     };
     const cards = e.leagues
       .map((l, li) => {
@@ -363,7 +363,7 @@
         sd = e.bracket.seeds && e.bracket.seeds[id],
         mark = sd ? `<tspan class="bseed">[${sd}]</tspan> ` : "",
         hx = h === 0 ? 0 : W - nameW + 4;
-      out += `<g class="bslot" data-drag="slot" data-drag-id="${s}" data-drop="slot" data-drop-id="${s}" data-drag-label="${esc(nameFlat(em[id]))}"><rect class="bhit" x="${hx}" y="${leafY[s] - rowH / 2 + 1}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${x}" y="${leafY[s] + 4}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs"> ${esc(em[id].school)}</tspan></text></g>`;
+      out += `<g class="bslot" data-drag="slot" data-drag-id="${s}" data-drop="slot" data-drop-id="${s}" data-drag-label="${esc(nameFlat(em[id]))}"><rect class="bhit" x="${hx}" y="${leafY[s] - rowH / 2 + 1}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${x}" y="${leafY[s] + 4}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs">${em[id].school && em[id].school !== em[id].name ? " " + esc(em[id].school) : ""}</tspan></text></g>`;
       const kn = em[id].names ? (em[id].kanas || []).filter(Boolean).join("・") : em[id].kana;
       if (kn) out += `<text class="bkana" x="${x}" y="${leafY[s] - 9}" text-anchor="${h === 0 ? "end" : "start"}">${esc(kn)}</text>`;
     });

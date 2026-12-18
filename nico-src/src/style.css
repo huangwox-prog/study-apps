@@ -2985,6 +2985,10 @@ details[open] > summary {
   #print-area svg {
     width: 100%;
     height: auto;
+    /* トーナメント表は1枚に収める(3位決定戦まで入れると縦にはみ出していた) */
+    max-height: 265mm;
+    margin: 0 auto;
+    display: block;
   }
   #print-area table {
     font-size: 9pt;
@@ -6878,3 +6882,4 @@ ruby.nm rt {
 .run-rest select { width: auto; min-width: 6em; }
 .run-rest .faint { font-weight: 400; font-size: 0.8rem; }
 .tk-modebar .tk-rest { width: auto; min-width: 9em; }
+.tm-warn { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
