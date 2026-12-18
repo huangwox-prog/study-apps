@@ -1,0 +1,5 @@
+-- コードの乱発・直接の書き込みを防ぐ(本番には migration "code_abuse_limits" で適用済み)
+-- 1) shares / coach_codes は share_create / coach_create からだけ作れる。本人は読む・選手用コードの止める/再開(enabled)だけ
+-- 2) code_makes: コードを作れるのは1人10分に20回・1日100回まで(code_make_check)
+-- 3) events_cap: 練習試合・大会のデータは1人2000件まで
+-- 中身は Supabase の public.share_create / coach_create / code_make_check / events_cap を参照
