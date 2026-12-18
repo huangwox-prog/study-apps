@@ -154,7 +154,7 @@
     <section class="hero tk-hero">${fo ? `<span class="chip chip-cohost">共同開催(ほかの先生の大会)</span>` : ""}<span class="kicker">大会運営</span>
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
-      <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>
+      <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>${t.shell && !fo && App.tkInviteHTML ? App.tkInviteHTML(t.shell) : ""}
     </section>
     <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd || fo ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}

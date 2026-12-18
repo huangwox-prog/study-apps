@@ -6997,3 +6997,26 @@ ruby.nm rt {
   .pair-row .pair-lv-pick { grid-column: 1; grid-row: 2; }
   .pair-row [data-action="pair-del"] { grid-column: 2; grid-row: 1 / span 2; }
 }
+/* 名簿をExcelから一度に入れる */
+.bulk-steps { margin: 12px 0 0; padding-left: 1.4em; display: grid; gap: 16px; }
+.bulk-steps > li > b { display: block; margin-bottom: 4px; }
+.bulk-steps > li > .faint { display: block; margin-bottom: 8px; font-size: 0.85rem; }
+.bulk-ex, .bulk-prev { border-collapse: collapse; font-size: 0.85rem; margin: 4px 0 8px; }
+.bulk-ex th, .bulk-ex td { border: 1px solid var(--hairline); padding: 4px 10px; white-space: nowrap; }
+.bulk-ex thead th, .bulk-ex tbody th { background: var(--surface-strong); color: var(--text-secondary); font-weight: 600; font-size: 0.75rem; }
+.bulk-ex tbody tr:first-child td { font-weight: 700; background: var(--accent-soft); }
+.bulk-prev td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+/* 大会の一番上の招待URL */
+.tk-invite { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.tk-inv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tk-inv-l { font-size: 0.82rem; opacity: 0.75; min-width: 11em; }
+.tk-inv-url { font-size: 0.85rem; background: rgba(255, 255, 255, 0.08); padding: 6px 10px; border-radius: 8px; user-select: all; overflow-wrap: anywhere; flex: 1 1 260px; }
+/* 「ゲーム」の字を数字の上の段に置く(スマホで数字に重ならないように) */
+.sheet .sh-tot::before {
+  position: static;
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin: 0 0 1px;
+  line-height: 1.1;
+}
+.sheet .sh-tot { padding-top: 3px; }

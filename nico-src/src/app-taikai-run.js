@@ -283,19 +283,53 @@
     parsed.rows.forEach((r) => r.cats.forEach((c) => ((byCat[c.cat] = byCat[c.cat] || { c, rows: [] }).rows.push(r))));
     return Object.values(byCat).map((g) => ({ ...g, kid: t.kids.find((x) => x.cat === g.c.cat && (x.type === g.c.type || (g.c.type === "singles" && x.type === "singles"))) || null }));
   }
+  const SAMPLE_ROWS = [
+    ["名前", "学校", "種目", "ペアの相手", "ランク"],
+    ["佐藤 大翔", "桜ヶ丘", "男子S", "", "4"],
+    ["鈴木 蓮", "桜ヶ丘", "男子S・男子D", "田中 陸", "3"],
+    ["田中 陸", "桜ヶ丘", "男子D", "鈴木 蓮", "3"],
+    ["山本 結衣", "青葉台", "女子D", "中村 美咲", "5"],
+    ["中村 美咲", "青葉台", "女子D", "山本 結衣", "5"],
+  ];
   function bulkHTML(t) {
     const txt = ui.tkBulk || "";
     const parsed = parseEntries(txt),
       plan = bulkPlan(t, parsed);
-    return `<details class="card bulk" ${ui.tkBulkOpen ? "open" : ""} data-bulk><summary><h2 style="margin:0;display:inline">参加申込をまとめて入れる</h2> <span class="faint">Excelの名簿を1回貼るだけで、全部の実施種目に振り分けます</span></summary>
-      <p class="faint">Excelで「名前・学校・種目・ペアの相手・ランク」の順(1行目に見出しがあれば、ふりがな・学年も読みます)の列を選んでコピーし、下に貼り付けてください。種目は「男子シングルス」「男子S」「女子複」などで、1人が2種目に出るときは「男子S・男子D」のように書けます。ダブルスは2人のどちらかの行に相手の名前があれば組になります。ない実施種目は、取り込むときに足します。</p>
-      <textarea class="input" id="tk-bulk" data-input="tk-bulk" rows="6" style="width:100%;font-family:ui-monospace,Consolas,monospace" placeholder="名前\t学校\t種目\tペアの相手\tランク&#10;佐藤 大翔\t桜ヶ丘\t男子S・男子D\t鈴木 蓮\t5&#10;鈴木 蓮\t桜ヶ丘\t男子D\t\t4">${esc(txt)}</textarea>
-      <div id="tk-bulk-prev">${bulkPrevHTML(parsed, plan)}</div></details>`;
+    const ex = `<div class="table-wrap"><table class="bulk-ex"><thead><tr><th></th>${["A", "B", "C", "D", "E"].map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${SAMPLE_ROWS.map((r, i) => `<tr><th>${i + 1}</th>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    return `<details class="card bulk" ${ui.tkBulkOpen ? "open" : ""} data-bulk><summary><h2 style="margin:0;display:inline">名簿をExcelから一度に入れる</h2> <span class="faint">全部の種目の選手を、1回で入れられます(種目ごとに入れるなら使わなくて大丈夫です)</span></summary>
+      <ol class="bulk-steps">
+        <li><b>Excelでこの形の表を作る</b><span class="faint">1人1行。種目は「男子S」「女子D」「混合D」「男子団体」などでOK。2種目に出る人は「男子S・男子D」。ダブルスは「ペアの相手」に名前を書くと組になります。ランク(1〜5)は空でもかまいません。</span>${ex}
+          <div class="row"><button class="btn btn-secondary btn-sm" data-action="tk-bulk-tpl">この形のExcel(ひな形)をダウンロード</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-sample">見本を下に入れてみる</button></div></li>
+        <li><b>表を選んでコピーし、ここに貼る</b>
+          <textarea class="input" id="tk-bulk" data-input="tk-bulk" rows="5" style="width:100%" placeholder="ここに貼り付け(Ctrl+V)">${esc(txt)}</textarea></li>
+        <li><b>中身を確かめて「入れる」</b><div id="tk-bulk-prev">${bulkPrevHTML(parsed, plan)}</div></li>
+      </ol></details>`;
   }
   function bulkPrevHTML(parsed, plan) {
-    if (!parsed.rows.length && !parsed.bad.length) return "";
-    return `<div class="stack" style="gap:6px"><b>${parsed.rows.length}人ぶん</b>${plan.map((g) => `<span class="faint">${esc(g.c.cat)}: ${g.rows.length}行${g.kid ? "" : "(この実施種目を足します)"}</span>`).join("")}${parsed.bad.length ? `<span class="perr">読めなかった行 ${parsed.bad.length}: ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}<div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length ? "" : "disabled"}>取り込む</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">やめる</button></div></div>`;
+    if (!parsed.rows.length && !parsed.bad.length) return `<p class="faint" style="margin:0">貼ると、ここに「どの種目に誰が入るか」が出ます。</p>`;
+    const list = parsed.rows
+      .slice(0, 30)
+      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td></tr>`)
+      .join("");
+    return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
+      <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}
+      ${parsed.bad.length ? `<span class="perr">読めなかった行が ${parsed.bad.length}行あります(名前か種目がない): ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}
+      <div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length ? "" : "disabled"}>この${parsed.rows.length}人を入れる</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">消す</button></div></div>`;
   }
+  A["tk-bulk-sample"] = () => {
+    ui.tkBulk = SAMPLE_ROWS.map((r) => r.join("\t")).join("\n");
+    ui.tkBulkOpen = true;
+    render();
+  };
+  A["tk-bulk-tpl"] = () => {
+    const csv = "\ufeff" + SAMPLE_ROWS.map((r) => r.map((c) => (/[",]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\r\n") + "\r\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "meibo-hinagata.csv";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+  };
   App.tkBulkHTML = bulkHTML;
   document.addEventListener("toggle", (ev) => ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-bulk") && (ui.tkBulkOpen = ev.target.open), true);
   const prevIn = App.input;

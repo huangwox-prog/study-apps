@@ -117,6 +117,45 @@
     App.render();
   }
 
+  /* ============ 大会の一番上: 招待URL(選手用・顧問・コーチ用)をすぐコピーできる ============ */
+  const INV = {}; // 大会の入れ物の id → { at, code, coach, loading }
+  async function loadInvite(e) {
+    const c = cloud();
+    if (!c) return;
+    const r = (INV[e.id] = INV[e.id] || {});
+    if (r.loading) return;
+    r.loading = true;
+    const [a, b] = await Promise.all([
+      c.client.from("shares").select("code,enabled").eq("event_id", e.id).maybeSingle(),
+      c.client.from("coach_codes").select("code").eq("event_id", e.id).maybeSingle(),
+    ]);
+    r.loading = false;
+    r.at = Date.now();
+    r.code = a.data && a.data.enabled ? a.data.code : null;
+    r.coach = b.data ? b.data.code : null;
+    App.render();
+  }
+  App.tkInviteHTML = (e) => {
+    if (!cloud()) return `<div class="tk-invite"><span class="faint">招待URLは、ログインすると出せます。</span></div>`;
+    const r = INV[e.id];
+    if (!r || (!r.loading && Date.now() - (r.at || 0) > 30000)) setTimeout(() => loadInvite(e), 0);
+    // いまコードの画面で作ったばかりなら、それを使う
+    const cur = App.ev && App.ev(),
+      here = cur && cur.id === e.id,
+      pc = (here && S.code && S.enabled ? S.code : null) || (r && r.code),
+      cc = (here && S.coach) || (r && r.coach);
+    const line = (label, url, copyK, makeAct) =>
+      `<div class="tk-inv-row"><span class="tk-inv-l">${label}</span>${url ? `<code class="tk-inv-url">${esc(url)}</code><button class="btn btn-secondary btn-sm" data-action="tk-inv-copy" data-k="${copyK}" data-url="${esc(url)}">コピー</button>` : `<button class="btn btn-secondary btn-sm" data-action="${makeAct}">URLを作る</button>`}</div>`;
+    return `<div class="tk-invite">${line("選手用(見るだけ)", pc ? joinUrl(pc) : "", "p", "tk-share")}${line("顧問・コーチ用(共同開催)", cc ? coachUrl(cc) : "", "c", "tk-coach")}</div>`;
+  };
+  A["tk-inv-copy"] = async (b) => {
+    try {
+      await navigator.clipboard.writeText(b.dataset.url);
+      App.toast && App.toast(b.dataset.k === "p" ? "選手用URLをコピーしました" : "顧問・コーチ用URLをコピーしました");
+    } catch (_) {
+      App.toast && App.toast("コピーできませんでした。URLを長押しして選んでください");
+    }
+  };
   /* ============ はじめの画面: 顧問・コーチ用コードで参加(ほかの学校の顧問・コーチ) ============ */
   const C = { list: null, loading: false, open: false, err: "", busy: false };
   async function loadCoachEvents() {
