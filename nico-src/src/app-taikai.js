@@ -162,8 +162,9 @@
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
     ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「選手用コード」を選手に見せると、選手は自分のスマホで全部の実施種目の組み合わせ・自分の試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}
-    ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button></div></section>` : ""}
+    ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div></section>` : ""}
     ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
+    ${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}
     ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
     ${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}
     ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}
@@ -172,7 +173,7 @@
         ? ""
         : ui.tkDel
         ? `<div class="confirm"><b>大会「${esc(t.name)}」を、種目(${t.kids.length}つ)ごと削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="tk-del-yes">削除する</button><button class="btn btn-ghost btn-sm" data-action="tk-del-no">やめる</button></div></div>`
-        : `<button class="btn btn-ghost btn-sm" data-action="tk-del">この大会を削除</button>`
+        : `<button class="btn btn-ghost btn-sm" data-action="tk-copy">この大会を複製(来年用)</button><button class="btn btn-ghost btn-sm" data-action="tk-del">この大会を削除</button>`
     }</div>`;
   };
   /* 大会の画面・種目の画面のいちばん上: パンくず(はじめの画面 › 大会 › 種目)と、種目を切り替えるタブ */

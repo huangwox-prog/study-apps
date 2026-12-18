@@ -1,0 +1,342 @@
+/* ============================================================
+   にこシステム 画面 (app-taikai-extra) — 大会運営の便利な機能
+   - 会場用の大きな表示: 試合中のコートと、次に呼ぶ試合を体育館のテレビ・プロジェクターに
+   - 呼び出しの文: 試合を始めたら、放送でそのまま読める文(読み上げ・コピー)
+   - タイムテーブル(目安): 開始時刻・コート数・1試合の目安から、試合ごとの予定時刻とコート
+   - 大会の複製: 種目・設定をそのまま写して、来年の大会をすぐ作る(選手と結果は写さない)
+   - 大会全体の結果をExcelに: 全種目の全試合を1つの表に
+   ============================================================ */
+(() => {
+  "use strict";
+  const App = window.App,
+    { A, Ch, ui, esc } = App;
+  const render = () => App.render(),
+    toast = (m, ms) => App.toast(m, ms);
+  const all = () => Object.values(App.events() || {});
+  const kidsOf = (tid) =>
+    all()
+      .filter((x) => x.taikai && x.taikai.id === tid && !x.tkShell)
+      .sort((a, b) => (a.catOrder || 0) - (b.catOrder || 0));
+  const shellOf = (tid) => all().find((x) => x.tkShell && x.taikai && x.taikai.id === tid) || null;
+  const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : `${x.num}`);
+  const hm = (t) => {
+    const d = new Date(t);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const sch = (q) => (q && q.school && q.school !== q.name ? q.school : "");
+
+  /* ---------- 呼び出しの文 ---------- */
+  function sideText(e, ent) {
+    if (!ent) return "";
+    if (e.type === "team") return ent.name;
+    const names = (ent.names || [ent.name]).map((n) => `${n}さん`).join("、");
+    return `${sch(ent) ? sch(ent) + "、" : ""}${names}`;
+  }
+  function callText(x) {
+    const e = x.e;
+    return `${x.court ? `第${x.court}コート、` : ""}${e.cat || ""}、${no(x)}、${x.label}。${sideText(e, x.A)}。対、${sideText(e, x.B)}。${x.court ? `第${x.court}コートに入ってください。` : "コートに入ってください。"}`;
+  }
+  App.tkCallText = callText;
+  /* 試合の進行の上に出す、呼び出しの帯 */
+  App.tkCallBarHTML = () =>
+    ui.tkCall
+      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
+      : "";
+  const say = (t) => {
+    try {
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = "ja-JP";
+      u.rate = 0.95;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+  Object.assign(A, {
+    "call-say": () => {
+      if (!ui.tkCall || !say(ui.tkCall)) toast("この端末では読み上げられません。文をコピーして読んでください");
+    },
+    "call-copy": async () => {
+      try {
+        await navigator.clipboard.writeText(ui.tkCall || "");
+        toast("呼び出しの文をコピーしました");
+      } catch (_) {
+        toast("コピーできませんでした");
+      }
+    },
+    "call-close": () => {
+      ui.tkCall = "";
+      render();
+    },
+    "call-show": (b) => {
+      const x = (App.tkMatchesOf(ui.taikaiId) || []).find((m) => m.e.id === b.dataset.id && m.k === b.dataset.k);
+      if (!x) return;
+      ui.tkCall = callText(x);
+      render();
+    },
+  });
+
+  /* ---------- 会場用の大きな表示 ---------- */
+  let boardTimer = null;
+  function boardHTML(tid) {
+    const t = App.tkInfo(tid);
+    if (!t) return "";
+    const list = App.tkMatchesOf(tid) || [];
+    const live = list.filter((x) => x.live).sort((a, b) => (a.court || "").localeCompare(b.court || "", "ja", { numeric: true }));
+    const next = list
+      .filter((x) => x.ready && !x.done && !x.live)
+      .sort((a, b) => a.order - b.order || String(a.e.catOrder).localeCompare(String(b.e.catOrder)))
+      .slice(0, 8);
+    const who = (x, side) => {
+      const p = side ? x.B : x.A;
+      return `<span class="bd-p"><b>${esc(p ? p.name : "")}</b><small>${esc(sch(p))}</small></span>`;
+    };
+    return `<div class="bd-in"><header class="bd-head"><b>${esc(t.name)}</b><span class="bd-clock">${hm(Date.now())}</span><button class="bd-x" data-action="board-close" aria-label="閉じる">閉じる ✕</button></header>
+      <div class="bd-courts">${
+        live
+          .map(
+            (x) => `<div class="bd-court"><div class="bd-no">${esc(x.court || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))} · ${esc(x.label)}</span><div class="bd-vs">${who(x, 0)}<i>対</i>${who(x, 1)}</div></div></div>`
+          )
+          .join("") || `<p class="bd-empty">いま試合中のコートはありません</p>`
+      }</div>
+      ${next.length ? `<h3 class="bd-h">次の試合</h3><ol class="bd-next">${next.map((x) => `<li><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))}</span> ${who(x, 0)}<i>対</i>${who(x, 1)}</li>`).join("")}</ol>` : ""}</div>`;
+  }
+  function boardDraw() {
+    const el = document.getElementById("tk-board");
+    if (el) el.innerHTML = boardHTML(el.dataset.tid);
+  }
+  A["board-open"] = () => {
+    let el = document.getElementById("tk-board");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "tk-board";
+      el.className = "tk-board";
+      document.body.appendChild(el);
+    }
+    el.dataset.tid = ui.taikaiId;
+    boardDraw();
+    try {
+      el.requestFullscreen && el.requestFullscreen().catch(() => {});
+    } catch (_) {}
+    clearInterval(boardTimer);
+    boardTimer = setInterval(boardDraw, 10000); // 10秒ごとに新しくする(共同開催のほかの先生が入れた分も)
+    document.body.classList.add("board-on");
+  };
+  A["board-close"] = () => {
+    clearInterval(boardTimer);
+    const el = document.getElementById("tk-board");
+    if (el) el.remove();
+    document.body.classList.remove("board-on");
+    try {
+      document.fullscreenElement && document.exitFullscreen();
+    } catch (_) {}
+  };
+  document.addEventListener("keydown", (ev) => ev.key === "Escape" && document.getElementById("tk-board") && A["board-close"]());
+  // 画面がかわったら(点数が入ったなど)すぐ描き直す
+  {
+    const r0 = App.render;
+    App.render = (...x) => {
+      const out = r0(...x);
+      if (document.getElementById("tk-board")) boardDraw();
+      return out;
+    };
+  }
+
+  /* ---------- タイムテーブル(目安) ---------- */
+  function planOf(tid, opt) {
+    const kids = kidsOf(tid);
+    const t0 = (() => {
+      const [h, m] = String(opt.start || "09:00").split(":").map((x) => parseInt(x, 10) || 0);
+      const d = new Date();
+      d.setHours(h, m, 0, 0);
+      return d.getTime();
+    })();
+    const courts = Math.max(1, Math.min(40, opt.courts || 4));
+    const items = []; // { e, key, num, label, dur, deps:[item], people:[keys], order }
+    kids.forEach((e) => {
+      const em = Core.entryMap(e),
+        pm = Core.playerMap(e);
+      const ppl = (id) => (id && id !== "?" && em[id] ? (em[id].ids || []).map((i) => pm[i]).filter(Boolean).map((p) => p.name.replace(/\s+/g, "") + "|" + p.school) : []);
+      const dur = (e.type === "team" ? opt.teamMin : opt.matchMin) * 60000;
+      const rest = (e.restMin != null ? e.restMin : App.tkRestMin ? App.tkRestMin(tid) : 15) * 60000;
+      if (e.mode === "tournament" && e.bracket) {
+        const st = Core.bracketState(e),
+          byMid = new Map();
+        const nodes = [...st.rounds.flat().filter((n) => n.real), ...(st.extra || []), ...(st.third ? [st.third] : [])];
+        nodes.forEach((n) => byMid.set(n, { e, key: "b:" + n.mid, num: n.num, label: n.label, dur, rest, n, people: [...ppl(n.a), ...ppl(n.b)], order: n.r * 1000 + n.num, A: em[n.a], B: em[n.b] }));
+        byMid.forEach((it) => {
+          it.dl = byMid.get(it.n.L);
+          it.dr = byMid.get(it.n.R);
+          it.deps = [it.dl, it.dr].filter(Boolean);
+          items.push(it);
+        });
+      } else if (e.mode === "league")
+        e.leagues.forEach((l, li) => {
+          let c = 0;
+          Core.roundRobin(l.ids).forEach((r, ri) =>
+            r.pairs.forEach(([a, b]) => {
+              c++;
+              items.push({ e, key: "l:" + Core.keyOf(a, b), num: `${Core.letter(li)}${c}`, label: `${Core.letter(li)}リーグ`, dur, rest, deps: [], people: [...ppl(a), ...ppl(b)], order: (ri + 1) * 1000 + c, A: em[a], B: em[b] });
+            })
+          );
+        });
+    });
+    // 早く空いたコートに、呼べる試合を順に入れていく(同じ選手は休みを空ける・同じ試合の前の回が終わってから)
+    const free = Array.from({ length: courts }, () => t0);
+    const busy = new Map(); // 人 → 出られる時刻
+    const left = items.slice().sort((a, b) => a.order - b.order || (a.e.catOrder || 0) - (b.e.catOrder || 0));
+    const out = [];
+    let guard = 0;
+    while (left.length && guard++ < 5000) {
+      const ci = free.indexOf(Math.min(...free)),
+        T = free[ci];
+      const readyAt = (it) => Math.max(T, ...it.deps.map((d) => (d.end || Infinity) + d.rest), ...it.people.map((p) => busy.get(p) || 0));
+      let best = -1,
+        bestAt = Infinity;
+      left.forEach((it, i) => {
+        if (it.deps.some((d) => !d.end)) return;
+        const at = readyAt(it);
+        if (at <= T && best < 0) (best = i), (bestAt = at);
+        else if (best < 0 && at < bestAt) bestAt = at;
+      });
+      if (best < 0) {
+        if (bestAt === Infinity) break;
+        free[ci] = bestAt;
+        continue;
+      }
+      const it = left.splice(best, 1)[0];
+      it.start = T;
+      it.end = T + it.dur;
+      it.court = ci + 1;
+      it.people.forEach((p) => busy.set(p, it.end + it.rest));
+      free[ci] = it.end;
+      out.push(it);
+    }
+    return out;
+  }
+  function planHTML(tid) {
+    const sh = shellOf(tid);
+    if (!sh) return "";
+    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60 }, sh.plan || {});
+    const open = !!ui.tkPlanOpen;
+    let body = "";
+    if (open) {
+      const pl = planOf(tid, o);
+      const nm = (it, side) => {
+        const p = side ? it.B : it.A;
+        if (p) return `${esc(p.name)}${sch(p) ? `<small>${esc(sch(p))}</small>` : ""}`;
+        const d = side ? it.dr : it.dl;
+        return d ? `<i class="faint">${esc(no(d))}の勝者</i>` : `<i class="faint">未定</i>`;
+      };
+      const last = pl.length ? Math.max(...pl.map((x) => x.end)) : 0;
+      body = pl.length
+        ? `<p class="faint" style="margin:0">試合 ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
+            .sort((a, b) => a.start - b.start || a.court - b.court)
+            .map((it) => `<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+            .join("")}</tbody></table></div><div class="row"><button class="btn btn-secondary btn-sm" data-action="plan-print">タイムテーブルを印刷・PDF</button></div>`
+        : `<p class="faint">組み合わせを作ると、ここに予定が出ます。</p>`;
+    }
+    return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)</h2> <span class="faint">開始時刻・コート数・1試合の時間から、試合ごとの予定</span></summary>
+      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label><label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label><label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label></div>
+      <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。当日の進み具合で前後します。</p>${body}</details>`;
+  }
+  App.tkPlanHTML = planHTML;
+  document.addEventListener("toggle", (ev) => ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-plan") && ui.tkPlanOpen !== ev.target.open && ((ui.tkPlanOpen = ev.target.open), render()), true);
+  Ch.plan = (el) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.plan = Object.assign({}, sh.plan || {});
+    const k = el.dataset.k;
+    sh.plan[k] = k === "start" ? el.value || "09:00" : Math.max(1, parseInt(el.value, 10) || 1);
+    App.Store.save(sh);
+    ui.tkPlanOpen = true;
+    render();
+  };
+  A["plan-print"] = () => {
+    const t = App.tkInfo(ui.taikaiId),
+      sh = shellOf(ui.taikaiId);
+    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60 }, (sh && sh.plan) || {});
+    const pl = planOf(ui.taikaiId, o).sort((a, b) => a.start - b.start || a.court - b.court);
+    const nm = (it, side) => {
+      const p = side ? it.B : it.A;
+      if (p) return `${esc(p.name)}${sch(p) ? `(${esc(sch(p))})` : ""}`;
+      const d = side ? it.dr : it.dl;
+      return d ? `${esc(no(d))}の勝者` : "未定";
+    };
+    App.printHTML(
+      `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · 開始 ${esc(o.start)} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
+        .map((it) => `<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+        .join("")}</tbody></table></div>`
+    );
+  };
+
+  /* ---------- 大会の複製(来年用) ---------- */
+  A["tk-copy"] = () => {
+    const t = App.tkInfo(ui.taikaiId);
+    if (!t) return;
+    const nid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    const name = `${t.name}(コピー)`;
+    const sh = t.shell || {};
+    App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined });
+    const keep = ["games", "points", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "spreadSchools", "groupSize", "splitMethod", "tTop"];
+    t.kids
+      .filter((k) => !k.fromLeague && !/ (決勝|下位)T$/.test(k.cat || ""))
+      .forEach((k, i) => {
+        const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now() };
+        keep.forEach((f) => k[f] !== undefined && (extra[f] = JSON.parse(JSON.stringify(k[f]))));
+        App.newEvent(k.mode, `${name} ${k.cat || ""}`.trim(), k.type, extra);
+      });
+    Object.assign(ui, { view: "taikai", taikaiId: nid });
+    render();
+    scrollTo(0, 0);
+    toast("大会を複製しました(種目と設定だけ。選手・組み合わせ・結果は入っていません)。大会名と日付を直してください", 6000);
+  };
+
+  /* ---------- 大会全体の結果をExcelに ---------- */
+  function allRows(tid) {
+    const rows = [["種目", "試合", "回戦・リーグ", "名前", "学校・チーム", "名前", "学校・チーム", "結果", "1ゲーム", "2ゲーム", "3ゲーム", "勝ち"]];
+    (App.tkMatchesOf(tid) || [])
+      .filter((x) => x.ready)
+      .sort((a, b) => (a.e.catOrder || 0) - (b.e.catOrder || 0) || a.order - b.order)
+      .forEach((x) => {
+        const e = x.e,
+          o = x.o || {};
+        let g = [];
+        if (e.type !== "team") {
+          if (x.k.startsWith("b:")) {
+            const r = e.bracket.results[x.k.slice(2)];
+            if (r && r.g) g = r.a === x.a ? r.g : r.g.map((y) => (y ? [y[1], y[0]] : y));
+          } else g = Core.gamesOf(e, x.a, x.b) || [];
+        }
+        const gs = [0, 1, 2].map((i) => (g[i] && (g[i][0] != null || g[i][1] != null) ? `${g[i][0] ?? 0}-${g[i][1] ?? 0}` : ""));
+        const res = o.wo ? (o.ret ? "途中棄権" : "不戦勝") : o.winner ? `${o.ga}-${o.gb}` : "";
+        const nm = (p) => (p ? p.name : "");
+        rows.push([e.cat || "", typeof x.num === "number" ? `第${x.num}試合` : String(x.num), x.label || "", nm(x.A), sch(x.A), nm(x.B), sch(x.B), res, ...gs, o.winner ? nm(o.winner === x.a ? x.A : x.B) : ""]);
+      });
+    return rows;
+  }
+  A["tk-xl-all"] = async () => {
+    const rows = allRows(ui.taikaiId);
+    const tsv = rows.map((r) => r.map((c) => String(c).replace(/[\t\n]/g, " ")).join("\t")).join("\n");
+    try {
+      await navigator.clipboard.writeText(tsv);
+      toast(`全部の結果(${rows.length - 1}試合)をコピーしました。Excelのセルを選んで貼り付けてください`, 5000);
+    } catch (_) {
+      toast("コピーできませんでした");
+    }
+  };
+  A["tk-csv-all"] = () => {
+    const t = App.tkInfo(ui.taikaiId);
+    const rows = allRows(ui.taikaiId);
+    const csv = "\ufeff" + rows.map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(",")).join("\r\n") + "\r\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `kekka-${(t && t.date) || "taikai"}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+  };
+  App.tkAllRows = allRows;
+})();
