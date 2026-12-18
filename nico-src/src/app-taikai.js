@@ -376,7 +376,7 @@
   }
   App.printHTML = printHTML;
   const head = (t, sub) => `<div class="pp-head"><b>${esc(t.name)}</b><span>${esc(sub)}</span><span>${esc(t.date || "")}${t.venue ? ` ${esc(t.venue)}` : ""}</span></div>`;
-  const nm = (x) => (x ? `${esc(x.name)}<small>${esc(x.school || "")}</small>` : "");
+  const nm = (x) => (x ? `${esc(x.name)}<small>${esc(x.school && x.school !== x.name ? x.school : "")}</small>` : ""); // 団体戦はチーム名=学校名なので学校を重ねない
   /* 実施種目ごとの上位(トーナメント: 優勝・準優勝・3位、リーグ: 各リーグの1〜3位) */
   function placesOf(e) {
     const em = Core.entryMap(e),
