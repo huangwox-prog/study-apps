@@ -6890,3 +6890,5 @@ ruby.nm rt {
 .tm-sub.is-cut { opacity: 0.55; display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .tm-sub.is-cut .chip { margin-left: 8px; }
 .tk-modebar .tk-cut { font-size: 0.85rem; }
+.tks-sc { text-align: center; }
+.tks-sc .tks-g { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }

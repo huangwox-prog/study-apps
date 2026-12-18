@@ -6907,6 +6907,8 @@ ruby.nm rt {
 .tm-sub.is-cut { opacity: 0.55; display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .tm-sub.is-cut .chip { margin-left: 8px; }
 .tk-modebar .tk-cut { font-size: 0.85rem; }
+.tks-sc { text-align: center; }
+.tks-sc .tks-g { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
 
 </style></head>
 <body>
@@ -10297,7 +10299,7 @@ if (typeof module !== "undefined") module.exports = Core;
       const em = Core.entryMap(e);
       const lv = (key, o) => !(o && o.winner) && ((e.lv && e.lv[key] === true) || (!(e.lv && e.lv[key] === false) && !!(o && o.started)));
       const add = (a, b, o, label, num, key, order) =>
-        out.push({ ki, cat: e.cat || e.name, label, num, A: em[a], B: em[b], o: o || {}, aId: a, bId: b, court: (e.ct || {})[key] || "", live: a && b && a !== "?" && b !== "?" && lv(key, o), order, e });
+        out.push({ ki, cat: e.cat || e.name, label, num, A: em[a], B: em[b], o: o || {}, aId: a, bId: b, key, court: (e.ct || {})[key] || "", live: a && b && a !== "?" && b !== "?" && lv(key, o), order, e });
       if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => add(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid, n.r * 1000 + n.num));
       else if (e.mode === "league")
         e.leagues.forEach((l, li) => {
@@ -10306,6 +10308,20 @@ if (typeof module !== "undefined") module.exports = Core;
         });
     });
     return out;
+  }
+  /* 1ゲームずつの点数(左の人から見た向き)。団体戦はゲーム=試合の数なので出さない */
+  function tkGames(m) {
+    const e = m.e;
+    if (!e || e.type === "team") return "";
+    let g = [];
+    if (m.key && m.key.startsWith("b:") && e.bracket) {
+      const r = e.bracket.results[m.key.slice(2)];
+      if (r && (r.g || []).length) g = r.a === m.aId ? r.g : r.g.map((x) => (x ? [x[1], x[0]] : x));
+    } else if (Core.gamesOf) g = Core.gamesOf(e, m.aId, m.bId) || [];
+    return g
+      .filter((x) => x && (x[0] != null || x[1] != null))
+      .map((x) => `${x[0] ?? 0}-${x[1] ?? 0}`)
+      .join("  ");
   }
   function tkScore(m) {
     const o = m.o || {};
@@ -10317,7 +10333,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function tkRow(m, q) {
     const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}${esc(x.name)}</b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
     const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
-    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${esc(m.cat)} · ${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}</span>${nm(m.B, m.bId)}</div></div>`;
+    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${esc(m.cat)} · ${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
   }
   function taikaiHTML(d) {
     const ms = tkMatches(d),

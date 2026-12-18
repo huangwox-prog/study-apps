@@ -18,6 +18,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const tabs = await p.$$eval(".tk-tabs .tab", (a) => a.map((x) => x.textContent));
     ok(tabs.length === 3, `${W}: 種目のタブ ${tabs}`);
     ok((await p.$$(".tks-row")).length >= 16, `${W}: 男子シングルスの試合が並ぶ ${(await p.$$(".tks-row")).length}`);
+    const g1 = await p.$$eval(".tks-row.is-done .tks-g", (x) => x.map((y) => y.textContent));
+    ok(g1.length > 0 && g1.every((t) => /^\d+-\d+(  \d+-\d+)*$/.test(t)), `${W}: 終わった試合に1ゲームずつの点数 ${g1[0]}`);
     ok((await p.$$(".tks input:not(#tks-q), .sh-court, [data-sh='edit']")).length === 0, `${W}: 点数・コートの入力欄はない`);
     const nm = d.kids[0].players[0].name;
     await p.fill("#tks-q", nm); await p.waitForTimeout(200);
