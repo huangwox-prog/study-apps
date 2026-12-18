@@ -6900,6 +6900,8 @@ ruby.nm rt {
 .run-rest .faint { font-weight: 400; font-size: 0.8rem; }
 .tk-modebar .tk-rest { width: auto; min-width: 9em; }
 .tm-warn { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.tk-preset .tk-preset-fmt { margin-left: 8px; width: auto; padding: 2px 6px; font-size: 0.85rem; }
+.seed-row .seed-rk { margin-left: 8px; font-weight: 700; color: var(--accent); }
 
 </style></head>
 <body>
@@ -7691,7 +7693,11 @@ const Core = (() => {
       const w = outcome(e, a.id, b.id).winner;
       return w === a.id ? [[a], [b]] : w === b.id ? [[b], [a]] : null;
     };
-    const keys = [(r) => r.gw - r.gl, (r) => r.pf - r.pa];
+    /* 順位の決め方(協会の大会の要項にならう):
+       勝ったマッチの率 → (2人が並んだら)直接対戦の勝ち → 取ったゲームの率 → 取った点の率 → それでも同じなら抽選
+       差ではなく率で比べる(棄権などで試合数がちがっても公平になるように) */
+    const rate = (x, y) => (x + y ? Math.round((x / (x + y)) * 1e9) / 1e9 : 0);
+    const keys = [(r) => rate(r.gw, r.gl), (r) => rate(r.pf, r.pa)];
     const resolve = (grp, level) => {
       if (grp.length === 1) return [grp];
       if (grp.length === 2) {
@@ -7701,7 +7707,7 @@ const Core = (() => {
       if (level >= keys.length) return [grp];
       return split(grp, keys[level]).flatMap((p) => resolve(p, level + 1));
     };
-    return split(rows, (r) => r.w).flatMap((g) => resolve(g, 0));
+    return split(rows, (r) => rate(r.w, r.l)).flatMap((g) => resolve(g, 0));
   }
 
   /* ---------- トーナメント ---------- */
@@ -8858,7 +8864,7 @@ const Core = (() => {
         spreadSchools: true,
         tolerance: 0,
         tTop: 2,
-        tThird: true,
+        tThird: false, /* 3位決定戦: 協会・インターハイの全国大会は行わないので、最初は「しない」 */
         players: [],
         pairs: [],
         leagues: [],
@@ -14126,7 +14132,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return `<tr class="${r.rank === 1 && anyDone ? "top" : ""}"><td class="name-cell">${nameStack(r.p)}<span class="pschool">${esc(r.p.school)}</span></td>${cells}<td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.gw - r.gl}</td><td class="num">${r.pf - r.pa}</td><td class="rank ${r.rank === 1 ? "rank-1" : ""}">${anyDone ? r.rank : "—"}</td></tr>`;
       })
       .join("");
-    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th><th>得失<br>ゲーム</th><th>得失<br>点</th><th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${s.lots ? `<p class="tie-note">同じ順位の人は、BWF 規程の順(勝ち数 → 直接対決 → ゲーム差 → 得失点差)でも決まらなかったので、抽選で決めます。</p>` : ""}`;
+    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th><th>得失<br>ゲーム</th><th>得失<br>点</th><th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${s.lots ? `<p class="tie-note">同じ順位の人は、決め方の順(勝ったマッチの率 → 2人なら直接対戦 → 取ったゲームの率 → 取った点の率)でも決まらなかったので、抽選で決めます。</p>` : ""}`;
   }
   function scoreInputs(e, a, b, pa, pb, cur, wo, ids) {
     const games = Core.gamesOf(e, a, b);
@@ -14249,6 +14255,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       cat: `${e.cat || ""} ${lower ? "下位T" : "決勝T"}`.trim(),
       catOrder: (e.catOrder || 0) + (lower ? 0.6 : 0.5),
       createdAt: Date.now(),
+      fromLeague: e.id,
+      stage: lower ? "lower" : "final",
       tThird: e.tThird,
     });
     const pm = Core.playerMap(e);
@@ -14684,7 +14692,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (n < 2) return "";
     return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
     <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
-    <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}</span></span><select class="select" data-change="seed" data-id="${p.id}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${i + 1}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
+    <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${p.id}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${i + 1}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
   function bpanelHTML(e, st, n) {
     const A_ = sideName(e, n, 0),
@@ -17973,7 +17981,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <form class="card stack" data-form="taikai-create"><h2>新規大会の設定</h2>
       <label class="field"><span>大会名称 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
       <div class="row"><label class="field" style="flex:1"><span>開催日</span><input class="input" type="date" name="date" value="${esc(new Date().toISOString().slice(0, 10))}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
-      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b></label>`).join("")}</div></div>
+      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${i}" aria-label="${catName(sx, ty)}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select>` : ""}</label>`).join("")}</div></div>
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
 
   function makeKid(t, c, order) {
@@ -18000,7 +18008,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     App.newEvent("league", t.name, "singles", extra);
     d.getAll("ev").forEach((v, k) => {
       const ps = PRESETS[+v];
-      if (ps) makeKid(t, { sex: ps[0], type: ps[1], fmt: "1d2s", how: "tournament", cat: catName(ps[0], ps[1]) }, k + 1);
+      const fmt = Core.TEAM_FMT[d.get("fmt-" + v)] ? String(d.get("fmt-" + v)) : "1d2s";
+      if (ps) makeKid(t, { sex: ps[0], type: ps[1], fmt, how: "tournament", cat: catName(ps[0], ps[1]) }, k + 1);
     });
     Object.assign(ui, { view: "taikai", taikaiId: t.id, tkAdd: false, confirmDel: null });
     render();
@@ -18314,7 +18323,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   /* 大会の結果一覧(全部の実施種目の上位を1枚に) */
   function resultsHTML(t) {
+    // 決勝トーナメントを作ったリーグ戦は、決勝トーナメントの結果だけを出す(リーグごとの順位は並べない)
+    const hasFinal = (e) => e.mode === "league" && t.kids.some((x) => x !== e && (x.fromLeague === e.id ? x.stage !== "lower" : x.cat === `${e.cat || ""} 決勝T`.trim()));
     const rows = t.kids
+      .filter((e) => !hasFinal(e))
       .map((e) => {
         const ps = placesOf(e);
         return `<tr><th>${esc(e.cat || e.name)}<small>${e.mode === "league" ? "リーグ戦" : "トーナメント"}</small></th><td>${ps.length ? ps.map(([k, x]) => `<div class="tkr-p"><b>${esc(k)}</b><span>${x ? nm(x) : "<i>まだ</i>"}</span></div>`).join("") : "<i>まだ組み合わせがありません</i>"}</td></tr>`;

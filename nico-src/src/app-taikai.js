@@ -65,7 +65,7 @@
     <form class="card stack" data-form="taikai-create"><h2>新規大会の設定</h2>
       <label class="field"><span>大会名称 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
       <div class="row"><label class="field" style="flex:1"><span>開催日</span><input class="input" type="date" name="date" value="${esc(new Date().toISOString().slice(0, 10))}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
-      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b></label>`).join("")}</div></div>
+      <div class="field"><span>実施種目(あとから追加・削除もできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<label class="check tk-preset"><input type="checkbox" name="ev" value="${i}"><b>${catName(sx, ty)}</b>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${i}" aria-label="${catName(sx, ty)}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select>` : ""}</label>`).join("")}</div></div>
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
 
   function makeKid(t, c, order) {
@@ -92,7 +92,8 @@
     App.newEvent("league", t.name, "singles", extra);
     d.getAll("ev").forEach((v, k) => {
       const ps = PRESETS[+v];
-      if (ps) makeKid(t, { sex: ps[0], type: ps[1], fmt: "1d2s", how: "tournament", cat: catName(ps[0], ps[1]) }, k + 1);
+      const fmt = Core.TEAM_FMT[d.get("fmt-" + v)] ? String(d.get("fmt-" + v)) : "1d2s";
+      if (ps) makeKid(t, { sex: ps[0], type: ps[1], fmt, how: "tournament", cat: catName(ps[0], ps[1]) }, k + 1);
     });
     Object.assign(ui, { view: "taikai", taikaiId: t.id, tkAdd: false, confirmDel: null });
     render();
@@ -406,7 +407,10 @@
   }
   /* 大会の結果一覧(全部の実施種目の上位を1枚に) */
   function resultsHTML(t) {
+    // 決勝トーナメントを作ったリーグ戦は、決勝トーナメントの結果だけを出す(リーグごとの順位は並べない)
+    const hasFinal = (e) => e.mode === "league" && t.kids.some((x) => x !== e && (x.fromLeague === e.id ? x.stage !== "lower" : x.cat === `${e.cat || ""} 決勝T`.trim()));
     const rows = t.kids
+      .filter((e) => !hasFinal(e))
       .map((e) => {
         const ps = placesOf(e);
         return `<tr><th>${esc(e.cat || e.name)}<small>${e.mode === "league" ? "リーグ戦" : "トーナメント"}</small></th><td>${ps.length ? ps.map(([k, x]) => `<div class="tkr-p"><b>${esc(k)}</b><span>${x ? nm(x) : "<i>まだ</i>"}</span></div>`).join("") : "<i>まだ組み合わせがありません</i>"}</td></tr>`;

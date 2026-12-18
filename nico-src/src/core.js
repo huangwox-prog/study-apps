@@ -708,7 +708,11 @@ const Core = (() => {
       const w = outcome(e, a.id, b.id).winner;
       return w === a.id ? [[a], [b]] : w === b.id ? [[b], [a]] : null;
     };
-    const keys = [(r) => r.gw - r.gl, (r) => r.pf - r.pa];
+    /* 順位の決め方(協会の大会の要項にならう):
+       勝ったマッチの率 → (2人が並んだら)直接対戦の勝ち → 取ったゲームの率 → 取った点の率 → それでも同じなら抽選
+       差ではなく率で比べる(棄権などで試合数がちがっても公平になるように) */
+    const rate = (x, y) => (x + y ? Math.round((x / (x + y)) * 1e9) / 1e9 : 0);
+    const keys = [(r) => rate(r.gw, r.gl), (r) => rate(r.pf, r.pa)];
     const resolve = (grp, level) => {
       if (grp.length === 1) return [grp];
       if (grp.length === 2) {
@@ -718,7 +722,7 @@ const Core = (() => {
       if (level >= keys.length) return [grp];
       return split(grp, keys[level]).flatMap((p) => resolve(p, level + 1));
     };
-    return split(rows, (r) => r.w).flatMap((g) => resolve(g, 0));
+    return split(rows, (r) => rate(r.w, r.l)).flatMap((g) => resolve(g, 0));
   }
 
   /* ---------- トーナメント ---------- */
@@ -1875,7 +1879,7 @@ const Core = (() => {
         spreadSchools: true,
         tolerance: 0,
         tTop: 2,
-        tThird: true,
+        tThird: false, /* 3位決定戦: 協会・インターハイの全国大会は行わないので、最初は「しない」 */
         players: [],
         pairs: [],
         leagues: [],
