@@ -23,6 +23,7 @@
   function matchesOf(tid) {
     const out = [];
     kidsOf(tid).forEach((e) => {
+      if (!seen[e.id]) stampFin(e);
       const em = Core.entryMap(e),
         pm = Core.playerMap(e);
       const keys = (id) => ((em[id] && em[id].ids) || []).map((i) => pm[i]).filter(Boolean).map(pkey);
@@ -45,6 +46,66 @@
     });
     return out;
   }
+  /* ---------- 試合が終わった時刻(休み時間の計算用) ----------
+     前に見たときは終わっていなかった試合が、終わったら e.fin[key] に時刻を入れる。結果を消したら時刻も消す */
+  const seen = {}; // event id → Set(終わっている試合の key)
+  function doneKeys(e) {
+    const s = new Set();
+    if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => n.o && n.o.winner && s.add("b:" + n.mid));
+    else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => Core.outcome(e, a, b).winner && s.add("l:" + Core.keyOf(a, b)))));
+    return s;
+  }
+  function stampFin(e) {
+    if (!e || !e.taikai || e.tkShell) return false;
+    const now = doneKeys(e),
+      prev = seen[e.id];
+    seen[e.id] = now;
+    if (!prev) return false;
+    let ch = false;
+    e.fin = e.fin || {};
+    now.forEach((k) => {
+      if (!prev.has(k) && !e.fin[k]) (e.fin[k] = Date.now()), (ch = true);
+    });
+    Object.keys(e.fin).forEach((k) => {
+      if (!now.has(k)) delete e.fin[k], (ch = true);
+    });
+    return ch;
+  }
+  {
+    const save0 = App.Store.save.bind(App.Store);
+    App.Store.save = (e, ...r) => {
+      try {
+        stampFin(e);
+      } catch (_) {}
+      return save0(e, ...r);
+    };
+  }
+  /* 試合のあとの休み(分)。大会ごとに決める。決めていなければ 15分(高校の大会などでよく使われる間隔) */
+  const restMinOf = (tid) => {
+    const sh = shellOf(tid);
+    return sh && sh.restMin != null ? sh.restMin : 15;
+  };
+  /* 休み中の人: 名前|学校 → 出られるようになる時刻 */
+  function restMap(tid, list) {
+    const min = restMinOf(tid),
+      m = new Map();
+    if (!min) return m;
+    const now = Date.now();
+    (list || matchesOf(tid)).forEach((x) => {
+      const t = x.done && x.e.fin && x.e.fin[x.k];
+      if (!t) return;
+      const until = t + min * 60000;
+      if (until > now) x.keys.forEach((k) => m.set(k, Math.max(m.get(k) || 0, until)));
+    });
+    return m;
+  }
+  const hm = (t) => {
+    const d = new Date(t);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const restText = (k, until) => `${nameOfKey(k)}は ${hm(until)} から(あと${Math.max(1, Math.ceil((until - Date.now()) / 60000))}分)`;
+  App.tkRestMin = restMinOf;
+
   /* 試合中の人: 名前|学校 → その試合 */
   function busyMap(tid, list) {
     const m = new Map();
@@ -64,16 +125,23 @@
       const x = bm.get(pk);
       if (x && !(x.e.id === e.id && x.k === k)) hits.push(`${nameOfKey(pk)}は ${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}${x.court ? `(${x.court}コート)` : ""}で試合中`);
     });
-    return hits.length ? `<div class="busy-chip" role="note">かけもち: ${hits.map(esc).join(" / ")}</div>` : "";
+    const rm = restMap(e.taikai.id),
+      rest = e.fin && e.fin[k] ? [] : mine.filter((pk) => rm.has(pk)).map((pk) => restText(pk, rm.get(pk)));
+    return (hits.length ? `<div class="busy-chip" role="note">かけもち: ${hits.map(esc).join(" / ")}</div>` : "") + (rest.length ? `<div class="busy-chip rest-chip" role="note">休み中: ${rest.map(esc).join(" / ")}</div>` : "");
   };
 
   /* ---------- 試合の進行(大会の画面) ---------- */
   function runHTML(t) {
     const list = matchesOf(t.id),
       bm = busyMap(t.id, list),
-      abs = new Set((t.shell && t.shell.absent) || []);
+      abs = new Set((t.shell && t.shell.absent) || []),
+      rm = restMap(t.id, list),
+      restMin = restMinOf(t.id),
+      restOf = (x) => x.keys.filter((k) => rm.has(k));
     const live = list.filter((x) => x.live).sort((x, y) => (x.court || "").localeCompare(y.court || "", "ja", { numeric: true }));
-    const next = list.filter((x) => x.ready && !x.done && !x.live).sort((x, y) => x.order - y.order || String(x.e.catOrder).localeCompare(String(y.e.catOrder)));
+    // 休み中の人がいる試合は後ろへ(出られるようになる時刻が早い順)
+    const waitOf = (x) => Math.max(0, ...restOf(x).map((k) => rm.get(k)));
+    const next = list.filter((x) => x.ready && !x.done && !x.live).sort((x, y) => (waitOf(x) > 0) - (waitOf(y) > 0) || waitOf(x) - waitOf(y) || x.order - y.order || String(x.e.catOrder).localeCompare(String(y.e.catOrder)));
     const vs = (x) => `<b>${esc(x.A ? x.A.name : "")}</b><small>${esc(x.A ? x.A.school || "" : "")}</small> 対 <b>${esc(x.B ? x.B.name : "")}</b><small>${esc(x.B ? x.B.school || "" : "")}</small>`;
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
     const liveRows = live
@@ -85,16 +153,32 @@
       .slice(0, 24)
       .map((x) => {
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
-          ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey);
-        return `<div class="run-row ${busy.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
+          ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
+          rs = restOf(x);
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rm.get(k)))).join(" / ")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
       })
       .join("");
-    return `<section class="card stack run"><div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」と出ます。</p></div></div>
+    return `<section class="card stack run"><div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
+      <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間(大会の要項に合わせて)</span></label>
       <h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
       <h3 class="run-h">次に呼べる試合 <small>${next.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${next.length > 24 ? `<p class="faint" style="margin:0">ほか ${next.length - 24}試合</p>` : ""}</section>`;
   }
   App.tkRunHTML = (t) => (t.kids.length ? runHTML(t) : "");
   const evById = (id) => App.events()[id];
+  Ch["run-rest"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.restMin = Number(b.value) || 0;
+    App.Store.save(sh);
+    render();
+    toast(sh.restMin ? `試合のあとの休みを${sh.restMin}分にしました` : "試合のあとの休みを「なし」にしました");
+  };
+  /* 休み中の表示を、時間がたつにつれて新しくする(大会の画面を開いているときだけ・入力中は待つ) */
+  setInterval(() => {
+    const a = document.activeElement;
+    if (document.hidden || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
+    if (ui.view === "taikai" || (App.ev && App.ev() && App.ev().taikai && ui.view === "event")) render();
+  }, 30000);
   Object.assign(A, {
     "run-start": (b) => {
       const e = evById(b.dataset.id),

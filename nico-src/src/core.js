@@ -118,12 +118,18 @@ const Core = (() => {
   function isDbl(e) {
     return e.type === "doubles";
   }
-  /* 団体戦の形: 試合の順番(S=シングルス D=ダブルス)。勝ち数の過半数で勝ち */
+  /* 団体戦の形: 試合の順番(S=シングルス D=ダブルス)。勝ち数の過半数で勝ち
+     順番は大会の要項でよく使われるもの:
+       1複2単 = 複→単1→単2(国民スポーツ大会)
+       2複3単 = 複1→複2→単1→単2→単3(高校の団体戦・インターハイ予選など)
+       2複1単 = 複1→単→複2(中学校の団体戦) */
   const TEAM_FMT = {
-    "1d2s": { label: "1複2単", order: ["S1", "D1", "S2"] },
-    "2d3s": { label: "2複3単", order: ["S1", "D1", "S2", "D2", "S3"] },
+    "1d2s": { label: "1複2単", order: ["D1", "S1", "S2"] },
+    "2d3s": { label: "2複3単", order: ["D1", "D2", "S1", "S2", "S3"] },
     "2d1s": { label: "2複1単", order: ["D1", "S1", "D2"] },
   };
+  /* 前の版の順番(しまってある試合の並びを、新しい順番に入れ替えるため) */
+  const TEAM_FMT_V1 = { "1d2s": ["S1", "D1", "S2"], "2d3s": ["S1", "D1", "S2", "D2", "S3"], "2d1s": ["D1", "S1", "D2"] };
   const isTeam = (e) => e.type === "team";
   const teamOrder = (e) => (TEAM_FMT[e.teamFmt] || TEAM_FMT["1d2s"]).order;
   const subName = (k) => `第${k[1]}${k[0] === "S" ? "シングルス" : "ダブルス"}`;
@@ -2092,6 +2098,17 @@ const Core = (() => {
       e.teamFmt = TEAM_FMT[e.teamFmt] ? e.teamFmt : "1d2s";
       e.subGames = e.subGames === 1 ? 1 : 3;
       if (!e.tie || typeof e.tie !== "object") e.tie = {};
+      // 試合の順番を正式な順に直した(2026-12)。前の版でしまった試合は、名前(単1・複1…)で新しい並びに移す
+      if (e.teamOrd !== 2) {
+        const oldO = TEAM_FMT_V1[e.teamFmt],
+          newO = TEAM_FMT[e.teamFmt].order;
+        Object.values(e.tie).forEach((t) => {
+          if (!t || !Array.isArray(t.subs)) return;
+          const old = t.subs;
+          t.subs = newO.map((k) => old[oldO.indexOf(k)] || {});
+        });
+        e.teamOrd = 2;
+      }
       if (!e.teamLv || typeof e.teamLv !== "object") e.teamLv = {};
     } else {
       delete e.teamFmt;

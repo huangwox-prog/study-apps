@@ -285,9 +285,10 @@
         tb = emt[n.b],
         w = result(lvT(ta) / 5, lvT(tb) / 5),
         close = rnd() < 0.5; // 2-1 の対戦(2番目の試合だけ負けたほうが取る)
+      // 1複2単: 複 → 単1 → 単2 の順
       [
-        [[ta.members[0]], [tb.members[0]]],
         [[ta.members[1], ta.members[2]], [tb.members[1], tb.members[2]]],
+        [[ta.members[0]], [tb.members[0]]],
         [[ta.members[3]], [tb.members[3]]],
       ].forEach(([pa, pb], i) => {
         Core.tieSetPlayers(mt, n.a, n.b, i, 0, pa);
