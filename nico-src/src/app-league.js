@@ -62,6 +62,9 @@
     <div class="field"><span>分け方</span><div class="choice-grid two">
       <label class="choice"><input type="radio" name="split" value="level" data-change="split" ${e.splitMethod === "level" ? "checked" : ""}><b>ランク別</b><span class="faint">強い順に A・B・C…</span></label>
       <label class="choice"><input type="radio" name="split" value="balanced" data-change="split" ${e.splitMethod === "balanced" ? "checked" : ""}><b>どのリーグも同じ強さ</b><span class="faint">強い人が各リーグに1人ずつ</span></label></div></div>
+    <div class="field"><span>途中で棄権した人の成績</span><div class="choice-grid two">
+      <label class="choice"><input type="radio" name="wo-rule" value="keep" data-change="wo-rule" ${e.woRule !== "delete" ? "checked" : ""}><b>相手の勝ちとして残す</b><span class="faint">ほかの試合もそのまま</span></label>
+      <label class="choice"><input type="radio" name="wo-rule" value="delete" data-change="wo-rule" ${e.woRule === "delete" ? "checked" : ""}><b>全部消す(BWFの規程)</b><span class="faint">その人の試合は誰の成績にも入れない</span></label></div></div>
     <label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校は、なるべく別のリーグへ</label>
     ${unp.length ? `<div class="confirm"><b>ペアになっていない人が ${unp.length}人います。</b>選手の画面で、2人を選んでペアにしてください。</div>` : ""}
     ${ui.confirm === "reassign" ? `<div class="confirm"><b>いまのリーグ分けを消して、分け直します。</b>入れた結果は残りますが、組み合わせが変わると使われないものも出ます。<button class="btn btn-primary btn-sm" data-action="auto-yes">分け直す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : ""}
@@ -96,7 +99,7 @@
             return `<td class="${win ? "win" : "lose"}"><span class="mark">${win ? "○" : "●"}</span><span class="sc num">${esc(App.xlScore(e, o).replace("－", "-"))}</span></td>`;
           })
           .join("");
-        return `<tr class="${r.rank === 1 && anyDone ? "top" : ""}"><td class="name-cell">${nameStack(r.p)}<span class="pschool">${esc(r.p.school)}</span></td>${cells}<td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.gw - r.gl}</td><td class="num">${r.pf - r.pa}</td><td class="rank ${r.rank === 1 ? "rank-1" : ""}">${anyDone ? r.rank : "—"}</td></tr>`;
+        return `<tr class="${r.rank === 1 && anyDone ? "top" : ""}${r.out ? " is-out" : ""}"><td class="name-cell">${nameStack(r.p)}<span class="pschool">${esc(r.p.school)}</span></td>${cells}<td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.gw - r.gl}</td><td class="num">${r.pf - r.pa}</td><td class="rank ${r.rank === 1 ? "rank-1" : ""}">${anyDone ? r.rank : "—"}</td></tr>`;
       })
       .join("");
     return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th><th>得失<br>ゲーム</th><th>得失<br>点</th><th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${s.lots ? `<p class="tie-note">同じ順位の人は、決め方の順(勝ったマッチの率 → 2人なら直接対戦 → 取ったゲームの率 → 取った点の率)でも決まらなかったので、抽選で決めます。</p>` : ""}`;
@@ -923,6 +926,12 @@
     },
   });
   Object.assign(Ch, {
+    "wo-rule": (t) => {
+      const e = ev();
+      e.woRule = t.value === "delete" ? "delete" : "keep";
+      commit();
+      render();
+    },
     split: (t) => {
       const e = ev();
       e.splitMethod = t.value === "balanced" ? "balanced" : "level";

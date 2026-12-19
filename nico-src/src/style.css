@@ -7003,3 +7003,6 @@ body.board-on { overflow: hidden; }
   .page > .tk-hero.tk-live ~ .run { order: -1; }
   .tk-hero.tk-live .tk-jump { display: none; }
 }
+
+/* リーグで途中棄権した人(BWFどおり成績を消す設定のとき) */
+.hoshi tr.is-out td { opacity: 0.5; }

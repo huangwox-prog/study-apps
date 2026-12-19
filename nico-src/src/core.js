@@ -324,7 +324,7 @@ const Core = (() => {
       const st = standings(e, l);
       st.sorted.forEach((r) => {
         prev[r.id] = li;
-        ranked.push({ id: r.id, rank: st.finished ? r.rank : 99, w: r.w, l: r.l, gd: r.gw - r.gl, pd: r.pf - r.pa, rate: r.played ? r.w / r.played : 0 });
+        ranked.push({ id: r.id, rank: st.finished && typeof r.rank === "number" ? r.rank : 99, w: r.w, l: r.l, gd: r.gw - r.gl, pd: r.pf - r.pa, rate: r.played ? r.w / r.played : 0 });
       });
     });
     entries(e).forEach((p) => {
@@ -699,19 +699,30 @@ const Core = (() => {
     });
   }
 
-  /* ---------- 順位 (BWF 一般競技規程 16.2) ---------- */
+  /* ---------- 順位 (BWF 一般競技規程 16.2) ----------
+     途中で棄権した人(どれか1試合でも棄権・不戦敗)の扱いは、大会ごとに本部が選ぶ(e.woRule。にこ先生の判断: 大会によって厳しさがちがう)
+       "keep"(最初の設定・前からの動き): 相手の勝ち(必要ゲーム数×点数 対 0)として数え、ほかの試合もそのまま
+       "delete": BWF 16.2.5 どおり、その人の試合は全部消す(どの人の成績にも入れない)。その人の順位は「棄権」 */
   function standings(e, league) {
     const em = entryMap(e);
     const ids = league.ids.filter((id) => em[id]);
     const rows = ids.map((id, order) => ({ id, p: em[id], order, played: 0, w: 0, l: 0, gw: 0, gl: 0, pf: 0, pa: 0 }));
     const byId = {};
     rows.forEach((r) => (byId[r.id] = r));
+    const out = new Set();
+    if (e.woRule === "delete")
+      for (let i = 0; i < ids.length; i++)
+        for (let j = i + 1; j < ids.length; j++) {
+          const w = woOf(e, ids[i], ids[j]);
+          if (w === ids[i] || w === ids[j]) out.add(w);
+        }
     let finished = 0;
     for (let i = 0; i < ids.length; i++)
       for (let j = i + 1; j < ids.length; j++) {
         const o = outcome(e, ids[i], ids[j]);
         if (!o.winner) continue;
         finished++;
+        if (out.has(ids[i]) || out.has(ids[j])) continue;
         const A = byId[ids[i]],
           B = byId[ids[j]];
         A.played++;
@@ -732,7 +743,10 @@ const Core = (() => {
           A.l++;
         }
       }
-    const tiers = rankTiers(e, rows);
+    const tiers = rankTiers(
+      e,
+      rows.filter((r) => !out.has(r.id))
+    );
     const sorted = [];
     tiers.forEach((t) => {
       const rank = sorted.length + 1;
@@ -742,6 +756,14 @@ const Core = (() => {
         sorted.push(r);
       });
     });
+    rows
+      .filter((r) => out.has(r.id))
+      .forEach((r) => {
+        r.rank = "棄権";
+        r.out = true;
+        r.lots = false;
+        sorted.push(r);
+      });
     return {
       rows,
       sorted,
@@ -764,11 +786,10 @@ const Core = (() => {
       const w = outcome(e, a.id, b.id).winner;
       return w === a.id ? [[a], [b]] : w === b.id ? [[b], [a]] : null;
     };
-    /* 順位の決め方(協会の大会の要項にならう):
-       勝ったマッチの率 → (2人が並んだら)直接対戦の勝ち → 取ったゲームの率 → 取った点の率 → それでも同じなら抽選
-       差ではなく率で比べる(棄権などで試合数がちがっても公平になるように) */
-    const rate = (x, y) => (x + y ? Math.round((x / (x + y)) * 1e9) / 1e9 : 0);
-    const keys = [(r) => rate(r.gw, r.gl), (r) => rate(r.pf, r.pa)];
+    /* 順位の決め方(BWF 一般競技規程 16.2。日本バドミントン協会の大会運営規程にはリーグの順位の条文がなく、要項で決める):
+       勝ったマッチの数 → (2人が並んだら)直接対戦の勝ち → 得失ゲーム「差」 → 得失点「差」(途中で2人に絞れたらそのつど直接対戦) → それでも同じなら抽選
+       (12/19 まで「率」で比べていたのを、規程どおり「差」に直した。表に出している数字も差) */
+    const keys = [(r) => r.gw - r.gl, (r) => r.pf - r.pa];
     const resolve = (grp, level) => {
       if (grp.length === 1) return [grp];
       if (grp.length === 2) {
@@ -778,7 +799,7 @@ const Core = (() => {
       if (level >= keys.length) return [grp];
       return split(grp, keys[level]).flatMap((p) => resolve(p, level + 1));
     };
-    return split(rows, (r) => rate(r.w, r.l)).flatMap((g) => resolve(g, 0));
+    return split(rows, (r) => r.w).flatMap((g) => resolve(g, 0));
   }
 
   /* ---------- トーナメント ---------- */

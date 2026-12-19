@@ -403,7 +403,7 @@
     } else if (e.mode === "league")
       e.leagues.forEach((l, li) => {
         const s = Core.standings(e, l);
-        s.sorted.slice(0, 3).forEach((r) => out.push([`${Core.letter(li)}リーグ ${s.finished >= s.total && s.total ? r.rank + "位" : "(途中)"}`, r.p]));
+        s.sorted.slice(0, 3).forEach((r) => out.push([`${Core.letter(li)}リーグ ${s.finished >= s.total && s.total ? (r.out ? "棄権" : r.rank + "位") : "(途中)"}`, r.p]));
       });
     return out;
   }
