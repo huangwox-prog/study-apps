@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const src = join(root, "src"), out = join(root, "nico-new");
@@ -12,46 +13,48 @@ const rd = (n) => readFileSync(join(src, n), "utf8");
 // 画面の土台(前の app-base.js)は src/base/ に機能ごとに分けてある。名前の順につなげて1つの (() => { ... })() にもどす
 const css = rd("style.css"), core = rd("core.js"), a = readdirSync(join(src, "base")).filter((n) => n.endsWith(".js")).sort().map((n) => rd("base/" + n)).join(""), b = rd("app-league.js"), c = rd("app-practice.js"), st = rd("app-stats.js"), tk = rd("app-taikai.js"), ss = rd("app-scoresheet.js"), tm = rd("app-team.js"), tr = rd("app-taikai-run.js"), tx = rd("app-taikai-extra.js"), tx2 = rd("app-taikai-entry.js"), d = rd("app-roster.js"), cloud = rd("cloud.js"), share = rd("share.js"), refp = rd("ref.js"), enp = rd("entry.js"), odp = rd("order.js"), qr = rd("vendor-qrcode.js"), ash = rd("app-share.js"), ppg = rd("print-pages.js"), head = rd("head.html").trim(), splash = rd("splash.html").trim();
 
+/* 軽くする: esbuild があれば、JS と CSS の説明(コメント)・空白を取り、中の名前を短くする(画面に出る文字・動きは同じ)
+   esbuild はこのフォルダか ESBUILD_DIR、/home/claude/tools の node_modules から探す。なければそのまま(--no-min でも、そのまま) */
+let esb = null;
+if (!process.argv.includes("--no-min")) {
+  try {
+    const req = createRequire(import.meta.url);
+    esb = req(req.resolve("esbuild", { paths: [root, process.env.ESBUILD_DIR || "", "/home/claude/tools"].filter(Boolean) }));
+  } catch (x) {
+    console.log("(esbuild が見つからないので、小さくしないで作ります)");
+  }
+}
+const mini = (code, loader) => (esb ? esb.transformSync(code, { loader, minify: true, target: loader === "css" ? ["safari15", "chrome100"] : "es2020", charset: "utf8", legalComments: "none" }).code.trim() : code);
+const J = (...xs) => xs.join("\n");
+const CSS = mini(css, "css"),
+  CORE = mini(core, "js"),
+  CLOUD = mini(J(cloud, share, refp, enp, odp), "js"),
+  QR = mini(qr, "js"),
+  APP = mini(J(a, b, c, st, tk, ss, tm, tr, tx, tx2, d, ash, ppg, "App.boot();"), "js");
+
 // 公開ページ用:ログイン(Supabase)の部品を入れる。claude.ai 版には入れない
 const page = (withCloud) => `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${head}
 <style>
-${css}
+${CSS}
 </style></head>
 <body>
 ${withCloud ? splash + "\n" : ""}<div class="bg-glow"></div><div class="bg-ring"></div>
 <div id="app"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="print-area"></div>
 <script>
-${core}
+${CORE}
 </script>
 ${withCloud ? `<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-${cloud}
-${share}
-${refp}
-${enp}
-${odp}
+${CLOUD}
 </script>
 <script>
-${qr}
+${QR}
 </script>
 ` : ""}<script>
-${a}
-${b}
-${c}
-${st}
-${tk}
-${ss}
-${tm}
-${tr}
-${tx}
-${tx2}
-${d}
-${ash}
-${ppg}
-App.boot();
+${APP}
 </script>
 </body></html>`;
 

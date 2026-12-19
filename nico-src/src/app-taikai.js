@@ -140,7 +140,7 @@
     const rows = t.kids
       .map((x) => {
         const q = Core.totals(x),
-          n = (x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0;
+          n = (x.type === "team" ? Core.entries(x).length : x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0;
         const st = !n ? "選手を入れる" : x.mode === "league" ? (x.leagues && x.leagues.length ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前") : x.bracket ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前";
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
