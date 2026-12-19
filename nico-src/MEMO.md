@@ -443,3 +443,12 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - `.card` の `backdrop-filter`(後ろのぼかし)をやめた。iPad の Safari で重く、固まる原因になっていた。見た目はほぼ同じ(差 0.01% 未満)。
   上のバー(.topbar)とリーグの切り替え(.league-switch)のぼかしは、1枚ずつで下を文字が流れるので残している。
 - 見比べ: `tests/cssdiff.cjs`(全部の画面・ボタンを押した先の、全要素のスタイルと位置を前後で比べる)。
+
+## アドレスの引っ越し(2026-12-20 nico-system.com へ)
+- ドメイン nico-system.com は Cloudflare Registrar で取得(年11.17ドル、自動更新)。DNS は Cloudflare で A 4つ(185.199.108〜111.153)と www の CNAME(huangwox-prog.github.io)。どれも「DNS only」(灰色の雲)。オレンジにすると GitHub の https 証明書が取れなくなる
+- 本体はリポジトリ huangwox-prog/nico-system(GitHub Pages、CNAME あり)。`node build.mjs --root` で ../../nico-system/ に index.html・sw.js・アイコンを書き出す → そのリポジトリで commit・push
+- 前のアドレス(study-apps/nico/)は同じ画面+先頭に「転送の入口」(build.mjs の GATE)。運ぶデータ(ログインせずに作った試合・ログインのしるし)がない人は、すぐ新しいアドレスへ転送(?code= と # も渡す)。データがある人は前のアドレスで開き、はじめの画面の「新しいアドレスへ移る」を1回押すと、新しい画面を開いて postMessage で試合・ログイン・設定を運び(上書きしない)、前の画面が新しいアドレスへ移る。移った端末には nico-moved=1 を置き、次からは転送
+- Supabase の Site URL は https://nico-system.com/、Redirect URLs に https://nico-system.com/** を追加(前の2つも残す)。Turnstile の hostname に nico-system.com を追加(前のも残す)
+- 課金の戻り先 APP_URL(Supabase の Secrets)はまだ前のアドレス。本番課金を始める前に https://nico-system.com/ に変える
+- 規約ページ(study-apps/loveall/)は前のアドレスのまま
+- テスト: tests/moveto.cjs(2つのアドレスを本番どおりに並べて、Chromium と WebKit で通しで確認)

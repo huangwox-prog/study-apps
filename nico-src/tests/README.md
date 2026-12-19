@@ -29,3 +29,4 @@
 | `precohost.cjs` | サーバーのSQLを流す前でも壊れないこと |
 
 全部 `NG` が出ずに「エラーなし」で終われば合格。計算部のテストは今までどおり `src/test.html` をブラウザで開く(`PASS 86` など)。
+- `moveto.cjs` … アドレスの引っ越し(nico-system.com へ)を、前と新しいアドレスの組み合わせで通しで確認(Chromium・WebKit)

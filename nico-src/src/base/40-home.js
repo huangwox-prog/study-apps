@@ -25,7 +25,7 @@
         mine = list.filter((x) => x.guestMade || x.guestSample),
         old = list.filter((x) => !x.guestMade && !x.guestSample);
       return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
-    ${moveNoticeHTML(list.filter((x) => !x.guestSample))}
+    ${moveNoticeHTML()}
     <section class="guest-bar"><div><b>ログインせずに使っています</b><span>${
       !GUEST_LIMITS
         ? "データはこの端末だけに保存されます。ログインすると、PCとスマホで同じデータを使えて、マイ選手・選手用コードも使えます。"
@@ -48,7 +48,7 @@
     }
     const old = list.filter(isLegacy),
       cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
-    return `${welcomeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    return `${moveNoticeHTML()}${welcomeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button></div></div>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
@@ -101,67 +101,98 @@
     <div class="row"><button class="btn btn-ghost btn-sm" data-action="legacy-in-all">全部を上の一覧に戻す</button></div>
     <div class="event-grid">${old.map((x) => `<div class="legacy-item">${eventCardHTML(x)}<button class="btn btn-ghost btn-sm" data-action="legacy-in" data-id="${esc(x.id)}">上の一覧に戻す</button></div>`).join("")}</div></div></details>`;
   }
-  /* ===== アドレスの引っ越し(独自ドメインへ) =====
-     ログインせずに作った試合は、この端末のこのアドレスだけに保存されている。
-     引っ越すと新しいアドレスでは見えないので、前もって知らせ、「アカウントに取り込む」か「新しいアドレスへ移す」で運べるようにする。
-     MOVE.to(新しいアドレス)・MOVE.date(切りかえ日)は、決まったら入れる */
-  const MOVE = { to: "", date: "" };
+  /* ===== アドレスの引っ越し(独自ドメイン nico-system.com へ。2026-12-20) =====
+     ブラウザの保存(ログインせずに作った試合・ログイン中のしるし)は、アドレスごとに別。
+     前のアドレスで開いた人は、
+       ・運ぶものがない人 → 画面を出す前に新しいアドレスへ自動で転送(head の gateway。build.mjs で前のアドレス用にだけ入れる)
+       ・運ぶものがある人 → はじめの画面の上の「新しいアドレスへ移る」を1回押すと、試合とログインを持って移る
+     前のアドレスもそのまま使える(押さなければ今までどおり) */
+  const MOVE = { to: "https://nico-system.com/" };
   const OLD_ORIGIN = "https://huangwox-prog.github.io";
   App.MOVE = MOVE;
-  function moveNoticeHTML(mine) {
-    if (!mine.length || !(App.forceOldSite || location.origin === OLD_ORIGIN)) return "";
-    try {
-      // ゲストの試合がある端末の数をはかる(中身は送らない。1日1回)
-      const d = new Date().toISOString().slice(0, 10);
-      if (window.goatcounter && window.goatcounter.count && localStorage.getItem("nico-guest-ping") !== d) {
-        window.goatcounter.count({ path: "guest-local-events", title: `ゲストの試合 ${mine.length}件`, event: true });
-        localStorage.setItem("nico-guest-ping", d);
-      }
-    } catch (x) {}
-    return `<section class="card stack move-note"><b>📣 ${MOVE.date ? esc(MOVE.date) + "に" : "近日中に"}、にこシステムのアドレスが変わります</b><span>ログインせずに作った試合(この端末に${mine.length}件)は、新しいアドレスでは見えなくなります。続けて使うには、どちらかをしてください。</span>
-      <ol style="margin:0;padding-left:1.3em"><li>「ログイン・新規登録」してから、はじめの画面の下の「アカウントに取り込む」を押す(おすすめ。スマホとPCで同じデータを使えます)</li>${MOVE.to ? `<li>ログインしないなら、下の「新しいアドレスへ移す」を押す</li>` : ""}</ol>
-      <div class="row"><button class="btn btn-primary btn-sm" data-action="go-login">ログイン・新規登録</button>${MOVE.to ? `<button class="btn btn-secondary btn-sm" data-action="move-out">新しいアドレスへ移す</button>` : ""}</div></section>`;
+  const isOld = () => !!MOVE.to && (App.forceOldSite || location.origin === OLD_ORIGIN);
+  /* 運ぶもの: ログインせずに作った試合とその控え、ログインせずに使う設定、見た目の設定、ログイン中のしるし */
+  const MOVE_KEYS = (k) => k === LS_KEY || k === BACKUP_KEY || k === THEME_KEY || /^(clear-guest|clear-guest-made|nico-grade-order)$/.test(k) || /^sb-[a-z0-9]+-auth-token$/.test(k);
+  function moveNoticeHTML() {
+    if (!isOld()) return "";
+    const host = new URL(MOVE.to).host;
+    return `<section class="card stack move-note"><b>📣 にこシステムは <span style="white-space:nowrap">${esc(host)}</span> に引っ越しました</b><span>下のボタンを押すと、この端末の試合とログインをそのまま持って、新しいアドレスへ移ります。ブックマークやホーム画面のアイコンは、移ったあとで新しいアドレスから付け直してください。</span>
+      <div class="row"><button class="btn btn-primary btn-sm" data-action="move-out">新しいアドレスへ移る</button></div></section>`;
   }
-  /* 前のアドレス → 新しいアドレスへ、この端末の試合を運ぶ(新しいアドレスの画面を開いて、そこへ渡す) */
+  /* 前のアドレス → 新しいアドレスへ、この端末のデータを運ぶ(新しいアドレスの画面を開いて、そこへ渡す) */
   App.A["move-out"] = () => {
     if (!MOVE.to) return;
     const to = new URL(MOVE.to),
       w = window.open(to.href.replace(/#.*$/, "") + "#move-in", "_blank");
     if (!w) return toast("新しい画面を開けませんでした。ポップアップを許可してください");
+    let done = false;
     const onMsg = (ev) => {
-      if (ev.origin !== to.origin || !ev.data || ev.data.type !== "nico-move-ready") return;
-      let data = "";
-      try {
-        data = localStorage.getItem(LS_KEY) || "";
-      } catch (x) {}
-      w.postMessage({ type: "nico-move", data }, to.origin);
-      removeEventListener("message", onMsg);
+      if (ev.origin !== to.origin || !ev.data) return;
+      if (ev.data.type === "nico-move-ready") {
+        const data = {};
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (MOVE_KEYS(k)) data[k] = localStorage.getItem(k);
+          }
+        } catch (x) {}
+        w.postMessage({ type: "nico-move", v: 2, data }, to.origin);
+      } else if (ev.data.type === "nico-move-done") {
+        done = true;
+        removeEventListener("message", onMsg);
+        try {
+          localStorage.setItem("nico-moved", "1");
+        } catch (x) {}
+        try {
+          w.close();
+        } catch (x) {}
+        location.replace(to.href.replace(/#.*$/, "") + "#moved=" + (ev.data.got | 0));
+      }
     };
     addEventListener("message", onMsg);
+    setTimeout(() => {
+      if (!done) toast("うまく移れませんでした。ログインして「アカウントに取り込む」を使うか、Safari・Chromeで開き直してください", 8000);
+    }, 15000);
   };
-  /* 新しいアドレス側: 前のアドレスから試合を受けとる(前のアドレスから開かれたときだけ) */
+  /* 新しいアドレス側: 前のアドレスから受けとる(前のアドレスから開かれたときだけ。元のデータは上書きしない) */
   if (location.hash === "#move-in" && window.opener && location.origin !== OLD_ORIGIN) {
     addEventListener("message", (ev) => {
       if (ev.origin !== OLD_ORIGIN || !ev.data || ev.data.type !== "nico-move") return;
       let got = 0;
       try {
-        const inc = JSON.parse(ev.data.data || "{}") || {},
-          cur = JSON.parse(localStorage.getItem(LS_KEY) || "{}") || {};
+        const inc = ev.data.v === 2 ? ev.data.data || {} : { [LS_KEY]: ev.data.data || "" };
         Object.keys(inc).forEach((k) => {
-          if (!cur[k]) {
-            cur[k] = inc[k];
-            got++;
-          }
+          if (!MOVE_KEYS(k) || typeof inc[k] !== "string") return;
+          if (k === LS_KEY || k === BACKUP_KEY) {
+            const a = JSON.parse(inc[k] || "{}") || {},
+              cur = JSON.parse(localStorage.getItem(k) || "{}") || {};
+            Object.keys(a).forEach((id) => {
+              if (!cur[id]) {
+                cur[id] = a[id];
+                if (k === LS_KEY && !(a[id] && a[id].guestSample)) got++;
+              }
+            });
+            localStorage.setItem(k, JSON.stringify(cur));
+          } else if (localStorage.getItem(k) == null) localStorage.setItem(k, inc[k]);
         });
-        localStorage.setItem(LS_KEY, JSON.stringify(cur));
       } catch (x) {}
       history.replaceState(null, "", location.pathname);
-      alert(got ? `前のアドレスから ${got} 件の試合を移しました` : "移す試合はありませんでした(もう移してあります)");
-      location.reload();
+      try {
+        ev.source.postMessage({ type: "nico-move-done", got }, OLD_ORIGIN);
+      } catch (x) {}
+      setTimeout(() => location.reload(), 1500); // 前の画面が閉じてくれなかったとき
     });
     try {
       window.opener.postMessage({ type: "nico-move-ready" }, OLD_ORIGIN);
     } catch (x) {}
+  }
+  /* 移ったあと: 何件移ったかを知らせる */
+  {
+    const m = /^#moved=(\d+)$/.exec(location.hash);
+    if (m) {
+      history.replaceState(null, "", location.pathname + location.search);
+      setTimeout(() => toast(+m[1] ? `前のアドレスから ${m[1]} 件の試合を移しました` : "新しいアドレスに移りました"), 600);
+    }
   }
   /* 規約などへのリンク(はじめの画面のいちばん下) */
   function legalFooter() {
