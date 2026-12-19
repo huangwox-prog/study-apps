@@ -273,6 +273,7 @@
                   myMs = cur.ms && cur.ms[me];
                 // 読みこみで足される決まった項目(学年など)で違って見えないように、同じ形にそろえてから比べる
                 const K = (x) => Core.structKey(Object.assign(Core.migrate(clone(x)), { id }));
+                const snap0 = App.tkScoreSnap && cur.taikai && !cur.tkShell ? App.tkScoreSnap(cur) : null;
                 if (K(S) === K(B)) {
                   if (Core.mergeShared(cur, S, B)) this.lsWrite();
                 } else {
@@ -287,6 +288,7 @@
                 cur.ms = Object.assign({}, S.ms || {}, myMs !== undefined ? { [me]: myMs } : {});
                 if (snap.rev != null) this.rev.set(id, snap.rev);
                 this.base.set(id, clone(S));
+                if (snap0 && App.tkScoreArrived) App.tkScoreArrived(id, snap0);
                 render();
               } else if (!snap.exists && owner) {
                 // 主催が消したか、外された
@@ -411,6 +413,15 @@
       if (rev != null) this.rev.set(id, rev);
       const prev = this.base.get(id);
       let changed = false;
+      // 大会の実施種目: ほかの端末(審判・ほかの先生)から点数が届いたら知らせる。比べるため、今の点数を写しておく
+      const snap = App.tkScoreSnap && events[id] && events[id].taikai && !events[id].tkShell ? App.tkScoreSnap(events[id]) : null;
+      try {
+        return this.apply2(id, d, prev, changed);
+      } finally {
+        if (snap && events[id] && App.tkScoreArrived) App.tkScoreArrived(id, snap);
+      }
+    },
+    apply2(id, d, prev, changed) {
       if (!events[id] || (d.updatedAt || 0) >= (events[id].updatedAt || 0)) {
         changed = JSON.stringify(events[id] || null) !== JSON.stringify(d);
         events[id] = d;

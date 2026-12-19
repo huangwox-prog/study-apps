@@ -74,6 +74,15 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const lr = await R2.evaluate(([id, k]) => window.__mockdb.events.find((r) => r.id === id).data.results[k], [ids.lg, ids.lk]);
     ok(lr && JSON.stringify(lr.g[0]) === "[13,15]", "リーグ: 点数が入った " + JSON.stringify(lr));
   }
+  // 主催者: 審判用QRを作り直すと、前のQRは使えない
+  await T.evaluate(() => { const sh = Object.values(App.events()).find((x) => x.tkShell); Object.assign(App.ui, { view: "taikai", taikaiId: sh.taikai.id }); App.render(); });
+  await T.waitForTimeout(200);
+  await T.click('[data-action="ref-ask"]'); await T.click('[data-action="ref-new"]'); await T.waitForTimeout(500);
+  const nc = await T.evaluate(() => Object.values(App.events()).find((x) => x.tkShell).refCode);
+  ok(nc && nc !== pr.code, "主催者: 審判用QRを作り直した " + nc);
+  const O = await ctx.newPage(); O.on("pageerror", (e) => errs.push(e.message));
+  await O.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781")); await O.waitForTimeout(800);
+  ok(/このQRは使えません/.test(await O.textContent(".rf-wrap")), "前の用紙のQRは使えない");
   await R.screenshot({ path: "/tmp/ref-done.png" });
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close(); srv.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);

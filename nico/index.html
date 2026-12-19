@@ -6939,6 +6939,21 @@ body.board-on { overflow: hidden; }
 .ss-title .ss-qr { margin-left: auto; display: flex; align-items: center; gap: 2mm; font-weight: 400; }
 #print-area .ss-qr svg, .ss-qr svg { width: 20mm !important; height: 20mm !important; max-width: 20mm !important; max-height: 20mm !important; display: block; flex: none; }
 .ss-title .ss-qr small { font-size: 7pt; font-weight: 400; line-height: 1.3; white-space: nowrap; }
+/* 届いた点数 */
+.inlog-n { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 999px; background: var(--error, #d33); color: #fff; font-size: .78rem; line-height: 1.4em; text-align: center; }
+.inlog { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-soft); }
+.inlog ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+.inlog li { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.inlog li.is-new { font-weight: 650; }
+.inlog li.is-new .inlog-t::before { content: "●"; color: var(--error, #d33); font-size: .6rem; margin-right: 3px; vertical-align: middle; }
+.inlog-t { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; }
+.inlog-m { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: .9rem; }
+.inlog-m b { font-variant-numeric: tabular-nums; }
+/* 審判用QRの作り直し */
+.ref-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+/* タイムテーブルの遅れ */
+.plan-dl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-soft); }
+.plan-dl.is-late b { color: var(--error, #d33); }
 
 </style></head>
 <body>
@@ -11858,6 +11873,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                   myMs = cur.ms && cur.ms[me];
                 // 読みこみで足される決まった項目(学年など)で違って見えないように、同じ形にそろえてから比べる
                 const K = (x) => Core.structKey(Object.assign(Core.migrate(clone(x)), { id }));
+                const snap0 = App.tkScoreSnap && cur.taikai && !cur.tkShell ? App.tkScoreSnap(cur) : null;
                 if (K(S) === K(B)) {
                   if (Core.mergeShared(cur, S, B)) this.lsWrite();
                 } else {
@@ -11872,6 +11888,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 cur.ms = Object.assign({}, S.ms || {}, myMs !== undefined ? { [me]: myMs } : {});
                 if (snap.rev != null) this.rev.set(id, snap.rev);
                 this.base.set(id, clone(S));
+                if (snap0 && App.tkScoreArrived) App.tkScoreArrived(id, snap0);
                 render();
               } else if (!snap.exists && owner) {
                 // 主催が消したか、外された
@@ -11996,6 +12013,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (rev != null) this.rev.set(id, rev);
       const prev = this.base.get(id);
       let changed = false;
+      // 大会の実施種目: ほかの端末(審判・ほかの先生)から点数が届いたら知らせる。比べるため、今の点数を写しておく
+      const snap = App.tkScoreSnap && events[id] && events[id].taikai && !events[id].tkShell ? App.tkScoreSnap(events[id]) : null;
+      try {
+        return this.apply2(id, d, prev, changed);
+      } finally {
+        if (snap && events[id] && App.tkScoreArrived) App.tkScoreArrived(id, snap);
+      }
+    },
+    apply2(id, d, prev, changed) {
       if (!events[id] || (d.updatedAt || 0) >= (events[id].updatedAt || 0)) {
         changed = JSON.stringify(events[id] || null) !== JSON.stringify(d);
         events[id] = d;
@@ -18441,7 +18467,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
     ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「選手用コード」を選手に見せると、選手は自分のスマホで全部の実施種目の組み合わせ・自分の試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}
-    ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div></section>` : ""}
+    ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}
     ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
     ${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}
     ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
@@ -19422,7 +19448,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
-    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button></h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
+    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間(大会の要項に合わせて)。種目ごとに変えるときは、その種目の画面の上で</span></label>
       <h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
       <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
@@ -19965,8 +19991,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // 早く空いたコートに、呼べる試合を順に入れていく(同じ選手は休みを空ける・同じ試合の前の回が終わってから)
     const free = Array.from({ length: courts }, () => t0);
     const busy = new Map(); // 人 → 出られる時刻
-    const left = items.slice().sort((a, b) => a.order - b.order || (a.e.catOrder || 0) - (b.e.catOrder || 0));
+    let left = items.slice().sort((a, b) => a.order - b.order || (a.e.catOrder || 0) - (b.e.catOrder || 0));
     const out = [];
+    /* 今の時刻から組み直す: 終わった試合は外し(終わった時刻を使う)、試合中の試合はそのコートを半分の時間ふさぐ。残りを今から入れる */
+    if (opt.now) {
+      const st = new Map((App.tkMatchesOf ? App.tkMatchesOf(tid) : []).map((m) => [m.e.id + "|" + m.k, m]));
+      free.fill(opt.now);
+      left = left.filter((it) => {
+        const m = st.get(it.e.id + "|" + it.key);
+        if (!m || (!m.done && !m.live)) return true;
+        if (m.done) {
+          it.end = Math.min(opt.now, (it.e.fin || {})[it.key] || opt.now);
+          it.state = "done";
+        } else {
+          it.end = opt.now + it.dur / 2;
+          it.state = "live";
+          it.court = parseInt(m.court, 10) || 0;
+          if (it.court >= 1 && it.court <= courts) free[it.court - 1] = Math.max(free[it.court - 1], it.end);
+        }
+        it.people.forEach((p) => busy.set(p, Math.max(busy.get(p) || 0, it.end + it.rest)));
+        return false;
+      });
+    }
     let guard = 0;
     while (left.length && guard++ < 5000) {
       const ci = free.indexOf(Math.min(...free)),
@@ -19995,6 +20041,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     return out;
   }
+  /* 遅れの目安: 最後に終わった5試合の「終わった時刻 − 予定の終わり」の平均(分)。終わった試合がなければ null */
+  function delayOf(tid, o) {
+    const pl = planOf(tid, o);
+    const d = pl
+      .map((it) => ({ fin: (it.e.fin || {})[it.key], end: it.end }))
+      .filter((x) => x.fin)
+      .sort((a, b) => b.fin - a.fin)
+      .slice(0, 5);
+    if (!d.length) return null;
+    return Math.round(d.reduce((s, x) => s + (x.fin - x.end), 0) / d.length / 60000);
+  }
+  App.tkDelay = (tid) => {
+    const sh = shellOf(tid);
+    return sh ? delayOf(tid, Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60 }, sh.plan || {})) : null;
+  };
+  const delayText = (m) => (m == null ? "" : Math.abs(m) < 5 ? "ほぼ予定どおり" : m > 0 ? `予定より約${m}分遅れ` : `予定より約${-m}分早い`);
   function planHTML(tid) {
     const sh = shellOf(tid);
     if (!sh) return "";
@@ -20002,7 +20064,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const open = !!ui.tkPlanOpen;
     let body = "";
     if (open) {
-      const pl = planOf(tid, o);
+      const dl = delayOf(tid, o);
+      const re = !!ui.tkPlanNow && dl != null;
+      const pl = planOf(tid, re ? Object.assign({}, o, { now: Date.now() }) : o);
       const nm = (it, side) => {
         const p = side ? it.B : it.A;
         if (p) return `${esc(p.name)}${sch(p) ? `<small>${esc(sch(p))}</small>` : ""}`;
@@ -20010,11 +20074,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return d ? `<i class="faint">${esc(no(d))}の勝者</i>` : `<i class="faint">未定</i>`;
       };
       const last = pl.length ? Math.max(...pl.map((x) => x.end)) : 0;
+      const dlRow =
+        dl == null
+          ? ""
+          : `<div class="plan-dl ${dl >= 5 ? "is-late" : ""}"><b>${delayText(dl)}</b><span class="faint">(最後に終わった試合から)</span><label class="check"><input type="checkbox" data-change="plan-now" ${re ? "checked" : ""}> 残りの試合を今の時刻から組み直す</label></div>`;
       body = pl.length
-        ? `<p class="faint" style="margin:0">試合 ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
+        ? `${dlRow}<p class="faint" style="margin:0">${re ? "残りの試合" : "試合"} ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
             .sort((a, b) => a.start - b.start || a.court - b.court)
             .map((it) => `<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
             .join("")}</tbody></table></div><div class="row"><button class="btn btn-secondary btn-sm" data-action="plan-print">タイムテーブルを印刷・PDF</button></div>`
+        : re
+        ? `${dlRow}<p class="faint">残りの試合はありません。</p>`
         : `<p class="faint">組み合わせを作ると、ここに予定が出ます。</p>`;
     }
     return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)</h2> <span class="faint">開始時刻・コート数・1試合の時間から、試合ごとの予定</span></summary>
@@ -20033,11 +20103,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ui.tkPlanOpen = true;
     render();
   };
+  Ch["plan-now"] = (el) => {
+    ui.tkPlanNow = el.checked;
+    ui.tkPlanOpen = true;
+    render();
+  };
   A["plan-print"] = () => {
     const t = App.tkInfo(ui.taikaiId),
       sh = shellOf(ui.taikaiId);
     const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60 }, (sh && sh.plan) || {});
-    const pl = planOf(ui.taikaiId, o).sort((a, b) => a.start - b.start || a.court - b.court);
+    const re = !!ui.tkPlanNow && delayOf(ui.taikaiId, o) != null;
+    const pl = planOf(ui.taikaiId, re ? Object.assign({}, o, { now: Date.now() }) : o).sort((a, b) => a.start - b.start || a.court - b.court);
     const nm = (it, side) => {
       const p = side ? it.B : it.A;
       if (p) return `${esc(p.name)}${sch(p) ? `(${esc(sch(p))})` : ""}`;
@@ -20045,7 +20121,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return d ? `${esc(no(d))}の勝者` : "未定";
     };
     App.printHTML(
-      `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · 開始 ${esc(o.start)} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
+      `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${re ? `残りの試合(${hm(Date.now())}に組み直し)` : `開始 ${esc(o.start)}`} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
         .map((it) => `<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
         .join("")}</tbody></table></div>`
     );
@@ -20079,7 +20155,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     (App.tkMatchesOf(tid) || [])
       .filter((x) => x.ready)
       .sort((a, b) => (a.e.catOrder || 0) - (b.e.catOrder || 0) || a.order - b.order)
-      .forEach((x) => {
+      .forEach((x) => rows.push(rowOf(x)));
+    return rows;
+  }
+  function rowOf(x) {
         const e = x.e,
           o = x.o || {};
         let g = [];
@@ -20092,9 +20171,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const gs = [0, 1, 2].map((i) => (g[i] && (g[i][0] != null || g[i][1] != null) ? `${g[i][0] ?? 0}-${g[i][1] ?? 0}` : ""));
         const res = o.wo ? (o.ret ? "途中棄権" : "不戦勝") : o.winner ? `${o.ga}-${o.gb}` : "";
         const nm = (p) => (p ? p.name : "");
-        rows.push([e.cat || "", typeof x.num === "number" ? `第${x.num}試合` : String(x.num), x.label || "", nm(x.A), sch(x.A), nm(x.B), sch(x.B), res, ...gs, o.winner ? nm(o.winner === x.a ? x.A : x.B) : ""]);
-      });
-    return rows;
+        return [e.cat || "", typeof x.num === "number" ? `第${x.num}試合` : String(x.num), x.label || "", nm(x.A), sch(x.A), nm(x.B), sch(x.B), res, ...gs, o.winner ? nm(o.winner === x.a ? x.A : x.B) : ""];
   }
   A["tk-xl-all"] = async () => {
     const rows = allRows(ui.taikaiId);
@@ -20118,6 +20195,126 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
   };
   App.tkAllRows = allRows;
+
+  /* ---------- 届いた点数(審判・ほかの端末から) ----------
+     サーバーから読んだ実施種目に、この端末で入れていない点数があったら、知らせて一覧に残す(この端末に60件まで) */
+  const snapOf = (e) => {
+    const m = {};
+    Object.keys(e.results || {}).forEach((k) => (m["l:" + k] = JSON.stringify(e.results[k])));
+    if (e.bracket && e.bracket.results) Object.keys(e.bracket.results).forEach((k) => (m["b:" + k] = JSON.stringify(e.bracket.results[k])));
+    return m;
+  };
+  const hasScore = (r) => r && (r.wo || r.win || r.winner || (Array.isArray(r.g) && r.g.some((x) => x && (x[0] != null || x[1] != null))) || (r.subs && Object.keys(r.subs).length));
+  const LK = (tid) => "nico-inlog:" + tid;
+  const logRead = (tid) => {
+    try {
+      return JSON.parse(localStorage.getItem(LK(tid)) || "[]");
+    } catch (x) {
+      return [];
+    }
+  };
+  const logWrite = (tid, L) => {
+    try {
+      localStorage.setItem(LK(tid), JSON.stringify(L.slice(0, 60)));
+    } catch (x) {}
+  };
+  App.tkScoreSnap = snapOf;
+  App.tkScoreArrived = (id, before) => {
+    const e = (App.events() || {})[id];
+    if (!e || !e.taikai) return;
+    const tid = e.taikai.id,
+      now = snapOf(e),
+      got = [];
+    Object.keys(now).forEach((k) => {
+      if (now[k] === before[k]) return;
+      let r;
+      try {
+        r = JSON.parse(now[k]);
+      } catch (x) {}
+      if (!hasScore(r)) return;
+      // リーグの key は「l:a__b」、トーナメントは「b:試合」。団体戦の内訳(l:a__b の中)もこの単位で1件
+      got.push(k);
+    });
+    if (!got.length) return;
+    const ms = (App.tkMatchesOf ? App.tkMatchesOf(tid) : []).filter((x) => x.e.id === id);
+    const L = logRead(tid);
+    const names = [];
+    got.forEach((k) => {
+      const x = ms.find((m) => m.k === k);
+      if (!x) return;
+      const r = rowOf(x);
+      const sc = r.slice(8, 11).filter(Boolean).join("、");
+      L.unshift({ at: Date.now(), id, k, cat: r[0], no: r[1], label: r[2], a: r[3], b: r[5], res: r[7], sc, win: r[11], seen: false });
+      names.push(`${r[0]} ${r[1]}`);
+    });
+    if (!names.length) return;
+    logWrite(tid, L);
+    toast(`点数が届きました: ${names.slice(0, 2).join("、")}${names.length > 2 ? ` ほか${names.length - 2}試合` : ""}`, 5000);
+  };
+  App.tkInlogBtn = () => {
+    const n = logRead(ui.taikaiId).filter((x) => !x.seen).length;
+    return `<button class="btn btn-secondary btn-sm" data-action="inlog-open" style="vertical-align:middle;margin-left:6px">届いた点数${n ? ` <span class="inlog-n">${n}</span>` : ""}</button>`;
+  };
+  App.tkInlogHTML = () => {
+    if (!ui.tkInlog) return "";
+    const L = logRead(ui.taikaiId);
+    const rows = L.length
+      ? L.map(
+          (x) =>
+            `<li class="${x.seen ? "" : "is-new"}"><span class="inlog-t">${hm(x.at)}</span><span class="inlog-m"><span class="faint">${esc(x.cat)} · ${esc(x.no)} · ${esc(x.label)}</span><span>${esc(x.a)} 対 ${esc(x.b)}</span><b>${x.win ? `${esc(x.win)} の勝ち ` : "途中 "}${esc(x.res && x.res !== "" && !/^\d/.test(x.res) ? x.res : "")} ${esc(x.sc)}</b></span><button class="btn btn-ghost btn-sm" data-action="run-open" data-id="${esc(x.id)}" data-k="${esc(x.k)}">表で見る</button></li>`
+        ).join("")
+      : `<li class="faint">まだありません。審判が用紙のQRから入れた点数や、ほかの端末で入れた点数がここに出ます。</li>`;
+    return `<div class="inlog"><div class="row" style="justify-content:space-between"><b>届いた点数</b><span class="row">${L.length ? `<button class="btn btn-ghost btn-sm" data-action="inlog-clear">全部消す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="inlog-close">閉じる</button></span></div><p class="faint" style="margin:0">審判(用紙のQR)や、ほかの先生・ほかの端末から入った点数です。この端末にだけ残ります。</p><ul>${rows}</ul></div>`;
+  };
+  A["inlog-open"] = () => {
+    ui.tkInlog = !ui.tkInlog;
+    if (ui.tkInlog) {
+      const L = logRead(ui.taikaiId);
+      // 開いたときに新しい印を付けたまま見せて、次に開くときには既読
+      render();
+      logWrite(ui.taikaiId, L.map((x) => Object.assign(x, { seen: true })));
+      return;
+    }
+    render();
+  };
+  A["inlog-close"] = () => {
+    ui.tkInlog = false;
+    render();
+  };
+  A["inlog-clear"] = () => {
+    logWrite(ui.taikaiId, []);
+    render();
+  };
+
+  /* ---------- 審判用QRのコードを作り直す ---------- */
+  App.tkRefHTML = (tid) => {
+    const sh = shellOf(tid);
+    if (!sh || !sh.refCode || !(window.Cloud && window.Cloud.user) || (App.Store.foreign && App.Store.foreign(sh.id))) return "";
+    return `<div class="ref-box"><span>審判用QR: 個人戦のスコアシートに付きます。QRが外に出回ったときは作り直してください(前に印刷した用紙のQRは使えなくなります)。</span>${
+      ui.tkRefAsk
+        ? `<span class="row"><button class="btn btn-danger btn-sm" data-action="ref-new">作り直す</button><button class="btn btn-ghost btn-sm" data-action="ref-ask">やめる</button></span>`
+        : `<button class="btn btn-ghost btn-sm" data-action="ref-ask">審判用QRを作り直す</button>`
+    }</div>`;
+  };
+  A["ref-ask"] = () => {
+    ui.tkRefAsk = !ui.tkRefAsk;
+    render();
+  };
+  A["ref-new"] = async () => {
+    const sh = shellOf(ui.taikaiId);
+    ui.tkRefAsk = false;
+    if (!sh) return;
+    try {
+      const { data, error } = await window.Cloud.client.rpc("ref_create", { p_shell: sh.id, p_new: true });
+      if (error || !data) throw error || new Error("no code");
+      sh.refCode = data;
+      App.Store.save(sh);
+      toast("審判用QRを作り直しました。前に印刷したスコアシートのQRは使えません。印刷し直してください", 6000);
+    } catch (x) {
+      toast(/too many/.test(String((x && x.message) || x)) ? "作り直しが続いたので、少し待ってからやり直してください" : "作り直せませんでした。電波を確かめてください");
+    }
+    render();
+  };
 })();
 
 /* ============================================================
