@@ -6989,3 +6989,17 @@ body.board-on { overflow: hidden; }
 .tk-preset-w .tk-preset-fmt { max-width: 12em; min-width: 0; text-overflow: ellipsis; }
 /* 指で押しやすく: 下の規約などのリンクの押せる所を広げる(見た目の文字は同じ) */
 .legal-foot a, .auth-legal a { display: inline-block; padding: 12px 6px; }
+/* iPad: 選手を入れる欄で、学校の欄が広がって名前の欄が狭くなるのを直す */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .add-form {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  }
+}
+/* スマホ: 試合が始まったら、当日いちばん使う「試合の進行」を大会名のすぐ下に出す */
+@media (max-width: 760px) {
+  .page:has(> .tk-hero.tk-live) > .tk-crumb,
+  .page:has(> .tk-hero.tk-live) > .tk-tabs,
+  .page > .tk-hero.tk-live { order: -2; }
+  .page > .tk-hero.tk-live ~ .run { order: -1; }
+  .tk-hero.tk-live .tk-jump { display: none; }
+}
