@@ -41,7 +41,7 @@ function locate(s, rid, mid) {
   if (!m) throw new Error("match not found");
   return { ev, m };
 }
-function touch(ev) { ev.data.updatedAt = now(); ev.updated = now(); }
+function touch(ev) { ev.data.updatedAt = now(); ev.updated = now(); ev.rev = (ev.rev || 1) + 1; } // 本物と同じく、関数が書いても版番号が増える
 function rpc(fn, a, uid, ip) {
   if (fn === "share_create") {
     if (!uid) throw new Error("login required");

@@ -119,16 +119,22 @@
     return out;
   }
   /* 団体戦: 1対戦を、中の試合(単1・複1…)ごとに1枚ずつ。選手はオーダーが入っていればその名前、なければ空欄 */
-  function expandTeam(e, list) {
+  function expandTeam(e, list, onlyKey) {
     if (e.type !== "team") return list;
-    const out = [];
+    if (onlyKey) {
+      // トーナメント表などで1つの対戦を押したとき: まだの試合の用紙。全部終わっていたら(個人戦と同じく)全部の試合の用紙
+      const left = expandTeam(e, list);
+      return left.length ? left : expandTeam(e, list, null, true);
+    }
+    const all = arguments[3] === true,
+      out = [];
     list.forEach((m) => {
       const subs = Core.tieOf(e, m.A.id, m.B.id),
         need = Core.needOf(e),
         decided = subs.filter((s) => s.o.winner === "a").length >= need || subs.filter((s) => s.o.winner === "b").length >= need;
       subs.forEach((s, si) => {
-        if (s.o.winner) return;
-        if (decided && e.tieCut !== false) return; // 勝ちが決まった対戦の残り(打ち切り)は、審判用紙を出さない
+        if (!all && s.o.winner) return;
+        if (!all && decided && e.tieCut !== false) return; // 勝ちが決まった対戦の残り(打ち切り)は、審判用紙を出さない
         const dbl = s.k[0] === "D";
         const side = (team, names) => ({ name: dbl ? "" : names[0] || "", names: dbl ? [names[0] || "", names[1] || ""] : undefined, school: team.name, dbl });
         out.push({ A: side(m.A, s.pa), B: side(m.B, s.pb), no: m.no, round: `${m.round} ${s.label}`, court: m.court, sub: dbl ? "doubles" : "singles", key: m.key ? `${m.key}#${si}` : "" });
@@ -152,8 +158,8 @@
       } catch (x) {}
     }
     await ensureRef(e);
-    const list = expandTeam(e, matchesFor(e, onlyKey));
-    if (!list.length) return toast("印刷する試合がありません(相手が決まっていて、まだ終わっていない試合を印刷します)");
+    const list = expandTeam(e, matchesFor(e, onlyKey), onlyKey);
+    if (!list.length) return toast(onlyKey ? "この試合は、まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます" : "今、審判用紙を出せる試合はありません。相手が決まっていて、まだ終わっていない試合の用紙をまとめて出します");
     const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
     App.printOverride = html;
     const area = document.getElementById("print-area");
@@ -169,7 +175,7 @@
       window.print();
     } catch (x) {}
   }
-  App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey)).map((m) => sheetHTML(e, m)).join("");
+  App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey), onlyKey).map((m) => sheetHTML(e, m)).join("");
   Object.assign(A, {
     "print-scoresheets": () => printSheets(null),
     "print-scoresheet": (b) => {
