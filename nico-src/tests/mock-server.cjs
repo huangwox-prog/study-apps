@@ -90,17 +90,22 @@ function q(b, uid) {
   if (!uid) throw new Error("permission denied");
   const own = (r) => r.user_id === uid;
   const match = (r) => own(r) && (b.filters || []).every(([k, v]) => r[k] === v);
-  const pick = (r) => (T === "shares" ? { code: r.code, enabled: r.enabled } : { id: r.id, data: r.data });
+  const pick = (r) => (T === "shares" ? { code: r.code, enabled: r.enabled } : T === "events" ? { id: r.id, data: r.data, rev: r.rev || 1, user_id: r.user_id } : { id: r.id, data: r.data });
   if (b.op === "upsert") {
     const row = Object.assign({}, b.row, { user_id: uid });
     const i = DB[T].findIndex((r) => r.user_id === uid && r.id === row.id);
     row.updated = now();
+    row.rev = i >= 0 ? (DB[T][i].rev || 1) + 1 : 1; // 本物と同じく、保存するたびに版番号が増える
     if (i >= 0) DB[T][i] = row; else DB[T].push(row);
     if (T === "events") log(`teacher save ${row.id}`);
     return null;
   }
   if (b.op === "delete") { DB[T] = DB[T].filter((r) => !match(r)); return null; }
-  if (b.op === "update") { DB[T].filter(match).forEach((r) => Object.assign(r, b.patch)); return null; }
+  if (b.op === "update") {
+    const hit = DB[T].filter(match);
+    hit.forEach((r) => { Object.assign(r, b.patch); if (T === "events") { r.rev = (r.rev || 1) + 1; r.updated = now(); log(`teacher save ${r.id} rev${r.rev}`); } });
+    return T === "events" ? hit.map((r) => ({ rev: r.rev })) : null;
+  }
   const rows = DB[T].filter(match).map(pick);
   return b.single ? rows[0] || null : rows;
 }
@@ -110,9 +115,22 @@ http.createServer((req, res) => {
   const sess = req.headers["x-test-user"] || "";
   if (u.pathname === "/api/log") return send(res, 200, LOG);
   if (u.pathname === "/api/db") return send(res, 200, DB);
+  // テスト用: サーバーの関数(審判の ref_score・監督の order_submit)のかわりに、団体戦の1試合をサーバーで直接書きかえる
+  if (u.pathname === "/api/tiepatch") {
+    let body = ""; req.on("data", (c) => (body += c)); req.on("end", () => {
+      const b = JSON.parse(body), r = DB.events.find((x) => x.id === b.id);
+      if (!r) return send(res, 200, { error: "no event" });
+      const t = ((r.data.tie = r.data.tie || {})[b.tk] = r.data.tie[b.tk] || { subs: [] });
+      while (t.subs.length <= b.i) t.subs.push({});
+      Object.assign(t.subs[b.i], b.set);
+      if (b.results) Object.assign((r.data.results = r.data.results || {}), b.results);
+      r.data.updatedAt = now(); r.updated = now(); r.rev = (r.rev || 1) + 1; log(`server fn ${r.id} rev${r.rev}`);
+      send(res, 200, { rev: r.rev });
+    }); return;
+  }
   if (u.pathname === "/api/changes") {
     const since = Number(u.searchParams.get("since") || 0);
-    return send(res, 200, { now: now(), rows: DB.events.filter((r) => r.user_id === sess && (r.updated || 0) > since).map((r) => ({ id: r.id, user_id: r.user_id, data: r.data })) });
+    return send(res, 200, { now: now(), rows: DB.events.filter((r) => r.user_id === sess && (r.updated || 0) > since).map((r) => ({ id: r.id, user_id: r.user_id, data: r.data, rev: r.rev || 1 })) });
   }
   if (u.pathname === "/api/login") {
     let body = ""; req.on("data", (c) => (body += c)); req.on("end", () => {

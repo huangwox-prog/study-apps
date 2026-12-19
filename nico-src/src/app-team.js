@@ -110,16 +110,7 @@
 
   /* 入れたら: リーグ戦は results、トーナメントは bracket の結果にそろえる */
   function sync(e, a, b) {
-    if (e.mode === "tournament" && e.bracket) {
-      const st = Core.bracketState(e);
-      const n = Core.bracketMatches(st).find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
-      if (!n) return;
-      const g = Core.tieGames(e, n.a, n.b);
-      g.forEach(([x, y], i) => {
-        Core.setBScore(e, n, i, 0, x);
-        Core.setBScore(e, n, i, 1, y);
-      });
-    } else Core.tieSync(e, a, b);
+    Core.tieSyncAny(e, a, b);
   }
   Object.assign(Ch, {
     "tm-pick": (t) => {

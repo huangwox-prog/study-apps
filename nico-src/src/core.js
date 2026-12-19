@@ -571,6 +571,24 @@ const Core = (() => {
   }
   const tieGames = (e, a, b) => tieOf(e, a, b).map((x) => (x.o.winner ? [x.o.ga, x.o.gb] : [null, null]));
   /* リーグ戦: 団体戦の試合を入れたら、対戦の結果(results)をそろえる */
+  /* 団体戦の対戦の結果を、中の試合からそろえる(リーグ戦は results、トーナメントは bracket の結果)。変わったら true */
+  function tieSyncAny(e, a, b) {
+    const J = (v) => JSON.stringify(v === undefined ? null : v);
+    if (e.mode === "tournament" && e.bracket) {
+      const n = bracketMatches(bracketState(e)).find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+      if (!n) return false;
+      const before = J((e.bracket.results || {})[n.mid]);
+      tieGames(e, n.a, n.b).forEach(([x, y], i) => {
+        setBScore(e, n, i, 0, x);
+        setBScore(e, n, i, 1, y);
+      });
+      return before !== J((e.bracket.results || {})[n.mid]);
+    }
+    const k = keyOf(a, b),
+      before = J((e.results || {})[k]);
+    tieSync(e, a, b);
+    return before !== J((e.results || {})[k]);
+  }
   function tieSync(e, a, b) {
     const g = tieGames(e, a, b);
     g.forEach(([x, y], i) => {
@@ -633,12 +651,59 @@ const Core = (() => {
         }
       });
     };
+    /* 団体戦: 同じ対戦の中の別の試合(審判・監督・本部が別々に入れた)を、試合ごと・項目ごとに合わせる。
+       対戦ごとまとめて比べると、こちらが1試合でも変えていたら、ほかの人が入れた別の試合の点数が消えるため */
+    const tieTouched = [];
+    if (isTeam(local) && (server.tie || base.tie)) {
+      const L = (local.tie = local.tie || {}),
+        S = server.tie || {},
+        B = base.tie || {};
+      new Set([...Object.keys(S), ...Object.keys(B)]).forEach((k) => {
+        if (J(S[k]) === J(B[k])) return; // ほかの人は変えていない
+        tieTouched.push(k);
+        if (J(L[k]) === J(B[k])) {
+          if (S[k] === undefined) delete L[k];
+          else L[k] = JSON.parse(J(S[k]));
+          changed = true;
+          return;
+        }
+        // 両方が変えた: 試合ごと・項目ごと
+        const ls = ((L[k] = L[k] || {}).subs = (L[k].subs || []).slice()),
+          ss = (S[k] && S[k].subs) || [],
+          bs = (B[k] && B[k].subs) || [];
+        for (let i = 0; i < Math.max(ls.length, ss.length, bs.length); i++) {
+          const lo = (ls[i] = Object.assign({}, ls[i] || {})),
+            so = ss[i] || {},
+            bo = bs[i] || {};
+          new Set([...Object.keys(so), ...Object.keys(bo)]).forEach((f) => {
+            if (J(so[f]) !== J(bo[f]) && J(lo[f]) === J(bo[f])) {
+              if (so[f] === undefined) delete lo[f];
+              else lo[f] = JSON.parse(J(so[f]));
+              changed = true;
+            }
+          });
+        }
+        L[k].subs = ls;
+        Object.keys(S[k] || {}).forEach((f) => {
+          if (f !== "subs" && J(S[k][f]) !== J((B[k] || {})[f]) && J(L[k][f]) === J((B[k] || {})[f])) {
+            L[k][f] = JSON.parse(J(S[k][f]));
+            changed = true;
+          }
+        });
+      });
+    }
     SHARED_MAPS.forEach((f) => {
+      if (f === "tie" && isTeam(local)) return;
       if (!server[f] && !base[f]) return;
       local[f] = local[f] || {};
       one(local[f], server[f], base[f]);
     });
     if (local.bracket && server.bracket && base.bracket && J(local.bracket.slots) === J(server.bracket.slots)) one((local.bracket.results = local.bracket.results || {}), server.bracket.results, base.bracket.results);
+    // 合わせた団体戦の対戦は、対戦の結果(リーグの results / トーナメントの結果)も中の試合からそろえ直す
+    tieTouched.forEach((k) => {
+      const [a, b] = k.split("__");
+      if (a && b && tieSyncAny(local, a, b)) changed = true;
+    });
     // 受付の欠席(大会の入れ物)
     if (J(server.absent) !== J(base.absent) && J(local.absent) === J(base.absent)) {
       local.absent = server.absent ? JSON.parse(J(server.absent)) : [];
@@ -2360,6 +2425,7 @@ const Core = (() => {
     tieSetPlayers,
     tieGames,
     tieSync,
+    tieSyncAny,
     gN,
     needOf,
     woOf,
