@@ -228,7 +228,7 @@
   App.tkOut19 = (tid) => out19Of(tid);
   function out19HTML(t, list) {
     const sh = t.shell || shellOf(t.id),
-      L = out19Of(t.id, list),
+      L = [], // にこ先生の判断(2026-12-19): 棄権のほかの種目は本部の先生が判断する。自動の案内は出さない
       outs = (sh && sh.out19) || [];
     if (!L.length && !outs.length) return "";
     const rows = L.map(
@@ -271,7 +271,7 @@
     const list = matchesOf(t.id),
       bm = busyMap(t.id, list),
       abs = new Set((t.shell && t.shell.absent) || []),
-      w19 = new Set(out19Of(t.id, list).map((x) => x.k)),
+      w19 = new Set(),
       last = lastEndMap(list),
       restMin = restMinOf(t.id),
       rmOf = new Map(),

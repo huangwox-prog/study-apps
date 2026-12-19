@@ -43,18 +43,10 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     });
     await p.waitForTimeout(200);
     const box = await p.evaluate(() => document.querySelector(".out19") && document.querySelector(".out19").innerText);
-    ok(box && /第19条/.test(box) && /ダブルスの棄権です/.test(box) && /残りを棄権にする/.test(box), `${W}: 棄権した組が第19条の欄に出る`);
-    ok(await p.evaluate(() => /別の種目で棄権/.test(document.querySelector(".run").innerText)), `${W}: 進行の試合に「別の種目で棄権」の印`);
-    await p.click('.out19 [data-action="out19-yes"]'); await p.waitForTimeout(250);
-    const after = await p.evaluate(({ eid, id }) => { const e = App.events()[eid]; const l = e.leagues[0]; return l.ids.filter((x) => x !== id).filter((o) => Core.outcome(e, id, o).wo === id).length; }, pr);
-    ok(after === pr.left + 1, `${W}: 「残りを棄権にする」で、残り${pr.left}試合も棄権に (${after})`);
-    const sh = await p.evaluate(() => Object.values(App.events()).find((x) => x.tkShell).out19);
-    ok(sh && sh.length === 1, `${W}: 棄権にした人が記録される`);
-    const rows0 = (await p.$$('.out19 li')).length;
-    await p.click('.out19 [data-action="out19-undo"]'); await p.waitForTimeout(250);
-    const undo = await p.evaluate(({ eid, id }) => { const e = App.events()[eid]; const l = e.leagues[0]; return l.ids.filter((x) => x !== id).filter((o) => Core.outcome(e, id, o).wo === id).length; }, pr);
-    ok(undo === 1, `${W}: 「戻す」で最初の棄権だけに戻る (${undo})`);
-    const rows1 = (await p.$$(".out19 li")).length; ok(rows1 === 1 && rows0 === 0, `${W}: ${rows0}→${rows1} 戻した人は「出場を認める」扱いで、もう聞かない(パートナーだけ残る)`);
+    ok(!box, `${W}: 棄権しても、ほかの種目の案内は出さない(本部の先生が判断する)`);
+    ok(await p.evaluate(() => !/別の種目で棄権/.test(document.querySelector(".run").innerText)), `${W}: 進行の試合に「別の種目で棄権」の印は出さない`);
+    const wo1 = await p.evaluate(({ eid, id }) => { const e = App.events()[eid]; const l = e.leagues[0]; return l.ids.filter((x) => x !== id).filter((o) => Core.outcome(e, id, o).wo === id).length; }, pr);
+    ok(wo1 === 1, `${W}: 残りの試合は勝手に棄権にならない (${wo1})`);
     // 5) コールタイマー
     await p.evaluate(() => { const x = App.tkMatchesOf(App.ui.taikaiId).find((m) => m.ready && !m.done); App.ui.tkCall = App.tkCallText(x); App.render(); });
     await p.waitForTimeout(2200);
