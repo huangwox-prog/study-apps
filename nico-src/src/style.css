@@ -7006,3 +7006,31 @@ body.board-on { overflow: hidden; }
 
 /* リーグで途中棄権した人(BWFどおり成績を消す設定のとき) */
 .hoshi tr.is-out td { opacity: 0.5; }
+/* スコアシート: 結果の欄は、ゲームごとに縦に並べる(協会のスコアシートと同じ) */
+.ss-res th { font-size: 8pt; white-space: nowrap; background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ss-res td.ss-sc { width: 13mm; min-width: 13mm; height: 7mm; }
+.ss-res td.ss-dash { min-width: 0; width: 5mm; padding: 0; border-left: 0; border-right: 0; text-align: center; }
+.ss-res tr.ss-tot th, .ss-res tr.ss-tot td { border-top: 1.6px solid #000; }
+.ss-nsch { font-size: 8.5pt; font-weight: 700; margin-left: 1.5mm; }
+/* 時間がかかる操作の「作っています」 */
+#busy { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s; }
+#busy.on { opacity: 1; visibility: visible; transition-delay: .12s; }
+.busy-card { display: grid; justify-items: center; gap: 14px; padding: 28px 34px 24px; border-radius: 28px 28px 28px 8px; background: var(--bg); border: 1px solid var(--border-soft); box-shadow: 0 24px 60px -18px var(--accent-glow), 0 2px 10px rgba(0,0,0,.08); min-width: 240px; max-width: min(86vw, 360px); text-align: center; }
+.busy-ring { position: relative; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; }
+.busy-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 20%, var(--arc-1, #2f4cf0) 45%, var(--arc-2, #7a4cf0) 70%, var(--arc-3, #12b981) 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); animation: busySpin 0.9s linear infinite; }
+.busy-ring svg { width: 40px; height: 40px; animation: busyBob 0.9s ease-in-out infinite; }
+.busy-sk { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.busy-ln { stroke: var(--accent); stroke-width: 1.1; fill: none; opacity: .7; }
+.busy-cork { fill: var(--accent); }
+.busy-msg { font-size: .95rem; line-height: 1.5; }
+.busy-bar { position: relative; display: block; width: 180px; height: 4px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.busy-bar i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 99px; background: var(--aurora); animation: busyBar 1.1s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes busySpin { to { transform: rotate(1turn); } }
+@keyframes busyBob { 0%, 100% { transform: translateY(-2px) rotate(-8deg); } 50% { transform: translateY(2px) rotate(8deg); } }
+@keyframes busyBar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .busy-ring::before, .busy-ring svg, .busy-bar i { animation-duration: 3s; } }
+.busy-ring svg { width: 46px; height: 46px; }
+.busy-sub { margin-top: -10px; font-size: .8rem; color: var(--text-tertiary); }
+.busy-sub:empty { display: none; }
+/* タイムテーブルの昼休みの行 */
+.plan-lunch td { background: var(--warn-soft); font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

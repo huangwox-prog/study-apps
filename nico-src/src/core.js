@@ -1357,11 +1357,29 @@ const Core = (() => {
   };
   /* 相手の学校 s と、ほかの学校より何回多く当たっているか(0〜2)。0 なら、いちばん当たっていない学校 */
   function schoolExtra(H, me, s) {
-    const row = (H.seenSchool && H.seenSchool[me.id]) || {},
-      mine = String(me.school || "").trim();
-    const others = (H.schools || []).filter((x) => x !== mine);
-    if (!others.length) return 0;
-    return Math.min(2, (row[s] || 0) - Math.min(...others.map((x) => row[x] || 0)));
+    const row = (H.seenSchool && H.seenSchool[me.id]) || {};
+    // ほかの学校のうち、いちばん少なく当たった回数(人ごとに1回だけ数える。組み合わせを探すあいだ H は変わらない)
+    const mins = H._sxMin || (H._sxMin = new Map());
+    let lo = mins.get(me.id);
+    if (lo === undefined) {
+      const mine = String(me.school || "").trim(),
+        others = (H.schools || []).filter((x) => x !== mine);
+      lo = others.length ? Math.min(...others.map((x) => row[x] || 0)) : null;
+      mins.set(me.id, lo);
+    }
+    if (lo === null) return 0;
+    return Math.min(2, (row[s] || 0) - lo);
+  }
+  /* 同じ2つのかたまり(unit)の「悪さ」は、組み合わせを探すあいだ変わらないので、1回だけ計算して覚えておく(速くするため。結果は同じ) */
+  function pairMemo() {
+    const M = new Map();
+    return (x, y, f) => {
+      let r = M.get(x);
+      if (!r) M.set(x, (r = new Map()));
+      let v = r.get(y);
+      if (v === undefined) r.set(y, (v = f()));
+      return v;
+    };
   }
   /* 組み方の優先順位。practice.prio に、7つの項目を優先する順に並べて持つ(上ほど優先)。
    項目ごとのオン・オフは、前からある印(avoidRepeat など)をそのまま使う。古いデータ(prio がない)は標準の並びになる */
@@ -1619,10 +1637,13 @@ const Core = (() => {
         rand
       ).sort((a, b) => lvl(b) - lvl(a));
       const arr = slots.concat(bench);
+      const memo = pairMemo();
       const costAt = (k) => {
         if (k >= nSlot) return sitCost(arr[k]);
-        const m = Math.floor(k / 2) * 2;
-        return pMatchCost(H, tol, avoid, arr[m], arr[m + 1], byPair, levelOf);
+        const m = Math.floor(k / 2) * 2,
+          x = arr[m],
+          y = arr[m + 1];
+        return memo(x, y, () => pMatchCost(H, tol, avoid, x, y, byPair, levelOf));
       };
       let cur = 0;
       for (let m = 0; m < nSlot; m += 2) cur += costAt(m);
@@ -1705,11 +1726,12 @@ const Core = (() => {
         rand
       ).sort((a, b) => lvl(b) - lvl(a));
       const arr = slots.concat(bench);
+      const memo = pairMemo();
       const costAt = (k) => {
         if (k >= nSlot) return (isMust(arr[k]) ? 1000000 : 0) + restCost(arr[k]);
         const x = arr[Math.floor(k / 2) * 2],
           y = arr[Math.floor(k / 2) * 2 + 1];
-        return pMatchCost(H, tol, avoid, x, y, byPair, levelOf) + (ban && ban(x, y) ? 3000 : 0);
+        return memo(x, y, () => pMatchCost(H, tol, avoid, x, y, byPair, levelOf) + (ban && ban(x, y) ? 3000 : 0));
       };
       let cur = 0;
       for (let m = 0; m < nSlot; m += 2) cur += costAt(m);

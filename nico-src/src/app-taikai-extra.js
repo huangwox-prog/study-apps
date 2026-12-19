@@ -175,6 +175,9 @@
       return d.getTime();
     })();
     const courts = Math.max(1, Math.min(40, opt.courts || 4));
+    // 昼休み: その間は新しい試合を始めない(始まっていた試合はそのまま終わらせる)
+    const L0 = opt.lunch ? (() => { const [h, m] = String(opt.lunch).split(":").map((x) => parseInt(x, 10) || 0); const d = new Date(t0); d.setHours(h, m, 0, 0); return d.getTime(); })() : null,
+      L1 = L0 != null ? L0 + Math.max(0, opt.lunchMin || 0) * 60000 : null;
     const items = []; // { e, key, num, label, dur, deps:[item], people:[keys], order }
     kids.forEach((e) => {
       const em = Core.entryMap(e),
@@ -233,6 +236,10 @@
     while (left.length && guard++ < 5000) {
       const ci = free.indexOf(Math.min(...free)),
         T = free[ci];
+      if (L0 != null && L1 > L0 && T >= L0 && T < L1) {
+        free[ci] = L1;
+        continue;
+      }
       const readyAt = (it) => Math.max(T, ...it.deps.map((d) => (d.end || Infinity) + d.rest), ...it.people.map((p) => busy.get(p) || 0));
       let best = -1,
         bestAt = Infinity;
@@ -255,6 +262,7 @@
       free[ci] = it.end;
       out.push(it);
     }
+    if (L0 != null && L1 > L0) out.lunch = [L0, L1];
     return out;
   }
   /* 遅れの目安: 最後に終わった5試合の「終わった時刻 − 予定の終わり」の平均(分)。終わった試合がなければ null */
@@ -270,13 +278,13 @@
   }
   App.tkDelay = (tid) => {
     const sh = shellOf(tid);
-    return sh ? delayOf(tid, Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60 }, sh.plan || {})) : null;
+    return sh ? delayOf(tid, Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, sh.plan || {})) : null;
   };
   const delayText = (m) => (m == null ? "" : Math.abs(m) < 5 ? "ほぼ予定どおり" : m > 0 ? `予定より約${m}分遅れ` : `予定より約${-m}分早い`);
   function planHTML(tid) {
     const sh = shellOf(tid);
     if (!sh) return "";
-    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60 }, sh.plan || {});
+    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, sh.plan || {});
     const open = !!ui.tkPlanOpen;
     let body = "";
     if (open) {
@@ -290,6 +298,7 @@
         return d ? `<i class="faint">${esc(no(d))}の勝者</i>` : `<i class="faint">未定</i>`;
       };
       const last = pl.length ? Math.max(...pl.map((x) => x.end)) : 0;
+      const lunchAt = pl.lunch || null;
       const dlRow =
         dl == null
           ? ""
@@ -297,15 +306,15 @@
       body = pl.length
         ? `${dlRow}<p class="faint" style="margin:0">${re ? "残りの試合" : "試合"} ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
             .sort((a, b) => a.start - b.start || a.court - b.court)
-            .map((it) => `<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+            .map((it, i, arr) => `${lunchAt && it.start >= lunchAt[1] && (i === 0 || arr[i - 1].start < lunchAt[1]) ? `<tr class="plan-lunch"><td>${hm(lunchAt[0])}</td><td colspan="4">昼休み(${hm(lunchAt[0])}〜${hm(lunchAt[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
             .join("")}</tbody></table></div><div class="row"><button class="btn btn-secondary btn-sm" data-action="plan-print">タイムテーブルを印刷・PDF</button></div>`
         : re
         ? `${dlRow}<p class="faint">残りの試合はありません。</p>`
         : `<p class="faint">組み合わせを作ると、ここに予定が出ます。</p>`;
     }
     return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)</h2> <span class="faint">開始時刻・コート数・1試合の時間から、試合ごとの予定</span></summary>
-      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label><label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label><label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label></div>
-      <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。当日の進み具合で前後します。</p>${body}</details>`;
+      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label><label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label><label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
+      <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。昼休みを入れると、その間は新しい試合を始めません(空けておくと昼休みなし)。当日の進み具合で前後します。</p>${body}</details>`;
   }
   App.tkPlanHTML = planHTML;
   document.addEventListener("toggle", (ev) => ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-plan") && ui.tkPlanOpen !== ev.target.open && ((ui.tkPlanOpen = ev.target.open), render()), true);
@@ -314,7 +323,7 @@
     if (!sh) return;
     sh.plan = Object.assign({}, sh.plan || {});
     const k = el.dataset.k;
-    sh.plan[k] = k === "start" ? el.value || "09:00" : Math.max(1, parseInt(el.value, 10) || 1);
+    sh.plan[k] = k === "start" ? el.value || "09:00" : k === "lunch" ? el.value || "" : k === "lunchMin" ? Math.max(0, parseInt(el.value, 10) || 0) : Math.max(1, parseInt(el.value, 10) || 1);
     App.Store.save(sh);
     ui.tkPlanOpen = true;
     render();
@@ -327,7 +336,7 @@
   A["plan-print"] = () => {
     const t = App.tkInfo(ui.taikaiId),
       sh = shellOf(ui.taikaiId);
-    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60 }, (sh && sh.plan) || {});
+    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, (sh && sh.plan) || {});
     const re = !!ui.tkPlanNow && delayOf(ui.taikaiId, o) != null;
     const pl = planOf(ui.taikaiId, re ? Object.assign({}, o, { now: Date.now() }) : o).sort((a, b) => a.start - b.start || a.court - b.court);
     const nm = (it, side) => {
@@ -338,7 +347,7 @@
     };
     App.printHTML(
       `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${re ? `残りの試合(${hm(Date.now())}に組み直し)` : `開始 ${esc(o.start)}`} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
-        .map((it) => `<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+        .map((it, i, arr) => `${pl.lunch && it.start >= pl.lunch[1] && (i === 0 || arr[i - 1].start < pl.lunch[1]) ? `<tr class="plan-lunch"><td>${hm(pl.lunch[0])}</td><td colspan="4">昼休み(${hm(pl.lunch[0])}〜${hm(pl.lunch[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
         .join("")}</tbody></table></div>`
     );
   };

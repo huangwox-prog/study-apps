@@ -1670,11 +1670,47 @@
   };
 
   /* ============ イベントのつなぎ ============ */
+  /* 時間がかかる操作は、先に「作っています」を出してから動かす(出さないと、押しても止まって見える) */
+  const BUSY = {
+    sample: (b) => (b.dataset.type === "demo" ? "見本を作っています\n64人・試合の結果入り" : "見本を作っています"),
+    "sample-taikai": () => "見本の大会を作っています",
+    "first-round": () => "組み合わせを考えています",
+    pround: () => "組み合わせを考えています",
+  };
+  App.busy = (msg, fn) => {
+    let el = document.getElementById("busy");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "busy";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      el.innerHTML = `<div class="busy-card"><div class="busy-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="busy-sk" d="M13 9h14l-3 14h-8z"/><path class="busy-ln" d="M16 9l2 14M20 9v14M24 9l-2 14M14 15h12"/><circle class="busy-cork" cx="20" cy="27.5" r="5.5"/></svg></div><b class="busy-msg"></b><small class="busy-sub"></small><span class="busy-bar"><i></i></span></div>`;
+      document.body.appendChild(el);
+    }
+    const [m1, m2] = String(msg).split("\n");
+    el.querySelector(".busy-msg").textContent = m1;
+    el.querySelector(".busy-sub").textContent = m2 || "";
+    el.classList.add("on");
+    // 画面に出してから(2回描き終わってから)、重い処理を始める
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          try {
+            fn();
+          } finally {
+            el.classList.remove("on");
+          }
+        }, 0)
+      )
+    );
+  };
   document.addEventListener("click", (evt) => {
     const b = evt.target.closest && evt.target.closest("[data-action]");
     if (!b) return;
     const f = A[b.dataset.action];
-    if (f) f(b, evt);
+    if (!f) return;
+    if (BUSY[b.dataset.action] && !b.disabled) return App.busy(BUSY[b.dataset.action](b), () => f(b, evt));
+    f(b, evt);
   });
   // 点数の入力欄は、その試合の外を押したら閉じる(上の処理のあとで調べる)
   document.addEventListener("click", (evt) => {
