@@ -6987,3 +6987,5 @@ body.board-on { overflow: hidden; }
 /* 新しい大会の「団体戦の形」の選択が、形が増えて長くなりスマホではみ出していた */
 .tk-preset-w { max-width: 100%; flex-wrap: wrap; }
 .tk-preset-w .tk-preset-fmt { max-width: 12em; min-width: 0; text-overflow: ellipsis; }
+/* 指で押しやすく: 下の規約などのリンクの押せる所を広げる(見た目の文字は同じ) */
+.legal-foot a, .auth-legal a { display: inline-block; padding: 12px 6px; }
