@@ -6945,3 +6945,21 @@ body.board-on { overflow: hidden; }
 .out19 ul { list-style: none; margin: 0; padding: 0; }
 .out19 li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
 .out19 li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+/* Web申込(主催者) */
+.en-url { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.en-qr svg { width: 96px; height: 96px; display: block; }
+.en-list { list-style: none; margin: 0; padding: 0; }
+.en-list li { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.en-list li.is-done { opacity: .65; }
+.en-m { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+/* 監督用コード(主催者) */
+.or-list { list-style: none; margin: 0; padding: 0; }
+.or-list li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.or-list li b { min-width: 7em; }
+.or-wait { margin: 0; padding-left: 1.2em; font-size: .9rem; }
+.or-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.or-card { display: flex; gap: 4mm; align-items: center; padding: 6mm; border: 1px dashed #999; break-inside: avoid; }
+.or-card .or-qr svg { width: 30mm; height: 30mm; display: block; }
+.or-card b { display: block; font-size: 14pt; }
+.or-card span, .or-card small { display: block; font-size: 9pt; }
+.or-card .or-url { font-size: 6.5pt; word-break: break-all; color: #555; }

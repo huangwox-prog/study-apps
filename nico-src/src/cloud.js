@@ -256,6 +256,14 @@
         : "";
       // 生徒用(?code=… か #join)は、ログインなしで生徒用ページだけを開く。顧問・コーチの画面には進まない
       // 審判用(?ref=…)は、ログインなしで審判用ページだけを開く
+      // Web申込(?entry=…)・監督用(?order=…)も、ログインなしでそのページだけを開く
+      for (const P of [window.Entry, window.Order]) {
+        const w = P ? P.wanted() : null;
+        if (w) {
+          P.open(w);
+          return new Promise(() => {});
+        }
+      }
       const ref = window.Ref ? window.Ref.wanted() : null;
       if (ref) {
         window.Ref.open(ref);

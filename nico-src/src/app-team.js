@@ -67,6 +67,7 @@
     });
     return out;
   }
+  App.teamLineupWarnings = lineupWarnings;
   /* その形の団体戦に要る最低の人数(兼ねてよい範囲で) */
   App.teamMinMembers = (fmt) => ({ "1d2s": 3, "1d2sb": 3, "2d3s": 5, "2d1s": 5, "3s2d": 5, "5mix": 4 })[fmt] || 3;
   function tieHTML(e, a, b, oIn) {

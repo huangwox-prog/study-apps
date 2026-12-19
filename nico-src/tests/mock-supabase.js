@@ -77,6 +77,48 @@
         if (fn === "share_create") { if (!session) throw new Error("login required"); const uid = session.user.id; if (!DB.events.some((r) => r.user_id === uid && r.id === a.p_event)) throw new Error("event not found");
           DB.shares = DB.shares.filter((x) => !(x.user_id === uid && x.event_id === a.p_event)); let c; do c = String(Math.floor(Math.random() * 1e8)).padStart(8, "0"); while (DB.shares.some((x) => x.code === c));
           DB.shares.push({ code: c, user_id: uid, event_id: a.p_event, enabled: true }); persist(); return { data: c, error: null }; }
+        // Web申込・団体戦のオーダー(supabase の entry_* / order_* と同じ決まり)
+        if (/^entry_|^order_/.test(fn)) {
+          DB.entry_forms = DB.entry_forms || []; DB.entry_subs = DB.entry_subs || []; DB.order_codes = DB.order_codes || []; DB.order_subs = DB.order_subs || [];
+          const mk = () => Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+          const me = () => { if (!session) throw new Error("login required"); return session.user.id; };
+          const shellOf = (sid) => DB.events.find((r) => r.user_id === me() && r.id === sid && r.data.tkShell);
+          if (fn === "entry_create") { const sh = shellOf(a.p_shell); if (!sh) throw new Error("event not found"); let f = DB.entry_forms.find((x) => x.user_id === me() && x.taikai_id === sh.data.taikai.id); if (f && !a.p_new) { f.deadline = a.p_deadline || null; f.enabled = true; } else { DB.entry_forms = DB.entry_forms.filter((x) => x !== f); f = { code: mk(), user_id: me(), taikai_id: sh.data.taikai.id, enabled: true, deadline: a.p_deadline || null }; DB.entry_forms.push(f); } persist(); return { data: f.code, error: null }; }
+          if (fn === "entry_enable") { const sh = shellOf(a.p_shell); const f = DB.entry_forms.find((x) => x.user_id === me() && x.taikai_id === sh.data.taikai.id); if (f) f.enabled = a.p_on; persist(); return { data: null, error: null }; }
+          if (fn === "entry_mark") { const x = DB.entry_subs.find((y) => y.id === a.p_id && y.user_id === me()); if (x) x.done = a.p_done; persist(); return { data: null, error: null }; }
+          if (fn === "entry_list") { const sh = shellOf(a.p_shell); if (!sh) throw new Error("event not found"); const f = DB.entry_forms.find((x) => x.user_id === me() && x.taikai_id === sh.data.taikai.id) || {}; return { data: { code: f.code || null, deadline: f.deadline || null, enabled: f.enabled, subs: DB.entry_subs.filter((x) => x.user_id === me() && x.taikai_id === sh.data.taikai.id).slice().reverse() }, error: null }; }
+          if (fn === "entry_get" || fn === "entry_submit") {
+            const f = DB.entry_forms.find((x) => x.code === a.p_code); if (!f) { tries++; if (tries > 10) throw new Error("too many tries"); if (fn === "entry_submit") throw new Error("not found"); return { data: null, error: null }; }
+            const sh = DB.events.find((r) => r.user_id === f.user_id && r.data.tkShell && r.data.taikai.id === f.taikai_id);
+            const open = f.enabled && (!f.deadline || new Date(f.deadline) > new Date());
+            const kids = DB.events.filter((r) => r.user_id === f.user_id && r.data.taikai && r.data.taikai.id === f.taikai_id && !r.data.tkShell && !r.data.stage && !r.data.fromLeague).sort((x, y) => (x.data.catOrder || 0) - (y.data.catOrder || 0)).map((r) => ({ id: r.id, cat: r.data.cat, type: r.data.type, teamFmt: r.data.teamFmt }));
+            if (fn === "entry_get") return { data: { name: sh.data.taikai.name, venue: sh.data.taikai.venue, date: sh.data.date, deadline: f.deadline, open, kids }, error: null };
+            if (!open) throw new Error("closed");
+            if (!a.p_school || !a.p_person || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.p_email || "")) throw new Error("bad input");
+            const id = (DB.entry_subs.length ? Math.max(...DB.entry_subs.map((x) => x.id)) : 0) + 1;
+            DB.entry_subs.push({ id, user_id: f.user_id, taikai_id: f.taikai_id, school: a.p_school, person: a.p_person, email: a.p_email, note: a.p_note || "", body: a.p_body, done: false, at: new Date().toISOString() }); persist(); return { data: id, error: null };
+          }
+          if (fn === "order_create") { const ev = DB.events.find((r) => r.user_id === me() && r.id === a.p_event && r.data.type === "team"); if (!ev) throw new Error("event not found"); const out = {}; a.p_teams.forEach((t) => { let c = DB.order_codes.find((x) => x.user_id === me() && x.event_id === a.p_event && x.team_id === t); if (!c) { c = { code: mk(), user_id: me(), event_id: a.p_event, team_id: t }; DB.order_codes.push(c); } out[t] = c.code; }); persist(); return { data: out, error: null }; }
+          if (fn === "order_status") { const codes = {}, subs = {}; DB.order_codes.filter((x) => x.user_id === me() && x.event_id === a.p_event).forEach((x) => (codes[x.team_id] = x.code)); DB.order_subs.filter((x) => x.user_id === me() && x.event_id === a.p_event).forEach((x) => (subs[x.tie_key] = subs[x.tie_key] || []).push(x.team_id)); return { data: { codes, subs }, error: null }; }
+          if (fn === "order_get" || fn === "order_submit") {
+            const o = DB.order_codes.find((x) => x.code === a.p_code); if (!o) { tries++; if (tries > 10) throw new Error("too many tries"); if (fn === "order_submit") throw new Error("not found"); return { data: null, error: null }; }
+            const row = DB.events.find((r) => r.user_id === o.user_id && r.id === o.event_id);
+            const view = () => { const d = row.data; const mine = {}, theirs = {}; DB.order_subs.filter((s) => s.user_id === o.user_id && s.event_id === o.event_id).forEach((s) => { if (s.team_id === o.team_id) mine[s.tie_key] = s.lineup; }); DB.order_subs.filter((s) => s.user_id === o.user_id && s.event_id === o.event_id && s.team_id !== o.team_id && mine[s.tie_key] && s.tie_key.split("__").includes(o.team_id)).forEach((s) => (theirs[s.tie_key] = s.lineup));
+              const started = Object.keys(d.tie || {}).filter((k) => k.split("__").includes(o.team_id) && (d.tie[k].subs || []).some((x) => (x.g || []).length || x.wo));
+              return JSON.parse(JSON.stringify({ id: o.event_id, team: o.team_id, taikai: d.taikai.name, cat: d.cat, name: d.name, mode: d.mode, type: d.type, teamFmt: d.teamFmt, teamOrd: d.teamOrd, subGames: d.subGames, points: d.points, games: d.games, players: d.players.map((p) => ({ id: p.id, name: p.name, school: p.school })), leagues: d.leagues || [], results: d.results || {}, bracket: d.bracket ? { slots: d.bracket.slots, results: d.bracket.results, seeds: d.bracket.seeds } : undefined, mine, theirs, started, updatedAt: d.updatedAt })); };
+            if (fn === "order_get") return { data: view(), error: null };
+            const d = row.data, k = a.p_key, [x, y] = k.split("__"); if (!(x < y) || ![x, y].includes(o.team_id)) throw new Error("match not found");
+            if (DB.order_subs.filter((s) => s.user_id === o.user_id && s.event_id === o.event_id && s.tie_key === k).length >= 2) throw new Error("locked");
+            const kinds = { "2d3s": "DDSSS", "2d1s": "DSD", "1d2sb": "SDS", "3s2d": "SDSDS", "5mix": "DDSSD" }[d.teamFmt] || "DSS";
+            const mem = d.players.filter((p) => (p.school || "").trim() === o.team_id.slice(2)).map((p) => p.name.trim());
+            if (!Array.isArray(a.p_lineup) || a.p_lineup.length !== kinds.length || a.p_lineup.some((l, i) => !Array.isArray(l) || l.length !== (kinds[i] === "D" ? 2 : 1) || l.some((n) => !mem.includes(String(n).trim())))) throw new Error("bad lineup");
+            DB.order_subs = DB.order_subs.filter((s) => !(s.user_id === o.user_id && s.event_id === o.event_id && s.tie_key === k && s.team_id === o.team_id));
+            DB.order_subs.push({ user_id: o.user_id, event_id: o.event_id, tie_key: k, team_id: o.team_id, lineup: a.p_lineup });
+            const opp = x === o.team_id ? y : x, other = DB.order_subs.find((s) => s.user_id === o.user_id && s.event_id === o.event_id && s.tie_key === k && s.team_id === opp);
+            if (other) { const la = x === o.team_id ? a.p_lineup : other.lineup, lb = x === o.team_id ? other.lineup : a.p_lineup; d.tie = d.tie || {}; d.tie[k] = d.tie[k] || { subs: [] }; for (let i = 0; i < kinds.length; i++) d.tie[k].subs[i] = Object.assign(d.tie[k].subs[i] || {}, { pa: la[i], pb: lb[i] }); d.updatedAt = Date.now(); bump(row); }
+            persist(); return { data: view(), error: null };
+          }
+        }
         // 審判用(supabase の ref_* と同じ決まり)
         if (fn === "ref_create") { if (!session) throw new Error("login required"); const sh = DB.events.find((r) => r.user_id === session.user.id && r.id === a.p_shell && r.data.tkShell); if (!sh) throw new Error("event not found"); DB.ref_codes = DB.ref_codes || []; let c = DB.ref_codes.find((x) => x.user_id === session.user.id && x.taikai_id === sh.data.taikai.id); if (!c || a.p_new) { DB.ref_codes = DB.ref_codes.filter((x) => x !== c); c = { code: "Ref" + Math.random().toString(36).slice(2, 11).padEnd(9, "0"), user_id: session.user.id, taikai_id: sh.data.taikai.id }; DB.ref_codes.push(c); persist(); } return { data: c.code, error: null }; }
         if (fn === "ref_get" || fn === "ref_score") {

@@ -6962,6 +6962,24 @@ body.board-on { overflow: hidden; }
 .out19 ul { list-style: none; margin: 0; padding: 0; }
 .out19 li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
 .out19 li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+/* Web申込(主催者) */
+.en-url { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.en-qr svg { width: 96px; height: 96px; display: block; }
+.en-list { list-style: none; margin: 0; padding: 0; }
+.en-list li { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.en-list li.is-done { opacity: .65; }
+.en-m { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+/* 監督用コード(主催者) */
+.or-list { list-style: none; margin: 0; padding: 0; }
+.or-list li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.or-list li b { min-width: 7em; }
+.or-wait { margin: 0; padding-left: 1.2em; font-size: .9rem; }
+.or-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.or-card { display: flex; gap: 4mm; align-items: center; padding: 6mm; border: 1px dashed #999; break-inside: avoid; }
+.or-card .or-qr svg { width: 30mm; height: 30mm; display: block; }
+.or-card b { display: block; font-size: 14pt; }
+.or-card span, .or-card small { display: block; font-size: 9pt; }
+.or-card .or-url { font-size: 6.5pt; word-break: break-all; color: #555; }
 
 </style></head>
 <body>
@@ -9704,6 +9722,14 @@ if (typeof module !== "undefined") module.exports = Core;
         : "";
       // 生徒用(?code=… か #join)は、ログインなしで生徒用ページだけを開く。顧問・コーチの画面には進まない
       // 審判用(?ref=…)は、ログインなしで審判用ページだけを開く
+      // Web申込(?entry=…)・監督用(?order=…)も、ログインなしでそのページだけを開く
+      for (const P of [window.Entry, window.Order]) {
+        const w = P ? P.wanted() : null;
+        if (w) {
+          P.open(w);
+          return new Promise(() => {});
+        }
+      }
       const ref = window.Ref ? window.Ref.wanted() : null;
       if (ref) {
         window.Ref.open(ref);
@@ -11540,6 +11566,409 @@ if (typeof module !== "undefined") module.exports = Core;
         bind();
       }
       drawNow();
+    },
+  };
+})();
+
+/* ============================================================
+   にこシステム Web申込のページ (entry) — 公開ページだけで使う。ログインなし
+   ?entry=<申込コード> で開く。学校名・責任者・連絡先と、種目ごとの選手を入れて送る
+   ============================================================ */
+(() => {
+  "use strict";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const CSS = `
+.en-wrap{max-width:640px;margin:0 auto;padding:20px 14px 60px;display:flex;flex-direction:column;gap:14px}
+.en-top{font-weight:800;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.en-h{font-size:.9rem;color:var(--muted)}
+.en-f{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.en-f span{font-weight:650;font-size:.9rem}
+.en-f input,.en-f textarea{width:100%;font-size:1rem}
+.en-kid{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.en-row{display:grid;grid-template-columns:2em 1fr 1fr auto;gap:6px;align-items:center}
+.en-row.one{grid-template-columns:2em 1fr auto}
+.en-row input{width:100%;font-size:1rem}
+.en-err{color:var(--error);font-weight:650;margin:8px 0 0}
+.en-sum li{margin:2px 0}
+.en-btn{width:100%;height:3.2rem;font-size:1.05rem;margin-top:12px}
+`;
+  const S = { code: "", data: null, err: "", busy: false, step: "form", f: { school: "", person: "", email: "", note: "" }, rows: {}, msg: "" };
+  const app = () => document.getElementById("app");
+  const LS = () => "nico-entry:" + S.code;
+  const keep = () => {
+    try {
+      localStorage.setItem(LS(), JSON.stringify({ f: S.f, rows: S.rows }));
+    } catch (x) {}
+  };
+  const jaErr = (err) => {
+    const m = String((err && err.message) || err || "");
+    if (/too many tries/.test(m)) return "まちがいが続いたので、少しのあいだ使えません。10分ほど待ってからやり直してください。";
+    if (/too many/.test(m)) return "続けて送られたので、少し待ってからやり直してください。";
+    if (/closed/.test(m)) return "申込の受け付けは終わっています。主催者に連絡してください。";
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return "つながりませんでした。電波の状態を確かめてください。";
+    if (/bad input/.test(m)) return "入力の形が正しくありません。名前は30文字まで、メールアドレスも確かめてください。";
+    return "うまくいきませんでした。もう一度ためしてください。";
+  };
+  async function call(fn, args) {
+    try {
+      return (await window.Cloud.client.rpc(fn, args)) || { error: { message: "Failed to fetch" } };
+    } catch (e) {
+      return { error: { message: "Failed to fetch" } };
+    }
+  }
+  const kindOf = (k) => (k.type === "doubles" ? "dbl" : k.type === "team" ? "team" : "one");
+  const unit = (k) => (k.type === "doubles" ? "組" : "人");
+  const blank = (k) => (kindOf(k) === "dbl" ? ["", ""] : [""]);
+  const fmtAt = (s) => {
+    const d = new Date(s);
+    return isNaN(d) ? "" : `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  async function load() {
+    S.busy = true;
+    draw();
+    const { data, error } = await call("entry_get", { p_code: S.code });
+    S.busy = false;
+    if (error) S.err = jaErr(error);
+    else if (!data) S.err = "このURLは使えません。主催者に確かめてください。";
+    else {
+      S.err = "";
+      S.data = data;
+      try {
+        const sv = JSON.parse(localStorage.getItem(LS()) || "null");
+        if (sv) Object.assign(S, { f: Object.assign(S.f, sv.f || {}), rows: sv.rows || {} });
+      } catch (x) {}
+      (data.kids || []).forEach((k) => (S.rows[k.id] = S.rows[k.id] && S.rows[k.id].length ? S.rows[k.id] : [blank(k)]));
+    }
+    draw();
+  }
+  /* 送るものを作る(空の行は除く)。ダブルスは2人そろった組だけ */
+  function body() {
+    return (S.data.kids || [])
+      .map((k) => ({
+        kid: k.id,
+        rows: (S.rows[k.id] || [])
+          .map((r) => r.map((n) => String(n || "").replace(/\u3000/g, " ").replace(/\s+/g, " ").trim()))
+          .filter((r) => (kindOf(k) === "dbl" ? r[0] && r[1] : r[0]))
+          .map((r) => (kindOf(k) === "dbl" ? [r[0], r[1]] : [r[0]])),
+      }))
+      .filter((x) => x.rows.length);
+  }
+  function check() {
+    const f = S.f;
+    if (!f.school.trim()) return "学校名・チーム名を入れてください。";
+    if (!f.person.trim()) return "申込の責任者の名前を入れてください。";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) return "連絡先のメールアドレスを確かめてください。";
+    const half = (S.data.kids || []).some((k) => kindOf(k) === "dbl" && (S.rows[k.id] || []).some((r) => (r[0] || "").trim() !== "" !== ((r[1] || "").trim() !== "")));
+    if (half) return "ダブルスは2人とも入れてください(1人だけの組があります)。";
+    if (!body().length) return "選手を1人以上入れてください。";
+    const long = body().some((x) => x.rows.some((r) => r.some((n) => n.length > 30)));
+    if (long) return "名前は30文字までにしてください。";
+    return "";
+  }
+  function drawNow() {
+    const d = S.data;
+    const head = `<div class="en-top"><span>Web申込</span><span class="en-h">にこシステム</span></div>`;
+    let body_ = "";
+    if (S.busy && !d) body_ = `<section class="card"><p>読み込んでいます…</p></section>`;
+    else if (!d) body_ = `<section class="card"><p class="en-err">${esc(S.err)}</p></section>`;
+    else {
+      const info = `<h1 style="font-size:1.3rem;margin:0">${esc(d.name || "大会")}</h1><p class="en-h" style="margin:4px 0 0">${esc([d.date, d.venue].filter(Boolean).join(" ・ "))}${d.deadline ? ` ・ 締め切り ${fmtAt(d.deadline)}` : ""}</p>`;
+      if (!d.open) body_ = `<section class="card">${info}<p class="en-err">申込の受け付けは終わっています。主催者に連絡してください。</p></section>`;
+      else if (S.step === "done")
+        body_ = `<section class="card">${info}<p style="font-weight:700;font-size:1.1rem">申込を受け付けました。</p><p class="faint">${esc(S.f.school)} ・ ${esc(S.f.person)} さん。直したいときは、直した内容でもう一度送ってください(主催者は新しい方を使います)。</p><button class="btn btn-secondary en-btn" data-e="again">直して送る</button></section>`;
+      else if (S.step === "confirm") {
+        const b = body();
+        const list = b
+          .map((x) => {
+            const k = d.kids.find((y) => y.id === x.kid);
+            return `<li><b>${esc(k.cat)}</b>(${x.rows.length}${unit(k)}): ${x.rows.map((r) => esc(r.join("・"))).join("、")}</li>`;
+          })
+          .join("");
+        body_ = `<section class="card">${info}<p style="font-weight:700;margin:12px 0 4px">この内容で送ります</p><p class="faint" style="margin:0">${esc(S.f.school)} ・ ${esc(S.f.person)} ・ ${esc(S.f.email)}</p>${S.f.note ? `<p class="faint" style="margin:4px 0 0">連絡: ${esc(S.f.note)}</p>` : ""}<ul class="en-sum">${list}</ul>${S.err ? `<p class="en-err">${esc(S.err)}</p>` : ""}<button class="btn btn-primary en-btn" data-e="send" ${S.busy ? "disabled" : ""}>${S.busy ? "送っています…" : "送る"}</button><button class="btn btn-secondary en-btn" data-e="back">直す</button></section>`;
+      } else {
+        const fld = (k, label, type, ph) => `<label class="en-f"><span>${label}</span><input class="input" id="en-${k}" data-f="${k}" type="${type}" value="${esc(S.f[k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+        const kids = (d.kids || [])
+          .map((k) => {
+            const rows = (S.rows[k.id] || [])
+              .map((r, i) =>
+                kindOf(k) === "dbl"
+                  ? `<div class="en-row"><span class="faint">${i + 1}</span><input class="input" id="en-${k.id}-${i}-0" data-k="${esc(k.id)}" data-i="${i}" data-j="0" value="${esc(r[0])}" placeholder="選手の名前"><input class="input" id="en-${k.id}-${i}-1" data-k="${esc(k.id)}" data-i="${i}" data-j="1" value="${esc(r[1])}" placeholder="ペアの名前"><button class="btn btn-ghost btn-sm" data-e="del" data-k="${esc(k.id)}" data-i="${i}" aria-label="この行を消す">×</button></div>`
+                  : `<div class="en-row one"><span class="faint">${i + 1}</span><input class="input" id="en-${k.id}-${i}-0" data-k="${esc(k.id)}" data-i="${i}" data-j="0" value="${esc(r[0])}" placeholder="選手の名前"><button class="btn btn-ghost btn-sm" data-e="del" data-k="${esc(k.id)}" data-i="${i}" aria-label="この行を消す">×</button></div>`
+              )
+              .join("");
+            return `<div class="en-kid"><b>${esc(k.cat)}</b><span class="faint" style="font-size:.85rem">${kindOf(k) === "dbl" ? "1行に1組(2人)。" : kindOf(k) === "team" ? "団体戦のメンバーを1行に1人。" : "1行に1人。"}出ない種目は空のままでかまいません。</span>${rows}<button class="btn btn-ghost btn-sm" data-e="add" data-k="${esc(k.id)}" style="align-self:flex-start">＋ ${kindOf(k) === "dbl" ? "組" : "人"}を足す</button></div>`;
+          })
+          .join("");
+        const msg = S.err;
+        body_ = `<section class="card">${info}${fld("school", "学校名・チーム名", "text", "例: 青葉台中学校")}${fld("person", "申込の責任者(顧問・監督)", "text", "例: 山田 太郎")}${fld("email", "連絡先のメールアドレス", "email", "例: yamada@example.jp")}<label class="en-f"><span>主催者への連絡(なくてもかまいません)</span><textarea class="input" id="en-note" data-f="note" rows="2" maxlength="500">${esc(S.f.note)}</textarea></label>
+          ${kids}${msg ? `<p class="en-err">${esc(msg)}</p>` : ""}<button class="btn btn-primary en-btn" data-e="next">確かめる</button><p class="faint" style="font-size:.8rem">入れた内容はこの端末に残るので、途中でページを閉じてもまた続けられます。</p></section>`;
+      }
+    }
+    app().innerHTML = `<main class="en-wrap">${head}${body_}</main>`;
+  }
+  function draw() {
+    const ae = document.activeElement,
+      fid = ae && ae.id;
+    drawNow();
+    const n = fid && document.getElementById(fid);
+    if (n) n.focus({ preventScroll: true });
+  }
+  async function send() {
+    S.busy = true;
+    S.err = "";
+    draw();
+    const { data, error } = await call("entry_submit", { p_code: S.code, p_school: S.f.school.trim(), p_person: S.f.person.trim(), p_email: S.f.email.trim(), p_note: S.f.note.trim(), p_body: body() });
+    S.busy = false;
+    if (error || !data) S.err = jaErr(error);
+    else S.step = "done";
+    draw();
+  }
+  function bind() {
+    const root = app();
+    root.addEventListener("input", (ev) => {
+      const t = ev.target;
+      if (t.dataset.f) S.f[t.dataset.f] = t.value;
+      else if (t.dataset.k != null && t.dataset.j != null) S.rows[t.dataset.k][+t.dataset.i][+t.dataset.j] = t.value;
+      else return;
+      S.err = "";
+      keep();
+    });
+    root.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-e]");
+      if (!b || b.disabled) return;
+      const k = b.dataset.e;
+      if (k === "add") {
+        const kid = S.data.kids.find((x) => x.id === b.dataset.k);
+        S.rows[kid.id].push(blank(kid));
+        keep();
+        draw();
+        const n = document.getElementById(`en-${kid.id}-${S.rows[kid.id].length - 1}-0`);
+        if (n) n.focus();
+        return;
+      }
+      if (k === "del") {
+        const kid = S.data.kids.find((x) => x.id === b.dataset.k);
+        S.rows[kid.id].splice(+b.dataset.i, 1);
+        if (!S.rows[kid.id].length) S.rows[kid.id].push(blank(kid));
+        keep();
+      } else if (k === "next") {
+        S.err = check();
+        if (!S.err) S.step = "confirm";
+      } else if (k === "back") S.step = "form";
+      else if (k === "again") S.step = "form";
+      else if (k === "send") return send();
+      draw();
+      window.scrollTo(0, 0);
+    });
+  }
+  window.Entry = {
+    wanted() {
+      const p = new URLSearchParams(location.search);
+      return p.has("entry") ? { code: p.get("entry") || "" } : null;
+    },
+    open(w) {
+      Object.assign(S, w);
+      const st = document.createElement("style");
+      st.textContent = CSS;
+      document.head.appendChild(st);
+      document.title = "Web申込 | にこシステム";
+      bind();
+      load();
+    },
+  };
+})();
+
+/* ============================================================
+   にこシステム 監督用ページ (order) — 団体戦のオーダーを封筒方式で出す。公開ページだけで使う。ログインなし
+   ?order=<監督用コード> で開く。自分のチームの対戦ごとに、試合(複1・単1…)の選手を選んで出す。
+   相手のオーダーは、両方のチームが出すまで見えない(サーバーが両方そろったときだけ返す)
+   ============================================================ */
+(() => {
+  "use strict";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const CSS = `
+.od-wrap{max-width:620px;margin:0 auto;padding:20px 14px 60px;display:flex;flex-direction:column;gap:14px}
+.od-top{font-weight:800;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.od-h{font-size:.9rem;color:var(--muted)}
+.od-sub{display:grid;grid-template-columns:7.5em 1fr;gap:6px 8px;align-items:center;margin-top:8px}
+.od-sub .od-ps{display:flex;gap:6px;flex-wrap:wrap}
+.od-sub select{flex:1 1 9em;min-width:0;font-size:1rem}
+.od-err{color:var(--error);font-weight:650;margin:8px 0 0}
+.od-warn{color:var(--error);font-size:.9rem;margin:6px 0 0}
+.od-tbl{width:100%;border-collapse:collapse;margin-top:8px}
+.od-tbl td,.od-tbl th{border-top:1px solid var(--line);padding:6px 4px;text-align:left;font-size:.95rem}
+.od-btn{width:100%;height:3.2rem;font-size:1.05rem;margin-top:12px}
+`;
+  const S = { code: "", data: null, err: "", busy: false, pick: {}, open: "", msg: {} };
+  const app = () => document.getElementById("app");
+  const jaErr = (err) => {
+    const m = String((err && err.message) || err || "");
+    if (/too many tries/.test(m)) return "まちがいが続いたので、少しのあいだ使えません。10分ほど待ってからやり直してください。";
+    if (/locked/.test(m)) return "この対戦は、もう両方のオーダーがそろったか、試合が始まっています。直すときは本部へ。";
+    if (/bad lineup/.test(m)) return "オーダーの形が正しくありません。全部の試合に選手を選んでください。";
+    if (/match not found/.test(m)) return "この対戦は本部で組み直されました。本部に知らせてください。";
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return "つながりませんでした。電波の状態を確かめてください。";
+    return "うまくいきませんでした。もう一度ためしてください。";
+  };
+  async function call(fn, args) {
+    try {
+      return (await window.Cloud.client.rpc(fn, args)) || { error: { message: "Failed to fetch" } };
+    } catch (e) {
+      return { error: { message: "Failed to fetch" } };
+    }
+  }
+  const evOf = (d) => Core.migrate(Object.assign({ v: Core.SCHEMA }, JSON.parse(JSON.stringify(d)), { teamOrd: 2 }));
+  /* 自分のチームの対戦(リーグ: 同じリーグの相手全部 / トーナメント: 相手が決まっている試合) */
+  function tiesOf(d) {
+    const e = evOf(d),
+      me = d.team,
+      em = Core.entryMap(e);
+    const out = [];
+    if (e.mode === "league") {
+      (e.leagues || []).forEach((l, li) => {
+        if (!l.ids.includes(me)) return;
+        l.ids.filter((x) => x !== me).forEach((op) => out.push({ op, label: `${Core.letter(li)}リーグ`, o: Core.outcome(e, me, op) }));
+      });
+    } else if (e.bracket) {
+      Core.bracketMatches(Core.bracketState(e)).forEach((n) => {
+        if (n.a !== me && n.b !== me) return;
+        const op = n.a === me ? n.b : n.a;
+        if (!op || op === "?") return;
+        out.push({ op, label: n.label, num: n.num, o: n.o || {} });
+      });
+    }
+    return { e, em, me, list: out.map((x) => Object.assign(x, { key: Core.keyOf(me, x.op), team: em[me], opp: em[x.op] })).filter((x) => x.opp) };
+  }
+  async function load() {
+    S.busy = true;
+    draw();
+    const { data, error } = await call("order_get", { p_code: S.code });
+    S.busy = false;
+    if (error) S.err = jaErr(error);
+    else if (!data) S.err = "このコードは使えません。本部に確かめてください。";
+    else {
+      S.err = "";
+      S.data = data;
+    }
+    draw();
+  }
+  const subsOf = (e) => Core.teamOrder(e).map((k) => ({ k, label: Core.subName(k, Core.teamOrder(e), e.teamFmt), n: k[0] === "D" ? 2 : 1 }));
+  function pickOf(key, subs) {
+    if (!S.pick[key]) {
+      const mine = (S.data.mine || {})[key];
+      S.pick[key] = subs.map((s, i) => (mine && mine[i] ? mine[i].slice() : Array(s.n).fill("")));
+    }
+    return S.pick[key];
+  }
+  function warns(t, e, subs, pk) {
+    const out = [];
+    if (window.App && App.teamLineupWarnings) {
+      const ss = subs.map((s, i) => ({ k: s.k, label: s.label, pa: pk[i].filter(Boolean), pb: [] }));
+      App.teamLineupWarnings(e, ss, t.em || Core.entryMap(e), t.me, t.op).forEach((w) => out.push(w.replace(/^[^:]+: /, "")));
+    }
+    return out;
+  }
+  function drawNow() {
+    const d = S.data;
+    const head = `<div class="od-top"><span>監督用 · オーダーを出す</span><span class="od-h">にこシステム</span></div>`;
+    let body = "";
+    if (S.busy && !d) body = `<section class="card"><p>読み込んでいます…</p></section>`;
+    else if (!d) body = `<section class="card"><p class="od-err">${esc(S.err)}</p></section>`;
+    else {
+      const T = tiesOf(d),
+        e = T.e,
+        subs = subsOf(e);
+      const team = T.em[T.me];
+      const info = `<div class="od-h">${esc(d.taikai || "")} ・ ${esc(d.cat || d.name || "")}</div><h1 style="font-size:1.3rem;margin:4px 0 0">${esc(team ? team.name : d.team.slice(2))}</h1><p class="faint" style="margin:4px 0 0">${esc((Core.TEAM_FMT[e.teamFmt] || {}).label || "")}(${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")})。出したオーダーは、相手が出すまで直せます。相手のオーダーは、両方そろうまで見えません。</p>`;
+      const started = new Set(d.started || []);
+      const rows = T.list
+        .map((t) => {
+          const mine = (d.mine || {})[t.key],
+            theirs = (d.theirs || {})[t.key];
+          const title = `<div class="row" style="justify-content:space-between"><b>対 ${esc(t.opp.name)}</b><span class="faint">${esc([t.label, typeof t.num === "number" ? `第${t.num}試合` : ""].filter(Boolean).join(" ・ "))}</span></div>`;
+          if (t.o && t.o.winner) return `<section class="card">${title}<p class="faint" style="margin:6px 0 0">終わりました(${t.o.winner === T.me ? "勝ち" : "負け"})。</p></section>`;
+          if (mine && theirs) {
+            const tb = subs.map((s, i) => `<tr><th>${esc(s.label)}</th><td>${esc((mine[i] || []).join("・"))}</td><td>${esc((theirs[i] || []).join("・"))}</td></tr>`).join("");
+            return `<section class="card">${title}<p style="font-weight:700;margin:6px 0 0">両方のオーダーがそろいました</p><table class="od-tbl"><thead><tr><th></th><th>${esc(team.name)}</th><th>${esc(t.opp.name)}</th></tr></thead><tbody>${tb}</tbody></table></section>`;
+          }
+          if (started.has(t.key)) return `<section class="card">${title}<p class="faint" style="margin:6px 0 0">試合が始まっています。オーダーは本部へ。</p></section>`;
+          if (S.open !== t.key)
+            return `<section class="card">${title}<p style="margin:6px 0 0">${mine ? `<b>出しました</b><span class="faint">(相手はまだ)</span>` : `<span class="faint">まだ出していません</span>`}</p><button class="btn ${mine ? "btn-secondary" : "btn-primary"} od-btn" data-o="open" data-key="${esc(t.key)}">${mine ? "オーダーを直す" : "オーダーを出す"}</button></section>`;
+          const pk = pickOf(t.key, subs);
+          const mem = (team && team.members) || [];
+          const sel = (i, j) => `<select class="select" data-o="pick" data-key="${esc(t.key)}" data-i="${i}" data-j="${j}" aria-label="${esc(subs[i].label)}の選手"><option value="">(選手)</option>${mem.map((m) => `<option ${pk[i][j] === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
+          const form = subs.map((s, i) => `<div class="od-sub"><b>${esc(s.label)}</b><div class="od-ps">${Array.from({ length: s.n }, (_, j) => sel(i, j)).join("")}</div></div>`).join("");
+          const w = warns(t, e, subs, pk),
+            full = pk.every((x) => x.every(Boolean));
+          return `<section class="card">${title}${form}${w.length ? `<p class="od-warn">${w.map(esc).join("<br>")}</p>` : ""}${S.msg[t.key] ? `<p class="od-err">${esc(S.msg[t.key])}</p>` : ""}<button class="btn btn-primary od-btn" data-o="send" data-key="${esc(t.key)}" ${full && !S.busy ? "" : "disabled"}>${S.busy ? "出しています…" : full ? "このオーダーで出す" : "全部の試合に選手を選んでください"}</button><button class="btn btn-ghost od-btn" data-o="close">やめる</button></section>`;
+        })
+        .join("");
+      body = `<section class="card">${info}<button class="btn btn-ghost btn-sm" data-o="reload" style="margin-top:8px">新しくする(相手が出したか見る)</button></section>${rows || `<section class="card"><p class="faint">まだ対戦が決まっていません。組み合わせができてから開き直してください。</p></section>`}`;
+    }
+    app().innerHTML = `<main class="od-wrap">${head}${body}</main>`;
+  }
+  const draw = () => drawNow();
+  async function send(key) {
+    const T = tiesOf(S.data),
+      subs = subsOf(T.e),
+      pk = pickOf(key, subs);
+    S.busy = true;
+    S.msg[key] = "";
+    draw();
+    const { data, error } = await call("order_submit", { p_code: S.code, p_key: key, p_lineup: pk });
+    S.busy = false;
+    if (error || !data) {
+      S.msg[key] = jaErr(error);
+      if (/locked/.test((error && error.message) || "")) {
+        S.open = "";
+        await load();
+      }
+    } else {
+      S.data = data;
+      S.open = "";
+      delete S.pick[key];
+    }
+    draw();
+  }
+  function bind() {
+    const root = app();
+    root.addEventListener("change", (ev) => {
+      const t = ev.target;
+      if (t.dataset.o !== "pick") return;
+      const T = tiesOf(S.data),
+        pk = pickOf(t.dataset.key, subsOf(T.e));
+      pk[+t.dataset.i][+t.dataset.j] = t.value;
+      S.msg[t.dataset.key] = "";
+      draw();
+    });
+    root.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-o]");
+      if (!b || b.disabled || b.tagName === "SELECT") return;
+      const k = b.dataset.o;
+      if (k === "open") S.open = b.dataset.key;
+      else if (k === "close") S.open = "";
+      else if (k === "send") return send(b.dataset.key);
+      else if (k === "reload") return load();
+      draw();
+    });
+    // 開いたままの画面でも、相手が出したら分かるように(1分ごと。入力中は読み直さない)
+    setInterval(() => {
+      if (!S.open && !S.busy && S.data && document.visibilityState === "visible") load();
+    }, 60000);
+  }
+  window.Order = {
+    wanted() {
+      const p = new URLSearchParams(location.search);
+      return p.has("order") ? { code: p.get("order") || "" } : null;
+    },
+    open(w) {
+      Object.assign(S, w);
+      const st = document.createElement("style");
+      st.textContent = CSS;
+      document.head.appendChild(st);
+      document.title = "監督用 | にこシステム";
+      bind();
+      load();
     },
   };
 })();
@@ -18509,6 +18938,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
     ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「選手用コード」を選手に見せると、選手は自分のスマホで全部の実施種目の組み合わせ・自分の試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}
+    ${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}
     ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}
     ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
     ${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}
@@ -19182,6 +19612,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     return out;
   }
+  App.teamLineupWarnings = lineupWarnings;
   /* その形の団体戦に要る最低の人数(兼ねてよい範囲で) */
   App.teamMinMembers = (fmt) => ({ "1d2s": 3, "1d2sb": 3, "2d3s": 5, "2d1s": 5, "3s2d": 5, "5mix": 4 })[fmt] || 3;
   function tieHTML(e, a, b, oIn) {
@@ -20488,6 +20919,295 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     render();
   };
+})();
+
+/* ============================================================
+   にこシステム 画面 (app-taikai-entry) — 大会の Web申込(主催者の側) と 団体戦の監督用コード(主催者の側)
+   - Web申込: 申込のURLを作る → 届いた申込を見る → 「名簿に入れる」で、いつもの「名簿をExcelから一度に入れる」に入れて確かめてから取り込む
+   - 団体戦: チームごとに監督用コード(URL・QR)を出す。オーダーを出したチームの数だけ見える(中身は両方そろうまで見えない)
+   ============================================================ */
+(() => {
+  "use strict";
+  const App = window.App,
+    { A, F, ui, esc } = App;
+  const render = () => App.render(),
+    toast = (m, ms) => App.toast(m, ms);
+  const cloud = () => (window.Cloud && window.Cloud.client && window.Cloud.user ? window.Cloud : null);
+  const rpc = async (fn, args) => {
+    try {
+      return (await window.Cloud.client.rpc(fn, args)) || { error: { message: "no response" } };
+    } catch (x) {
+      return { error: { message: String((x && x.message) || x) } };
+    }
+  };
+  const base = () => `${location.origin}${location.pathname}`;
+  const qr = (url, cell) => {
+    if (typeof window.qrcode !== "function") return "";
+    try {
+      const q = window.qrcode(0, "M");
+      q.addData(url);
+      q.make();
+      return q.createSvgTag({ cellSize: cell || 4, margin: 2, scalable: true, alt: "QRコード" });
+    } catch (x) {
+      return "";
+    }
+  };
+  const copy = async (text, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(`${label}をコピーしました`);
+    } catch (x) {
+      toast("コピーできませんでした。長押しして選んでください");
+    }
+  };
+  const fmtAt = (s) => {
+    const d = new Date(s);
+    return isNaN(d) ? "" : `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const localInput = (s) => {
+    if (!s) return "";
+    const d = new Date(s);
+    if (isNaN(d)) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+  /* ================= Web申込(主催者) ================= */
+  const EN = {}; // 大会の入れ物の id → { loading, at, code, deadline, enabled, subs, err }
+  async function loadEntry(shell, force) {
+    const r = EN[shell.id] || (EN[shell.id] = {});
+    if (r.loading || (!force && r.at && Date.now() - r.at < 20000)) return;
+    r.loading = true;
+    const { data, error } = await rpc("entry_list", { p_shell: shell.id });
+    r.loading = false;
+    r.at = Date.now();
+    // サーバーにまだ申込の仕組みがない(準備中)ときは、この欄を出さない
+    if (error && /Could not find the function|PGRST202|does not exist/i.test(error.message || "")) r.missing = true;
+    else if (error) r.err = /event not found/.test(error.message || "") ? "まだ保存中です。少し待ってから開き直してください" : "読み込めませんでした";
+    else Object.assign(r, data || {}, { err: "" });
+    render();
+  }
+  const entryUrl = (code) => `${base()}?entry=${encodeURIComponent(code)}`;
+  /* 申込1件を、「名簿をExcelから一度に入れる」の形(名前・学校・種目・ペアの相手)にする */
+  function entryTSV(t, sub) {
+    const rows = [["名前", "学校", "種目", "ペアの相手"]];
+    (sub.body || []).forEach((x) => {
+      const kid = t.kids.find((k) => k.id === x.kid);
+      if (!kid) return;
+      const cat = kid.cat || kid.name || "";
+      (x.rows || []).forEach((r) => {
+        if (kid.type === "doubles" && r.length === 2) {
+          rows.push([r[0], sub.school, cat, r[1]]);
+          rows.push([r[1], sub.school, cat, r[0]]);
+        } else r.forEach((n) => rows.push([n, sub.school, cat, ""]));
+      });
+    });
+    return rows.map((r) => r.map((c) => String(c || "").replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
+  }
+  function subSummary(t, sub) {
+    return (sub.body || [])
+      .map((x) => {
+        const kid = t.kids.find((k) => k.id === x.kid);
+        const n = (x.rows || []).length;
+        if (!kid || !n) return "";
+        const unit = kid.type === "doubles" ? "組" : kid.type === "team" ? "人(団体)" : "人";
+        return `${esc(kid.cat || kid.name)} ${n}${unit}`;
+      })
+      .filter(Boolean)
+      .join("・");
+  }
+  App.tkEntryHTML = (t) => {
+    const sh = t.shell;
+    if (!sh || !t.kids.length || (App.Store.foreign && App.Store.foreign(sh.id))) return "";
+    const head = `<div><h2 style="margin:0">Web申込</h2><p class="faint" style="margin:4px 0 0">申込のURLを参加校の先生に送ると、ログインなしで選手を申し込めます。届いた申込は、中身を見てから名簿に入れます。</p></div>`;
+    if (!cloud()) return `<section class="card stack tk-entry">${head}<p class="faint" style="margin:0">Web申込は、ログインすると使えます。</p></section>`;
+    const r = EN[sh.id];
+    if (!r || (!r.loading && Date.now() - (r.at || 0) > 20000)) setTimeout(() => loadEntry(sh), 0);
+    if (r && r.missing) return "";
+    if (!r || (r.loading && !r.at)) return `<section class="card stack tk-entry">${head}<p class="faint" style="margin:0">読み込んでいます…</p></section>`;
+    if (r.err) return `<section class="card stack tk-entry">${head}<p class="faint" style="margin:0">${esc(r.err)}</p><button class="btn btn-ghost btn-sm" data-action="entry-reload">読み直す</button></section>`;
+    const dl = `<label class="row" style="gap:6px">締め切り <input class="input" type="datetime-local" name="deadline" value="${esc(localInput(r.deadline))}" style="max-width:15em"></label>`;
+    if (!r.code)
+      return `<section class="card stack tk-entry">${head}<form class="row" data-form="entry-make">${dl}<button class="btn btn-primary btn-sm" type="submit">Web申込を受け付ける</button></form><p class="faint" style="margin:0">締め切りは空でもかまいません(あとで変えられます)。</p></section>`;
+    const url = entryUrl(r.code),
+      closed = !r.enabled || (r.deadline && new Date(r.deadline) <= new Date());
+    const subs = r.subs || [],
+      todo = subs.filter((s) => !s.done).length;
+    const list = subs.length
+      ? `<ul class="en-list">${subs
+          .map(
+            (s) =>
+              `<li class="${s.done ? "is-done" : ""}"><div class="en-m"><b>${esc(s.school)}</b><span class="faint">${esc(s.person)} · ${esc(s.email)} · ${fmtAt(s.at)}</span><span>${subSummary(t, s) || "(種目なし)"}</span>${s.note ? `<span class="faint">連絡: ${esc(s.note)}</span>` : ""}</div><div class="row">${
+                s.done ? `<span class="faint">名簿に入れました</span><button class="btn btn-ghost btn-sm" data-action="entry-undone" data-id="${s.id}">印を外す</button>` : `<button class="btn btn-secondary btn-sm" data-action="entry-import" data-id="${s.id}">名簿に入れる</button>`
+              }</div></li>`
+          )
+          .join("")}</ul>`
+      : `<p class="faint" style="margin:0">まだ申込はありません。</p>`;
+    return `<section class="card stack tk-entry">${head}
+      <div class="en-url"><span class="en-qr">${qr(url, 3)}</span><div class="stack" style="gap:6px;min-width:0"><code class="tk-inv-url">${esc(url)}</code><div class="row"><button class="btn btn-secondary btn-sm" data-action="entry-copy">URLをコピー</button><button class="btn btn-ghost btn-sm" data-action="entry-reload">新しい申込を読む</button></div>
+      <span class="${closed ? "busy-chip" : "faint"}">${closed ? "受け付けを止めています" : r.deadline ? `受付中(締め切り ${fmtAt(r.deadline)})` : "受付中(締め切りなし)"}</span></div></div>
+      <form class="row" data-form="entry-make">${dl}<button class="btn btn-ghost btn-sm" type="submit">締め切りを変える</button>${r.enabled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-stop">受け付けを止める</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-start">また受け付ける</button>`}</form>
+      <div class="row" style="justify-content:space-between"><b>届いた申込 ${subs.length}件${todo ? `(まだ名簿に入れていない ${todo}件)` : ""}</b></div>${list}
+      <p class="faint" style="margin:0">「名簿に入れる」を押すと、下の「名簿をExcelから一度に入れる」に入ります。中身を確かめてから「取り込む」を押してください。同じ学校から2回届いたときは、新しい方だけ入れてください。</p></section>`;
+  };
+  const shellNow = () => {
+    const t = App.tkInfo && App.tkInfo(ui.taikaiId);
+    return t && t.shell;
+  };
+  F["entry-make"] = async (form) => {
+    const sh = shellNow();
+    if (!sh) return;
+    const v = form.querySelector("[name=deadline]").value;
+    const d = v ? new Date(v) : null;
+    if (d && isNaN(d)) return toast("締め切りの日時を確かめてください");
+    App.Store.flush && App.Store.pending && App.Store.pending.has(sh.id) && (await App.Store.flush(sh.id));
+    const { data, error } = await rpc("entry_create", { p_shell: sh.id, p_deadline: d ? d.toISOString() : null });
+    if (error || !data) return toast(/too many/.test((error && error.message) || "") ? "作るのが続いたので、少し待ってからやり直してください" : "作れませんでした。電波を確かめてください");
+    toast(d ? "Web申込の締め切りを決めました" : "Web申込のURLを作りました");
+    loadEntry(sh, true);
+  };
+  Object.assign(A, {
+    "entry-reload": () => {
+      const sh = shellNow();
+      if (sh) loadEntry(sh, true);
+    },
+    "entry-copy": () => {
+      const sh = shellNow(),
+        r = sh && EN[sh.id];
+      if (r && r.code) copy(entryUrl(r.code), "申込のURL");
+    },
+    "entry-stop": async () => {
+      const sh = shellNow();
+      if (!sh) return;
+      const { error } = await rpc("entry_enable", { p_shell: sh.id, p_on: false });
+      if (error) return toast("止められませんでした");
+      toast("Web申込の受け付けを止めました");
+      loadEntry(sh, true);
+    },
+    "entry-start": async () => {
+      const sh = shellNow();
+      if (!sh) return;
+      const { error } = await rpc("entry_enable", { p_shell: sh.id, p_on: true });
+      if (error) return toast("始められませんでした");
+      toast("Web申込をまた受け付けます");
+      loadEntry(sh, true);
+    },
+    "entry-import": (b) => {
+      const t = App.tkInfo(ui.taikaiId),
+        r = t && t.shell && EN[t.shell.id];
+      const sub = r && (r.subs || []).find((s) => String(s.id) === b.dataset.id);
+      if (!sub) return;
+      ui.tkBulk = entryTSV(t, sub);
+      ui.tkBulkOpen = true;
+      ui.tkEntryPending = sub.id;
+      render();
+      setTimeout(() => {
+        const box = document.querySelector("[data-bulk]");
+        if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+      toast(`${sub.school}の申込を下に入れました。確かめてから「取り込む」を押してください`, 5000);
+    },
+    "entry-undone": async (b) => {
+      const sh = shellNow();
+      await rpc("entry_mark", { p_id: Number(b.dataset.id), p_done: false });
+      if (sh) loadEntry(sh, true);
+    },
+  });
+  // 取り込んだら、その申込に「名簿に入れた」の印を付ける
+  const bulkGo = A["tk-bulk-go"];
+  A["tk-bulk-go"] = async (...args) => {
+    const id = ui.tkEntryPending;
+    const res = bulkGo.apply(null, args);
+    ui.tkEntryPending = null;
+    if (id && cloud()) {
+      await rpc("entry_mark", { p_id: Number(id), p_done: true });
+      const sh = shellNow();
+      if (sh) loadEntry(sh, true);
+    }
+    return res;
+  };
+  const bulkClear = A["tk-bulk-clear"];
+  A["tk-bulk-clear"] = (...args) => {
+    ui.tkEntryPending = null;
+    return bulkClear.apply(null, args);
+  };
+
+  /* ================= 団体戦の監督用コード(主催者) ================= */
+  const OR = {}; // 実施種目の id → { loading, at, codes, subs, err }
+  async function loadOrder(e, force) {
+    const r = OR[e.id] || (OR[e.id] = {});
+    if (r.loading || (!force && r.at && Date.now() - r.at < 20000)) return;
+    r.loading = true;
+    const { data, error } = await rpc("order_status", { p_event: e.id });
+    r.loading = false;
+    r.at = Date.now();
+    if (error && /Could not find the function|PGRST202|does not exist/i.test(error.message || "")) r.missing = true;
+    else if (error) r.err = "読み込めませんでした";
+    else Object.assign(r, data || {}, { err: "" });
+    render();
+  }
+  const orderUrl = (code) => `${base()}?order=${encodeURIComponent(code)}`;
+  App.teamOrderHTML = (e) => {
+    if (!e || e.type !== "team" || !e.taikai || (App.Store.foreign && App.Store.foreign(e.id))) return "";
+    const head = `<div><h2 style="margin:0">監督用コード(オーダーを封筒方式で出す)</h2><p class="faint" style="margin:4px 0 0">チームごとのコードを監督に渡すと、監督はスマホから次の対戦のオーダーを出せます。相手のオーダーは、両方のチームが出すまでおたがいに見えません。両方そろうと、試合のオーダーに自動で入ります。</p></div>`;
+    if (!cloud()) return `<section class="card stack tk-order">${head}<p class="faint" style="margin:0">監督用コードは、ログインすると使えます。</p></section>`;
+    const teams = Core.entries(e);
+    if (!teams.length) return "";
+    const r = OR[e.id];
+    if (!r || (!r.loading && Date.now() - (r.at || 0) > 20000)) setTimeout(() => loadOrder(e), 0);
+    if (r && r.missing) return "";
+    const codes = (r && r.codes) || {};
+    const has = Object.keys(codes).length;
+    const subs = (r && r.subs) || {};
+    const nm = (id) => (teams.find((x) => x.id === id) || { name: id.slice(2) }).name;
+    const waiting = Object.keys(subs)
+      .filter((k) => (subs[k] || []).length === 1)
+      .map((k) => `<li>${esc(k.split("__").map(nm).join(" 対 "))}: <b>${esc(nm(subs[k][0]))}</b> が出しました(相手はまだ)</li>`)
+      .join("");
+    const both = Object.keys(subs).filter((k) => (subs[k] || []).length >= 2).length;
+    const rows = teams
+      .map((tm) => {
+        const c = codes[tm.id];
+        return `<li><b>${esc(tm.name)}</b>${c ? `<code class="tk-inv-url">${esc(orderUrl(c))}</code><button class="btn btn-secondary btn-sm" data-action="order-copy" data-url="${esc(orderUrl(c))}">コピー</button>` : `<span class="faint">まだ</span>`}</li>`;
+      })
+      .join("");
+    return `<section class="card stack tk-order">${head}
+      ${has ? `<ul class="or-list">${rows}</ul><div class="row"><button class="btn btn-secondary btn-sm" data-action="order-print">監督用コードを印刷(チームごとに切って渡す)</button>${teams.some((tm) => !codes[tm.id]) ? `<button class="btn btn-ghost btn-sm" data-action="order-make">新しいチームのコードを作る</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="order-reload">出たオーダーを読む</button></div>
+      <p class="faint" style="margin:0">オーダーが両方そろった対戦: ${both}</p>${waiting ? `<ul class="or-wait">${waiting}</ul>` : ""}` : `<button class="btn btn-primary btn-sm" data-action="order-make">チームごとの監督用コードを作る</button>`}</section>`;
+  };
+  Object.assign(A, {
+    "order-make": async () => {
+      const e = App.ev();
+      if (!e || e.type !== "team") return;
+      App.Store.flush && App.Store.pending && App.Store.pending.has(e.id) && (await App.Store.flush(e.id));
+      const { data, error } = await rpc("order_create", { p_event: e.id, p_teams: Core.entries(e).map((x) => x.id) });
+      if (error || !data) return toast(/too many/.test((error && error.message) || "") ? "作るのが続いたので、少し待ってからやり直してください" : "作れませんでした。電波を確かめてください");
+      toast("監督用コードを作りました");
+      loadOrder(e, true);
+    },
+    "order-reload": () => {
+      const e = App.ev();
+      if (e) loadOrder(e, true);
+    },
+    "order-copy": (b) => copy(b.dataset.url, "監督用のURL"),
+    "order-print": () => {
+      const e = App.ev(),
+        r = e && OR[e.id];
+      if (!r || !r.codes) return;
+      if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+      const cards = Core.entries(e)
+        .filter((tm) => r.codes[tm.id])
+        .map((tm) => {
+          const url = orderUrl(r.codes[tm.id]);
+          return `<div class="or-card"><div class="or-qr">${qr(url, 4)}</div><div><b>${esc(tm.name)}</b><span>${esc((e.taikai && e.taikai.name) || "")} ${esc(e.cat || e.name || "")}</span><span>監督用コード(オーダーを出す)</span><small>スマホのカメラで読み取ると、オーダーを出す画面が開きます。ほかのチームには見せないでください。</small><small class="or-url">${esc(url)}</small></div></div>`;
+        })
+        .join("");
+      App.printHTML ? App.printHTML(`<div class="or-cards">${cards}</div>`) : null;
+    },
+  });
+  // 団体戦の選手の画面の下に出す
+  const prevPlayers = App.views.players;
+  App.views.players = (e) => prevPlayers(e) + (e && e.type === "team" && e.taikai ? App.teamOrderHTML(e) : "");
 })();
 
 /* ============================================================
