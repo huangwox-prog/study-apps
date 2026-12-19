@@ -6982,3 +6982,5 @@ body.board-on { overflow: hidden; }
   .wl-title br { display: none; }
 }
 .inlog li.faint { display: block; }
+.tk-jump { margin-top: 12px; }
+.run { scroll-margin-top: 96px; }

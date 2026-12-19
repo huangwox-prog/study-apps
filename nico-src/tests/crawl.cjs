@@ -60,6 +60,8 @@ let clicks = 0;
       if (!r.width || !r.height || b.disabled || getComputedStyle(b).visibility === "hidden") return;
       const k = a + "|" + (b.dataset.k || b.dataset.v || b.dataset.view || b.dataset.mode || b.dataset.type || "") + "|" + (b.dataset.d || "");
       if (seen.has(k)) return; seen.add(k);
+      // 同じ種類のボタンが行ごとにたくさんある(試合開始・コピーなど)ときは、最初の2つだけ押す
+      const na = (seen[a] = (seen[a] || 0) + 1); if (na > 2) return;
       // いま選ばれているもの(押しても変わらないのが正しい)
       const sel = /(^|\s)(on|is-active|cur|active|is-on|selected)(\s|$)/.test(b.className) || b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true" || b.getAttribute("aria-current") || !!b.closest(".sorted") || (a === "home" && !document.querySelector(".nav.is-event") && App.ui.view !== "roster");
       out.push({ a, sel, sig: k, key: (b.dataset.k || "") + "|" + (b.dataset.d || ""), label: (b.innerText || b.getAttribute("aria-label") || b.title || "").trim().slice(0, 30) });
