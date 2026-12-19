@@ -218,6 +218,7 @@
       date: e.date,
       games: e.games,
       points: e.points,
+      noDeuce: e.noDeuce,
       taikai: Object.assign({}, e.taikai),
       cat: `${e.cat || ""} ${lower ? "下位T" : "決勝T"}`.trim(),
       catOrder: (e.catOrder || 0) + (lower ? 0.6 : 0.5),
@@ -765,7 +766,7 @@
     const win = key.startsWith("ps-")
       ? Core.pOutcome(e, { g: games, win: null }).winner
       : key.startsWith("ts-")
-        ? Core.outcomeOf({ games: e.subGames === 1 ? 1 : 3, points: e.points }, games, "a", "b", null, null).winner
+        ? Core.outcomeOf({ games: e.subGames === 1 ? 1 : 3, points: e.points, noDeuce: e.noDeuce }, games, "a", "b", null, null).winner
         : Core.outcomeOf(e, games, "a", "b", null, null).winner;
     let next = s === 0 ? `${key}-${g}-1` : win ? null : g + 1 < e.games ? `${key}-${g + 1}-0` : null;
     if (s === 1 && x[0] == null) next = `${key}-${g}-0`;

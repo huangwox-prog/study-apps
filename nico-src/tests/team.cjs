@@ -11,7 +11,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(!(await p.isVisible('form[data-form="taikai-add"] .tk-fmt')), `${W}: 団体戦を選ぶまで「団体戦の形」は出ない`);
   await p.click('form[data-form="taikai-add"] label:has(input[value="team"])');
   ok(await p.isVisible('form[data-form="taikai-add"] .tk-fmt'), `${W}: 団体戦を選ぶと形(1複2単・2複3単・2複1単)が出る`);
-  await p.click('form[data-form="taikai-add"] label:has(input[value="2d3s"])');
+  await p.selectOption('form[data-form="taikai-add"] select[name=fmt]', "2d3s");
    await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
   const row = await p.textContent(".tk-row");
   ok(/男子団体/.test(row) && /チーム/.test(row), `${W}: 種目「男子団体」(チームの数で出る)`);

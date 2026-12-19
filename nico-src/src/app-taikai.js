@@ -39,7 +39,7 @@
   const catFields = (pre = {}) => `<div class="tk-cat">
     <div class="field"><span>男女</span><div class="seg tk-seg">${SEXES.map(([v, l]) => `<label><input type="radio" name="sex" value="${v}" ${(pre.sex ?? "男子") === v ? "checked" : ""}><b>${l}</b></label>`).join("")}</div></div>
     <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${!pre.type || pre.type === "singles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label><label><input type="radio" name="type" value="team" ${pre.type === "team" ? "checked" : ""}><b>団体戦</b></label></div></div>
-    <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><div class="seg tk-seg">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<label><input type="radio" name="fmt" value="${k}" ${i === 0 ? "checked" : ""}><b>${v.label}<small class="tk-flow">${v.flow}</small></b></label>`).join("")}</div></div>
+    <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><select class="select" name="fmt">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<option value="${k}" ${i === 0 ? "selected" : ""}>${esc(v.label)}(${esc(v.flow)})</option>`).join("")}</select></div>
     <p class="faint" style="margin:0">トーナメントかリーグ戦か(対戦方式)は、種目を開いた画面の「対戦方式」で、組み合わせを作る前ならいつでも変えられます。</p>
   </div>`;
   /* アサミの「新規大会の設定」と同じく、大会を作るときに実施種目をまとめて選べる */
@@ -195,7 +195,7 @@
     const lock = started(e);
     const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${name}" data-v="${v}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
     return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
-      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span>${seg("tk-fmt", e.teamFmt, Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.label]))}<span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
+      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
     }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
   App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e) + App.tkPlayerHTML(e);
@@ -553,6 +553,7 @@
   });
   const Ch = App.Ch || (App.Ch = {});
   Object.assign(Ch, {
+    "tk-fmt-sel": (el) => A["tk-fmt"]({ dataset: { v: el.value } }),
     "tk-cut": (el) => {
       const e = App.ev();
       if (!e || e.type !== "team") return;

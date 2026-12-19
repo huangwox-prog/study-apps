@@ -489,7 +489,7 @@
   }
   /* 本当にありえない点数だけ止める(サーバーの share_score と同じ決まり)。途中の点数・片方だけ・勝負がつく前でも入れてよい */
   function check(e, g) {
-    const cap = e.points === 21 ? 30 : e.points === 15 ? 21 : 15,
+    const cap = e.noDeuce ? e.points : e.points === 21 ? 30 : e.points === 15 ? 21 : 15,
       rule = `${e.points}点のゲームなので`,
       need = e.games === 3 ? 2 : 1;
     let wa = 0,
@@ -512,7 +512,7 @@
       if (hi === lo && hi >= cap) return `${L}${rule}、${x}-${y} にはなりません。`;
       if (hi > e.points && hi - lo > 2)
         return `${L}${rule}、${x}-${y} にはなりません(${e.points}点を超えるのは、${e.points - 1}点どうしから2点差がつくまで)。`;
-      if (hi !== lo && (hi >= cap || (hi >= e.points && hi - lo >= 2))) {
+      if (hi !== lo && (hi >= cap || (hi >= e.points && (e.noDeuce || hi - lo >= 2)))) {
         if (x > y) wa++;
         else wb++;
       }
@@ -782,7 +782,7 @@
     /* 点数の欄:全角でも入る。2けた入れたら次の欄へ(顧問・コーチの画面と同じ) */
     const boxes = [...root.querySelectorAll(".pm-extra .score")],
       pts = S.data ? ev().points : 21,
-      cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;
+      cap = S.data && ev().noDeuce ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15;
     /* 勝ち負けが決まったら(2ゲーム先取で2-0など)、残りのゲームは飛ばして「記録する」へ */
     const decided = () => {
       if (!S.data) return false;

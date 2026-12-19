@@ -38,10 +38,26 @@
   }
   App.tkCallText = callText;
   /* 試合の進行の上に出す、呼び出しの帯 */
-  App.tkCallBarHTML = () =>
-    ui.tkCall
-      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
+  /* コールタイマー: 呼び出してからの時間。要項の「コールを受けてから5分以内にコートに入ること」の目安(5分で赤く) */
+  let callSeen = "";
+  const mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
+  const tmText = () => {
+    const ms = Date.now() - (ui.tkCallAt || Date.now());
+    return ms >= 300000 ? `呼び出しから ${mmss(ms)}。5分たちました(要項によっては棄権)` : `呼び出しから ${mmss(ms)}`;
+  };
+  setInterval(() => {
+    const el = document.querySelector(".call-tm");
+    if (!el || !ui.tkCall) return;
+    el.textContent = tmText();
+    el.classList.toggle("is-over", Date.now() - (ui.tkCallAt || 0) >= 300000);
+  }, 1000);
+  App.tkCallBarHTML = () => {
+    if (ui.tkCall && ui.tkCall !== callSeen) ui.tkCallAt = Date.now();
+    callSeen = ui.tkCall || "";
+    return ui.tkCall
+      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}<span class="call-tm ${Date.now() - (ui.tkCallAt || 0) >= 300000 ? "is-over" : ""}">${esc(tmText())}</span></span><span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-again">もう一度呼ぶ(時間を0に)</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
       : "";
+  };
   const say = (t) => {
     try {
       const u = new SpeechSynthesisUtterance(t);
@@ -65,6 +81,11 @@
       } catch (_) {
         toast("コピーできませんでした");
       }
+    },
+    "call-again": () => {
+      ui.tkCallAt = Date.now();
+      if (ui.tkCall) say(ui.tkCall);
+      render();
     },
     "call-close": () => {
       ui.tkCall = "";
@@ -323,6 +344,20 @@
   };
 
   /* ---------- 大会の複製(来年用) ---------- */
+  function prevR1Of(e) {
+    if (e.mode !== "tournament" || !e.bracket) return [];
+    const em = Core.entryMap(e),
+      pm = Core.playerMap(e);
+    const key = (id) =>
+      ((em[id] && em[id].ids) || [])
+        .map((i) => pm[i])
+        .filter(Boolean)
+        .map((q) => `${(q.name || "").replace(/\s+/g, "")}|${(q.school || "").replace(/\s+/g, "")}`)
+        .sort()
+        .join("+");
+    const st = Core.bracketState(e);
+    return (st.rounds[0] || []).filter((n) => n.real && n.a && n.b && n.a !== "?" && n.b !== "?").map((n) => [key(n.a), key(n.b)]);
+  }
   A["tk-copy"] = () => {
     const t = App.tkInfo(ui.taikaiId);
     if (!t) return;
@@ -330,12 +365,15 @@
     const name = `${t.name}(コピー)`;
     const sh = t.shell || {};
     App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined });
-    const keep = ["games", "points", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "spreadSchools", "groupSize", "splitMethod", "tTop"];
+    const keep = ["games", "points", "noDeuce", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "spreadSchools", "groupSize", "splitMethod", "tTop"];
     t.kids
       .filter((k) => !k.fromLeague && !/ (決勝|下位)T$/.test(k.cat || ""))
       .forEach((k, i) => {
         const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now() };
         keep.forEach((f) => k[f] !== undefined && (extra[f] = JSON.parse(JSON.stringify(k[f]))));
+        // 第30条: 前の年の1回戦で当たった組を写しておき、来年の組み合わせで1回戦に当てないようにする
+        const r1 = prevR1Of(k);
+        if (r1.length) extra.prevR1 = r1;
         App.newEvent(k.mode, `${name} ${k.cat || ""}`.trim(), k.type, extra);
       });
     Object.assign(ui, { view: "taikai", taikaiId: nid });

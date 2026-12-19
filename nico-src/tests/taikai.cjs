@@ -62,7 +62,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const cats = await p.$$eval(".tk-row .tk-open b", (b) => b.map((x) => x.textContent));
   ok(cats.join("|") === "男子シングルス|女子ダブルス|男子団体", `${W}: 作るときに選んだ実施種目がそろってできる (${cats})`);
   await p.click(".tk-row:nth-child(3) .tk-open"); await p.waitForTimeout(150);
-  await p.click('[data-action="tk-fmt"][data-v="2d3s"]'); await p.waitForTimeout(100);
+  await p.selectOption('select[data-change="tk-fmt-sel"]', "2d3s"); await p.waitForTimeout(100);
   ok(await p.evaluate(() => App.ev().type === "team" && App.ev().teamFmt === "2d3s"), `${W}: 団体戦の形をあとから変えられる`);
   await p.evaluate(() => { const e = App.ev(); e.players.push({ id: "x1", name: "A高", school: "A高", level: 3 }, { id: "x2", name: "B高", school: "B高", level: 3 }); Core.buildBracket(e); App.render(); });
   ok(await p.$('[data-action="tk-mode"][data-v="league"][disabled]'), `${W}: 組み合わせを作ったあとは対戦方式を変えられない`);

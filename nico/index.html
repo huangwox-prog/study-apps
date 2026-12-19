@@ -6954,6 +6954,14 @@ body.board-on { overflow: hidden; }
 /* タイムテーブルの遅れ */
 .plan-dl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-soft); }
 .plan-dl.is-late b { color: var(--error, #d33); }
+/* コールタイマー */
+.call-tm { display: block; margin-top: 4px; font-size: .85rem; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+.call-tm.is-over { color: var(--error, #d33); }
+/* 第19条 */
+.out19 { border: 1px solid var(--error, #d33); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.out19 ul { list-style: none; margin: 0; padding: 0; }
+.out19 li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+.out19 li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
 
 </style></head>
 <body>
@@ -7164,13 +7172,26 @@ const Core = (() => {
     "1d2s": { label: "1複2単", order: ["D1", "S1", "S2"], flow: "複→単1→単2" },
     "2d3s": { label: "2複3単", order: ["D1", "D2", "S1", "S2", "S3"], flow: "複1→複2→単1→単2→単3" },
     "2d1s": { label: "2複1単", order: ["D1", "S1", "D2"], flow: "複1→単→複2" },
+    // 1複2単でシングルスから始める大会もあるので、もう1つの順番も用意(要項で決まっている方を選ぶ)
+    "1d2sb": { label: "1複2単(単から)", order: ["S1", "D1", "S2"], flow: "単1→複→単2" },
+    // トマス杯・ユーバー杯の形(シングルスとダブルスを交互に)
+    "3s2d": { label: "3単2複", order: ["S1", "D1", "S2", "D2", "S3"], flow: "単1→複1→単2→複2→単3" },
+    // 都道府県対抗などの5種目(男女のシングルス・ダブルスと混合ダブルス)。名前は種目名で出す
+    "5mix": {
+      label: "5種目(男女単複・混複)",
+      order: ["D1", "D2", "S1", "S2", "D3"],
+      flow: "男複→女複→男単→女単→混複",
+      names: { D1: "男子ダブルス", D2: "女子ダブルス", S1: "男子シングルス", S2: "女子シングルス", D3: "混合ダブルス" },
+    },
   };
   /* 前の版の順番(しまってある試合の並びを、新しい順番に入れ替えるため) */
   const TEAM_FMT_V1 = { "1d2s": ["S1", "D1", "S2"], "2d3s": ["S1", "D1", "S2", "D2", "S3"], "2d1s": ["D1", "S1", "D2"] };
   const isTeam = (e) => e.type === "team";
   const teamOrder = (e) => (TEAM_FMT[e.teamFmt] || TEAM_FMT["1d2s"]).order;
   /* 試合の名前。その形にダブルス(シングルス)が1つだけなら「第1」を付けない(1複2単の「ダブルス」、2複1単の「シングルス」) */
-  const subName = (k, order) => {
+  const subName = (k, order, fmt) => {
+    const nm = fmt && TEAM_FMT[fmt] && TEAM_FMT[fmt].names;
+    if (nm && nm[k]) return nm[k];
     const kind = k[0] === "S" ? "シングルス" : "ダブルス";
     return order && order.filter((x) => x[0] === k[0]).length === 1 ? kind : `第${k[1]}${kind}`;
   };
@@ -7556,7 +7577,7 @@ const Core = (() => {
     return { winner, ga, gb, pa, pb, started };
   }
   /* ---------- 団体戦: 1対戦の中の試合(単1・複1…) ---------- */
-  const subEv = (e) => ({ games: e.subGames === 1 ? 1 : 3, points: e.points });
+  const subEv = (e) => ({ games: e.subGames === 1 ? 1 : 3, points: e.points, noDeuce: e.noDeuce });
   function tieOf(e, a, b) {
     const key = keyOf(a, b),
       raw = (e.tie && e.tie[key]) || { subs: [] },
@@ -7566,7 +7587,7 @@ const Core = (() => {
       const g = (s.g || []).map((x) => (flip ? [x[1], x[0]] : [x[0], x[1]]));
       const wo = s.wo ? (flip ? (s.wo === "a" ? "b" : "a") : s.wo) : null;
       const o = outcomeOf(subEv(e), g, "a", "b", wo, null);
-      return { k, label: subName(k, teamOrder(e)), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
+      return { k, label: subName(k, teamOrder(e), e.teamFmt), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
     });
   }
   /* 団体戦の試合の点数・選手・棄権を入れる(a, b の向きで渡す。しまうときは keyOf の向きにする) */
@@ -7624,6 +7645,8 @@ const Core = (() => {
       l = Math.min(x, y),
       t = e.points;
     if (w === l) return true;
+    // 延長なし(ローカルルール): ちょうどその点数を先に取った方の勝ち(14オールからでも15点で終わり)
+    if (e.noDeuce) return w !== t;
     const cap = t === 21 ? 30 : t === 15 ? 21 : 15;
     if (w === t) return l > t - 2;
     if (w > t && w < cap) return w - l !== 2;
@@ -7631,7 +7654,7 @@ const Core = (() => {
     return true;
   }
   /* 入力できる点数の上限(21点なら30) */
-  const scoreCap = (e) => (e.points === 21 ? 30 : e.points === 15 ? 21 : 15);
+  const scoreCap = (e) => (e.noDeuce ? e.points : e.points === 21 ? 30 : e.points === 15 ? 21 : 15);
 
   /* ---------- 選手が入れた点数を消さないためのつき合わせ ----------
    顧問・コーチの画面は練習試合をまるごと保存する。保存の直前にサーバーの最新(server)を読み、
@@ -7907,6 +7930,18 @@ const Core = (() => {
       return [prefKey(q[0] || {}), blockKey(q[0] || {})];
     };
     const partner = e.partnerOf || {};
+    /* 前の年の同じ大会の1回戦で当たった組(大会を複製したときに写す)。第30条: もう一度1回戦で当てない */
+    const pkeyOf = (i) => {
+      const p = P(i);
+      if (!p) return "";
+      return (p.ids || [])
+        .map((x) => pmap[x])
+        .filter(Boolean)
+        .map((q) => `${(q.name || "").replace(/\s+/g, "")}|${(q.school || "").replace(/\s+/g, "")}`)
+        .sort()
+        .join("+");
+    };
+    const prev = new Set((Array.isArray(e.prevR1) ? e.prevR1 : []).map((x) => [x[0], x[1]].sort().join("~")));
     const meet = (i, j) => {
       let r = 1;
       while (i >> r !== j >> r) r++;
@@ -7933,6 +7968,7 @@ const Core = (() => {
         if (bk && bk2 === bk) c += w * W.block;
         if (pf && pf2 === pf) c += w * W.pref;
         if (me && partner[me] && partner[me] === slots[j] && meet(i, j) < K) c += 4096 * W.pair;
+        if (prev.size && meet(i, j) === 1 && prev.has([pkeyOf(i), pkeyOf(j)].sort().join("~"))) c += 1e18;
       }
       if (me) c += Math.abs(tier[me] - tier0[i]) * 4096 * W.rank;
       return c;
@@ -8957,7 +8993,7 @@ const Core = (() => {
         spreadSchools: true,
         tolerance: 0,
         tTop: 2,
-        tThird: true,
+        tThird: false, // 全国大会の要項・協会の大会は3位決定戦をしない(3位は2人)。する大会だけチェック
         players: [],
         pairs: [],
         leagues: [],
@@ -9014,6 +9050,7 @@ const Core = (() => {
     ev.tolerance = clamp(parseInt(old.tolerance, 10) || 0, 0, 4);
     ev.tTop = clamp(parseInt(old.tTop, 10) || 2, 1, 4);
     ev.tThird = old.tThird !== false;
+    if (old.noDeuce === true) ev.noDeuce = true;
     const lvl = (v) => clamp(parseInt(v, 10) || 3, 1, 10);
     const oldPlayers = (Array.isArray(old.players) ? old.players : []).filter((p) => p && p.id);
     const needTo5 = old.rankScale !== RANK_MAX && oldPlayers.some((p) => lvl(p.level) > RANK_MAX);
@@ -9182,7 +9219,7 @@ const Core = (() => {
       if (!e.tie || typeof e.tie !== "object") e.tie = {};
       // 試合の順番を正式な順に直した(2026-12)。前の版でしまった試合は、名前(単1・複1…)で新しい並びに移す
       if (e.teamOrd !== 2) {
-        const oldO = TEAM_FMT_V1[e.teamFmt],
+        const oldO = TEAM_FMT_V1[e.teamFmt] || TEAM_FMT[e.teamFmt].order,
           newO = TEAM_FMT[e.teamFmt].order;
         Object.values(e.tie).forEach((t) => {
           if (!t || !Array.isArray(t.subs)) return;
@@ -9198,6 +9235,7 @@ const Core = (() => {
     }
     e.games = e.games === 3 ? 3 : 1;
     e.points = [11, 15, 21].includes(e.points) ? e.points : 21;
+    if (e.noDeuce !== true) delete e.noDeuce;
     e.players = (Array.isArray(e.players) ? e.players : [])
       .filter((p) => p && p.id)
       .map((p) => ({
@@ -10619,7 +10657,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   /* 本当にありえない点数だけ止める(サーバーの share_score と同じ決まり)。途中の点数・片方だけ・勝負がつく前でも入れてよい */
   function check(e, g) {
-    const cap = e.points === 21 ? 30 : e.points === 15 ? 21 : 15,
+    const cap = e.noDeuce ? e.points : e.points === 21 ? 30 : e.points === 15 ? 21 : 15,
       rule = `${e.points}点のゲームなので`,
       need = e.games === 3 ? 2 : 1;
     let wa = 0,
@@ -10642,7 +10680,7 @@ if (typeof module !== "undefined") module.exports = Core;
       if (hi === lo && hi >= cap) return `${L}${rule}、${x}-${y} にはなりません。`;
       if (hi > e.points && hi - lo > 2)
         return `${L}${rule}、${x}-${y} にはなりません(${e.points}点を超えるのは、${e.points - 1}点どうしから2点差がつくまで)。`;
-      if (hi !== lo && (hi >= cap || (hi >= e.points && hi - lo >= 2))) {
+      if (hi !== lo && (hi >= cap || (hi >= e.points && (e.noDeuce || hi - lo >= 2)))) {
         if (x > y) wa++;
         else wb++;
       }
@@ -10912,7 +10950,7 @@ if (typeof module !== "undefined") module.exports = Core;
     /* 点数の欄:全角でも入る。2けた入れたら次の欄へ(顧問・コーチの画面と同じ) */
     const boxes = [...root.querySelectorAll(".pm-extra .score")],
       pts = S.data ? ev().points : 21,
-      cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;
+      cap = S.data && ev().noDeuce ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15;
     /* 勝ち負けが決まったら(2ゲーム先取で2-0など)、残りのゲームは飛ばして「記録する」へ */
     const decided = () => {
       if (!S.data) return false;
@@ -11269,8 +11307,8 @@ if (typeof module !== "undefined") module.exports = Core;
   const app = () => document.getElementById("app");
 
   /* サーバーの点数の決まり(score_check)と同じ。途中の点数でも送れる */
-  function check(pts, games, g) {
-    const cap = pts === 21 ? 30 : pts === 15 ? 21 : 15,
+  function check(pts, games, g, nd) {
+    const cap = nd ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15,
       need = games === 3 ? 2 : 1;
     let wa = 0,
       wb = 0,
@@ -11290,7 +11328,7 @@ if (typeof module !== "undefined") module.exports = Core;
         lo = Math.min(x, y);
       if (hi === lo && hi >= cap) return `${L}${x}-${y} にはなりません。`;
       if (hi > pts && hi - lo > 2) return `${L}${x}-${y} にはなりません(${pts}点を超えるのは、${pts - 1}点どうしから2点差がつくまで)。`;
-      if (hi !== lo && (hi >= cap || (hi >= pts && hi - lo >= 2))) x > y ? wa++ : wb++;
+      if (hi !== lo && (hi >= cap || (hi >= pts && (nd || hi - lo >= 2)))) x > y ? wa++ : wb++;
     }
     return "";
   }
@@ -11387,8 +11425,8 @@ if (typeof module !== "undefined") module.exports = Core;
           if (x == null || y == null || x === y) return;
           const hi = Math.max(x, y),
             lo = Math.min(x, y),
-            cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;
-          if (hi >= cap || (hi >= pts && hi - lo >= 2)) wins[x > y ? 0 : 1]++;
+            cap = d.noDeuce ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15;
+          if (hi >= cap || (hi >= pts && (d.noDeuce || hi - lo >= 2))) wins[x > y ? 0 : 1]++;
         });
         const need = games === 3 ? 2 : 1,
           w = wins[0] >= need ? m.A : wins[1] >= need ? m.B : null;
@@ -11400,8 +11438,8 @@ if (typeof module !== "undefined") module.exports = Core;
               `<div class="rf-g"><b>第${i + 1}ゲーム</b><input class="input" id="rf-${i}-0" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${i}" data-s="0" value="${g[0] ?? ""}" aria-label="第${i + 1}ゲーム ${esc(m.A.name)}の点数"><span>-</span><input class="input" id="rf-${i}-1" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${i}" data-s="1" value="${g[1] ?? ""}" aria-label="第${i + 1}ゲーム ${esc(m.B.name)}の点数"></div>`
           )
           .join("");
-        const msg = check(pts, games, S.g);
-        body = `<section class="card">${info}${vs}<p class="faint" style="margin:12px 0 0">${pts}点・${games === 3 ? "2ゲーム先取" : "1ゲーム"}。左が ${esc(m.A.name)}、右が ${esc(m.B.name)} の点数です。</p>${rows}${msg || S.err ? `<p class="rf-err">${esc(msg || S.err)}</p>` : ""}<button class="btn btn-primary rf-btn" data-r="next" ${msg || !S.g.some((x) => x[0] != null && x[1] != null) ? "disabled" : ""}>確かめる</button></section>`;
+        const msg = check(pts, games, S.g, d.noDeuce);
+        body = `<section class="card">${info}${vs}<p class="faint" style="margin:12px 0 0">${pts}点${d.noDeuce ? "(延長なし)" : ""}・${games === 3 ? "2ゲーム先取" : "1ゲーム"}。左が ${esc(m.A.name)}、右が ${esc(m.B.name)} の点数です。</p>${rows}${msg || S.err ? `<p class="rf-err">${esc(msg || S.err)}</p>` : ""}<button class="btn btn-primary rf-btn" data-r="next" ${msg || !S.g.some((x) => x[0] != null && x[1] != null) ? "disabled" : ""}>確かめる</button></section>`;
       }
     }
     app().innerHTML = `<main class="rf-wrap">${head}${body}</main>`;
@@ -13070,7 +13108,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function settingsHTML(e) {
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
-    <label>点数 <select class="select" data-change="ev-points">${[21, 15, 11].map((p) => `<option ${e.points === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
+    <label>点数 <select class="select" data-change="ev-points">${[["21", "21点"], ["15", "15点"], ["15n", "15点(延長なし)"], ["11", "11点"]].map(([v, l]) => `<option value="${v}" ${(e.noDeuce ? e.points + "n" : String(e.points)) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     ${
       Store.foreign(e.id)
         ? ui.confirm === "del-event"
@@ -14156,7 +14194,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       render();
     },
     "ev-points": (t) => {
-      ev().points = Number(t.value);
+      // 「15n」= 15点で延長なし(14オールでも15点目で決まる)。ローカルルールの大会用
+      ev().points = parseInt(t.value, 10) || 21;
+      if (/n$/.test(t.value)) ev().noDeuce = true;
+      else delete ev().noDeuce;
       commit();
       render();
     },
@@ -14640,6 +14681,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       date: e.date,
       games: e.games,
       points: e.points,
+      noDeuce: e.noDeuce,
       taikai: Object.assign({}, e.taikai),
       cat: `${e.cat || ""} ${lower ? "下位T" : "決勝T"}`.trim(),
       catOrder: (e.catOrder || 0) + (lower ? 0.6 : 0.5),
@@ -15187,7 +15229,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const win = key.startsWith("ps-")
       ? Core.pOutcome(e, { g: games, win: null }).winner
       : key.startsWith("ts-")
-        ? Core.outcomeOf({ games: e.subGames === 1 ? 1 : 3, points: e.points }, games, "a", "b", null, null).winner
+        ? Core.outcomeOf({ games: e.subGames === 1 ? 1 : 3, points: e.points, noDeuce: e.noDeuce }, games, "a", "b", null, null).winner
         : Core.outcomeOf(e, games, "a", "b", null, null).winner;
     let next = s === 0 ? `${key}-${g}-1` : win ? null : g + 1 < e.games ? `${key}-${g + 1}-0` : null;
     if (s === 1 && x[0] == null) next = `${key}-${g}-0`;
@@ -16501,7 +16543,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     })()}
     <details class="more" open><summary>組み方の設定</summary><div class="settings">
       ${prioHTML(e)}
-      <label class="field"><span>点数</span><select class="select" data-change="ev-points">${[21, 15, 11].map((p) => `<option value="${p}" ${e.points === p ? "selected" : ""}>${p}点</option>`).join("")}</select></label>
+      <label class="field"><span>点数</span><select class="select" data-change="ev-points">${[["21", "21点"], ["15", "15点"], ["15n", "15点(延長なし)"], ["11", "11点"]].map(([v, l]) => `<option value="${v}" ${(e.noDeuce ? e.points + "n" : String(e.points)) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <label class="field"><span>ゲーム</span><select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label></div></details>
     <div class="row"><button class="btn btn-aurora btn-lg" data-action="first-round" ${nPair + nSingle ? "" : "disabled"}>${nRound}回転目を作成</button>${nPair + nSingle ? "" : `<span class="faint">ダブルスかシングルスで出る人を、1人以上決めてください</span>`}</div></section>`;
   }
@@ -18344,7 +18386,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const catFields = (pre = {}) => `<div class="tk-cat">
     <div class="field"><span>男女</span><div class="seg tk-seg">${SEXES.map(([v, l]) => `<label><input type="radio" name="sex" value="${v}" ${(pre.sex ?? "男子") === v ? "checked" : ""}><b>${l}</b></label>`).join("")}</div></div>
     <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${!pre.type || pre.type === "singles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label><label><input type="radio" name="type" value="team" ${pre.type === "team" ? "checked" : ""}><b>団体戦</b></label></div></div>
-    <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><div class="seg tk-seg">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<label><input type="radio" name="fmt" value="${k}" ${i === 0 ? "checked" : ""}><b>${v.label}<small class="tk-flow">${v.flow}</small></b></label>`).join("")}</div></div>
+    <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><select class="select" name="fmt">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<option value="${k}" ${i === 0 ? "selected" : ""}>${esc(v.label)}(${esc(v.flow)})</option>`).join("")}</select></div>
     <p class="faint" style="margin:0">トーナメントかリーグ戦か(対戦方式)は、種目を開いた画面の「対戦方式」で、組み合わせを作る前ならいつでも変えられます。</p>
   </div>`;
   /* アサミの「新規大会の設定」と同じく、大会を作るときに実施種目をまとめて選べる */
@@ -18500,7 +18542,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const lock = started(e);
     const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${name}" data-v="${v}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
     return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
-      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span>${seg("tk-fmt", e.teamFmt, Object.entries(Core.TEAM_FMT).map(([k, v]) => [k, v.label]))}<span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
+      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
     }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
   App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e) + App.tkPlayerHTML(e);
@@ -18858,6 +18900,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
   const Ch = App.Ch || (App.Ch = {});
   Object.assign(Ch, {
+    "tk-fmt-sel": (el) => A["tk-fmt"]({ dataset: { v: el.value } }),
     "tk-cut": (el) => {
       const e = App.ev();
       if (!e || e.type !== "team") return;
@@ -18970,7 +19013,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
         <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
       </tbody></table>
-      <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><thead><tr><th></th>${Array.from({ length: games }, (_, g) => `<th>第${g + 1}G</th>`).join("")}<th>ゲーム数</th></tr></thead><tbody><tr><th>得点</th>${"<td>　−　</td>".repeat(games)}<td>　−　</td></tr></tbody></table><span class="ss-ruleline">${e.points}点${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
+      <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><thead><tr><th></th>${Array.from({ length: games }, (_, g) => `<th>第${g + 1}G</th>`).join("")}<th>ゲーム数</th></tr></thead><tbody><tr><th>得点</th>${"<td>　−　</td>".repeat(games)}<td>　−　</td></tr></tbody></table><span class="ss-ruleline">${e.points}点${e.noDeuce ? "(延長なし)" : ""}${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
       ${Array.from({ length: games }, (_, g) => gameGrid(rows, g, e.points)).join("")}
       <table class="ss-sign"><tbody><tr><td class="ss-k">勝者</td><td class="ss-v"></td><td class="ss-k">勝者署名</td><td class="ss-v"></td><td class="ss-k">主審署名</td><td class="ss-v"></td></tr></tbody></table>
       <p class="ss-legend">S:サーバー R:レシーバー L:左 R:右 ／ W:警告 F:不品行によるフォルト D:失格 I:負傷 S:中断 キケン:棄権 レ:レフェリー C:サービスコートの訂正 O:オーバールール ／ 20点オール(15点制は14点オール)になったら次のマスに斜線、ゲームが終わったら二重の斜線</p>
@@ -19096,7 +19139,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span>${t.ids.length < App.teamMinMembers(e.teamFmt) ? `<span class="busy-chip">${esc(fmt.label || "")}には${App.teamMinMembers(e.teamFmt)}人以上いります</span>` : ""}<label class="tm-lv">チームのランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${used(t.id) ? "disabled" : ""}><option value="">自動(${Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level})</option>${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${e.teamLv && e.teamLv[t.id] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
       )
       .join("");
-    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map((k) => Core.subName(k, Core.teamOrder(e))).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。チームのランク(シード・組み合わせに使う)は、ふだんはメンバーのランクから自動で決まります。</p></div></div>
+    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map((k) => Core.subName(k, Core.teamOrder(e), e.teamFmt)).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。チームのランク(シード・組み合わせに使う)は、ふだんはメンバーのランクから自動で決まります。</p></div></div>
       <div class="tm-list">${rows || `<p class="faint">まだチームがありません。選手を入れると、学校・チームごとにここに出ます。</p>`}</div></section>`;
   }
   const origPlayers = App.views.players;
@@ -19140,7 +19183,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return out;
   }
   /* その形の団体戦に要る最低の人数(兼ねてよい範囲で) */
-  App.teamMinMembers = (fmt) => ({ "1d2s": 3, "2d3s": 5, "2d1s": 5 })[fmt] || 3;
+  App.teamMinMembers = (fmt) => ({ "1d2s": 3, "1d2sb": 3, "2d3s": 5, "2d1s": 5, "3s2d": 5, "5mix": 4 })[fmt] || 3;
   function tieHTML(e, a, b, oIn) {
     const em = Core.entryMap(e);
     const subs = Core.tieOf(e, a, b),
@@ -19415,11 +19458,102 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return (hits.length ? `<div class="busy-chip" role="note">かけもち: ${hits.map(esc).join(" / ")}</div>` : "") + (rest.length ? `<div class="busy-chip rest-chip" role="note">休み中: ${rest.map(esc).join(" / ")}</div>` : "");
   };
 
+  /* ---------- 第19条: 棄権した選手は、同じ種目と同じ大会のほかの全種目に出られない ----------
+     (日本バドミントン協会 大会運営規程 第19条。ダブルスの場合、棄権者のパートナーは除く。正当な理由があるとレフェリーが判断した場合は、ほかの種目への出場を認めることがある)
+     試合中・試合前の棄権(欠席・第19条で付けた棄権は除く)をした人で、ほかにまだ試合が残っている人を出す。
+     本部が「残りを棄権にする」か「出場を認める」を選ぶまで、進行に注意を出す */
+  function out19Of(tid, list) {
+    const sh = shellOf(tid);
+    if (!sh) return [];
+    list = list || matchesOf(tid);
+    const done19 = new Set(sh.out19 || []),
+      ok = new Set(sh.ok19 || []),
+      abs = new Set(sh.absent || []);
+    const by = new Map(); // 人 → { where, dbl, partner }
+    list.forEach((x) => {
+      if (!x.o || !x.o.wo || (x.e.absWo && x.e.absWo[x.k])) return;
+      const ent = x.o.wo === x.a ? x.A : x.o.wo === x.b ? x.B : null;
+      if (!ent) return;
+      const em = Core.entryMap(x.e),
+        pm = Core.playerMap(x.e);
+      const ks = ((em[x.o.wo] && em[x.o.wo].ids) || []).map((i) => pm[i]).filter(Boolean).map(pkey);
+      ks.forEach((k) => {
+        if (done19.has(k) || ok.has(k) || abs.has(k) || by.has(k)) return;
+        by.set(k, { k, where: `${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}`.trim(), ret: !!x.o.ret, dbl: ks.length > 1, partner: ks.filter((y) => y !== k).map(nameOfKey).join("・") });
+      });
+    });
+    // ほかにまだ残っている試合(終わっていない・まだ相手が決まっていない試合も含む)がある人だけ
+    const left = new Map();
+    kidsOf(tid).forEach((e) => {
+      if (e.type === "team") return;
+      const em = Core.entryMap(e),
+        pm = Core.playerMap(e);
+      const mine = new Set(),
+        ms = list.filter((x) => x.e.id === e.id);
+      Core.entries(e).forEach((en) => {
+        const mineM = ms.filter((x) => x.a === en.id || x.b === en.id);
+        // リーグ: 終わっていない試合がある / トーナメント: 表にいて、まだ負けていない(優勝が決まった人は除く)
+        const lost = mineM.some((x) => x.done && x.o.winner && x.o.winner !== en.id);
+        const allDone = mineM.length > 0 && mineM.every((x) => x.done);
+        const inBr = e.mode === "tournament" && e.bracket && (e.bracket.slots || []).includes(en.id);
+        if (e.mode === "league" ? mineM.some((x) => !x.done) : inBr && !lost && !(allDone && mineM.some((x) => x.label === "決勝"))) mine.add(en.id);
+      });
+      mine.forEach((id) =>
+        ((em[id] && em[id].ids) || []).map((i) => pm[i]).filter(Boolean).forEach((p) => {
+          const k = pkey(p);
+          if (by.has(k)) (left.get(k) || left.set(k, []).get(k)).push(e.cat || e.name);
+        })
+      );
+    });
+    return [...by.values()].filter((x) => left.has(x.k)).map((x) => Object.assign(x, { left: [...new Set(left.get(x.k))] }));
+  }
+  App.tkOut19 = (tid) => out19Of(tid);
+  function out19HTML(t, list) {
+    const sh = t.shell || shellOf(t.id),
+      L = out19Of(t.id, list),
+      outs = (sh && sh.out19) || [];
+    if (!L.length && !outs.length) return "";
+    const rows = L.map(
+      (x) =>
+        `<li><span><b>${esc(nameOfKey(x.k))}</b> <span class="faint">${esc(x.where)}で${x.ret ? "途中棄権" : "棄権"}。まだ残っている種目: ${x.left.map(esc).join("・")}</span>${x.dbl ? `<span class="faint">(ダブルスの棄権です。棄権した本人だけ選んでください。パートナー${x.partner ? `の${esc(x.partner)}` : ""}はほかの種目に出られます)</span>` : ""}</span><span class="row"><button class="btn btn-secondary btn-sm" data-action="out19-yes" data-k="${esc(x.k)}">残りを棄権にする</button><button class="btn btn-ghost btn-sm" data-action="out19-ok" data-k="${esc(x.k)}">出場を認める</button></span></li>`
+    ).join("");
+    const done = outs.length ? `<p class="faint" style="margin:0">ほかの種目も棄権にした人: ${outs.map((k) => `${esc(nameOfKey(k))} <button class="btn btn-ghost btn-sm" data-action="out19-undo" data-k="${esc(k)}">戻す</button>`).join(" ")}</p>` : "";
+    return `<div class="out19">${L.length ? `<b>棄権した選手のほかの種目(第19条)</b><p class="faint" style="margin:0">棄権した選手は、同じ種目と、この大会のほかの全種目に出られません(ダブルスは棄権した本人だけ)。正当な理由があるとレフェリーが判断したときは、ほかの種目に出られます。</p><ul>${rows}</ul>` : ""}${done}</div>`;
+  }
+  A["out19-yes"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.out19 = [...new Set([...(sh.out19 || []), b.dataset.k])];
+    App.Store.save(sh);
+    const n = applyAbsent(ui.taikaiId);
+    render();
+    toast(`${nameOfKey(b.dataset.k)}の残りの試合を棄権にしました${n ? `(${n}試合)` : ""}`);
+  };
+  A["out19-ok"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.ok19 = [...new Set([...(sh.ok19 || []), b.dataset.k])];
+    App.Store.save(sh);
+    render();
+    toast(`${nameOfKey(b.dataset.k)}は、ほかの種目にそのまま出られます`);
+  };
+  A["out19-undo"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.out19 = (sh.out19 || []).filter((k) => k !== b.dataset.k);
+    sh.ok19 = [...new Set([...(sh.ok19 || []), b.dataset.k])];
+    App.Store.save(sh);
+    applyAbsent(ui.taikaiId);
+    render();
+    toast(`${nameOfKey(b.dataset.k)}の棄権を戻しました`);
+  };
+
   /* ---------- 試合の進行(大会の画面) ---------- */
   function runHTML(t) {
     const list = matchesOf(t.id),
       bm = busyMap(t.id, list),
       abs = new Set((t.shell && t.shell.absent) || []),
+      w19 = new Set(out19Of(t.id, list).map((x) => x.k)),
       last = lastEndMap(list),
       restMin = restMinOf(t.id),
       rmOf = new Map(),
@@ -19444,11 +19578,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
-    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
+    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間(大会の要項に合わせて)。種目ごとに変えるときは、その種目の画面の上で</span></label>
       <h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
       <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
@@ -19556,7 +19690,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function applyAbsent(tid) {
     const sh = shellOf(tid);
     if (!sh) return 0;
-    const abs = new Set(sh.absent || []);
+    // 欠席の人と、第19条(棄権した人はほかの種目に出られない)で「残りを棄権にする」とした人
+    const abs = new Set([...(sh.absent || []), ...(sh.out19 || [])]);
     let n = 0;
     kidsOf(tid).forEach((e) => {
       const em = Core.entryMap(e),
@@ -19843,10 +19978,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   App.tkCallText = callText;
   /* 試合の進行の上に出す、呼び出しの帯 */
-  App.tkCallBarHTML = () =>
-    ui.tkCall
-      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
+  /* コールタイマー: 呼び出してからの時間。要項の「コールを受けてから5分以内にコートに入ること」の目安(5分で赤く) */
+  let callSeen = "";
+  const mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
+  const tmText = () => {
+    const ms = Date.now() - (ui.tkCallAt || Date.now());
+    return ms >= 300000 ? `呼び出しから ${mmss(ms)}。5分たちました(要項によっては棄権)` : `呼び出しから ${mmss(ms)}`;
+  };
+  setInterval(() => {
+    const el = document.querySelector(".call-tm");
+    if (!el || !ui.tkCall) return;
+    el.textContent = tmText();
+    el.classList.toggle("is-over", Date.now() - (ui.tkCallAt || 0) >= 300000);
+  }, 1000);
+  App.tkCallBarHTML = () => {
+    if (ui.tkCall && ui.tkCall !== callSeen) ui.tkCallAt = Date.now();
+    callSeen = ui.tkCall || "";
+    return ui.tkCall
+      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}<span class="call-tm ${Date.now() - (ui.tkCallAt || 0) >= 300000 ? "is-over" : ""}">${esc(tmText())}</span></span><span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-again">もう一度呼ぶ(時間を0に)</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
       : "";
+  };
   const say = (t) => {
     try {
       const u = new SpeechSynthesisUtterance(t);
@@ -19870,6 +20021,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       } catch (_) {
         toast("コピーできませんでした");
       }
+    },
+    "call-again": () => {
+      ui.tkCallAt = Date.now();
+      if (ui.tkCall) say(ui.tkCall);
+      render();
     },
     "call-close": () => {
       ui.tkCall = "";
@@ -20128,6 +20284,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   };
 
   /* ---------- 大会の複製(来年用) ---------- */
+  function prevR1Of(e) {
+    if (e.mode !== "tournament" || !e.bracket) return [];
+    const em = Core.entryMap(e),
+      pm = Core.playerMap(e);
+    const key = (id) =>
+      ((em[id] && em[id].ids) || [])
+        .map((i) => pm[i])
+        .filter(Boolean)
+        .map((q) => `${(q.name || "").replace(/\s+/g, "")}|${(q.school || "").replace(/\s+/g, "")}`)
+        .sort()
+        .join("+");
+    const st = Core.bracketState(e);
+    return (st.rounds[0] || []).filter((n) => n.real && n.a && n.b && n.a !== "?" && n.b !== "?").map((n) => [key(n.a), key(n.b)]);
+  }
   A["tk-copy"] = () => {
     const t = App.tkInfo(ui.taikaiId);
     if (!t) return;
@@ -20135,12 +20305,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const name = `${t.name}(コピー)`;
     const sh = t.shell || {};
     App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined });
-    const keep = ["games", "points", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "spreadSchools", "groupSize", "splitMethod", "tTop"];
+    const keep = ["games", "points", "noDeuce", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "spreadSchools", "groupSize", "splitMethod", "tTop"];
     t.kids
       .filter((k) => !k.fromLeague && !/ (決勝|下位)T$/.test(k.cat || ""))
       .forEach((k, i) => {
         const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now() };
         keep.forEach((f) => k[f] !== undefined && (extra[f] = JSON.parse(JSON.stringify(k[f]))));
+        // 第30条: 前の年の1回戦で当たった組を写しておき、来年の組み合わせで1回戦に当てないようにする
+        const r1 = prevR1Of(k);
+        if (r1.length) extra.prevR1 = r1;
         App.newEvent(k.mode, `${name} ${k.cat || ""}`.trim(), k.type, extra);
       });
     Object.assign(ui, { view: "taikai", taikaiId: nid });

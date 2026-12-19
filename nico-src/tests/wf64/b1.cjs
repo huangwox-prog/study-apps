@@ -10,7 +10,7 @@ const { open, toTop, goCat } = require("./lib2.cjs");
     await p.waitForTimeout(150);
     const f = 'form[data-form="taikai-add"]';
     await p.check(`${f} input[name=sex][value="${sex}"]`, { force: true }); await p.check(`${f} input[name=type][value="${type}"]`, { force: true });
-    if (fmt) await p.check(`${f} input[name=fmt][value="${fmt}"]`, { force: true });
+    if (fmt) await p.selectOption(`${f} select[name=fmt]`, fmt);
     await p.click(`${f} button[type=submit]`); await p.waitForTimeout(250);
   };
   console.log("追加ボタン", await p.$$eval("[data-action]", (a) => a.map((x) => x.dataset.action).filter((x) => /add/.test(x)).join(",")));

@@ -11,6 +11,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
    await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
   await p.evaluate(() => { const e = App.ev(); for (let i = 0; i < 16; i++) e.players.push({ id: "s" + i, name: "選手" + i, school: "学校" + (i % 8), level: 3 }); App.makeBracket(e); App.ui.tab = "bracket"; App.render(); });
   ok(!(await p.evaluate(() => Core.bracketState(App.ev()).extra.length)), "最初は5〜8位決定戦なし");
+  await p.check('[data-change="t-third"]'); await p.waitForTimeout(150);
   await p.check('[data-change="t-fifth"]'); await p.waitForTimeout(150);
   const r = await p.evaluate(() => {
     const e = App.ev();

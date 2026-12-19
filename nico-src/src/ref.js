@@ -25,8 +25,8 @@
   const app = () => document.getElementById("app");
 
   /* サーバーの点数の決まり(score_check)と同じ。途中の点数でも送れる */
-  function check(pts, games, g) {
-    const cap = pts === 21 ? 30 : pts === 15 ? 21 : 15,
+  function check(pts, games, g, nd) {
+    const cap = nd ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15,
       need = games === 3 ? 2 : 1;
     let wa = 0,
       wb = 0,
@@ -46,7 +46,7 @@
         lo = Math.min(x, y);
       if (hi === lo && hi >= cap) return `${L}${x}-${y} にはなりません。`;
       if (hi > pts && hi - lo > 2) return `${L}${x}-${y} にはなりません(${pts}点を超えるのは、${pts - 1}点どうしから2点差がつくまで)。`;
-      if (hi !== lo && (hi >= cap || (hi >= pts && hi - lo >= 2))) x > y ? wa++ : wb++;
+      if (hi !== lo && (hi >= cap || (hi >= pts && (nd || hi - lo >= 2)))) x > y ? wa++ : wb++;
     }
     return "";
   }
@@ -143,8 +143,8 @@
           if (x == null || y == null || x === y) return;
           const hi = Math.max(x, y),
             lo = Math.min(x, y),
-            cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;
-          if (hi >= cap || (hi >= pts && hi - lo >= 2)) wins[x > y ? 0 : 1]++;
+            cap = d.noDeuce ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15;
+          if (hi >= cap || (hi >= pts && (d.noDeuce || hi - lo >= 2))) wins[x > y ? 0 : 1]++;
         });
         const need = games === 3 ? 2 : 1,
           w = wins[0] >= need ? m.A : wins[1] >= need ? m.B : null;
@@ -156,8 +156,8 @@
               `<div class="rf-g"><b>第${i + 1}ゲーム</b><input class="input" id="rf-${i}-0" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${i}" data-s="0" value="${g[0] ?? ""}" aria-label="第${i + 1}ゲーム ${esc(m.A.name)}の点数"><span>-</span><input class="input" id="rf-${i}-1" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${i}" data-s="1" value="${g[1] ?? ""}" aria-label="第${i + 1}ゲーム ${esc(m.B.name)}の点数"></div>`
           )
           .join("");
-        const msg = check(pts, games, S.g);
-        body = `<section class="card">${info}${vs}<p class="faint" style="margin:12px 0 0">${pts}点・${games === 3 ? "2ゲーム先取" : "1ゲーム"}。左が ${esc(m.A.name)}、右が ${esc(m.B.name)} の点数です。</p>${rows}${msg || S.err ? `<p class="rf-err">${esc(msg || S.err)}</p>` : ""}<button class="btn btn-primary rf-btn" data-r="next" ${msg || !S.g.some((x) => x[0] != null && x[1] != null) ? "disabled" : ""}>確かめる</button></section>`;
+        const msg = check(pts, games, S.g, d.noDeuce);
+        body = `<section class="card">${info}${vs}<p class="faint" style="margin:12px 0 0">${pts}点${d.noDeuce ? "(延長なし)" : ""}・${games === 3 ? "2ゲーム先取" : "1ゲーム"}。左が ${esc(m.A.name)}、右が ${esc(m.B.name)} の点数です。</p>${rows}${msg || S.err ? `<p class="rf-err">${esc(msg || S.err)}</p>` : ""}<button class="btn btn-primary rf-btn" data-r="next" ${msg || !S.g.some((x) => x[0] != null && x[1] != null) ? "disabled" : ""}>確かめる</button></section>`;
       }
     }
     app().innerHTML = `<main class="rf-wrap">${head}${body}</main>`;

@@ -6937,3 +6937,11 @@ body.board-on { overflow: hidden; }
 /* タイムテーブルの遅れ */
 .plan-dl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-soft); }
 .plan-dl.is-late b { color: var(--error, #d33); }
+/* コールタイマー */
+.call-tm { display: block; margin-top: 4px; font-size: .85rem; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+.call-tm.is-over { color: var(--error, #d33); }
+/* 第19条 */
+.out19 { border: 1px solid var(--error, #d33); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.out19 ul { list-style: none; margin: 0; padding: 0; }
+.out19 li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+.out19 li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }

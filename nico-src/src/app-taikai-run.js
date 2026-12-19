@@ -176,11 +176,102 @@
     return (hits.length ? `<div class="busy-chip" role="note">かけもち: ${hits.map(esc).join(" / ")}</div>` : "") + (rest.length ? `<div class="busy-chip rest-chip" role="note">休み中: ${rest.map(esc).join(" / ")}</div>` : "");
   };
 
+  /* ---------- 第19条: 棄権した選手は、同じ種目と同じ大会のほかの全種目に出られない ----------
+     (日本バドミントン協会 大会運営規程 第19条。ダブルスの場合、棄権者のパートナーは除く。正当な理由があるとレフェリーが判断した場合は、ほかの種目への出場を認めることがある)
+     試合中・試合前の棄権(欠席・第19条で付けた棄権は除く)をした人で、ほかにまだ試合が残っている人を出す。
+     本部が「残りを棄権にする」か「出場を認める」を選ぶまで、進行に注意を出す */
+  function out19Of(tid, list) {
+    const sh = shellOf(tid);
+    if (!sh) return [];
+    list = list || matchesOf(tid);
+    const done19 = new Set(sh.out19 || []),
+      ok = new Set(sh.ok19 || []),
+      abs = new Set(sh.absent || []);
+    const by = new Map(); // 人 → { where, dbl, partner }
+    list.forEach((x) => {
+      if (!x.o || !x.o.wo || (x.e.absWo && x.e.absWo[x.k])) return;
+      const ent = x.o.wo === x.a ? x.A : x.o.wo === x.b ? x.B : null;
+      if (!ent) return;
+      const em = Core.entryMap(x.e),
+        pm = Core.playerMap(x.e);
+      const ks = ((em[x.o.wo] && em[x.o.wo].ids) || []).map((i) => pm[i]).filter(Boolean).map(pkey);
+      ks.forEach((k) => {
+        if (done19.has(k) || ok.has(k) || abs.has(k) || by.has(k)) return;
+        by.set(k, { k, where: `${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}`.trim(), ret: !!x.o.ret, dbl: ks.length > 1, partner: ks.filter((y) => y !== k).map(nameOfKey).join("・") });
+      });
+    });
+    // ほかにまだ残っている試合(終わっていない・まだ相手が決まっていない試合も含む)がある人だけ
+    const left = new Map();
+    kidsOf(tid).forEach((e) => {
+      if (e.type === "team") return;
+      const em = Core.entryMap(e),
+        pm = Core.playerMap(e);
+      const mine = new Set(),
+        ms = list.filter((x) => x.e.id === e.id);
+      Core.entries(e).forEach((en) => {
+        const mineM = ms.filter((x) => x.a === en.id || x.b === en.id);
+        // リーグ: 終わっていない試合がある / トーナメント: 表にいて、まだ負けていない(優勝が決まった人は除く)
+        const lost = mineM.some((x) => x.done && x.o.winner && x.o.winner !== en.id);
+        const allDone = mineM.length > 0 && mineM.every((x) => x.done);
+        const inBr = e.mode === "tournament" && e.bracket && (e.bracket.slots || []).includes(en.id);
+        if (e.mode === "league" ? mineM.some((x) => !x.done) : inBr && !lost && !(allDone && mineM.some((x) => x.label === "決勝"))) mine.add(en.id);
+      });
+      mine.forEach((id) =>
+        ((em[id] && em[id].ids) || []).map((i) => pm[i]).filter(Boolean).forEach((p) => {
+          const k = pkey(p);
+          if (by.has(k)) (left.get(k) || left.set(k, []).get(k)).push(e.cat || e.name);
+        })
+      );
+    });
+    return [...by.values()].filter((x) => left.has(x.k)).map((x) => Object.assign(x, { left: [...new Set(left.get(x.k))] }));
+  }
+  App.tkOut19 = (tid) => out19Of(tid);
+  function out19HTML(t, list) {
+    const sh = t.shell || shellOf(t.id),
+      L = out19Of(t.id, list),
+      outs = (sh && sh.out19) || [];
+    if (!L.length && !outs.length) return "";
+    const rows = L.map(
+      (x) =>
+        `<li><span><b>${esc(nameOfKey(x.k))}</b> <span class="faint">${esc(x.where)}で${x.ret ? "途中棄権" : "棄権"}。まだ残っている種目: ${x.left.map(esc).join("・")}</span>${x.dbl ? `<span class="faint">(ダブルスの棄権です。棄権した本人だけ選んでください。パートナー${x.partner ? `の${esc(x.partner)}` : ""}はほかの種目に出られます)</span>` : ""}</span><span class="row"><button class="btn btn-secondary btn-sm" data-action="out19-yes" data-k="${esc(x.k)}">残りを棄権にする</button><button class="btn btn-ghost btn-sm" data-action="out19-ok" data-k="${esc(x.k)}">出場を認める</button></span></li>`
+    ).join("");
+    const done = outs.length ? `<p class="faint" style="margin:0">ほかの種目も棄権にした人: ${outs.map((k) => `${esc(nameOfKey(k))} <button class="btn btn-ghost btn-sm" data-action="out19-undo" data-k="${esc(k)}">戻す</button>`).join(" ")}</p>` : "";
+    return `<div class="out19">${L.length ? `<b>棄権した選手のほかの種目(第19条)</b><p class="faint" style="margin:0">棄権した選手は、同じ種目と、この大会のほかの全種目に出られません(ダブルスは棄権した本人だけ)。正当な理由があるとレフェリーが判断したときは、ほかの種目に出られます。</p><ul>${rows}</ul>` : ""}${done}</div>`;
+  }
+  A["out19-yes"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.out19 = [...new Set([...(sh.out19 || []), b.dataset.k])];
+    App.Store.save(sh);
+    const n = applyAbsent(ui.taikaiId);
+    render();
+    toast(`${nameOfKey(b.dataset.k)}の残りの試合を棄権にしました${n ? `(${n}試合)` : ""}`);
+  };
+  A["out19-ok"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.ok19 = [...new Set([...(sh.ok19 || []), b.dataset.k])];
+    App.Store.save(sh);
+    render();
+    toast(`${nameOfKey(b.dataset.k)}は、ほかの種目にそのまま出られます`);
+  };
+  A["out19-undo"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.out19 = (sh.out19 || []).filter((k) => k !== b.dataset.k);
+    sh.ok19 = [...new Set([...(sh.ok19 || []), b.dataset.k])];
+    App.Store.save(sh);
+    applyAbsent(ui.taikaiId);
+    render();
+    toast(`${nameOfKey(b.dataset.k)}の棄権を戻しました`);
+  };
+
   /* ---------- 試合の進行(大会の画面) ---------- */
   function runHTML(t) {
     const list = matchesOf(t.id),
       bm = busyMap(t.id, list),
       abs = new Set((t.shell && t.shell.absent) || []),
+      w19 = new Set(out19Of(t.id, list).map((x) => x.k)),
       last = lastEndMap(list),
       restMin = restMinOf(t.id),
       rmOf = new Map(),
@@ -205,11 +296,11 @@
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
-    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
+    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間(大会の要項に合わせて)。種目ごとに変えるときは、その種目の画面の上で</span></label>
       <h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
       <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
@@ -317,7 +408,8 @@
   function applyAbsent(tid) {
     const sh = shellOf(tid);
     if (!sh) return 0;
-    const abs = new Set(sh.absent || []);
+    // 欠席の人と、第19条(棄権した人はほかの種目に出られない)で「残りを棄権にする」とした人
+    const abs = new Set([...(sh.absent || []), ...(sh.out19 || [])]);
     let n = 0;
     kidsOf(tid).forEach((e) => {
       const em = Core.entryMap(e),

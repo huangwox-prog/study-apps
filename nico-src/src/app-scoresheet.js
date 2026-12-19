@@ -80,7 +80,7 @@
         <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
         <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
       </tbody></table>
-      <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><thead><tr><th></th>${Array.from({ length: games }, (_, g) => `<th>第${g + 1}G</th>`).join("")}<th>ゲーム数</th></tr></thead><tbody><tr><th>得点</th>${"<td>　−　</td>".repeat(games)}<td>　−　</td></tr></tbody></table><span class="ss-ruleline">${e.points}点${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
+      <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><thead><tr><th></th>${Array.from({ length: games }, (_, g) => `<th>第${g + 1}G</th>`).join("")}<th>ゲーム数</th></tr></thead><tbody><tr><th>得点</th>${"<td>　−　</td>".repeat(games)}<td>　−　</td></tr></tbody></table><span class="ss-ruleline">${e.points}点${e.noDeuce ? "(延長なし)" : ""}${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
       ${Array.from({ length: games }, (_, g) => gameGrid(rows, g, e.points)).join("")}
       <table class="ss-sign"><tbody><tr><td class="ss-k">勝者</td><td class="ss-v"></td><td class="ss-k">勝者署名</td><td class="ss-v"></td><td class="ss-k">主審署名</td><td class="ss-v"></td></tr></tbody></table>
       <p class="ss-legend">S:サーバー R:レシーバー L:左 R:右 ／ W:警告 F:不品行によるフォルト D:失格 I:負傷 S:中断 キケン:棄権 レ:レフェリー C:サービスコートの訂正 O:オーバールール ／ 20点オール(15点制は14点オール)になったら次のマスに斜線、ゲームが終わったら二重の斜線</p>

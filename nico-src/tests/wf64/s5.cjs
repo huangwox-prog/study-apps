@@ -19,7 +19,7 @@ const { open, shot } = require("./lib.cjs");
   await goKid(4);
   console.log("団体 tabs", await p.$$eval('[data-action="tab"]', (a) => a.map((x) => x.dataset.tab + ":" + x.textContent.trim()).join(",")));
   await p.screenshot({ path: "/tmp/wf/s5-team.png", fullPage: true });
-  await p.click('[data-action="tk-fmt"][data-v="2d3s"]'); await p.waitForTimeout(200);
+  await p.selectOption('select[data-change="tk-fmt-sel"]', "2d3s"); await p.waitForTimeout(200);
   console.log("団体 fmt", await p.evaluate(() => App.ev().teamFmt));
   await p.click('[data-action="tab"][data-tab="bracket"]'); await p.waitForTimeout(150);
   await p.click('[data-action="build"]'); await p.waitForTimeout(400);

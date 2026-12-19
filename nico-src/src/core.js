@@ -127,13 +127,26 @@ const Core = (() => {
     "1d2s": { label: "1複2単", order: ["D1", "S1", "S2"], flow: "複→単1→単2" },
     "2d3s": { label: "2複3単", order: ["D1", "D2", "S1", "S2", "S3"], flow: "複1→複2→単1→単2→単3" },
     "2d1s": { label: "2複1単", order: ["D1", "S1", "D2"], flow: "複1→単→複2" },
+    // 1複2単でシングルスから始める大会もあるので、もう1つの順番も用意(要項で決まっている方を選ぶ)
+    "1d2sb": { label: "1複2単(単から)", order: ["S1", "D1", "S2"], flow: "単1→複→単2" },
+    // トマス杯・ユーバー杯の形(シングルスとダブルスを交互に)
+    "3s2d": { label: "3単2複", order: ["S1", "D1", "S2", "D2", "S3"], flow: "単1→複1→単2→複2→単3" },
+    // 都道府県対抗などの5種目(男女のシングルス・ダブルスと混合ダブルス)。名前は種目名で出す
+    "5mix": {
+      label: "5種目(男女単複・混複)",
+      order: ["D1", "D2", "S1", "S2", "D3"],
+      flow: "男複→女複→男単→女単→混複",
+      names: { D1: "男子ダブルス", D2: "女子ダブルス", S1: "男子シングルス", S2: "女子シングルス", D3: "混合ダブルス" },
+    },
   };
   /* 前の版の順番(しまってある試合の並びを、新しい順番に入れ替えるため) */
   const TEAM_FMT_V1 = { "1d2s": ["S1", "D1", "S2"], "2d3s": ["S1", "D1", "S2", "D2", "S3"], "2d1s": ["D1", "S1", "D2"] };
   const isTeam = (e) => e.type === "team";
   const teamOrder = (e) => (TEAM_FMT[e.teamFmt] || TEAM_FMT["1d2s"]).order;
   /* 試合の名前。その形にダブルス(シングルス)が1つだけなら「第1」を付けない(1複2単の「ダブルス」、2複1単の「シングルス」) */
-  const subName = (k, order) => {
+  const subName = (k, order, fmt) => {
+    const nm = fmt && TEAM_FMT[fmt] && TEAM_FMT[fmt].names;
+    if (nm && nm[k]) return nm[k];
     const kind = k[0] === "S" ? "シングルス" : "ダブルス";
     return order && order.filter((x) => x[0] === k[0]).length === 1 ? kind : `第${k[1]}${kind}`;
   };
@@ -519,7 +532,7 @@ const Core = (() => {
     return { winner, ga, gb, pa, pb, started };
   }
   /* ---------- 団体戦: 1対戦の中の試合(単1・複1…) ---------- */
-  const subEv = (e) => ({ games: e.subGames === 1 ? 1 : 3, points: e.points });
+  const subEv = (e) => ({ games: e.subGames === 1 ? 1 : 3, points: e.points, noDeuce: e.noDeuce });
   function tieOf(e, a, b) {
     const key = keyOf(a, b),
       raw = (e.tie && e.tie[key]) || { subs: [] },
@@ -529,7 +542,7 @@ const Core = (() => {
       const g = (s.g || []).map((x) => (flip ? [x[1], x[0]] : [x[0], x[1]]));
       const wo = s.wo ? (flip ? (s.wo === "a" ? "b" : "a") : s.wo) : null;
       const o = outcomeOf(subEv(e), g, "a", "b", wo, null);
-      return { k, label: subName(k, teamOrder(e)), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
+      return { k, label: subName(k, teamOrder(e), e.teamFmt), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
     });
   }
   /* 団体戦の試合の点数・選手・棄権を入れる(a, b の向きで渡す。しまうときは keyOf の向きにする) */
@@ -587,6 +600,8 @@ const Core = (() => {
       l = Math.min(x, y),
       t = e.points;
     if (w === l) return true;
+    // 延長なし(ローカルルール): ちょうどその点数を先に取った方の勝ち(14オールからでも15点で終わり)
+    if (e.noDeuce) return w !== t;
     const cap = t === 21 ? 30 : t === 15 ? 21 : 15;
     if (w === t) return l > t - 2;
     if (w > t && w < cap) return w - l !== 2;
@@ -594,7 +609,7 @@ const Core = (() => {
     return true;
   }
   /* 入力できる点数の上限(21点なら30) */
-  const scoreCap = (e) => (e.points === 21 ? 30 : e.points === 15 ? 21 : 15);
+  const scoreCap = (e) => (e.noDeuce ? e.points : e.points === 21 ? 30 : e.points === 15 ? 21 : 15);
 
   /* ---------- 選手が入れた点数を消さないためのつき合わせ ----------
    顧問・コーチの画面は練習試合をまるごと保存する。保存の直前にサーバーの最新(server)を読み、
@@ -870,6 +885,18 @@ const Core = (() => {
       return [prefKey(q[0] || {}), blockKey(q[0] || {})];
     };
     const partner = e.partnerOf || {};
+    /* 前の年の同じ大会の1回戦で当たった組(大会を複製したときに写す)。第30条: もう一度1回戦で当てない */
+    const pkeyOf = (i) => {
+      const p = P(i);
+      if (!p) return "";
+      return (p.ids || [])
+        .map((x) => pmap[x])
+        .filter(Boolean)
+        .map((q) => `${(q.name || "").replace(/\s+/g, "")}|${(q.school || "").replace(/\s+/g, "")}`)
+        .sort()
+        .join("+");
+    };
+    const prev = new Set((Array.isArray(e.prevR1) ? e.prevR1 : []).map((x) => [x[0], x[1]].sort().join("~")));
     const meet = (i, j) => {
       let r = 1;
       while (i >> r !== j >> r) r++;
@@ -896,6 +923,7 @@ const Core = (() => {
         if (bk && bk2 === bk) c += w * W.block;
         if (pf && pf2 === pf) c += w * W.pref;
         if (me && partner[me] && partner[me] === slots[j] && meet(i, j) < K) c += 4096 * W.pair;
+        if (prev.size && meet(i, j) === 1 && prev.has([pkeyOf(i), pkeyOf(j)].sort().join("~"))) c += 1e18;
       }
       if (me) c += Math.abs(tier[me] - tier0[i]) * 4096 * W.rank;
       return c;
@@ -1920,7 +1948,7 @@ const Core = (() => {
         spreadSchools: true,
         tolerance: 0,
         tTop: 2,
-        tThird: true,
+        tThird: false, // 全国大会の要項・協会の大会は3位決定戦をしない(3位は2人)。する大会だけチェック
         players: [],
         pairs: [],
         leagues: [],
@@ -1977,6 +2005,7 @@ const Core = (() => {
     ev.tolerance = clamp(parseInt(old.tolerance, 10) || 0, 0, 4);
     ev.tTop = clamp(parseInt(old.tTop, 10) || 2, 1, 4);
     ev.tThird = old.tThird !== false;
+    if (old.noDeuce === true) ev.noDeuce = true;
     const lvl = (v) => clamp(parseInt(v, 10) || 3, 1, 10);
     const oldPlayers = (Array.isArray(old.players) ? old.players : []).filter((p) => p && p.id);
     const needTo5 = old.rankScale !== RANK_MAX && oldPlayers.some((p) => lvl(p.level) > RANK_MAX);
@@ -2145,7 +2174,7 @@ const Core = (() => {
       if (!e.tie || typeof e.tie !== "object") e.tie = {};
       // 試合の順番を正式な順に直した(2026-12)。前の版でしまった試合は、名前(単1・複1…)で新しい並びに移す
       if (e.teamOrd !== 2) {
-        const oldO = TEAM_FMT_V1[e.teamFmt],
+        const oldO = TEAM_FMT_V1[e.teamFmt] || TEAM_FMT[e.teamFmt].order,
           newO = TEAM_FMT[e.teamFmt].order;
         Object.values(e.tie).forEach((t) => {
           if (!t || !Array.isArray(t.subs)) return;
@@ -2161,6 +2190,7 @@ const Core = (() => {
     }
     e.games = e.games === 3 ? 3 : 1;
     e.points = [11, 15, 21].includes(e.points) ? e.points : 21;
+    if (e.noDeuce !== true) delete e.noDeuce;
     e.players = (Array.isArray(e.players) ? e.players : [])
       .filter((p) => p && p.id)
       .map((p) => ({

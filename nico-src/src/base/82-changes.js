@@ -17,7 +17,10 @@
       render();
     },
     "ev-points": (t) => {
-      ev().points = Number(t.value);
+      // 「15n」= 15点で延長なし(14オールでも15点目で決まる)。ローカルルールの大会用
+      ev().points = parseInt(t.value, 10) || 21;
+      if (/n$/.test(t.value)) ev().noDeuce = true;
+      else delete ev().noDeuce;
       commit();
       render();
     },
