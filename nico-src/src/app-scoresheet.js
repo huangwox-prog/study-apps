@@ -22,7 +22,7 @@
   /* 審判用のQR: 大会の個人戦で、主催者がログインしていて審判コードがあるとき。読むと、その試合の点数を入れるページが開く */
   const all = () => Object.values(App.events ? App.events() : {});
   const refShell = (e) => {
-    if (!e || !e.taikai || e.tkShell || e.type === "team") return null;
+    if (!e || !e.taikai || e.tkShell) return null;
     if (!(window.Cloud && window.Cloud.client && window.Cloud.user)) return null;
     if (App.Store.foreign && App.Store.foreign(e.id)) return null;
     const sh = all().find((x) => x.tkShell && x.taikai && x.taikai.id === e.taikai.id);
@@ -126,12 +126,12 @@
       const subs = Core.tieOf(e, m.A.id, m.B.id),
         need = Core.needOf(e),
         decided = subs.filter((s) => s.o.winner === "a").length >= need || subs.filter((s) => s.o.winner === "b").length >= need;
-      subs.forEach((s) => {
+      subs.forEach((s, si) => {
         if (s.o.winner) return;
         if (decided && e.tieCut !== false) return; // 勝ちが決まった対戦の残り(打ち切り)は、審判用紙を出さない
         const dbl = s.k[0] === "D";
         const side = (team, names) => ({ name: dbl ? "" : names[0] || "", names: dbl ? [names[0] || "", names[1] || ""] : undefined, school: team.name, dbl });
-        out.push({ A: side(m.A, s.pa), B: side(m.B, s.pb), no: m.no, round: `${m.round} ${s.label}`, court: m.court, sub: dbl ? "doubles" : "singles" });
+        out.push({ A: side(m.A, s.pa), B: side(m.B, s.pb), no: m.no, round: `${m.round} ${s.label}`, court: m.court, sub: dbl ? "doubles" : "singles", key: m.key ? `${m.key}#${si}` : "" });
       });
     });
     return out;
@@ -140,6 +140,17 @@
     const e = ev();
     if (!e) return;
     if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+    // 団体戦: 審判が入れる試合の並び(teamOrd)をサーバーにもそろえておく
+    if (e.type === "team" && window.Cloud && window.Cloud.user && !(App.Store.foreign && App.Store.foreign(e.id))) {
+      try {
+        App.Store.save(e);
+        const St = App.Store;
+        if (St.flush) {
+          clearTimeout(St.timers && St.timers.get(e.id));
+          await St.flush(e.id);
+        }
+      } catch (x) {}
+    }
     await ensureRef(e);
     const list = expandTeam(e, matchesFor(e, onlyKey));
     if (!list.length) return toast("印刷する試合がありません(相手が決まっていて、まだ終わっていない試合を印刷します)");

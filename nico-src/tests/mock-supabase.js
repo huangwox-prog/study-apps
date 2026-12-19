@@ -124,9 +124,28 @@
         if (fn === "ref_get" || fn === "ref_score") {
           const rc = (DB.ref_codes || []).find((x) => x.code === a.p_code); if (!rc) { tries++; if (tries > 10) throw new Error("too many tries"); return { data: null, error: null }; }
           const row = DB.events.find((r) => r.user_id === rc.user_id && r.id === a.p_event && r.data.taikai && r.data.taikai.id === rc.taikai_id && !r.data.tkShell); if (!row) return { data: null, error: null };
-          const view = (d) => JSON.parse(JSON.stringify({ id: d.id, taikai: d.taikai.name, cat: d.cat, name: d.name, mode: d.mode, type: d.type, games: d.games, points: d.points, tThird: d.tThird, tFifth: d.tFifth, players: (d.players || []).map((p) => ({ id: p.id, name: p.name, school: p.school })), pairs: (d.pairs || []).map((q) => ({ id: q.id, a: q.a, b: q.b })), leagues: d.leagues || [], results: d.results || {}, bracket: d.bracket ? { slots: d.bracket.slots, results: d.bracket.results, seeds: d.bracket.seeds } : undefined, ct: d.ct, updatedAt: d.updatedAt }));
+          const view = (d) => JSON.parse(JSON.stringify({ id: d.id, taikai: d.taikai.name, cat: d.cat, name: d.name, mode: d.mode, type: d.type, games: d.games, points: d.points, tThird: d.tThird, tFifth: d.tFifth, noDeuce: d.noDeuce, teamFmt: d.teamFmt, subGames: d.subGames, tieCut: d.tieCut, tie: d.tie, teamOrd: d.teamOrd, players: (d.players || []).map((p) => ({ id: p.id, name: p.name, school: p.school })), pairs: (d.pairs || []).map((q) => ({ id: q.id, a: q.a, b: q.b })), leagues: d.leagues || [], results: d.results || {}, bracket: d.bracket ? { slots: d.bracket.slots, results: d.bracket.results, seeds: d.bracket.seeds } : undefined, ct: d.ct, updatedAt: d.updatedAt }));
           if (fn === "ref_get") return { data: view(row.data), error: null };
-          const d = row.data; if (d.type === "team") throw new Error("team not supported");
+          const d = row.data;
+          if (d.type === "team") { // sql/ref_team.sql と同じ決まり
+            const m = /^(.*)#([0-9])$/.exec(a.p_key); if (!m || d.teamOrd !== 2) throw new Error("match not found");
+            const bk = m[1], si = +m[2], n = ["2d3s", "3s2d", "5mix"].includes(d.teamFmt) ? 5 : 3, ng = d.subGames === 1 ? 1 : 3; if (si >= n) throw new Error("match not found");
+            const ids = [...new Set((d.players || []).filter((p) => (p.school || "").trim()).map((p) => "T_" + p.school.trim()))];
+            let A, B, mid = null, cur;
+            if (d.mode === "tournament" && /^b:/.test(bk)) { mid = bk.slice(2); A = a.p_a; B = a.p_b; if (!A || !B || A === B || !ids.includes(A) || !ids.includes(B)) throw new Error("match not found"); cur = (d.bracket.results || {})[mid]; if (cur && (cur.a !== A || cur.b !== B)) cur = null; }
+            else if (d.mode === "league" && /^l:.+__.+$/.test(bk)) { [A, B] = bk.slice(2).split("__"); if (!(A < B) || !(d.leagues || []).some((l) => l.ids.includes(A) && l.ids.includes(B))) throw new Error("match not found"); cur = (d.results || {})[bk.slice(2)]; }
+            else throw new Error("match not found");
+            if (cur && (cur.wo || cur.win)) throw new Error("conflict");
+            const flip = !(A < B), tk = flip ? B + "__" + A : A + "__" + B, F = (g) => (g || []).map((x) => (flip ? [x[1], x[0]] : x));
+            d.tie = d.tie || {}; const t = d.tie[tk] || (d.tie[tk] = { subs: [] }); while (t.subs.length < n) t.subs.push({}); const sub = t.subs[si] || (t.subs[si] = {});
+            const J = (x) => JSON.stringify(x || []); if (sub.wo) throw new Error("conflict"); if (a.p_base && J(F(sub.g)) !== J(a.p_base)) throw new Error("conflict");
+            const res = (s) => { const need = ng === 3 ? 2 : 1; if (s.wo === "a") return [0, need]; if (s.wo === "b") return [need, 0]; let x = 0, y = 0; (s.g || []).slice(0, ng).forEach((g) => { if (g[0] != null && g[1] != null) { if (g[0] > g[1]) x++; else if (g[1] > g[0]) y++; } }); return x >= need || y >= need ? [x, y] : [null, null]; };
+            const need = Math.ceil(n / 2), wins = t.subs.map(res).filter((r) => r[0] != null), wa = wins.filter((r) => r[0] > r[1]).length, wb = wins.length - wa;
+            if ((wa >= need || wb >= need) && !F(sub.g).length && d.tieCut !== false) throw new Error("decided");
+            sub.g = F(a.p_g); const der = t.subs.map(res);
+            if (mid) { d.bracket.results = d.bracket.results || {}; d.bracket.results[mid] = { a: A, b: B, g: flip ? der.map((x) => [x[1], x[0]]) : der }; } else { d.results = d.results || {}; d.results[tk] = Object.assign(d.results[tk] || {}, { g: der }); }
+            d.updatedAt = Date.now(); bump(row); persist(); return { data: view(d), error: null };
+          }
           const k = a.p_key, J = (x) => JSON.stringify(x || []);
           if (d.mode === "tournament" && /^b:/.test(k)) { const mid = k.slice(2); d.bracket.results = d.bracket.results || {}; let cur = d.bracket.results[mid]; if (cur && (cur.a !== a.p_a || cur.b !== a.p_b)) cur = null; if (cur && (cur.wo || cur.win)) throw new Error("conflict"); if (a.p_base && J(cur && cur.g) !== J(a.p_base)) throw new Error("conflict"); d.bracket.results[mid] = { a: a.p_a, b: a.p_b, g: a.p_g }; }
           else if (d.mode === "league" && /^l:/.test(k)) { const kk = k.slice(2); d.results = d.results || {}; const cur = d.results[kk]; if (cur && (cur.wo || cur.win)) throw new Error("conflict"); if (a.p_base && J(cur && cur.g) !== J(a.p_base)) throw new Error("conflict"); d.results[kk] = { g: a.p_g }; }

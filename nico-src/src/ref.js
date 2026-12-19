@@ -1,8 +1,8 @@
 /* ============================================================
    にこシステム 審判用ページ (ref) — 公開ページだけで使う
    - 大会の審判用紙(スコアシート)のQRを読むと開く: ?ref=<審判コード>&e=<種目>&k=<試合>
-   - ログインはいらない。サーバーの関数(ref_get / ref_score)だけを通るので、その大会の個人戦の点数しか入れられない
-   - 団体戦は、1つの対戦に試合がいくつもあってオーダーも関わるので、本部で入れる
+   - ログインはいらない。サーバーの関数(ref_get / ref_score)だけを通るので、その大会の点数しか入れられない
+   - 団体戦は、対戦の中の試合(単1・複1…)ごとに1枚。鍵のうしろに "#番号" がつく。選手(オーダー)は本部で入れる
    ============================================================ */
 (() => {
   "use strict";
@@ -57,6 +57,7 @@
     if (/conflict/.test(m)) return "ほかの人が先にこの試合の点数を入れました。いまの点数を出し直します。";
     if (/match not found/.test(m)) return "この試合は本部で組み直されました。本部に知らせてください。";
     if (/team not supported/.test(m)) return "団体戦の点数は本部で入れます。";
+    if (/decided/.test(m)) return "この対戦は、もう勝ち負けが決まりました。この試合はしません。";
     if (/bad score/.test(m)) return "点数の形が正しくありません。";
     return "うまくいきませんでした。もう一度ためしてください。";
   }
@@ -73,7 +74,10 @@
     if (typeof Core === "undefined" || !d) return null;
     const e = Core.migrate(Object.assign({ v: Core.SCHEMA }, JSON.parse(JSON.stringify(d))));
     const em = Core.entryMap(e);
-    const k = S.key;
+    const team = e.type === "team",
+      tm = team ? /^(.*)#([0-9])$/.exec(S.key) : null;
+    if (team && (!tm || d.teamOrd !== 2)) return null;
+    const k = tm ? tm[1] : S.key;
     let a, b, o, label, num, base;
     if (k.startsWith("b:") && e.bracket) {
       const n = Core.bracketMatches(Core.bracketState(e)).find((x) => x.mid === k.slice(2));
@@ -97,7 +101,32 @@
       base = (r && r.g) || [];
     } else return null;
     const ok = a && b && a !== "?" && b !== "?";
-    return { e, A: ok ? em[a] : null, B: ok ? em[b] : null, a, b, o: o || {}, label, num, base, court: (e.ct || {})[k] || "", wo: o && o.wo };
+    if (team) {
+      if (!ok) return { e, A: null, B: null, a, b, o: {}, label, num, base: [], court: (e.ct || {})[k] || "", games: e.subGames === 1 ? 1 : 3 };
+      const subs = Core.tieOf(e, a, b),
+        si = +tm[2],
+        s = subs[si];
+      if (!s) return null;
+      const need = Core.needOf(e),
+        decided = subs.filter((x) => x.o.winner === "a").length >= need || subs.filter((x) => x.o.winner === "b").length >= need;
+      const side = (t, names) => ({ name: (names || []).filter(Boolean).join("・") || t.name, school: t.name });
+      return {
+        e,
+        A: side(em[a], s.pa),
+        B: side(em[b], s.pb),
+        a,
+        b,
+        o: { winner: s.o.winner === "a" ? a : s.o.winner === "b" ? b : null, wo: s.wo },
+        label: `${label} ${s.label}`,
+        num,
+        base: s.g || [],
+        court: (e.ct || {})[k] || "",
+        wo: s.wo,
+        cut: decided && !s.o.started && e.tieCut !== false,
+        games: e.subGames === 1 ? 1 : 3,
+      };
+    }
+    return { e, A: ok ? em[a] : null, B: ok ? em[b] : null, a, b, o: o || {}, label, num, base, court: (e.ct || {})[k] || "", wo: o && o.wo, games: e.games === 3 ? 3 : 1 };
   }
 
   async function load() {
@@ -111,7 +140,7 @@
       S.err = "";
       S.data = data;
       const m = matchOf(data);
-      const n = data.games === 3 ? 3 : 1;
+      const n = m ? m.games : data.games === 3 ? 3 : 1;
       S.g = Array.from({ length: n }, (_, i) => (m && m.base[i] ? [m.base[i][0], m.base[i][1]] : [null, null]));
     }
     draw();
@@ -124,16 +153,16 @@
     let body = "";
     if (S.busy && !d) body = `<section class="card"><p>読み込んでいます…</p></section>`;
     else if (!d) body = `<section class="card"><p class="rf-err">${esc(S.err)}</p></section>`;
-    else if (d.type === "team") body = `<section class="card"><p>団体戦の点数は本部で入れます。審判用紙を本部に持っていってください。</p></section>`;
     else if (!m) body = `<section class="card"><p class="rf-err">この試合が見つかりません。本部で組み直された可能性があります。本部に知らせてください。</p></section>`;
     else {
       const pts = Number(d.points) || 21,
-        games = d.games === 3 ? 3 : 1;
+        games = m.games;
       const side = (x) => (x ? `<div><b>${esc(x.name)}</b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}</div>` : `<div><i class="faint">(まだ決まっていない)</i></div>`);
       const info = `<div class="rf-h">${esc(d.taikai || "")} ・ ${esc(d.cat || d.name || "")}</div><div style="font-weight:750;margin:4px 0 12px">${typeof m.num === "number" ? `第${m.num}試合` : esc(m.num || "")} ・ ${esc(m.label || "")}${m.court ? ` ・ ${esc(m.court)}コート` : ""}</div>`;
       const vs = `<div class="rf-vs">${side(m.A)}<span class="faint">対</span>${side(m.B)}</div>`;
       const gs = (g) => g.filter((x) => x && (x[0] != null || x[1] != null)).map((x) => `${x[0] ?? ""}-${x[1] ?? ""}`).join("、");
       if (!m.A || !m.B) body = `<section class="card">${info}${vs}<p>まだ相手が決まっていません。前の試合が終わってから開き直してください。</p></section>`;
+      else if (m.cut) body = `<section class="card">${info}${vs}<p>この対戦は、もう勝ち負けが決まりました。この試合はしません。審判用紙は本部に出してください。</p></section>`;
       else if (m.wo || m.o.win) body = `<section class="card">${info}${vs}<p>この試合は本部で結果が入っています(${m.wo ? "棄権" : "勝ちだけ"})。直すときは本部へ。</p></section>`;
       else if (S.step === "done")
         body = `<section class="card">${info}${vs}<div class="rf-sum" style="margin-top:12px">${esc(gs(m.base)) || "点数なし"}</div><p style="font-weight:700">${m.o.winner ? `送りました。${esc((m.o.winner === m.a ? m.A : m.B).name)} の勝ちです。審判用紙は本部に出してください。` : "送りました(途中の点数)。終わったらもう一度入れてください。"}</p><button class="btn btn-secondary rf-btn" data-r="again">点数を直す</button></section>`;
@@ -247,8 +276,8 @@
     /* テスト用: サーバーなしで描く */
     _test(w, data) {
       Object.assign(S, w, { data, step: "input", err: "" });
-      const n = data.games === 3 ? 3 : 1,
-        m = matchOf(data);
+      const m = matchOf(data),
+        n = m ? m.games : data.games === 3 ? 3 : 1;
       S.g = Array.from({ length: n }, (_, i) => (m && m.base[i] ? [m.base[i][0], m.base[i][1]] : [null, null]));
       if (!document.getElementById("rf-css")) {
         const st = document.createElement("style");

@@ -39,6 +39,22 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   // 2回目は同じコード
   await T.evaluate((k) => App.A["print-scoresheet"]({ dataset: { k } }), "b:" + ids.mid); await T.waitForTimeout(300);
   ok((await T.evaluate(() => Object.values(App.events()).find((x) => x.tkShell).refCode)) === pr.code, "2回目の印刷も同じコード");
+  // 団体戦: 相手が決まっている対戦の中身を消して、1試合目のQRを作る
+  const tm = ids.team && (await T.evaluate((id) => {
+    const e = App.events()[id];
+    let a, b, k;
+    if (e.mode === "tournament") { const n = Core.bracketMatches(Core.bracketState(e)).find((x) => x.a && x.b && x.a !== "?" && x.b !== "?" && x.r === 1); if (!n) return null; a = n.a; b = n.b; k = "b:" + n.mid; delete e.bracket.results[n.mid]; }
+    else { const [x, y] = Core.roundRobin(e.leagues[0].ids)[0].pairs[0]; a = x; b = y; k = "l:" + Core.keyOf(a, b); delete e.results[Core.keyOf(a, b)]; }
+    if (e.tie) delete e.tie[Core.keyOf(a, b)];
+    const em = Core.entryMap(e), mem = (t) => e.players.filter((p) => "T_" + (p.school || "").trim() === t).map((p) => p.name);
+    const P = [mem(a).slice(0, 2), mem(b).slice(0, 2)];
+    Core.tieSetPlayers(e, a, b, 0, 0, P[0]); Core.tieSetPlayers(e, a, b, 0, 1, P[1]);
+    App.Store.save(e);
+    App.A["open-event"]({ dataset: { id } });
+    return { a, b, k, P, mode: e.mode, tk: Core.keyOf(a, b), html: App.scoreSheetHTML(e, k) };
+  }, ids.team));
+  if (ids.team) ok(tm && /ss-qr/.test(tm.html), "主催者: 団体戦の審判用紙にもQRが出る");
+  const tu = tm && (await T.evaluate(([id, k]) => App.tkRefUrl(App.events()[id], k), [ids.team, tm.k + "#0"]));
   await T.waitForTimeout(1500); // 保存を待つ
   // 審判(ログインなし・別のブラウザ)
   const rctx = await br.newContext({ viewport: { width: 390, height: 844 } });
@@ -62,7 +78,21 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await R2.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781")); await R2.waitForSelector(".rf-vs");
   ok((await R2.inputValue("#rf-0-0")) === "15", "審判: 開き直すと今の点数が入っている");
   // 団体戦・ほかの大会の種目は使えない
-  if (ids.team) { await R2.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781").replace(/e=[^&]+/, "e=" + ids.team)); await R2.waitForTimeout(600); ok(/団体戦の点数は本部/.test(await R2.textContent(".rf-wrap")), "審判: 団体戦は本部で"); }
+  if (tm) {
+    ok(/%23/.test(tu || ""), "団体戦のQRのURL " + (tu || "").replace(/^.*\?/, "?"));
+    await R2.goto(tu.replace(/^https?:\/\/[^/]+/, "http://localhost:8781")); await R2.waitForSelector(".rf-vs", { timeout: 8000 }).catch(() => {});
+    const th = await R2.evaluate(() => document.querySelector(".rf-wrap").innerText);
+    ok(th.includes(tm.P[0].join("・")) && th.includes(tm.P[1].join("・")) && /ダブルス/.test(th), "審判: 団体戦の試合(オーダーの選手)が出る " + th.replace(/\s+/g, " ").slice(0, 120));
+    await R2.fill("#rf-0-0", "15"); await R2.fill("#rf-0-1", "10"); await R2.fill("#rf-1-0", "15"); await R2.fill("#rf-1-1", "12"); await R2.waitForTimeout(80);
+    await R2.click('[data-r="next"]'); await R2.click('[data-r="send"]'); await R2.waitForTimeout(500);
+    ok(/送りました。.+の勝ちです/.test(await R2.textContent(".rf-wrap")), "審判: 団体戦の試合を送れた " + (await R2.textContent(".rf-wrap")).slice(0, 300));
+    const td = await R2.evaluate(([id, tk, k]) => { const d = window.__mockdb.events.find((r) => r.id === id).data; return { sub: d.tie[tk].subs[0], res: k.startsWith("b:") ? d.bracket.results[k.slice(2)] : d.results[tk] }; }, [ids.team, tm.tk, tm.k]);
+    const fl = tm.k.startsWith("l:") ? false : !(tm.a < tm.b);
+    ok(JSON.stringify(td.sub.g) === (fl ? "[[10,15],[12,15]]" : "[[15,10],[15,12]]") && td.sub.pa[0] === (fl ? tm.P[1][0] : tm.P[0][0]), "サーバー: 団体戦の試合の点数が入り、選手はそのまま " + JSON.stringify(td.sub));
+    ok(td.res && JSON.stringify(td.res.g[0]) === "[2,0]" && JSON.stringify(td.res.g[1]) === "[null,null]", "サーバー: 対戦の結果も 1−0 にそろう " + JSON.stringify(td.res));
+    // 主催者の画面でも、その対戦が 1−0 になる
+    await T.evaluate(() => App.Store.pull && App.Store.pull()); await T.waitForTimeout(300);
+  }
   await R2.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781").replace(/ref=[^&]+/, "ref=Refxxxxxxxxx")); await R2.waitForTimeout(600);
   ok(/このQRは使えません/.test(await R2.textContent(".rf-wrap")), "審判: ちがうコードは使えない");
   // リーグ

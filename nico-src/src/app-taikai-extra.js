@@ -523,7 +523,7 @@
   App.tkRefHTML = (tid) => {
     const sh = shellOf(tid);
     if (!sh || !sh.refCode || !(window.Cloud && window.Cloud.user) || (App.Store.foreign && App.Store.foreign(sh.id))) return "";
-    return `<div class="ref-box"><span>審判用QR: 個人戦のスコアシートに付きます。QRが外に出回ったときは作り直してください(前に印刷した用紙のQRは使えなくなります)。</span>${
+    return `<div class="ref-box"><span>審判用QR: スコアシートに付きます(団体戦は試合ごとの用紙に付きます)。QRが外に出回ったときは作り直してください(前に印刷した用紙のQRは使えなくなります)。</span>${
       ui.tkRefAsk
         ? `<span class="row"><button class="btn btn-danger btn-sm" data-action="ref-new">作り直す</button><button class="btn btn-ghost btn-sm" data-action="ref-ask">やめる</button></span>`
         : `<button class="btn btn-ghost btn-sm" data-action="ref-ask">審判用QRを作り直す</button>`
