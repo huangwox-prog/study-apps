@@ -6855,7 +6855,8 @@ ruby.nm rt {
   .pair-row [data-action="pair-del"] { grid-column: 2; grid-row: 1 / span 2; }
 }
 /* 名簿をExcelから一度に入れる */
-.bulk-steps { margin: 12px 0 0; padding-left: 1.4em; display: grid; gap: 16px; }
+.bulk-steps { margin: 12px 0 0; padding-left: 1.4em; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.bulk-steps > li { min-width: 0; }
 .bulk-steps > li > b { display: block; margin-bottom: 4px; }
 .bulk-steps > li > .faint { display: block; margin-bottom: 8px; font-size: 0.85rem; }
 .bulk-ex, .bulk-prev { border-collapse: collapse; font-size: 0.85rem; margin: 4px 0 8px; }
@@ -6963,3 +6964,15 @@ body.board-on { overflow: hidden; }
 .or-card b { display: block; font-size: 14pt; }
 .or-card span, .or-card small { display: block; font-size: 9pt; }
 .or-card .or-url { font-size: 6.5pt; word-break: break-all; color: #555; }
+/* 試合のカード: 真ん中(点数)の列が「棄権」の選択やスコアシートのボタンで広がり、名前が1文字ずつ縦に並んでしまうのを防ぐ */
+.m-scores .wo-select { width: 100%; max-width: 9.5em; text-overflow: ellipsis; }
+@media (max-width: 600px) {
+  .m-scores .m-ss { white-space: normal; max-width: 8.5em; font-size: 0.72rem; line-height: 1.25; padding: 4px 8px; }
+  .match .m-side .pname { word-break: keep-all; overflow-wrap: anywhere; }
+}
+@media (max-width: 600px) {
+  .match .qwin { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+  .match .m-scores .score { width: 2.5em; }
+  .match .game-label { width: 1.8em; }
+}
+@media (max-width: 600px) { .match .m-side .pname { font-size: 0.92rem; } }

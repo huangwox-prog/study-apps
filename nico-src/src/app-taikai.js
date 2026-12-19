@@ -237,7 +237,7 @@
     const result = (lvA, lvB) => (lvA + rnd() * 1.6 > lvB + rnd() * 1.6 ? 0 : 1);
     // 男子シングルス: 16人、シード4、3位決定戦。全部の結果入り
     const ms = Core.blankEvent(base({ mode: "tournament", type: "singles", name: `${tname} 男子シングルス`, cat: "男子シングルス", catOrder: 1, games: 3, points: 15, tThird: true }));
-    for (let i = 0; i < 32; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i % 16]} ${GIV[(i * 7) % 16]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 8), grade: 4 + (i % 2) });
+    for (let i = 0; i < 32; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i % 16]} ${GIV[(i * 7 + Math.floor(i / 16) * 5) % 16]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 8), grade: 4 + (i % 2) });
     ["ms0", "ms1", "ms2", "ms3", "ms4", "ms5", "ms6", "ms7"].forEach((id, k) => (ms.seeds[id] = k + 1));
     App.makeBracket(ms);
     const pm = (e) => {
@@ -258,7 +258,7 @@
     out.push(ms);
     // 女子ダブルス: 8組を2つの予選リーグ。全部の結果入り(「順位一覧」から決勝トーナメントを作れる)
     const wd = Core.blankEvent(base({ mode: "league", type: "doubles", name: `${tname} 女子ダブルス`, cat: "女子ダブルス", catOrder: 2, games: 3, points: 15 }));
-    for (let i = 0; i < 32; i++) wd.players.push({ id: "wd" + i, name: `${FAM[(i + 5) % 16]} ${GIVF[(i * 5) % 16]}`, kana: "", school: SCH[Math.floor(i / 2) % 6], level: 5 - Math.floor(i / 8), grade: 4 });
+    for (let i = 0; i < 32; i++) wd.players.push({ id: "wd" + i, name: `${FAM[(i + 5) % 16]} ${GIVF[(i * 5 + Math.floor(i / 16) * 3) % 16]}`, kana: "", school: SCH[Math.floor(i / 2) % 6], level: 5 - Math.floor(i / 8), grade: 4 });
     for (let i = 0; i < 16; i++) wd.pairs.push({ id: "wp" + i, a: "wd" + 2 * i, b: "wd" + (2 * i + 1), level: 5 - Math.floor(i / 4) });
     wd.leagues = [0, 1, 2, 3].map((g) => ({ ids: [0, 1, 2, 3].map((k) => "wp" + (k % 2 ? 4 * k + 3 - g : 4 * k + g)) }));
     const lvp = {};

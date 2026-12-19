@@ -6872,7 +6872,8 @@ ruby.nm rt {
   .pair-row [data-action="pair-del"] { grid-column: 2; grid-row: 1 / span 2; }
 }
 /* 名簿をExcelから一度に入れる */
-.bulk-steps { margin: 12px 0 0; padding-left: 1.4em; display: grid; gap: 16px; }
+.bulk-steps { margin: 12px 0 0; padding-left: 1.4em; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.bulk-steps > li { min-width: 0; }
 .bulk-steps > li > b { display: block; margin-bottom: 4px; }
 .bulk-steps > li > .faint { display: block; margin-bottom: 8px; font-size: 0.85rem; }
 .bulk-ex, .bulk-prev { border-collapse: collapse; font-size: 0.85rem; margin: 4px 0 8px; }
@@ -6980,6 +6981,18 @@ body.board-on { overflow: hidden; }
 .or-card b { display: block; font-size: 14pt; }
 .or-card span, .or-card small { display: block; font-size: 9pt; }
 .or-card .or-url { font-size: 6.5pt; word-break: break-all; color: #555; }
+/* 試合のカード: 真ん中(点数)の列が「棄権」の選択やスコアシートのボタンで広がり、名前が1文字ずつ縦に並んでしまうのを防ぐ */
+.m-scores .wo-select { width: 100%; max-width: 9.5em; text-overflow: ellipsis; }
+@media (max-width: 600px) {
+  .m-scores .m-ss { white-space: normal; max-width: 8.5em; font-size: 0.72rem; line-height: 1.25; padding: 4px 8px; }
+  .match .m-side .pname { word-break: keep-all; overflow-wrap: anywhere; }
+}
+@media (max-width: 600px) {
+  .match .qwin { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+  .match .m-scores .score { width: 2.5em; }
+  .match .game-label { width: 1.8em; }
+}
+@media (max-width: 600px) { .match .m-side .pname { font-size: 0.92rem; } }
 
 </style></head>
 <body>
@@ -19013,7 +19026,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const result = (lvA, lvB) => (lvA + rnd() * 1.6 > lvB + rnd() * 1.6 ? 0 : 1);
     // 男子シングルス: 16人、シード4、3位決定戦。全部の結果入り
     const ms = Core.blankEvent(base({ mode: "tournament", type: "singles", name: `${tname} 男子シングルス`, cat: "男子シングルス", catOrder: 1, games: 3, points: 15, tThird: true }));
-    for (let i = 0; i < 32; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i % 16]} ${GIV[(i * 7) % 16]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 8), grade: 4 + (i % 2) });
+    for (let i = 0; i < 32; i++) ms.players.push({ id: "ms" + i, name: `${FAM[i % 16]} ${GIV[(i * 7 + Math.floor(i / 16) * 5) % 16]}`, kana: "", school: SCH[i % 6], level: 5 - Math.floor(i / 8), grade: 4 + (i % 2) });
     ["ms0", "ms1", "ms2", "ms3", "ms4", "ms5", "ms6", "ms7"].forEach((id, k) => (ms.seeds[id] = k + 1));
     App.makeBracket(ms);
     const pm = (e) => {
@@ -19034,7 +19047,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     out.push(ms);
     // 女子ダブルス: 8組を2つの予選リーグ。全部の結果入り(「順位一覧」から決勝トーナメントを作れる)
     const wd = Core.blankEvent(base({ mode: "league", type: "doubles", name: `${tname} 女子ダブルス`, cat: "女子ダブルス", catOrder: 2, games: 3, points: 15 }));
-    for (let i = 0; i < 32; i++) wd.players.push({ id: "wd" + i, name: `${FAM[(i + 5) % 16]} ${GIVF[(i * 5) % 16]}`, kana: "", school: SCH[Math.floor(i / 2) % 6], level: 5 - Math.floor(i / 8), grade: 4 });
+    for (let i = 0; i < 32; i++) wd.players.push({ id: "wd" + i, name: `${FAM[(i + 5) % 16]} ${GIVF[(i * 5 + Math.floor(i / 16) * 3) % 16]}`, kana: "", school: SCH[Math.floor(i / 2) % 6], level: 5 - Math.floor(i / 8), grade: 4 });
     for (let i = 0; i < 16; i++) wd.pairs.push({ id: "wp" + i, a: "wd" + 2 * i, b: "wd" + (2 * i + 1), level: 5 - Math.floor(i / 4) });
     wd.leagues = [0, 1, 2, 3].map((g) => ({ ids: [0, 1, 2, 3].map((k) => "wp" + (k % 2 ? 4 * k + 3 - g : 4 * k + g)) }));
     const lvp = {};
