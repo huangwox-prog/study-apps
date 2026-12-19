@@ -58,6 +58,8 @@ let clicks = 0;
     root.querySelectorAll("[data-action]").forEach((b) => {
       const a = b.dataset.action, r = b.getBoundingClientRect();
       if (!r.width || !r.height || b.disabled || getComputedStyle(b).visibility === "hidden") return;
+      // 閉じている折りたたみ(details)の中は見えないので押さない
+      if (b.closest("details:not([open])") && !b.closest("summary")) return;
       const k = a + "|" + (b.dataset.k || b.dataset.v || b.dataset.view || b.dataset.mode || b.dataset.type || "") + "|" + (b.dataset.d || "");
       if (seen.has(k)) return; seen.add(k);
       // 同じ種類のボタンが行ごとにたくさんある(試合開始・コピーなど)ときは、最初の2つだけ押す

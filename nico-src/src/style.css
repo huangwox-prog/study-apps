@@ -6984,3 +6984,6 @@ body.board-on { overflow: hidden; }
 .inlog li.faint { display: block; }
 .tk-jump { margin-top: 12px; }
 .run { scroll-margin-top: 96px; }
+/* 新しい大会の「団体戦の形」の選択が、形が増えて長くなりスマホではみ出していた */
+.tk-preset-w { max-width: 100%; flex-wrap: wrap; }
+.tk-preset-w .tk-preset-fmt { max-width: 12em; min-width: 0; text-overflow: ellipsis; }
