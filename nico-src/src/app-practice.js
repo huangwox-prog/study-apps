@@ -443,6 +443,12 @@
     render();
     toast(other ? `${pn(e, id)} と ${pn(e, other)} を入れ替えました` : "動かしました");
   };
+  /* 1回転目(混ぜた回転)の「出場しない」「休み」の印も外す(手で試合に入れたとき) */
+  function unRest(r, id) {
+    if (r.out) r.out = r.out.filter((x) => x !== id);
+    if (r.autoRest) r.autoRest = r.autoRest.filter((x) => x !== id);
+    if (r.restInfo) r.restInfo = r.restInfo.map((x) => ({ ...x, ids: x.ids.filter((y) => y !== id) })).filter((x) => x.ids.length);
+  }
   App.drops.pbenchp = (from, to) => {
     const e = ev(),
       [ri, id] = from.split(":"),
@@ -453,6 +459,7 @@
     if (tri !== ri) return;
     const tm = r.matches[Number(tmi)];
     r.rest = r.rest.filter((x) => x !== id);
+    unRest(r, id);
     if (isKept(e, id, Number(ri))) e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id);
     if (parts.length === 4) {
       const old = tm[tside][Number(parts[3])];
@@ -489,7 +496,7 @@
     const p = playerMap(e)[id],
       key = `${ri}:${mi}:${side}:${pos}`;
     if (!id || !p)
-      return `<div class="empty-slot" data-drop="pmember pbenchp" data-drop-id="${key}">空き枠 — 下の置き場から名前をドラッグ(または ⇄ を押してここをタップ)</div>`;
+      return `<button type="button" class="empty-slot" data-action="pslot" data-r="${ri}" data-drop="pmember pbenchp" data-drop-id="${key}"><b>＋ 選手を入れる</b><small>ここをタップして選びます</small></button>`;
     const q = ui.q && App.qMatch(p);
     return `<div class="member ${SC.cls(p.school)}" data-drag="pmember" data-drag-id="${key}" data-drag-label="${esc(p.name)}" data-drop="pmember pbenchp" data-drop-id="${key}" ${q ? `style="outline:2px solid var(--accent)"` : ""}>
     <button class="plink" data-action="pplayer" data-id="${id}">${rbp(p)}</button><span class="mem-btns"><button class="swap-btn" data-action="pick" data-kind="pmember" data-id="${key}" data-label="${esc(p.name)}" title="${esc(p.name)} を入れ替える" aria-label="${esc(p.name)} を入れ替える"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button><button class="mem-x" data-action="pout" data-r="${ri}" data-m="${mi}" data-s="${side}" data-p="${pos}" title="${esc(p.name)} だけ抜く">抜く</button></span>
@@ -555,6 +562,10 @@
       )
       .join("");
     const cur = `data-m="${m.id}"`;
+    const delAsk =
+      ui.confirm === `pmdel:${m.id}`
+        ? `<div class="pm-extra confirm" style="grid-column:1/-1"><b>${mi + 1}番の試合を消します。</b>${o.started || m.win ? "入れた点数も消えます。" : ""}入っていた人は「休み」になります。<button class="btn btn-del btn-sm" data-action="pmdel-yes" ${cur}>消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
+        : "";
     const inputs = open
       ? `<div class="pm-extra" style="grid-column:1/-1">${Array.from({ length: e.games }, (_, g) => {
           const [x, y] = m.g[g] || [null, null],
@@ -563,9 +574,9 @@
         }).join("")}
       <div class="row"><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
-    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}</span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
+    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${mi + 1}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
-    ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${notes}</div>` : ""}${inputs}</div>`;
+    ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${notes}</div>` : ""}${delAsk}${inputs}</div>`;
   }
   function benchHTML(e, SC, r, ri, iss) {
     const placed = new Set(Core.pPlaced(r)),
@@ -589,6 +600,34 @@
     })()}
     <div class="bench-list">${rest.length || spare.length ? rest.map((id) => chip(id, keptNow.has(id) ? "rest keep" : "rest")).join("") + spare.map((id) => chip(id, "spare")).join("") : `<span class="muted">全員が試合に入っています</span>`}</div></div>`;
   }
+  /* 1回転目(混ぜた回転)の、試合に入っていない人(休み・出場しない)。ドラッグか ⇄ で空き枠へ入れられる */
+  function benchList(e, r, iss) {
+    const pm = playerMap(e),
+      placed = new Set(Core.pPlaced(r));
+    const rest = r.rest.filter((id) => pm[id] && !placed.has(id)),
+      other = iss.unplaced.filter((id) => pm[id] && !r.rest.includes(id));
+    return { rest, other, otherLabel: r.kind === "mixed" ? "出場しない" : "待機" };
+  }
+  function mixedBenchHTML(e, SC, r, ri, iss) {
+    const pm = playerMap(e),
+      { rest, other } = benchList(e, r, iss);
+    const chip = (id, tag, cls) =>
+      `<span class="bchip ${cls} ${SC.cls(pm[id].school)}" data-drag="pbenchp" data-drag-id="${ri}:${id}" data-drag-label="${esc(pm[id].name)}"><span class="btag">${tag}</span><button class="plink" style="border:none;background:none;font-weight:650;padding:0" data-action="pplayer" data-id="${id}">${esc(pm[id].name)}</button><button class="swap-btn" data-action="pick" data-kind="pbenchp" data-id="${ri}:${id}" data-label="${esc(pm[id].name)}" title="${esc(pm[id].name)} を試合に入れる" aria-label="${esc(pm[id].name)} を試合に入れる"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button></span>`;
+    return `<div class="bench" data-drop="pteam pmember" data-drop-id="${ri}"><b>試合に入っていない人</b><span class="faint">名前を試合の枠へドラッグすると入ります(⇄ を押してから、枠をタップしても入ります)</span>
+    <div class="bench-list">${rest.length || other.length ? rest.map((id) => chip(id, "休み", "rest")).join("") + other.map((id) => chip(id, "出場しない", "spare")).join("") : `<span class="muted">全員が試合に入っています</span>`}</div></div>`;
+  }
+  /* 空き枠をタップしたとき: 入れる人を選ぶ */
+  function slotAskHTML(e) {
+    const a = ui.slotAsk,
+      r = e.practice.rounds[a.ri];
+    if (!r) return "";
+    const pm = playerMap(e),
+      { rest, other, otherLabel } = benchList(e, r, Core.pIssues(e, a.ri));
+    const btn = (id) =>
+      `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:999px" data-action="pslot-go" data-id="${id}">${esc(pm[id].name)} <span class="faint">${esc(pm[id].school)}</span></button>`;
+    const grp = (t, l) => (l.length ? `<div class="field"><span>${t}</span><div class="rchips">${l.map(btn).join("")}</div></div>` : "");
+    return `<div class="modal-bg" data-action="pslot-bg"><div class="modal stack slot-ask" role="dialog" aria-label="空き枠に入れる人"><h3>空き枠に入れる人を選んでください</h3>${rest.length || other.length ? grp("休み", rest) + grp(otherLabel, other) : `<p class="muted" style="margin:0">試合に入っていない人がいません。</p>`}<div class="row"><button class="btn btn-ghost" data-action="pslot-no">やめる</button></div></div></div>`;
+  }
   function pRoundHTML(e, SC, ri, cumAll) {
     const r = e.practice.rounds[ri],
       iss = Core.pIssues(e, ri),
@@ -606,7 +645,7 @@
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="print-round" data-r="${r.id}">印刷・PDF</button><button class="btn btn-secondary btn-sm" data-action="preg" data-r="${r.id}">組み直す</button><button class="btn btn-ghost btn-sm btn-danger" data-action="pdel" data-r="${r.id}">削除</button></div></div>
     ${askMsg}${dup ? `<div class="confirm perr"><b>同じ人が同じ回転に2回入っています。</b>直してください。</div>` : ""}
     ${r.kind === "mixed" ? mixedTableHTML(e, r, ri) + `<div class="cards-box"><h3 class="cards-head">点数の入力・入れ替え(試合カード)</h3>` : ""}
-    <div class="pgrid">${r.matches.map((_, mi) => pMatchHTML(e, SC, r, ri, mi, iss, cum)).join("")}</div>${r.kind === "mixed" ? "" : benchHTML(e, SC, r, ri, iss)}${r.kind === "mixed" ? "</div>" : ""}</section>`;
+    <div class="pgrid">${r.matches.map((_, mi) => pMatchHTML(e, SC, r, ri, mi, iss, cum)).join("")}</div>${r.kind === "mixed" ? mixedBenchHTML(e, SC, r, ri, iss) : benchHTML(e, SC, r, ri, iss)}${r.kind === "mixed" ? "</div>" : ""}</section>`;
   }
   App.qMatch = (p) => {
     const q = norm(ui.q);
@@ -794,11 +833,7 @@
     const tsNote = ts.length
       ? `<p class="faint" style="margin:8px 0 0">${ts.map((id) => pnr(e, id)).join("・")} は、ペアの数が奇数か相方が休みなので、この回転だけシングルスで出ます。</p>`
       : "";
-    const out = (r.out || []).filter((id) => playerMap(e)[id]);
-    const outBlock = out.length
-      ? `<p class="faint" style="margin:8px 0 0">出場しない: ${out.map((id) => pnr(e, id)).join("、")}</p>`
-      : "";
-    return `<div class="table-wrap" style="margin-top:6px"><table class="mtable"><thead><tr><th>番号</th><th>コート</th><th>種目</th><th>対戦カード</th><th>学校名</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="faint">試合がありません</td></tr>`}</tbody></table></div>${tsNote}${restBlock}${outBlock}`;
+    return `<div class="table-wrap" style="margin-top:6px"><table class="mtable"><thead><tr><th>番号</th><th>コート</th><th>種目</th><th>対戦カード</th><th>学校名</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="faint">試合がありません</td></tr>`}</tbody></table></div>${tsNote}${restBlock}`;
   }
   function practiceHTML(e) {
     const SC = App.schoolColors(e),
@@ -807,7 +842,7 @@
     if (e.players.length < 2)
       return `<section class="card empty"><h2>選手が足りません</h2><p class="muted">「選手」のタブで、2人以上入れてください。</p><button class="btn btn-primary" data-action="tab" data-tab="players">選手の画面へ</button></section>`;
     return `${rs.length ? `<section class="card stack">${searchHTML(e, SC)}${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>` : ""}
-    <div data-part="prounds" style="display:contents">${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
+    <div data-part="prounds" style="display:contents">${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.slotAsk ? slotAskHTML(e) : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
   }
   /* 片方が休むときのポップアップ */
   function askHTML(e) {
@@ -1066,6 +1101,45 @@
         r = rById(e, b.dataset.r);
       ui.confirm = null;
       regen(e, r, [], "組み直しました");
+    },
+    pmdel: (b) => {
+      ui.confirm = ui.confirm === `pmdel:${b.dataset.m}` ? null : `pmdel:${b.dataset.m}`;
+      render();
+    },
+    "pmdel-yes": (b) => {
+      const e = ev(),
+        r = e.practice.rounds.find((x) => x.matches.some((m) => m.id === b.dataset.m));
+      ui.confirm = null;
+      if (!r) return render();
+      const mi = r.matches.findIndex((m) => m.id === b.dataset.m),
+        m = r.matches[mi],
+        ids = [...m.a, ...m.b].filter(Boolean);
+      ids.forEach((id) => takeOut(e, r, id));
+      r.matches.splice(mi, 1);
+      if (ui.pOpen === m.id) ui.pOpen = null;
+      commit();
+      render();
+      toast(ids.length ? `試合を消しました。${ids.map((x) => pn(e, x)).join("・")} は「休み」にしました` : "試合を消しました");
+    },
+    pslot: (b) => {
+      ui.slotAsk = { ri: Number(b.dataset.r), key: b.dataset.dropId };
+      render();
+    },
+    "pslot-go": (b) => {
+      const a = ui.slotAsk;
+      ui.slotAsk = null;
+      if (!a) return render();
+      App.drops.pbenchp(`${a.ri}:${b.dataset.id}`, a.key);
+      if (document.querySelector(".slot-ask")) render();
+    },
+    "pslot-no": () => {
+      ui.slotAsk = null;
+      render();
+    },
+    "pslot-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      ui.slotAsk = null;
+      render();
     },
     pdel: (b) => {
       ui.confirm = `pdel:${b.dataset.r}`;
@@ -1562,8 +1636,8 @@
     if (evt.key === "Escape") {
       endDrag(true);
       if (pick) return setPick(null);
-      if (ui.swapAsk) {
-        ui.swapAsk = null;
+      if (ui.swapAsk || ui.slotAsk) {
+        ui.swapAsk = ui.slotAsk = null;
         return render();
       }
       if (ui.ask) {

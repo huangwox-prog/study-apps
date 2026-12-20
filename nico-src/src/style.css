@@ -2258,6 +2258,55 @@ details[open] > summary {
   font-size: 0.82rem;
   text-align: center;
 }
+button.empty-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  font: inherit;
+  font-size: 0.82rem;
+  background: var(--warn-soft);
+  cursor: pointer;
+}
+button.empty-slot b {
+  font-size: 0.9rem;
+}
+button.empty-slot small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.pm-del {
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pm-del:hover {
+  color: var(--error);
+  border-color: var(--error);
+}
+.bchip .btag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+}
+@media print {
+  .pm-del {
+    display: none !important;
+  }
+}
 .bench {
   border: 2px dashed var(--border);
   border-radius: 16px 16px 16px 30px;
