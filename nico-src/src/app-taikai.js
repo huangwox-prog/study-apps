@@ -206,7 +206,7 @@
   const SEC = {
     kids: ["大会と実施種目", '<path d="M4 5h16M4 12h16M4 19h10"/>'],
     run: ["試合の進行", '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3z"/>'],
-    reception: ["受付", '<path d="M5 12l4 4 10-10"/>'],
+    reception: ["出欠確認", '<path d="M5 12l4 4 10-10"/>'],
     venues: ["会場", '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'],
     plan: ["タイムテーブル", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
     bulk: ["名簿の一括入力", '<path d="M4 6h16M4 12h16M4 18h16M9 4v16"/>'],

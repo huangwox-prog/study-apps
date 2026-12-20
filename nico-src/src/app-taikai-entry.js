@@ -67,16 +67,18 @@
   const entryUrl = (code) => `${base()}?entry=${encodeURIComponent(code)}`;
   /* 申込1件を、「名簿をExcelから一度に入れる」の形(名前・学校・種目・ペアの相手)にする */
   function entryTSV(t, sub) {
-    const rows = [["名前", "学校", "種目", "ペアの相手"]];
+    const rows = [["名前", "学校", "種目", "ペアの相手", "学年", "ランク"]];
     (sub.body || []).forEach((x) => {
       const kid = t.kids.find((k) => k.id === x.kid);
       if (!kid) return;
       const cat = kid.cat || kid.name || "";
-      (x.rows || []).forEach((r) => {
+      // 学年・ランク(申込で選んだときだけ。rows と同じ並び)
+      const inf = (i, j) => (Array.isArray(x.info) && Array.isArray(x.info[i]) && Array.isArray(x.info[i][j]) ? x.info[i][j] : ["", ""]).map((v) => String(v || "").slice(0, 4));
+      (x.rows || []).forEach((r, i) => {
         if (kid.type === "doubles" && r.length === 2) {
-          rows.push([r[0], sub.school, cat, r[1]]);
-          rows.push([r[1], sub.school, cat, r[0]]);
-        } else r.forEach((n) => rows.push([n, sub.school, cat, ""]));
+          rows.push([r[0], sub.school, cat, r[1], ...inf(i, 0)]);
+          rows.push([r[1], sub.school, cat, r[0], ...inf(i, 1)]);
+        } else r.forEach((n, j) => rows.push([n, sub.school, cat, "", ...inf(i, j)]));
       });
     });
     return rows.map((r) => r.map((c) => String(c || "").replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
@@ -88,7 +90,8 @@
         const n = (x.rows || []).length;
         if (!kid || !n) return "";
         const unit = kid.type === "doubles" ? "組" : kid.type === "team" ? "人(団体)" : "人";
-        return `${esc(kid.cat || kid.name)} ${n}${unit}`;
+        const min = kid.type === "team" && App.teamMinMembers ? App.teamMinMembers(kid.teamFmt) : 0;
+        return `${esc(kid.cat || kid.name)} ${n}${unit}${min && n < min ? `<b class="perr">(${min}人いるので、足りません)</b>` : ""}`;
       })
       .filter(Boolean)
       .join("・");
@@ -125,7 +128,7 @@
       <span class="${closed ? "busy-chip" : "faint"}">${closed ? "受け付けを止めています" : r.deadline ? `受付中(締め切り ${fmtAt(r.deadline)})` : "受付中(締め切りなし)"}</span></div></div>
       <form class="row" data-form="entry-make">${dl}<button class="btn btn-ghost btn-sm" type="submit">締め切りを変える</button>${r.enabled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-stop">受け付けを止める</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-start">また受け付ける</button>`}</form>
       <div class="row" style="justify-content:space-between"><b>届いた申込 ${subs.length}件${todo ? `(まだ名簿に入れていない ${todo}件)` : ""}</b></div>${list}
-      <p class="faint" style="margin:0">「名簿に入れる」を押すと、下の「名簿をExcelから一度に入れる」に入ります。中身を確かめてから「取り込む」を押してください。同じ学校から2回届いたときは、新しい方だけ入れてください。</p></section>`;
+      <p class="faint" style="margin:0">「名簿に入れる」を押すと、「名簿の一括入力」の欄に入ります。中身を確かめてから「入れる」を押してください。同じ学校から2回届いたときは、新しい方だけ入れてください。</p></section>`;
   };
   const shellNow = () => {
     const t = App.tkInfo && App.tkInfo(ui.taikaiId);
@@ -177,12 +180,14 @@
       ui.tkBulk = entryTSV(t, sub);
       ui.tkBulkOpen = true;
       ui.tkEntryPending = sub.id;
+      // 広い画面は左のメニューで欄を切り替えているので、「名簿の一括入力」の欄に移ってから見せる
+      ui.tkSecOf = Object.assign({}, ui.tkSecOf, { [t.id]: "bulk" });
       render();
       setTimeout(() => {
         const box = document.querySelector("[data-bulk]");
         if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 60);
-      toast(`${sub.school}の申込を下に入れました。確かめてから「取り込む」を押してください`, 5000);
+      toast(`${sub.school}の申込を「名簿の一括入力」に入れました。中身を確かめてから「入れる」を押してください`, 5000);
     },
     "entry-undone": async (b) => {
       const sh = shellNow();

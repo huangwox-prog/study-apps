@@ -6892,8 +6892,12 @@ ruby.nm rt {
 .rec summary, .bulk summary { cursor: pointer; }
 .rec-sch { margin: 10px 0; }
 .rec-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.rec-p { display: grid; text-align: left; gap: 1px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--hairline); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
-.rec-p small { color: var(--text-secondary); font-size: 0.72rem; }
+.rec-p { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; text-align: left; gap: 1px 8px; padding: 6px 12px 6px 8px; border-radius: 6px; border: 1px solid var(--hairline); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.rec-p small { color: var(--text-secondary); font-size: 0.72rem; grid-column: 2; }
+.rec-p > span { grid-column: 2; }
+.rec-p em { grid-column: 2; }
+.rec-box { grid-row: 1 / span 3; align-self: center; width: 1.3em; height: 1.3em; border-radius: 4px; border: 2px solid var(--success); background: var(--success); color: #fff; font-style: normal; font-weight: 900; display: grid; place-items: center; font-size: .85rem; line-height: 1; }
+.rec-p.is-abs .rec-box { background: transparent; border-color: #dc2626; }
 .rec-p em { font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--success); }
 .rec-p.is-abs { background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.5); }
 .rec-p.is-abs em { color: #dc2626; }
@@ -7193,6 +7197,13 @@ body:has(.p-scroll) #app { padding-right: 32px; }
   .tk-main .round > .row { grid-column: 1 / -1; }
   .tk-main .round > * { margin: 0 !important; }
 }
+
+/* 呼び出しの審判(負け審) */
+.call-ref { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; }
+.call-ref .input { flex: 1; min-width: 0; max-width: 22em; }
+.run-ref { display: block; font-size: .78rem; color: var(--text-secondary); font-weight: 650; }
+.late-in .row { margin-top: 6px; }
+.tks-bk { margin-bottom: 8px; }
 /* 大会: 右端のつまみ(長い画面で、指でつかんで上下に動かす)。角はふつうの長方形 */
 .tk-sbar { position: fixed; top: 76px; bottom: 16px; right: 2px; width: 26px; z-index: 40; touch-action: none; border-radius: 4px; background: rgba(127, 127, 127, 0.12); }
 .tk-sbar[hidden] { display: none; }

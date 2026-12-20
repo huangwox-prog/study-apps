@@ -110,8 +110,40 @@
   const OLD_ORIGIN = "https://huangwox-prog.github.io";
   App.MOVE = MOVE;
   const isOld = () => !!MOVE.to && (App.forceOldSite || location.origin === OLD_ORIGIN);
-  /* 運ぶもの: ログインせずに作った試合とその控え、ログインせずに使う設定、見た目の設定、ログイン中のしるし */
-  const MOVE_KEYS = (k) => k === LS_KEY || k === BACKUP_KEY || k === THEME_KEY || /^(clear-guest|clear-guest-made|nico-grade-order)$/.test(k) || /^sb-[a-z0-9]+-auth-token$/.test(k);
+  /* 運ぶもの: ログインせずに作った試合とその控え、マイ選手(名簿)、ログインせずに使う設定、見た目の設定、ログイン中のしるし、
+     ログイン中の人のこの端末の控えと、まだサーバーに送っていない変更(arca-league-v1:<人の id>・…:dirty・…#roster) */
+  const MOVE_KEYS = (k) =>
+    /^arca-league-v1(-backup)?(:[0-9a-f-]+)?(#roster|:dirty)?$/.test(k) || k === THEME_KEY || /^(clear-guest|clear-guest-made|nico-grade-order)$/.test(k) || /^sb-[a-z0-9]+-auth-token$/.test(k);
+  /* 受けとったものを、新しいアドレスにもともとあるものと合わせる(もともとあるものは消さない) */
+  const moveMerge = (k, inc, curRaw) => {
+    const P = (t, d) => {
+      try {
+        return JSON.parse(t || "null") || d;
+      } catch (x) {
+        return d;
+      }
+    };
+    if (/#roster$/.test(k)) {
+      const a = P(inc, null),
+        cur = P(curRaw, null);
+      if (!a || !Array.isArray(a.players)) return curRaw;
+      if (!cur || !Array.isArray(cur.players)) return inc;
+      const have = new Set(cur.players.map((x) => x && x.id));
+      a.players.forEach((x) => x && !have.has(x.id) && cur.players.push(x));
+      cur.updatedAt = Math.max(cur.updatedAt || 0, a.updatedAt || 0);
+      return JSON.stringify(cur);
+    }
+    if (/:dirty$/.test(k)) return JSON.stringify([...new Set([].concat(P(curRaw, []), P(inc, [])))]);
+    if (/^sb-|^arca-league-theme$|^clear-|^nico-/.test(k)) return curRaw == null ? inc : curRaw;
+    /* 試合のまとまり: ない試合を足す。ログイン中の人の控えは、新しい方が古ければ前のアドレスの方を使う */
+    const a = P(inc, {}),
+      cur = P(curRaw, {}),
+      user = /:[0-9a-f-]+$/.test(k);
+    Object.keys(a).forEach((id) => {
+      if (!cur[id] || (user && a[id] && (a[id].updatedAt || 0) > (cur[id].updatedAt || 0))) cur[id] = a[id];
+    });
+    return JSON.stringify(cur);
+  };
   function moveNoticeHTML() {
     if (!isOld()) return "";
     const host = new URL(MOVE.to).host;
@@ -162,17 +194,14 @@
         const inc = ev.data.v === 2 ? ev.data.data || {} : { [LS_KEY]: ev.data.data || "" };
         Object.keys(inc).forEach((k) => {
           if (!MOVE_KEYS(k) || typeof inc[k] !== "string") return;
-          if (k === LS_KEY || k === BACKUP_KEY) {
+          const curRaw = localStorage.getItem(k);
+          if (k === LS_KEY) {
             const a = JSON.parse(inc[k] || "{}") || {},
-              cur = JSON.parse(localStorage.getItem(k) || "{}") || {};
-            Object.keys(a).forEach((id) => {
-              if (!cur[id]) {
-                cur[id] = a[id];
-                if (k === LS_KEY && !(a[id] && a[id].guestSample)) got++;
-              }
-            });
-            localStorage.setItem(k, JSON.stringify(cur));
-          } else if (localStorage.getItem(k) == null) localStorage.setItem(k, inc[k]);
+              cur = JSON.parse(curRaw || "{}") || {};
+            Object.keys(a).forEach((id) => !cur[id] && a[id] && !a[id].guestSample && got++);
+          }
+          const v = moveMerge(k, inc[k], curRaw);
+          if (v != null && v !== curRaw) localStorage.setItem(k, v);
         });
       } catch (x) {}
       history.replaceState(null, "", location.pathname);

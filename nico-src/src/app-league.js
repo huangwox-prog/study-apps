@@ -150,6 +150,7 @@
       return Core.extraGame(e, games)
         ? `<span class="chip chip-warn">いらないゲームあり</span>`
         : `<span class="chip chip-ok">終了</span>`;
+    if (o.gameGap) return `<span class="chip chip-warn">前のゲームが空いています</span>`;
     return o.started ? `<span class="chip chip-live">途中</span>` : "";
   }
   /* コート番号と「試合開始」(練習試合と同じ)。e.ct = {鍵: コート}、e.lv = {鍵: true(試合中)/false(取り消し)} */
@@ -223,7 +224,11 @@
       const st = Core.standings(e, l);
       return st.total && st.finished >= st.total;
     });
-    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で「決勝トーナメント」、残りの人で「下位トーナメント」を、同じ大会の実施種目として作ります(ボタン1つで)。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>いまの順位で作ります。"}</p>
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で「決勝トーナメント」、残りの人で「下位トーナメント」を、同じ大会の実施種目として作ります(ボタン1つで)。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
+      !done && ui.finAsk != null
+        ? `<div class="confirm"><b>リーグの試合が ${e.leagues.reduce((t, l) => { const st = Core.standings(e, l); return t + Math.max(0, (st.total || 0) - (st.finished || 0)); }, 0)}試合 残っています。いまの順位で${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">あとで順位が変わったら、作り直しが要ります。タイムテーブルでは、リーグが終わってからの試合になります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの順位で作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
+        : ""
+    }
       <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${k}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><div class="stack" style="gap:6px"><button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button><button class="btn btn-secondary btn-sm" data-action="make-lower" title="上位に入らなかった人で作る">下位トーナメントも作る</button></div></div></section>`;
   }
   function makeFromLeague(lower) {
@@ -294,8 +299,28 @@
     }
     if (App.addEventObj(ne, "bracket")) toast(`${lower ? "下位" : "決勝"}トーナメント(${App.countText(ne, ids.length)})を作りました`);
   }
-  A["make-finals"] = () => makeFromLeague(false);
-  A["make-lower"] = () => makeFromLeague(true);
+  // リーグがまだ終わっていないときは、いちど聞いてから作る
+  const leagueDone = (e) => e.leagues.every((l) => { const st = Core.standings(e, l); return st.total && st.finished >= st.total; });
+  const askFin = (lower) => {
+    const e = ev();
+    if (e && e.leagues && !leagueDone(e)) {
+      ui.finAsk = lower;
+      return render();
+    }
+    makeFromLeague(lower);
+  };
+  A["make-finals"] = () => askFin(false);
+  A["make-lower"] = () => askFin(true);
+  A["fin-yes"] = () => {
+    const lower = !!ui.finAsk;
+    ui.finAsk = null;
+    makeFromLeague(lower);
+    render();
+  };
+  A["fin-no"] = () => {
+    ui.finAsk = null;
+    render();
+  };
   Ch["fin-top"] = (t) => {
     ui.finTop = clamp(parseInt(t.value, 10) || 2, 1, 3);
     render();
@@ -395,7 +420,17 @@
       n.o && n.o.winner
         ? `<text class="bsc" x="${x}" y="${y - 6}">${esc(App.xlScore(e, n.o).replace("－", "-").replace("不戦", "不戦"))}</text>`
         : "";
-    const hl = (n, c) => n.real && n.o && n.o.winner && n.o.winner === c;
+    // 線を青くする: その試合に勝った側。不戦勝(相手のいない枠)の線は、勝ち上がった先の試合に勝っていれば青くする(線が途中で切れないように)
+    const hl = (n, c) => {
+      if (!c || c === "?") return false;
+      if (n.real) return !!(n.o && n.o.winner && n.o.winner === c);
+      for (let r = n.r; r < K; r++) {
+        const up = rounds[r] && rounds[r][n.i >> (r - n.r + 1)];
+        if (!up) return false;
+        if (up.real) return !!(up.o && up.o.winner && up.o.winner === c);
+      }
+      return false;
+    };
     slots.forEach((id, s) => {
       if (!id) return;
       const h = s < half ? 0 : 1,
@@ -659,12 +694,57 @@
     while (cc && !cc.real && cc.L) cc = cc.L.cnt ? cc.L : cc.R;
     return { text: cc && cc.num ? `第${cc.num}試合の勝者` : "未定" };
   }
+  /* 表を作ったあとに足した人(Web申込・名簿の一括入力など)。表に入っていない人と、入れられる空き(不戦勝)の枠 */
+  function lateOf(e) {
+    const B = e.bracket;
+    if (!B) return { miss: [], free: [] };
+    const inB = new Set(B.slots.filter(Boolean));
+    const miss = entries(e).filter((x) => !inB.has(x.id));
+    const N = B.slots.length,
+      K = Math.log2(N),
+      em = entryMap(e);
+    // 1回戦が不戦勝の枠で、勝ち上がった人がまだ次の試合をしていない(結果も試合中もない)ところだけ
+    const free = [];
+    B.slots.forEach((id, i) => {
+      if (id && em[id]) return;
+      const mate = B.slots[i ^ 1];
+      if (!mate || !em[mate]) return;
+      for (let r = 2; r <= K; r++) {
+        const mid = `r${r}-${i >> r}`,
+          res = B.results[mid];
+        if (res && (res.g || res.wo || res.win)) return;
+        if (e.lv && e.lv["b:" + mid] === true) return;
+      }
+      free.push({ i, mate, seeded: !!(B.seeds && B.seeds[mate]) });
+    });
+    return { miss, free };
+  }
+  App.tkLateOf = lateOf;
+  function lateHTML(e) {
+    const { miss, free } = lateOf(e);
+    if (!miss.length) return "";
+    const names = miss.slice(0, 6).map((x) => esc(nameFlat(x))).join("、") + (miss.length > 6 ? ` ほか${miss.length - 6}` : "");
+    return `<div class="confirm late-in"><b>トーナメント表に入っていない${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}が ${miss.length}${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}います: ${names}</b><span class="faint">表を作ったあとに足したためです。${free.length ? `空いている枠(不戦勝の相手)に入れられます(あと${free.length}つ)。` : "空いている枠がないので、入れるには表を作り直してください(入れた結果は消えます)。"}</span>${
+      free.length ? `<div class="row">${miss.slice(0, Math.min(miss.length, free.length, 8)).map((x) => `<button class="btn btn-secondary btn-sm" data-action="late-in" data-id="${esc(x.id)}">${esc(nameFlat(x))} を空き枠に入れる</button>`).join("")}</div>` : ""
+    }</div>`;
+  }
+  /* 見るだけのトーナメント表(閲覧用ページ)。押す・動かすための印は外す */
+  App.bracketViewSVG = (e) => {
+    const st = e && e.bracket && Core.bracketState(e);
+    if (!st) return "";
+    const keep = ui.bmatch;
+    ui.bmatch = null;
+    const svg = bracketSVG(e, st);
+    ui.bmatch = keep;
+    return svg.replace(/ (data-action|data-mid|data-drag|data-drag-id|data-drop|data-drop-id|data-drag-label|role)="[^"]*"/g, "").replace(/<rect class="bhit"[^>]*\/>/g, "");
+  };
   function bracketHTML(e) {
     const st = Core.bracketState(e),
       n = entries(e).length,
       unp = isDbl(e) ? Core.unpairedPlayers(e) : [];
     const head = `<section class="card"><div class="card-head"><div><h2>トーナメント表</h2></div></div>
     ${unp.length ? `<div class="confirm"><b>ペアになっていない人が ${unp.length}人います。</b>選手の画面でペアにしてください。</div>` : ""}
+    ${st ? lateHTML(e) : ""}
     ${ui.confirm === "rebuild" ? `<div class="confirm"><b>いまの表を作り直します。</b>入れた結果は消えます。<button class="btn btn-primary btn-sm" data-action="build-yes">作り直す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : ""}
     ${
       n >= 2
@@ -896,14 +976,16 @@
       const e = ev(),
         k = b.dataset.k;
       e.lv = e.lv || {};
+      // かけもち・休み中の帯は、始める前のカードから読む(始めたあとは「休み中」の帯を出さないため)
+      const el0 = document.querySelector(`[data-k="${CSS.escape(k)}"]`),
+        card0 = el0 && el0.closest(".lmatch"),
+        chipTx = [...((card0 && card0.querySelectorAll(".busy-chip")) || [])].map((x) => x.textContent).join(" / ");
       e.lv[k] = b.dataset.on === "1" ? false : true;
       commit();
       render();
       // かけもち: 別の実施種目で試合中の人がいたら知らせる
       if (e.lv[k]) {
-        const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`),
-          card = el && el.closest(".lmatch"),
-          chip = card && card.querySelector(".busy-chip");
+        const chip = chipTx ? { textContent: chipTx } : null;
         const clash = App.tkCourtClash ? App.tkCourtClash(e, k) : "";
         if (clash) toast(`${(e.ct || {})[k]}コートは、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
         else if (chip) toast(chip.textContent + "。この試合は待たせたほうがいいかもしれません", 6000);
@@ -935,6 +1017,21 @@
         commit();
         render();
       }
+    },
+    "late-in": (b) => {
+      const e = ev();
+      if (!e || !e.bracket) return;
+      const { miss, free } = lateOf(e),
+        x = miss.find((m) => m.id === b.dataset.id);
+      if (!x || !free.length) return toast("入れられる空き枠がありません");
+      // シードでない人の空き枠を先に。同じ学校とは当てない方を選ぶ
+      const em = entryMap(e),
+        sc = (id) => (em[id] && em[id].school) || "";
+      const pick = free.slice().sort((p, q) => (p.seeded - q.seeded) || ((sc(p.mate) === x.school && x.school ? 1 : 0) - (sc(q.mate) === x.school && x.school ? 1 : 0)) || q.i - p.i)[0];
+      e.bracket.slots[pick.i] = x.id;
+      commit();
+      render();
+      toast(`${nameFlat(x)} を表に入れました(1回戦の相手: ${nameFlat(em[pick.mate])})。試合の番号が変わることがあるので、印刷した表は刷り直してください`, 6000);
     },
     "build-yes": () => {
       const e = ev();

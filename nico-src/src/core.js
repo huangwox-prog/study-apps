@@ -520,16 +520,33 @@ const Core = (() => {
       pa = 0,
       pb = 0,
       started = false;
-    games.slice(0, gN(e)).forEach(([x, y]) => {
+    // 1試合のゲームは順に数える: 空いた(途中の)ゲームより後ろのゲームと、勝負がついたあとのゲームは数えない
+    // (第1ゲームが空で第2・第3だけ入っていても勝ちにしない)。団体戦の中の試合は並べて行うので、順は問わない
+    const seq = !isTeam(e);
+    let gap = false,
+      stop = false;
+    games.slice(0, gN(e)).forEach((g) => {
+      const [x, y] = g || [null, null];
       if (x != null || y != null) started = true;
-      if (x == null || y == null) return;
+      if (seq && (stop || gap)) {
+        if (gap && !stop && (x != null || y != null)) gap = "late";
+        return;
+      }
+      if (x == null || y == null) {
+        if (seq) gap = true;
+        return;
+      }
       pa += x;
       pb += y;
       if (x > y) ga++;
       else if (y > x) gb++;
+      if (seq && (ga >= need || gb >= need)) stop = true;
     });
     const winner = ga >= need ? a : gb >= need ? b : null;
-    return { winner, ga, gb, pa, pb, started };
+    const out = { winner, ga, gb, pa, pb, started };
+    // 前のゲームが空いたまま、後ろのゲームに点数がある(入れまちがいのことが多い)
+    if (gap === "late") out.gameGap = true;
+    return out;
   }
   /* ---------- 団体戦: 1対戦の中の試合(単1・複1…) ---------- */
   const subEv = (e) => ({ games: e.subGames === 1 ? 1 : 3, points: e.points, noDeuce: e.noDeuce });

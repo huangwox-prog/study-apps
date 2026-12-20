@@ -1,0 +1,4 @@
+-- 2026-12-20 閲覧用ページ(share_get)の大会の種目に woRule(途中で棄権した人の扱い)を足した。
+-- これがないと、閲覧用ページのリーグ順位が本部(「全部消す」の設定)と食い違う。
+-- 本番に流したもの: share_get の大会の kids に 'woRule', e.data->'woRule' を1行足しただけ(ほかは同じ)。
+-- 全文は Supabase の public.share_get を見る(pg_get_functiondef)。
