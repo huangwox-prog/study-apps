@@ -4063,6 +4063,22 @@ button.empty-slot small {
   }
 }
 
+/* はじめの画面のいちばん下の、アプリの説明(検索向け) */
+.home-about {
+  margin: 28px 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+.home-about h1 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+}
+.home-about p {
+  margin: 0;
+}
 /* はじめの画面のいちばん下の、規約などへのリンク */
 .legal-foot {
   display: flex;
