@@ -116,6 +116,17 @@
   };
 
   /* ホームの大会カード */
+  const TRASH_TK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  /* 大会を、種目と殻ごと消す */
+  function delTaikai(tid) {
+    const t = info(tid);
+    if (!t) return;
+    const evs = App.events();
+    [...t.kids, ...(t.shell ? [t.shell] : [])].forEach((x) => {
+      delete evs[x.id];
+      App.Store.remove(x.id);
+    });
+  }
   App.taikaiCardHTML = (tid) => {
     const t = info(tid);
     if (!t) return "";
@@ -126,7 +137,10 @@
       },
       [0, 0]
     );
-    return `<div class="card event-card tk-card"><button class="event-open" data-action="open-taikai" data-id="${esc(tid)}"><span class="chip chip-live">大会運営</span><b class="event-name">${esc(t.name)}</b><span class="faint">${esc(t.date)}${t.venue ? ` · ${esc(t.venue)}` : ""} · ${t.kids.length}種目 · 試合 ${tot[0]}/${tot[1]}</span><span class="tk-chips">${t.kids.map((x) => `<span class="tk-chip">${esc(x.cat || "")}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></span>`).join("")}</span></button></div>`;
+    const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id));
+    if (ui.tkDelHome === tid)
+      return `<div class="card event-card tk-card is-confirm"><b>大会「${esc(t.name)}」を${t.kids.length ? `、種目(${t.kids.length}つ)ごと` : ""}削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="tk-del-home-yes" data-id="${esc(tid)}">削除する</button><button class="btn btn-ghost btn-sm" data-action="tk-del-home-no">やめる</button></div></div>`;
+    return `<div class="card event-card tk-card"><button class="event-open" data-action="open-taikai" data-id="${esc(tid)}"><span class="chip chip-live">大会運営</span><b class="event-name">${esc(t.name)}</b><span class="faint">${esc(t.date)}${t.venue ? ` · ${esc(t.venue)}` : ""} · ${t.kids.length}種目 · 試合 ${tot[0]}/${tot[1]}</span><span class="tk-chips">${t.kids.map((x) => `<span class="tk-chip">${esc(x.cat || "")}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></span>`).join("")}</span></button>${fo ? "" : `<button class="event-del" data-action="tk-del-home" data-id="${esc(tid)}">${TRASH_TK} 削除</button>`}</div>`;
   };
 
   /* 大会の画面: 種目の一覧と、種目を足す */
@@ -600,16 +614,24 @@
       render();
     },
     "tk-del-yes": () => {
-      const t = info(ui.taikaiId);
       ui.tkDel = false;
-      if (t) {
-        const evs = App.events();
-        [...t.kids, ...(t.shell ? [t.shell] : [])].forEach((x) => {
-          delete evs[x.id];
-          App.Store.remove(x.id);
-        });
-      }
+      delTaikai(ui.taikaiId);
       Object.assign(ui, { view: "home", taikaiId: null });
+      render();
+      toast("大会を削除しました");
+    },
+    /* はじめの画面(続きから)の大会のカードから削除 */
+    "tk-del-home": (b) => {
+      ui.tkDelHome = b.dataset.id;
+      render();
+    },
+    "tk-del-home-no": () => {
+      ui.tkDelHome = null;
+      render();
+    },
+    "tk-del-home-yes": (b) => {
+      ui.tkDelHome = null;
+      delTaikai(b.dataset.id);
       render();
       toast("大会を削除しました");
     },

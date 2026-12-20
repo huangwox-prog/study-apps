@@ -352,9 +352,11 @@
       App.Store.save(e);
       // 放送で読める呼び出しの文を、試合の進行の上に出す
       const x = matchesOf(e.taikai.id).find((m) => m.e.id === e.id && m.k === k);
-      if (x && App.tkCallText) ui.tkCall = App.tkCallText(x);
+      if (x && App.tkCallText) (ui.tkCall = App.tkCallText(x)), (ui.tkCallKey = e.id + "|" + k);
       render();
-      toast(v ? `${v}コートで試合開始にしました` : "試合開始にしました(コート番号はあとからでも入れられます)");
+      const clash = App.tkCourtClash(e, k);
+      if (clash) toast(`${v}コートは、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
+      else toast(v ? `${v}コートで試合開始にしました` : "試合開始にしました(コート番号はあとからでも入れられます)");
     },
     "run-open": (b) => {
       const e = evById(b.dataset.id);
@@ -468,6 +470,16 @@
   }
   App.tkApplyAbsent = applyAbsent;
   App.tkMatchesOf = matchesOf;
+  /* 同じコート(同じ会場)で、もう試合中の別の試合があれば「〇〇 第3試合」を返す。なければ "" */
+  App.tkCourtClash = (e, k) => {
+    if (!e || !e.taikai) return "";
+    const ct = (e.ct || {})[k];
+    if (!ct) return "";
+    const vOf = (x) => (App.tkVenueIdOf ? App.tkVenueIdOf(x.e, x.k) : "");
+    const me = { e, k },
+      x = matchesOf(e.taikai.id).find((m) => m.live && !m.done && m.court === ct && !(m.e.id === e.id && m.k === k) && vOf(m) === vOf(me));
+    return x ? `${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}`.trim() : "";
+  };
   A["rec-abs"] = (b) => {
     const tid = ui.taikaiId,
       sh = shellOf(tid);

@@ -28,7 +28,7 @@ const reports = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockd
   await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]");
   await P.waitForSelector(".home-title");
   await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
-  ok((await P.textContent(".report-form")).includes("はじめの画面"), "送った画面が自動で付く(はじめの画面)");
+  ok(!(await P.textContent(".report-form")).includes("送った画面"), "「送った画面」の表示は出さない(送るときには自動で付く)");
   ok(!(await P.$('form[data-form="report"] input[name=contact]')), "ログイン中は連絡先の欄なし(アカウントで分かる)");
   await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(200);
   ok((await reports(P)).length === 0 && !!(await P.$('form[data-form="report"]')), "空では送れない");
@@ -41,8 +41,8 @@ const reports = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockd
   ok(!(await P.$('form[data-form="report"]')) && (await P.textContent("#toast")).includes("送りました"), "送ったら閉じて『送りました』");
   await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await P.waitForSelector("#new-name");
   await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
-  ok((await P.textContent(".report-form")).includes("練習試合「") && (await P.textContent(".report-form")).includes("/ 選手"), "練習試合の画面から開くと、その名前と画面が付く");
-  await P.click('[data-action="report-close"]');
+  await P.fill("#report-body", "練習試合から"); await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(400);
+  { const rr = await reports(P); const last = rr[rr.length - 1] || {}; ok(String(last.page || "").includes("練習試合「") && String(last.page || "").includes("/ 選手"), "練習試合の画面から送ると、その名前と画面が付く(画面には出さない) " + last.page); }
   await P.setViewportSize({ width: 360, height: 740 }); await P.click('[data-action="home"]'); await P.waitForSelector(".home-title");
   ok((await P.evaluate(() => document.querySelector(".nav").scrollWidth)) <= 360, "幅360pxでも上のバーがはみ出さない");
   await P.click('.legal-foot [data-action="report-open"]'); ok(!!(await P.$('form[data-form="report"]')), "はじめの画面の下のリンクからも開ける");

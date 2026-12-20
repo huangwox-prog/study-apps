@@ -52,6 +52,11 @@
     el.classList.toggle("is-over", Date.now() - (ui.tkCallAt || 0) >= 300000);
   }, 1000);
   App.tkCallBarHTML = () => {
+    // 呼び出した試合が終わったら、呼び出しの帯は消す(「5分たちました」が残り続けないように)
+    if (ui.tkCall && ui.tkCallKey && App.tkMatchesOf) {
+      const x = App.tkMatchesOf(ui.taikaiId).find((m) => m.e.id + "|" + m.k === ui.tkCallKey);
+      if (x && x.done) ui.tkCall = ui.tkCallKey = "";
+    }
     if (ui.tkCall && ui.tkCall !== callSeen) ui.tkCallAt = Date.now();
     callSeen = ui.tkCall || "";
     return ui.tkCall
@@ -95,6 +100,7 @@
       const x = (App.tkMatchesOf(ui.taikaiId) || []).find((m) => m.e.id === b.dataset.id && m.k === b.dataset.k);
       if (!x) return;
       ui.tkCall = callText(x);
+      ui.tkCallKey = x.e.id + "|" + x.k;
       render();
     },
   });
@@ -452,10 +458,14 @@
 
   /* ---------- 届いた点数(審判・ほかの端末から) ----------
      サーバーから読んだ実施種目に、この端末で入れていない点数があったら、知らせて一覧に残す(この端末に60件まで) */
+  /* サーバー(jsonb)は項目の順番を並べかえて返すので、順番をそろえてから比べる。
+     そろえないと、この端末で入れた点数まで「届いた」と数えてしまう */
+  const canon = (v) =>
+    Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",")}}` : JSON.stringify(v ?? null);
   const snapOf = (e) => {
     const m = {};
-    Object.keys(e.results || {}).forEach((k) => (m["l:" + k] = JSON.stringify(e.results[k])));
-    if (e.bracket && e.bracket.results) Object.keys(e.bracket.results).forEach((k) => (m["b:" + k] = JSON.stringify(e.bracket.results[k])));
+    Object.keys(e.results || {}).forEach((k) => (m["l:" + k] = canon(e.results[k])));
+    if (e.bracket && e.bracket.results) Object.keys(e.bracket.results).forEach((k) => (m["b:" + k] = canon(e.bracket.results[k])));
     return m;
   };
   const hasScore = (r) => r && (r.wo || r.win || r.winner || (Array.isArray(r.g) && r.g.some((x) => x && (x[0] != null || x[1] != null))) || (r.subs && Object.keys(r.subs).length));
@@ -473,14 +483,42 @@
     } catch (x) {}
   };
   App.tkScoreSnap = snapOf;
+  /* このブラウザ(ほかのタブも)で保存した点数を覚えておく。サーバーから戻ってきても「届いた」に数えない */
+  const MK = (id) => "nico-inmine:" + id;
+  const mineRead = (id) => {
+    try {
+      return JSON.parse(localStorage.getItem(MK(id)) || "{}") || {};
+    } catch (x) {
+      return {};
+    }
+  };
+  App.tkScoreMine = (e) => {
+    if (!e || !e.id || !e.taikai || e.tkShell) return;
+    const s = snapOf(e),
+      M = mineRead(e.id);
+    let ch = false;
+    Object.keys(s).forEach((k) => {
+      const L = M[k] || [];
+      if (L.includes(s[k])) return;
+      L.push(s[k]);
+      M[k] = L.slice(-12);
+      ch = true;
+    });
+    if (!ch) return;
+    try {
+      localStorage.setItem(MK(e.id), JSON.stringify(M));
+    } catch (x) {}
+  };
   App.tkScoreArrived = (id, before) => {
     const e = (App.events() || {})[id];
     if (!e || !e.taikai) return;
     const tid = e.taikai.id,
       now = snapOf(e),
+      mine = mineRead(id),
       got = [];
     Object.keys(now).forEach((k) => {
       if (now[k] === before[k]) return;
+      if ((mine[k] || []).includes(now[k])) return;
       let r;
       try {
         r = JSON.parse(now[k]);
