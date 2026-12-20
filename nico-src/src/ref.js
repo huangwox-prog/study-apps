@@ -15,10 +15,10 @@
 .rf-vs b{display:block;font-size:1.3rem;line-height:1.35;overflow-wrap:anywhere}
 .rf-vs small{display:block;color:var(--muted);font-size:.8rem}
 .rf-g{display:grid;grid-template-columns:5em 1fr auto 1fr;gap:8px;align-items:center;margin-top:10px}
-.rf-g input{width:100%;height:3.2rem;font-size:1.6rem;text-align:center;border-radius:12px;font-variant-numeric:tabular-nums}
+.rf-g input{width:100%;height:3.2rem;font-size:1.6rem;text-align:center;border-radius:6px;font-variant-numeric:tabular-nums}
 .rf-g span{font-weight:700;color:var(--muted)}
 .rf-err{color:var(--error);font-weight:650;margin:8px 0 0}
-.rf-sum{padding:12px;border-radius:12px;background:var(--surface-soft);font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:center}
+.rf-sum{padding:12px;border-radius:6px;background:var(--surface-soft);font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:center}
 .rf-btn{width:100%;height:3.4rem;font-size:1.1rem;margin-top:12px}
 `;
   const S = { code: "", ev: "", key: "", data: null, err: "", busy: false, g: [], step: "input", msg: "" };

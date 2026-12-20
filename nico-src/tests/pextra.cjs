@@ -1,4 +1,4 @@
-// 練習試合に持ってきた大会の機能: 会場用の大きな表示・届いた点数・審判用紙(回転ごと・1試合)
+// 練習試合に持ってきた大会の機能: 届いた点数・審判用紙(回転ごと・1試合)と、回転へ飛ぶバー
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const W = +(process.argv[2] || 1024);
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
@@ -11,7 +11,22 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(600);
   await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
-  ok(await p.$('[data-action="pboard-open"]') != null, "対戦の画面に「会場用の大きな表示」");
+  ok(await p.$('[data-action="pboard-open"]') == null, "練習試合には、会場用の大きな表示を出さない");
+  ok(await p.$(".p-scroll .p-thumb") != null, "回転が多い日は、右はしにつまみ");
+  const box = await (await p.$(".p-scroll")).boundingBox(), tb = await (await p.$(".p-thumb")).boundingBox();
+  await p.mouse.move(tb.x + tb.width / 2, tb.y + 10); await p.mouse.down();
+  await p.mouse.move(tb.x + tb.width / 2, box.y + box.height * 0.6, { steps: 6 });
+  const md = await p.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight, tip: document.querySelector(".p-tip").textContent, vis: getComputedStyle(document.querySelector(".p-tip")).display }));
+  ok(md.y > md.max * 0.4 && md.y < md.max * 0.75, `つまみを動かすとページが動く (${Math.round(md.y)}/${md.max})`);
+  ok(/回転目/.test(md.tip) && md.vis === "block", "動かしている間は「何回転目」を出す: " + md.tip);
+  await p.mouse.move(tb.x + tb.width / 2, box.y + box.height + 50, { steps: 4 }); await p.mouse.up();
+  const end = await p.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight, th: document.querySelector(".p-thumb").getBoundingClientRect().bottom, bar: document.querySelector(".p-scroll").getBoundingClientRect().bottom }));
+  ok(Math.abs(end.y - end.max) < 3 && Math.abs(end.th - end.bar) < 3, "下まで動かすと、いちばん下(つまみも下)");
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => document.querySelector(".p-thumb").getBoundingClientRect().top - document.querySelector(".p-scroll").getBoundingClientRect().top < 2), "上へ戻ると、つまみも上");
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height * 0.5); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => { const m = document.documentElement.scrollHeight - innerHeight; return scrollY > m * 0.35 && scrollY < m * 0.65; }), "溝を押すと、そこへ飛ぶ");
+  await p.evaluate(() => scrollTo(0, 0));
   ok(await p.$('[data-action="pinlog-open"]') == null, "ログインしていないときは「届いた点数」を出さない");
   // 審判用紙: 回転ごと
   const info = await p.evaluate(() => {
@@ -33,13 +48,6 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click(`[data-action="print-scoresheet"][data-k="m:${mid}"]`); await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelectorAll("#print-area .ss-page").length === 1), "試合カードの「審判用紙」は1枚");
   await p.evaluate(() => { dispatchEvent(new Event("afterprint")); App.ui.pOpen = null; App.render(); });
-  // 大きな表示
-  await p.click('[data-action="pboard-open"]'); await p.waitForTimeout(200);
-  const bd = await p.evaluate(() => { const b = document.getElementById("p-board"); return b ? { courts: b.querySelectorAll(".pb-court").length, next: b.querySelectorAll(".pb-next tr").length, txt: b.textContent } : null; });
-  ok(bd && bd.courts >= 1 && /コート3/.test(bd.txt.replace(/\s/g, "")) && bd.next > 0 && bd.next <= 6, `大きな表示: 試合中のコートと次の試合 (${bd && bd.courts}コート・次${bd && bd.next})`);
-  await p.screenshot({ path: "/tmp/pboard.png" });
-  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
-  ok(await p.$("#p-board") == null, "Escで閉じる");
   // 届いた点数
   const got = await p.evaluate((rid) => {
     window.Cloud = window.Cloud || {}; window.Cloud.user = window.Cloud.user || { id: "x" };

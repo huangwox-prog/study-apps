@@ -1,6 +1,5 @@
 /* ============================================================
    にこシステム 画面 (app-practice-extra) — 大会運営の便利な機能を、練習試合でも
-   - 会場用の大きな表示: 試合中のコートと、次の試合を体育館のテレビ・プロジェクターに(大会と同じ見た目)
    - 届いた点数: 選手のスマホ(選手用コード)や、ほかの顧問・コーチの端末から入った点数を知らせて、一覧に残す(この端末に60件まで)
    - 審判用紙は app-scoresheet.js(練習試合の回転・1試合)
    ============================================================ */
@@ -50,75 +49,6 @@
     return out;
   }
 
-  /* ---------- 会場用の大きな表示 ---------- */
-  let boardTimer = null;
-  function boardHTML() {
-    const e = ev();
-    if (!e || e.mode !== "practice") return "";
-    const list = allMatches(e);
-    const live = list.filter((x) => x.live).sort((x, y) => (x.m.ct || "").localeCompare(y.m.ct || "", "ja", { numeric: true }) || x.ri - y.ri || x.mi - y.mi);
-    // 次の試合: いま試合中の回転(なければ、終わった試合がある最後の回転)から先の、まだ始まっていない試合。前の回転で点数を入れ忘れた試合は出さない
-    const cur = Math.max(0, ...list.filter((x) => x.live).map((x) => x.ri), ...(live.length ? [] : list.filter((x) => x.done).map((x) => x.ri)));
-    const next = list.filter((x) => !x.live && !x.done && x.ri >= cur).slice(0, 6);
-    // 1人ずつ1行。学校は名前の下
-    const side = (ids, cls) => `<div class="pb-side ${cls}">${(ids || []).filter((x) => x && pmOf(e)[x]).map((x) => `<b>${esc(pmOf(e)[x].name)}</b>`).join("")}<small>${esc(schools(e, ids))}</small></div>`;
-    const kind = (x) => (x.a.length === 2 || x.b.length === 2 ? "ダブルス" : "シングルス");
-    const liveHTML = live.length
-      ? `<div class="pb-courts">${live
-          .map((x) => {
-            const pt = ptsText(e, x.m);
-            return `<div class="pb-court"><div class="pb-no"><small>コート</small>${esc(x.m.ct || "−")}</div><div class="pb-vs">${side(x.a, "")}<span class="pb-mid">${pt ? pt.split("、").map((g) => `<b>${esc(g)}</b>`).join("") : "対"}</span>${side(x.b, "")}</div><div class="pb-sub">${esc(Core.roundTitle(e, x.ri))} ${x.mi + 1}番 · ${kind(x)}</div></div>`;
-          })
-          .join("")}</div>`
-      : `<p class="pb-empty">いま試合中のコートはありません</p>`;
-    // 次の試合は、回転ごとに見出しを付けて表にする
-    const groups = [];
-    next.forEach((x) => {
-      const g = groups.at(-1);
-      if (g && g.ri === x.ri) g.list.push(x);
-      else groups.push({ ri: x.ri, list: [x] });
-    });
-    const nextHTML = groups
-      .map(
-        (g) => `<h3 class="pb-h">次の試合 <span>${esc(Core.roundTitle(e, g.ri))}</span></h3><table class="pb-next"><tbody>${g.list
-          .map((x) => `<tr><td class="pb-num">${x.mi + 1}番${x.m.ct ? `<small>${esc(x.m.ct)}コート</small>` : ""}</td><td>${side(x.a, "")}</td><td class="pb-taiv">対</td><td>${side(x.b, "")}</td></tr>`)
-          .join("")}</tbody></table>`
-      )
-      .join("");
-    return `<div class="bd-in"><header class="pb-head"><b>${esc(e.name)}</b><span class="pb-clock">${hm(Date.now())}</span><button class="pb-x" data-action="pboard-close" aria-label="閉じる">閉じる ✕</button></header>
-      <h3 class="pb-h">いま試合中</h3>${liveHTML}${nextHTML}</div>`;
-  }
-  function boardDraw() {
-    const el = document.getElementById("p-board");
-    if (el) el.innerHTML = boardHTML();
-  }
-  A["pboard-open"] = () => {
-    let el = document.getElementById("p-board");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "p-board";
-      el.className = "tk-board p-board";
-      document.body.appendChild(el);
-    }
-    boardDraw();
-    try {
-      el.requestFullscreen && el.requestFullscreen().catch(() => {});
-    } catch (_) {}
-    clearInterval(boardTimer);
-    boardTimer = setInterval(boardDraw, 3000); // 3秒ごとに新しくする(選手やほかの先生が入れた点数も)
-    document.body.classList.add("board-on");
-  };
-  A["pboard-close"] = () => {
-    clearInterval(boardTimer);
-    const el = document.getElementById("p-board");
-    if (el) el.remove();
-    document.body.classList.remove("board-on");
-    try {
-      document.fullscreenElement && document.exitFullscreen();
-    } catch (_) {}
-  };
-  document.addEventListener("keydown", (x) => x.key === "Escape" && document.getElementById("p-board") && A["pboard-close"]());
-
   /* ---------- 届いた点数(選手・ほかの端末から) ---------- */
   const LK = (id) => "nico-inlog-p:" + id;
   const logRead = (id) => {
@@ -162,7 +92,8 @@
   App.pToolsHTML = (e) => {
     if (!e || e.mode !== "practice" || !e.practice.rounds.length) return "";
     const n = cloudOn() ? logRead(e.id).filter((x) => !x.seen).length : 0;
-    const btns = `<div class="row p-tools"><button class="btn btn-secondary btn-sm" data-action="pboard-open">会場用の大きな表示</button>${cloudOn() ? `<button class="btn btn-secondary btn-sm" data-action="pinlog-open" aria-expanded="${!!ui.pInlog}">届いた点数${n ? ` <span class="inlog-n">${n}</span>` : ""}</button>` : ""}</div>`;
+    if (!cloudOn()) return "";
+    const btns = `<div class="row p-tools"><button class="btn btn-secondary btn-sm" data-action="pinlog-open" aria-expanded="${!!ui.pInlog}">届いた点数${n ? ` <span class="inlog-n">${n}</span>` : ""}</button></div>`;
     if (!ui.pInlog || !cloudOn()) return btns;
     const L = logRead(e.id);
     const rows = L.length
@@ -185,4 +116,77 @@
     if (e) logWrite(e.id, []);
     App.render();
   };
+  /* ---------- 右はしのつまみ(スクロールバー) ----------
+     回転が多い日は、下までスクロールするのが大変なので、右はしのつまみをつかんで動かすと、ページがその位置へ動く。
+     動かしている間は、つまみの横に「何回転目」を出す。iPad の Safari はふだんスクロールバーが見えないので、自分で出す */
+  App.pJumpHTML = (e, day) => {
+    if (!e || e.mode !== "practice" || ui.tab !== "rounds") return "";
+    if (e.practice.rounds.filter((r) => r.day === day).length < 3) return "";
+    return `<div class="p-scroll" aria-hidden="true"><div class="p-thumb"><span class="p-tip"></span></div></div>`;
+  };
+  const els = () => {
+    const bar = document.querySelector(".p-scroll");
+    return bar ? { bar, th: bar.querySelector(".p-thumb"), tip: bar.querySelector(".p-tip") } : null;
+  };
+  const maxY = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  // いまの位置にある回転の名前(画面の上から4割のところ)
+  const roundAt = () => {
+    let t = "";
+    document.querySelectorAll('[id^="round-"]').forEach((n) => {
+      if (n.getBoundingClientRect().top < innerHeight * 0.4) t = (n.querySelector("h2") || {}).textContent || "";
+    });
+    return t || ((document.querySelector('[id^="round-"] h2') || {}).textContent || "");
+  };
+  let drag = null,
+    raf = 0;
+  function place() {
+    raf = 0;
+    const x = els();
+    if (!x) return;
+    const H = x.bar.clientHeight,
+      h = x.th.offsetHeight;
+    x.th.style.transform = `translateY(${Math.round((Math.min(scrollY, maxY()) / maxY()) * (H - h))}px)`;
+    if (drag) x.tip.textContent = roundAt();
+  }
+  const moveTo = (clientY) => {
+    const x = els();
+    if (!x) return;
+    const r = x.bar.getBoundingClientRect(),
+      h = x.th.offsetHeight;
+    const f = Math.min(1, Math.max(0, (clientY - r.top - drag.off) / Math.max(1, r.height - h)));
+    scrollTo(0, f * maxY());
+    place();
+  };
+  document.addEventListener("pointerdown", (ev) => {
+    const x = els();
+    if (!x || !x.bar.contains(ev.target)) return;
+    ev.preventDefault();
+    const tr = x.th.getBoundingClientRect();
+    // つまみをつかんだらその位置のまま、つまみの外(溝)を押したら、つまみの真ん中をそこへ
+    drag = { off: ev.target === x.th || x.th.contains(ev.target) ? ev.clientY - tr.top : tr.height / 2 };
+    x.bar.classList.add("is-drag");
+    try {
+      x.bar.setPointerCapture(ev.pointerId);
+    } catch (_) {}
+    moveTo(ev.clientY);
+  });
+  document.addEventListener("pointermove", (ev) => drag && moveTo(ev.clientY));
+  const stop = () => {
+    if (!drag) return;
+    drag = null;
+    const x = els();
+    if (x) x.bar.classList.remove("is-drag");
+  };
+  document.addEventListener("pointerup", stop);
+  document.addEventListener("pointercancel", stop);
+  addEventListener("scroll", () => raf || (raf = requestAnimationFrame(place)), { passive: true });
+  addEventListener("resize", () => raf || (raf = requestAnimationFrame(place)));
+  {
+    const r0 = App.render;
+    App.render = (...x) => {
+      const out = r0(...x);
+      place();
+      return out;
+    };
+  }
 })();

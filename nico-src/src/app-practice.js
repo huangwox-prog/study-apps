@@ -807,7 +807,7 @@
     if (e.players.length < 2)
       return `<section class="card empty"><h2>選手が足りません</h2><p class="muted">「選手」のタブで、2人以上入れてください。</p><button class="btn btn-primary" data-action="tab" data-tab="players">選手の画面へ</button></section>`;
     return `${rs.length ? `<section class="card stack">${searchHTML(e, SC)}${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>` : ""}
-    <div data-part="prounds" style="display:contents">${App.pToolsHTML ? App.pToolsHTML(e) : ""}${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
+    <div data-part="prounds" style="display:contents">${App.pToolsHTML ? App.pToolsHTML(e) : ""}${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pJumpHTML ? App.pJumpHTML(e, curDay(e)) : ""}${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
   }
   /* 片方が休むときのポップアップ */
   function askHTML(e) {
@@ -824,7 +824,7 @@
       ).slice(0, 8);
     return `<div class="modal-bg"><div class="modal stack"><h3>${pnr(e, a.id)} を抜きます</h3><p class="muted" style="margin:0">ペアの相方 ${pnr(e, a.mate)} はどうしますか？</p>
     <div class="row"><button class="btn btn-primary" data-action="ask-go" data-k="both">相方も待機にする</button></div>
-    ${pool.length ? `<div class="field"><span>その回転だけ、別の人と組む(近い順)</span><div class="rchips">${pool.map((p) => `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:999px" data-action="ask-go" data-k="swap" data-with="${p.id}">${esc(p.name)} <span class="faint">${esc(p.school)}・${p.level}</span></button>`).join("")}</div></div>` : `<p class="faint">待機中の人がいないので、別の人とは組めません。</p>`}
+    ${pool.length ? `<div class="field"><span>その回転だけ、別の人と組む(近い順)</span><div class="rchips">${pool.map((p) => `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:6px" data-action="ask-go" data-k="swap" data-with="${p.id}">${esc(p.name)} <span class="faint">${esc(p.school)}・${p.level}</span></button>`).join("")}</div></div>` : `<p class="faint">待機中の人がいないので、別の人とは組めません。</p>`}
     <div class="row"><button class="btn btn-ghost" data-action="ask-cancel">やめる</button></div></div></div>`;
   }
 

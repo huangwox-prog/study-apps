@@ -22,7 +22,7 @@
 .sh-names{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;font-weight:650;font-size:1.35rem;line-height:1.35}
 .sh-confirm{border:2px solid var(--error);}
 .sh-confirm h3{color:var(--error);margin:0}
-.sh-sum{padding:10px 12px;border-radius:12px;background:var(--surface-soft);font-variant-numeric:tabular-nums;font-size:1.15rem}
+.sh-sum{padding:10px 12px;border-radius:6px;background:var(--surface-soft);font-variant-numeric:tabular-nums;font-size:1.15rem}
 .sh-flash{animation:shflash 3s ease-out 1}@keyframes shflash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .sh-search{position:sticky;top:0;z-index:6;box-shadow:0 8px 18px -14px rgba(0,0,0,.35)}
 @media (max-width:640px){.sh-search{position:static;box-shadow:none}} /* スマホでは上に貼りつけない(画面の3分の1をふさいでいた) */
@@ -34,18 +34,18 @@
 .sh-page .card{padding:12px 10px}
 .sh-page .pgrid{gap:12px}
 /* スマホ: 1段目に 番号・コート・試合開始、2段目に 左の選手|右の選手、3段目に点数(名前が1行に入るように) */
-.sh-page .pmatch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px 8px;padding:10px 10px 12px;border-radius:16px}
+.sh-page .pmatch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px 8px;padding:10px 10px 12px;border-radius:6px}
 .sh-page .pmatch>.pm-num,.sh-page .pmatch>.pm-extra,.sh-page .pmatch>.pm-mid{grid-column:1/-1!important}
 .sh-page .pmatch>.team.a{grid-column:1!important;grid-row:2}
 .sh-page .pmatch>.team.b{grid-column:2!important;grid-row:2}
 .sh-page .pmatch>.pm-mid{grid-row:3}
 .sh-page .pm-num{flex-direction:row!important;align-items:center;gap:8px;font-size:1.05rem;padding-bottom:6px;border-bottom:1px solid var(--hairline)}
 .sh-page .pm-num .court-in{order:2}.sh-page .pm-num .court-lb{order:1;font-size:.72rem;margin-left:6px}.sh-page .pm-num .live-btn{order:3;margin-left:auto;font-size:.8rem;padding:6px 12px}
-.sh-page .court-in{width:2.8em;height:2em;font-size:.9rem;border-radius:8px}
-.sh-page .hero,.sh-page .card{border-radius:20px!important}
+.sh-page .court-in{width:2.8em;height:2em;font-size:.9rem;border-radius:6px}
+.sh-page .hero,.sh-page .card{border-radius:6px!important}
 .sh-page .hero{padding:18px 18px 16px}
 .sh-page .sh-search{padding:10px 12px 12px}
-.sh-page .team{padding:4px 4px!important;border-width:1px;border-radius:10px;gap:2px}
+.sh-page .team{padding:4px 4px!important;border-width:1px;border-radius:6px;gap:2px}
 .sh-page .team.b{align-items:stretch!important;text-align:right!important}
 .sh-page .member{padding:4px 6px;display:block}
 .sh-page .member .pname{font-size:.95rem;line-height:1.3;display:block;overflow-wrap:anywhere}

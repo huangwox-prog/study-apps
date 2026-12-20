@@ -44,9 +44,9 @@
   --ink-line: rgba(255, 255, 255, 0.14);
   --ink-surface: rgba(255, 255, 255, 0.07);
   --ink-border: rgba(255, 255, 255, 0.12);
-  --radius: 22px;
-  --radius-lg: 34px;
-  --arc-corner: 52px;
+  --radius: 6px;
+  --radius-lg: 6px;
+  --arc-corner: 6px;
   --shadow-sm: 0 1px 2px rgba(8, 9, 13, 0.06);
   --shadow: 0 18px 40px -26px rgba(8, 9, 13, 0.5);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -258,7 +258,7 @@ button {
 .input {
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 8px 12px;
   min-width: 0;
   transition:
@@ -321,7 +321,7 @@ h3 {
   background: var(--ink);
   color: var(--ink-text);
   border: 1px solid var(--ink-border);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) calc(var(--arc-corner) * 1.6);
+  border-radius: 6px;
   padding: clamp(22px, 4vw, 36px);
 }
 .hero::before {
@@ -444,7 +444,7 @@ h3 {
   overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--border-soft);
-  border-radius: 999px;
+  border-radius: 6px;
   scrollbar-width: none;
   align-self: flex-start;
   max-width: 100%;
@@ -455,7 +455,7 @@ h3 {
 .tab {
   white-space: nowrap;
   padding: 8px 18px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.9rem;
   font-weight: 650;
   color: var(--text-secondary);
@@ -474,7 +474,7 @@ h3 {
   /* 後ろをぼかす backdrop-filter は付けない(12/18)。カードは画面に何十枚も出るので、iPad の Safari ではスクロールのたびに
      全部のぼかしを描き直して重くなり、固まることもあった。後ろはなめらかなグラデーションなので、ぼかしても見た目はほぼ同じ */
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius) var(--radius) var(--radius) var(--arc-corner);
+  border-radius: 6px;
   padding: clamp(16px, 3vw, 26px);
   box-shadow: var(--shadow-sm);
   min-width: 0;
@@ -507,7 +507,7 @@ h3 {
   justify-content: center;
   gap: 8px;
   padding: 10px 22px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.94rem;
   font-weight: 650;
   white-space: nowrap;
@@ -591,7 +591,7 @@ h3 {
   align-items: center;
   gap: 10px 14px;
   padding: 12px 16px;
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   background: var(--warn-soft);
   font-size: 0.9rem;
 }
@@ -627,12 +627,12 @@ h3 {
   gap: 3px;
   padding: 3px;
   background: var(--surface-soft);
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--border-soft);
 }
 .seg button {
   padding: 6px 16px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-weight: 650;
   font-size: 0.88rem;
   color: var(--text-secondary);
@@ -674,7 +674,7 @@ tr:last-child td {
   min-width: 6em;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 6px 8px;
 }
 .cell-input:hover {
@@ -694,7 +694,7 @@ tr:last-child td {
 .lv-b {
   width: 38px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 0.86rem;
   font-weight: 800;
   background: var(--surface-strong);
@@ -702,7 +702,7 @@ tr:last-child td {
   border: 1px solid var(--border-soft);
 }
 .lv-b:first-child {
-  border-radius: 8px 8px 8px 14px;
+  border-radius: 6px;
 }
 .lv-b:hover {
   border-color: var(--accent);
@@ -740,7 +740,7 @@ tr:last-child td {
   min-width: 32px;
   height: 32px;
   padding: 0 9px;
-  border-radius: 999px 999px 999px 8px;
+  border-radius: 6px;
   font-size: 1.02rem;
   font-weight: 800;
   background: var(--lg, var(--surface-soft));
@@ -751,7 +751,7 @@ tr:last-child td {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.76rem;
   font-weight: 650;
   background: var(--surface-soft);
@@ -783,7 +783,7 @@ tr:last-child td {
   color: var(--accent);
   padding: 2px 9px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  border-radius: 999px 999px 999px 6px;
+  border-radius: 6px;
 }
 .pairbar {
   position: sticky;
@@ -795,7 +795,7 @@ tr:last-child td {
   align-items: center;
   justify-content: space-between;
   padding: 12px 18px;
-  border-radius: 18px 18px 18px 34px;
+  border-radius: 6px;
   background: var(--ink);
   color: var(--ink-text);
   box-shadow: var(--shadow);
@@ -820,7 +820,7 @@ tr:last-child td {
   gap: 2px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 2px;
 }
 .pair-lv button {
@@ -878,7 +878,7 @@ tr:last-child td {
 .size-b {
   min-width: 60px;
   padding: 8px 14px;
-  border-radius: 14px 14px 14px 22px;
+  border-radius: 6px;
   font-size: 1.02rem;
   font-weight: 800;
   background: var(--surface-strong);
@@ -910,7 +910,7 @@ tr:last-child td {
   gap: 2px;
   cursor: pointer;
   padding: 14px 16px;
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 2px solid var(--border-soft);
   text-align: left;
@@ -973,7 +973,7 @@ tr:last-child td {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 50% 50% 50% 12px;
+  border-radius: 50%;
   background: var(--lg);
   color: var(--on-lg);
   font-size: 1.7rem;
@@ -1004,7 +1004,7 @@ tr:last-child td {
 .move-select {
   padding: 4px 8px;
   font-size: 0.8rem;
-  border-radius: 999px;
+  border-radius: 6px;
 }
 .league-switch {
   position: sticky;
@@ -1015,7 +1015,7 @@ tr:last-child td {
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border-radius: 18px 18px 18px 32px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   border: 1px solid var(--border-soft);
   -webkit-backdrop-filter: blur(16px);
@@ -1038,7 +1038,7 @@ tr:last-child td {
   flex-direction: column;
   align-items: center;
   padding: 6px 4px;
-  border-radius: 14px 14px 14px 22px;
+  border-radius: 6px;
   border: 2px solid var(--lg);
   background: var(--surface-strong);
   color: var(--lg);
@@ -1118,7 +1118,7 @@ tr:last-child td {
   gap: 10px;
   margin-top: 10px;
   padding: 8px 14px;
-  border-radius: 12px 12px 12px 22px;
+  border-radius: 6px;
   background: var(--accent-soft);
 }
 .day-head h3 {
@@ -1127,7 +1127,7 @@ tr:last-child td {
 .day-load {
   margin: 0 0 12px;
   padding: 10px 14px;
-  border-radius: 12px 12px 12px 22px;
+  border-radius: 6px;
   background: var(--success-soft);
   font-size: 0.9rem;
 }
@@ -1137,7 +1137,7 @@ tr:last-child td {
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
-  border-radius: 16px 16px 16px 28px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
 }
@@ -1179,7 +1179,7 @@ tr:last-child td {
   width: 3em;
   text-align: center;
   padding: 5px 2px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--surface-soft);
   border: 1px solid var(--border-soft);
   font-weight: 700;
@@ -1203,7 +1203,7 @@ tr:last-child td {
   min-width: 64px;
   justify-content: center;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.86rem;
   font-weight: 800;
   background: var(--surface-soft);
@@ -1223,7 +1223,7 @@ tr:last-child td {
   margin-top: 4px;
   padding: 3px 8px;
   font-size: 0.76rem;
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--text-tertiary);
   max-width: 100%;
 }
@@ -1356,7 +1356,7 @@ details.seedbox,
 details.more {
   margin-top: 14px;
   padding: 12px 16px;
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   background: var(--surface-soft);
   border: 1px solid var(--border-soft);
 }
@@ -1395,7 +1395,7 @@ details[open] > summary {
   display: flex;
   flex-direction: column;
   padding: 12px 16px;
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   background: var(--surface-soft);
   border: 1px solid var(--border-soft);
 }
@@ -1413,7 +1413,7 @@ details[open] > summary {
   text-align: left;
   width: 100%;
   padding: 9px 14px;
-  border-radius: 12px 12px 12px 24px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
 }
@@ -1437,7 +1437,7 @@ details[open] > summary {
   z-index: 200;
   pointer-events: none;
   padding: 6px 14px;
-  border-radius: 999px 999px 999px 8px;
+  border-radius: 6px;
   font-weight: 800;
   font-size: 0.9rem;
   background: var(--accent);
@@ -1484,7 +1484,7 @@ details[open] > summary {
   display: inline-flex;
   align-items: center;
   padding: 2px 3px 2px 2px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.84rem;
   font-weight: 650;
   background: var(--surface-strong);
@@ -1493,7 +1493,7 @@ details[open] > summary {
 }
 .rchip-name {
   padding: 3px 8px 3px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   color: inherit;
 }
 .rchip-name:hover {
@@ -1534,14 +1534,14 @@ details[open] > summary {
     inset 2px 0 0 #ff8a00,
     inset 0 2px 0 #ff8a00,
     inset 0 -2px 0 #ff8a00;
-  border-radius: 10px 0 0 10px;
+  border-radius: 6px 0 0 6px;
 }
 .mtable tr.row-live td:last-child {
   box-shadow:
     inset -2px 0 0 #ff8a00,
     inset 0 2px 0 #ff8a00,
     inset 0 -2px 0 #ff8a00;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 6px 6px 0;
 }
 .glines {
   display: flex;
@@ -1597,7 +1597,7 @@ details[open] > summary {
   gap: 8px;
   overflow-x: auto;
   padding: 8px 10px;
-  border-radius: 18px 18px 18px 32px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   border: 1px solid var(--border-soft);
   box-shadow: var(--shadow-sm);
@@ -1649,7 +1649,7 @@ details[open] > summary {
   min-height: 52px;
   min-width: 58px;
   padding: 6px 8px;
-  border-radius: 12px 12px 12px 22px;
+  border-radius: 6px;
   font-weight: 800;
   font-size: 1.05rem;
   line-height: 1.3;
@@ -1887,7 +1887,7 @@ details[open] > summary {
     display: inline;
   }
   .ptable.plist tr.is-mine-row {
-    border-radius: 10px;
+    border-radius: 6px;
     background: rgba(255, 200, 0, 0.07);
   }
   .view-switch.seg {
@@ -1976,7 +1976,7 @@ details[open] > summary {
   display: block;
   margin-top: 2px;
   padding: 1px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-secondary);
@@ -2000,7 +2000,7 @@ details[open] > summary {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-weight: 700;
   font-size: 0.88rem;
   background: var(--surface-strong);
@@ -2012,7 +2012,7 @@ details[open] > summary {
   position: relative;
   width: 38px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--border);
   flex-shrink: 0;
   transition: background var(--dur-fast) var(--ease);
@@ -2047,7 +2047,7 @@ details[open] > summary {
 .cards-box {
   margin-top: 14px;
   padding: 12px 16px;
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   background: var(--surface-soft);
   border: 1px solid var(--border-soft);
 }
@@ -2068,7 +2068,7 @@ details[open] > summary {
   gap: 8px;
   max-width: 100%;
   padding: 3px 12px 3px 3px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--arc-2-soft);
   color: var(--text-secondary);
   font-size: 0.8rem;
@@ -2078,7 +2078,7 @@ details[open] > summary {
 .dupnote b {
   flex-shrink: 0;
   padding: 1px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--arc-2);
   color: #fff;
   font-size: 0.74rem;
@@ -2101,7 +2101,7 @@ details[open] > summary {
   font-size: 0.95rem;
   font-weight: 800;
   text-transform: uppercase;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--surface-strong);
   color: var(--text);
   border: 1.5px solid var(--border);
@@ -2136,7 +2136,7 @@ details[open] > summary {
   gap: 8px 12px;
   align-items: center;
   padding: 10px 12px;
-  border-radius: 16px 16px 16px 28px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
 }
@@ -2156,7 +2156,7 @@ details[open] > summary {
   gap: 3px;
   min-width: 0;
   padding: 4px 6px 4px 24px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 2px solid var(--border-soft);
   background: var(--surface-soft);
 }
@@ -2179,7 +2179,7 @@ details[open] > summary {
   place-items: center;
   color: var(--accent);
   font-size: 1rem;
-  border-radius: 10px 0 0 10px;
+  border-radius: 6px 0 0 6px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   background: transparent;
   cursor: pointer;
@@ -2187,7 +2187,7 @@ details[open] > summary {
 .team.b .team-grip {
   left: auto;
   right: 0;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 6px 6px 0;
 }
 .member {
   display: grid;
@@ -2195,7 +2195,7 @@ details[open] > summary {
   align-items: center;
   gap: 0 6px;
   padding: 3px 6px;
-  border-radius: 8px;
+  border-radius: 6px;
   min-width: 0;
 }
 .team.b .member {
@@ -2236,7 +2236,7 @@ details[open] > summary {
   line-height: 1.3;
 }
 .mem-x {
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--border-soft);
   border: 0;
   background: none;
@@ -2253,14 +2253,14 @@ details[open] > summary {
 .empty-slot {
   padding: 8px;
   border: 2px dashed var(--warn);
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--warn);
   font-size: 0.82rem;
   text-align: center;
 }
 .bench {
   border: 2px dashed var(--border);
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   padding: 12px 16px;
   display: flex;
   flex-direction: column;
@@ -2276,7 +2276,7 @@ details[open] > summary {
   align-items: center;
   gap: 6px;
   padding: 4px 6px 4px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
   font-weight: 650;
@@ -2300,14 +2300,14 @@ details[open] > summary {
   font-size: 0.74rem;
   font-weight: 800;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--border-soft);
   background: var(--surface-soft);
 }
 .note {
   font-size: 0.8rem;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--surface-soft);
   color: var(--text-secondary);
   width: fit-content;
@@ -2374,7 +2374,7 @@ details[open] > summary {
   float: right;
   margin-left: 6px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 800;
   background: var(--error);
@@ -2448,7 +2448,7 @@ details[open] > summary {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1.5px solid var(--border-soft);
   font-size: 0.84rem;
   font-weight: 650;
@@ -2502,7 +2502,7 @@ details[open] > summary {
 .pairlabel {
   display: inline-block;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.74rem;
   font-weight: 800;
   background: var(--pc, var(--accent));
@@ -2531,7 +2531,7 @@ details[open] > summary {
 .outlabel {
   display: inline-block;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.74rem;
   font-weight: 800;
   border: 1.5px solid var(--error);
@@ -2542,7 +2542,7 @@ details[open] > summary {
   align-items: center;
   gap: 6px;
   padding: 4px 6px 4px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1.5px solid var(--pc, var(--border));
   background: var(--surface-strong);
   font-size: 0.86rem;
@@ -2605,7 +2605,7 @@ details[open] > summary {
 .kind {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.78rem;
   font-weight: 800;
   white-space: nowrap;
@@ -2622,7 +2622,7 @@ details[open] > summary {
   margin-top: 14px;
   padding: 12px 16px;
   border: 2px dashed var(--warn);
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   background: var(--warn-soft);
 }
 .rest-row {
@@ -2670,7 +2670,7 @@ details[open] > summary {
   max-height: 88vh;
   overflow: auto;
   background: var(--bg);
-  border-radius: var(--radius) var(--radius) var(--radius) var(--arc-corner);
+  border-radius: 6px;
   padding: 22px;
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
@@ -2703,7 +2703,7 @@ details[open] > summary {
   text-align: left;
   padding: 0 0 22px;
   overflow: hidden;
-  border-radius: var(--radius) var(--radius) var(--radius) var(--arc-corner);
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 2px solid var(--border-soft);
   box-shadow: var(--shadow-sm);
@@ -2758,7 +2758,7 @@ details[open] > summary {
     column-gap: 14px;
     align-items: center;
     padding: 0 14px 0 0;
-    border-radius: var(--radius);
+    border-radius: 6px;
   }
   .mk-art {
     grid-row: 1 / 3;
@@ -2785,7 +2785,7 @@ details[open] > summary {
   align-items: center;
   gap: 6px;
   padding: 7px 16px 7px 12px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-weight: 700;
   font-size: 0.92rem;
   background: var(--surface-strong);
@@ -2816,7 +2816,7 @@ details[open] > summary {
   align-self: flex-end;
   margin: 0 12px 10px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-tertiary);
@@ -2847,7 +2847,7 @@ details[open] > summary {
   gap: 8px;
   margin-top: 12px;
   padding: 14px 16px;
-  border-radius: 16px 16px 16px 30px;
+  border-radius: 6px;
   background: var(--surface-soft);
   border: 1px solid var(--border-soft);
 }
@@ -2898,7 +2898,7 @@ details[open] > summary {
   background: var(--text);
   color: var(--bg);
   padding: 10px 18px;
-  border-radius: 999px 999px 999px 10px;
+  border-radius: 6px;
   font-size: 0.88rem;
   font-weight: 600;
   opacity: 0;
@@ -2919,7 +2919,7 @@ details[open] > summary {
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  border-radius: 999px 999px 999px 10px;
+  border-radius: 6px;
   font-size: 0.84rem;
   font-weight: 700;
   background: var(--surface-strong);
@@ -3121,9 +3121,9 @@ details[open] > summary {
     --ink-line: rgba(255, 255, 255, 0.14);
     --ink-surface: rgba(255, 255, 255, 0.07);
     --ink-border: rgba(255, 255, 255, 0.12);
-    --radius: 22px;
-    --radius-lg: 34px;
-    --arc-corner: 52px;
+    --radius: 6px;
+    --radius-lg: 6px;
+    --arc-corner: 6px;
     --shadow-sm: 0 1px 2px rgba(8, 9, 13, 0.06);
     --shadow: 0 18px 40px -26px rgba(8, 9, 13, 0.5);
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -3181,7 +3181,7 @@ details[open] > summary {
   grid-template-columns: auto 3.4rem minmax(0, 1fr) auto;
   gap: 10px;
   padding: 10px 12px 10px 8px;
-  border-radius: 14px 14px 14px 22px;
+  border-radius: 6px;
 }
 .prio-card.drag-src {
   opacity: 0.35;
@@ -3196,7 +3196,7 @@ details[open] > summary {
   justify-content: center;
   width: 3.4rem;
   height: 3.4rem;
-  border-radius: 50% 50% 50% 14px;
+  border-radius: 50%;
   line-height: 1.05;
 }
 .prio-main {
@@ -3329,7 +3329,7 @@ details[open] > summary {
 }
 .prio-card.is-off .prio-no {
   height: 2rem;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--surface-soft);
   color: var(--text-tertiary);
 }
@@ -3396,7 +3396,7 @@ details[open] > summary {
 .st-row.is-live {
   background: rgba(255, 138, 0, 0.07);
   box-shadow: inset 0 0 0 2px rgba(255, 138, 0, 0.6);
-  border-radius: 14px;
+  border-radius: 6px;
 }
 .st-no {
   font-size: 1.6rem;
@@ -3414,7 +3414,7 @@ details[open] > summary {
 .st-side {
   min-width: 0;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: 6px;
   border-left: 4px solid var(--lg, var(--border-soft));
 }
 .st-side.b {
@@ -3454,7 +3454,7 @@ details[open] > summary {
   display: inline-block;
   margin-left: 6px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--error);
   color: #fff;
   font-size: 0.7rem;
@@ -3548,7 +3548,7 @@ details[open] > summary {
 }
 .st-prow.is-few {
   background: var(--warn-soft);
-  border-radius: 12px;
+  border-radius: 6px;
 }
 .st-pname {
   min-width: 0;
@@ -3600,14 +3600,14 @@ details[open] > summary {
 .st-bar {
   display: block;
   height: 6px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--hairline);
   overflow: hidden;
 }
 .st-bar i {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--aurora);
 }
 .st-dots {
@@ -3756,7 +3756,7 @@ details[open] > summary {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 50% 50% 50% 14px;
+  border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -3802,7 +3802,7 @@ details[open] > summary {
   gap: 12px;
   padding: 12px 14px;
   text-align: left;
-  border-radius: 18px 18px 18px 30px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
   cursor: pointer;
@@ -3857,7 +3857,7 @@ details[open] > summary {
   flex-direction: column;
   align-items: center;
   padding: 10px 4px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--surface-soft);
 }
 .rs-stats b {
@@ -3879,7 +3879,7 @@ details[open] > summary {
   align-items: center;
   gap: 6px 8px;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--accent-soft);
 }
 .rs-last-res {
@@ -3966,7 +3966,7 @@ details[open] > summary {
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
 }
@@ -3986,7 +3986,7 @@ details[open] > summary {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid var(--border-soft);
   cursor: pointer;
 }
@@ -4059,7 +4059,7 @@ details[open] > summary {
   margin: 0 auto;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden;
   background: #fff;
   cursor: zoom-in;
@@ -4131,7 +4131,7 @@ details[open] > summary {
   padding: 0 0.35em;
   box-sizing: border-box;
   border: 2px solid currentColor;
-  border-radius: 999px;
+  border-radius: 6px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -4156,7 +4156,7 @@ details[open] > summary {
   font-weight: 700;
   line-height: 1.1;
   padding: 4px 6px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1.5px solid rgba(255, 138, 0, 0.75);
   background: transparent;
   color: #c25e00;
@@ -4212,7 +4212,7 @@ details[open] > summary {
   gap: 8px;
   font: inherit;
   text-align: left;
-  border-radius: 999px;
+  border-radius: 6px;
   cursor: pointer;
   line-height: 1.15;
   border: 1.5px solid;
@@ -4268,7 +4268,7 @@ details[open] > summary {
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
@@ -4339,7 +4339,7 @@ details[open] > summary {
   gap: 12px 18px;
   flex-wrap: wrap;
   padding: 14px 18px;
-  border-radius: 18px;
+  border-radius: 6px;
   border: 1.5px solid var(--warn);
   background: var(--warn-soft);
 }
@@ -4372,7 +4372,7 @@ details[open] > summary {
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: 6px;
   border: 1.5px solid color-mix(in srgb, #e0a100 45%, transparent);
   background: color-mix(in srgb, #e0a100 9%, var(--surface-strong));
 }
@@ -4466,7 +4466,7 @@ details[open] > summary {
   align-self: flex-start;
   margin: 2px 0;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.82rem;
   font-weight: 700;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -4596,7 +4596,7 @@ details[open] > summary {
   .mtable tr.row-live {
     background: rgba(255, 138, 0, 0.09);
     box-shadow: inset 0 0 0 2px #ff8a00;
-    border-radius: 10px;
+    border-radius: 6px;
   }
 }
 /* 共同開催: 一覧の印・参加している先生・先生どうしの連絡 */
@@ -4606,7 +4606,7 @@ details[open] > summary {
   font-weight: 700;
   font-size: 0.74rem;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   display: inline-block;
   margin: 4px 0 0;
 }
@@ -4630,7 +4630,7 @@ details[open] > summary {
   min-width: 1.4em;
   padding: 0 5px;
   margin-left: 6px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #e5484d;
   color: #fff;
   font-size: 0.74rem;
@@ -4646,7 +4646,7 @@ details[open] > summary {
   gap: 8px;
   padding: 8px;
   border: 1px solid var(--hairline);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--surface);
 }
 .chat-msg {
@@ -4667,7 +4667,7 @@ details[open] > summary {
 }
 .chat-body {
   padding: 8px 12px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--hairline);
   white-space: pre-wrap;
@@ -4685,7 +4685,7 @@ details[open] > summary {
 .chip-btn {
   border: 1px solid var(--hairline);
   background: var(--surface-strong);
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 5px 10px;
   font-size: 0.8rem;
   cursor: pointer;
@@ -4711,7 +4711,7 @@ details[open] > summary {
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--hairline);
   font-size: 0.86rem;
   font-weight: 650;
@@ -4746,7 +4746,7 @@ details[open] > summary {
   gap: 8px;
   padding: 12px 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--accent);
   color: #fff;
   font-weight: 750;
@@ -4852,7 +4852,7 @@ details[open] > summary {
   color: var(--text-secondary);
   background: var(--surface-strong);
   border: 1px solid var(--hairline);
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 2px 10px;
 }
 .chat-panel .chat-msg {
@@ -4921,7 +4921,7 @@ details[open] > summary {
 }
 .chat-panel .chat-body {
   padding: 9px 13px;
-  border-radius: 16px 16px 16px 4px;
+  border-radius: 6px 6px 6px 4px;
   background: var(--surface-strong);
   border: 1px solid var(--hairline);
   font-size: 0.95rem;
@@ -4934,12 +4934,12 @@ details[open] > summary {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
-  border-radius: 16px 16px 4px 16px;
+  border-radius: 6px 6px 4px 6px;
 }
 .chat-err {
   margin: 0 14px 6px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--error-soft);
   font-size: 0.85rem;
 }
@@ -4971,7 +4971,7 @@ details[open] > summary {
   resize: none;
   min-height: 44px;
   max-height: 140px;
-  border-radius: 22px;
+  border-radius: 6px;
   padding: 11px 16px;
   font-size: 1rem;
   line-height: 1.4;
@@ -4981,7 +4981,7 @@ details[open] > summary {
   height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 6px;
   background: var(--accent);
   color: #fff;
   font-weight: 750;
@@ -5030,7 +5030,7 @@ body:has(.chat-fab) main.page {
   gap: 6px;
   padding: 5px 10px;
   border: 1px solid var(--hairline);
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.8rem;
   cursor: pointer;
   white-space: nowrap;
@@ -5132,14 +5132,14 @@ body:has(.chat-fab) main.page {
   flex: 1;
   min-width: 0;
   height: 44px;
-  border-radius: 22px;
+  border-radius: 6px;
   padding: 0 16px;
 }
 .mark-box {
   margin-top: 14px;
   padding: 12px 14px;
   border: 1px dashed color-mix(in srgb, #e0a100 60%, transparent);
-  border-radius: 14px;
+  border-radius: 6px;
   background: rgba(255, 190, 0, 0.06);
   display: flex;
   flex-direction: column;
@@ -5170,7 +5170,7 @@ body:has(.chat-fab) main.page {
 }
 /* マーキングはもっと薄く */
 .member.is-mine {
-  border-radius: 8px;
+  border-radius: 6px;
   background: rgba(255, 200, 0, 0.07);
 }
 .is-mine-row td {
@@ -5229,7 +5229,7 @@ body:has(.chat-fab) main.page {
     display: block;
     border: 0;
     padding: 10px 8px;
-    border-radius: 10px;
+    border-radius: 6px;
   }
   .sheet tr.sh-m {
     display: grid;
@@ -5272,12 +5272,12 @@ body:has(.chat-fab) main.page {
   .sheet .sh-name.sh-a {
     grid-area: a;
     padding: 6px 6px !important;
-    border-radius: 10px;
+    border-radius: 6px;
   }
   .sheet .sh-name.sh-b {
     grid-area: b;
     padding: 6px 6px !important;
-    border-radius: 10px;
+    border-radius: 6px;
     text-align: right;
   }
   .sheet .sh-name {
@@ -5367,7 +5367,7 @@ body:has(.chat-fab) main.page {
   align-items: center;
   align-self: center;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #ffecd6;
   color: #c25e00;
   font-weight: 800;
@@ -5423,7 +5423,7 @@ body:has(.chat-fab) main.page {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: inherit;
@@ -5439,7 +5439,7 @@ body:has(.chat-fab) main.page {
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #e5484d;
   color: #fff;
   font-size: 0.72rem;
@@ -5458,7 +5458,7 @@ body:has(.chat-fab) main.page {
   flex-direction: column;
   gap: 6px;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
@@ -5485,7 +5485,7 @@ body:has(.chat-fab) main.page {
   width: 100%;
   padding: 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -5547,7 +5547,7 @@ body:has(.chat-fab) main.page {
 .report-form {
   width: 100%;
   max-width: 680px;
-  border-radius: var(--radius);
+  border-radius: 6px;
   padding: 28px 30px;
   gap: 16px;
 }
@@ -5627,7 +5627,7 @@ body:has(.chat-fab) main.page {
 }
 .bill-item {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
@@ -5709,7 +5709,7 @@ body:has(.chat-fab) main.page {
 .req-banner {
   border: 2px solid var(--accent);
   background: var(--accent-soft);
-  border-radius: var(--radius) var(--radius) var(--radius) var(--arc-corner);
+  border-radius: 6px;
   padding: clamp(16px, 2.4vw, 24px);
   display: flex;
   flex-direction: column;
@@ -5770,7 +5770,7 @@ body:has(.chat-fab) main.page {
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--surface-strong);
   border: 1px solid var(--border-soft);
 }
@@ -5796,7 +5796,7 @@ body:has(.chat-fab) main.page {
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  border-radius: var(--radius);
+  border-radius: 6px;
   border: 1.5px dashed var(--border);
   background: var(--surface);
 }
@@ -5815,7 +5815,7 @@ body:has(.chat-fab) main.page {
   min-height: 34px;
   padding: 0;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--surface-strong);
   color: var(--accent);
   cursor: pointer;
@@ -5827,7 +5827,7 @@ body:has(.chat-fab) main.page {
   min-width: 30px;
   min-height: 30px;
   padding: 0;
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--accent);
 }
 @media (pointer: coarse) {
@@ -5853,7 +5853,7 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   gap: 12px;
   width: min(680px, calc(100% - 24px));
   padding: 12px 14px 12px 18px;
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--ink, #111216);
   color: #fff;
   box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
@@ -5875,7 +5875,7 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   gap: clamp(20px, 3vw, 40px);
   align-items: center;
   padding: clamp(20px, 3vw, 36px);
-  border-radius: 20px 20px 20px 6px;
+  border-radius: 6px;
   background: #111216;
   color: #f1f0ec;
 }
@@ -5944,7 +5944,7 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   flex-direction: column;
   gap: 8px;
   padding: 18px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: #fbfaf7;
   color: #111216;
 }
@@ -6010,7 +6010,7 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   margin: 14px 0 4px;
   padding: 14px 16px 14px 20px;
   border: 2px solid var(--accent);
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--surface-strong);
 }
 .gd-steps {
@@ -6083,7 +6083,7 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid var(--border-soft);
   background: var(--surface-strong);
   color: var(--text-secondary);
@@ -6267,7 +6267,7 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
 .member .swap-btn {
   min-width: 28px;
   min-height: 28px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 .member .swap-btn svg {
   width: 15px;
@@ -6377,7 +6377,7 @@ ruby.nm rt {
 .grade-order {
   border: 1px solid var(--border-soft);
   background: transparent;
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 0 8px;
   margin-left: 4px;
   font-size: 0.72rem;
@@ -6517,7 +6517,7 @@ ruby.nm rt {
 .rs-table .rs-yet,
 .rs-table .rs-none { color: #777; }
 .rs-table tr { break-inside: avoid; page-break-inside: avoid; }
-.rs-note { padding: 10px 12px; border-radius: 14px; background: var(--surface-soft); font-size: 7.5pt; margin-top: 4px; color: #333; }
+.rs-note { padding: 10px 12px; border-radius: 6px; background: var(--surface-soft); font-size: 7.5pt; margin-top: 4px; color: #333; }
 
 /* 必須のしるし(小さく) */
 .req {
@@ -6606,19 +6606,19 @@ ruby.nm rt {
 .tk-seg { flex-wrap: wrap; }
 .tk-seg label { position: relative; cursor: pointer; }
 .tk-seg input { position: absolute; opacity: 0; pointer-events: none; }
-.tk-seg b { display: inline-block; padding: 8px 16px; border-radius: 999px; font-weight: 650; font-size: 0.95rem; }
+.tk-seg b { display: inline-block; padding: 8px 16px; border-radius: 6px; font-weight: 650; font-size: 0.95rem; }
 .tk-seg input:checked + b { background: var(--text); color: var(--bg); }
 .tk-seg input:focus-visible + b { outline: 2px solid var(--arc-1); }
 .tk-cat { display: grid; gap: 12px; }
 .tk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-.tk-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--surface-soft); font-size: 0.82rem; font-weight: 650; }
+.tk-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 10px; border-radius: 6px; background: var(--surface-soft); font-size: 0.82rem; font-weight: 650; }
 .tk-chip small { font-weight: 500; color: var(--text-secondary); font-size: 0.72rem; }
 .tk-name { font: inherit; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; border: 0; background: transparent; color: inherit; width: 100%; padding: 0; }
 .tk-hero .hero-sub label { display: inline-flex; align-items: center; gap: 6px; }
 .tk-list { display: grid; gap: 10px; }
-.tk-row { display: flex; align-items: stretch; gap: 8px; border: 1px solid var(--hairline, rgba(127,127,127,.25)); border-radius: 16px; background: var(--surface); }
+.tk-row { display: flex; align-items: stretch; gap: 8px; border: 1px solid var(--hairline, rgba(127,127,127,.25)); border-radius: 6px; background: var(--surface); }
 .tk-row.is-confirm { flex-direction: column; align-items: flex-start; padding: 14px 16px; }
-.tk-open { flex: 1; display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "cat how go" "meta st go"; gap: 2px 12px; align-items: center; text-align: left; padding: 14px 16px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; border-radius: 16px; }
+.tk-open { flex: 1; display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "cat how go" "meta st go"; gap: 2px 12px; align-items: center; text-align: left; padding: 14px 16px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; border-radius: 6px; }
 .tk-open:hover { background: var(--surface-soft); }
 .tk-open b { grid-area: cat; font-size: 1.15rem; }
 .tk-open .faint { grid-area: meta; }
@@ -6626,7 +6626,7 @@ ruby.nm rt {
 .tk-st { grid-area: st; font-size: 0.8rem; color: var(--text-secondary); }
 .tk-go { grid-area: go; font-size: 1.6rem; color: var(--text-secondary); }
 .tk-row .event-del { align-self: center; margin-right: 10px; }
-.tk-add { padding: 14px; border-radius: 16px; background: var(--surface-soft); }
+.tk-add { padding: 14px; border-radius: 6px; background: var(--surface-soft); }
 @media (max-width: 600px) {
   .tk-open { grid-template-columns: 1fr auto; grid-template-areas: "cat go" "how go" "meta go" "st go"; gap: 2px 8px; padding: 12px 14px; }
   .tk-open b { font-size: 1.05rem; }
@@ -6634,7 +6634,7 @@ ruby.nm rt {
 }
 
 /* リーグ戦・トーナメントの試合: 左にコート番号と「試合開始」(練習試合と同じ) */
-.lmatch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px 8px 8px; border-radius: 18px; border: 1px solid var(--hairline); background: var(--surface); }
+.lmatch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px 8px 8px; border-radius: 6px; border: 1px solid var(--hairline); background: var(--surface); }
 .lmatch .match { margin: 0; border: 0; background: transparent; padding: 4px 0; }
 .lmatch.is-live { border-color: rgba(255, 138, 0, 0.75); box-shadow: 0 0 0 3px rgba(255, 138, 0, 0.12); }
 .lmatch.is-done { opacity: 0.92; }
@@ -6699,7 +6699,7 @@ ruby.nm rt {
 /* ===== 団体戦 app-team.js ===== */
 .tk-cat:not(:has(input[name="type"][value="team"]:checked)) .tk-fmt { display: none; }
 .tm-list { display: grid; gap: 10px; }
-.tm-row { border: 1px solid var(--hairline); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
+.tm-row { border: 1px solid var(--hairline); border-radius: 6px; padding: 10px 12px; display: grid; gap: 8px; }
 .tm-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .tm-name { flex: 1; min-width: 10rem; font-weight: 800; }
 .tm-lv { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; }
@@ -6707,7 +6707,7 @@ ruby.nm rt {
 .tm-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 1.05rem; }
 .tm-head b.win { color: var(--success); }
 .tm-score { font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
-.tm-sub { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; background: var(--surface-strong); }
+.tm-sub { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; background: var(--surface-strong); }
 .tm-sub.is-done { opacity: 0.95; }
 .tm-lab { font-size: 0.8rem; font-weight: 800; display: grid; gap: 2px; }
 .tm-ps { display: grid; gap: 4px; }
@@ -6737,18 +6737,18 @@ ruby.nm rt {
 }
 
 .tm-pick { font-size: 0.85rem; padding: 4px 8px; min-width: 6.5em; width: 100%; }
-.tk-empty { margin: 0; padding: 18px; border-radius: 14px; background: var(--surface-strong); color: var(--text-secondary); }
+.tk-empty { margin: 0; padding: 18px; border-radius: 6px; background: var(--surface-strong); color: var(--text-secondary); }
 .tk-del { display: flex; justify-content: flex-end; margin-top: 12px; }
 .tk-del .confirm { flex-direction: column; align-items: flex-start; }
 .tk-presets { display: flex; flex-wrap: wrap; gap: 8px; }
-.tk-preset { padding: 8px 14px; border-radius: 999px; background: var(--surface-strong); border: 1px solid var(--hairline); cursor: pointer; }
+.tk-preset { padding: 8px 14px; border-radius: 6px; background: var(--surface-strong); border: 1px solid var(--hairline); cursor: pointer; }
 .tk-preset:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
-.tk-modebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--hairline); }
+.tk-modebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 6px; background: var(--surface); border: 1px solid var(--hairline); }
 .tk-mb-l { font-size: 0.82rem; font-weight: 800; color: var(--text-secondary); }
 .tk-mb-n { flex-basis: 100%; font-size: 0.8rem; }
 /* トーナメント表の試合を押したときの小さな画面 */
 .bmenu-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 80; }
-.bmenu { position: fixed; z-index: 81; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); background: var(--surface); color: var(--text); border-radius: 22px; padding: 18px 18px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); display: grid; gap: 12px; }
+.bmenu { position: fixed; z-index: 81; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); background: var(--surface); color: var(--text); border-radius: 6px; padding: 18px 18px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); display: grid; gap: 12px; }
 .bmenu-h { display: flex; align-items: baseline; gap: 10px; }
 .bmenu-h b { font-size: 1.2rem; }
 .bmenu-x { margin-left: auto; border: 0; background: var(--surface-strong); color: var(--text); width: 36px; height: 36px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; }
@@ -6764,17 +6764,17 @@ ruby.nm rt {
 .samples-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-left: 12px; border-left: 3px solid var(--hairline); }
 .samples-row b { color: var(--text); font-size: 0.86rem; min-width: 7.5em; }
 .tm-mems { display: flex; flex-wrap: wrap; gap: 6px; }
-.tm-mems span { padding: 3px 10px; border-radius: 999px; background: var(--surface-strong); font-size: 0.85rem; }
+.tm-mems span { padding: 3px 10px; border-radius: 6px; background: var(--surface-strong); font-size: 0.85rem; }
 /* 試合のカードのまん中(点数の上)に「スコアシートを印刷」 */
 .m-scores .m-ss { display: block; margin: 0 auto 6px; white-space: nowrap; }
 .tm-head .m-ss { margin-left: auto; }
 .tk-share { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 /* 大会運営: マーキングした学校(自分の学校)を薄く塗る */
-.m-side.is-mine, .tm-head b.is-mine { background: var(--accent-soft); border-radius: 10px; box-shadow: inset 3px 0 0 var(--accent); }
+.m-side.is-mine, .tm-head b.is-mine { background: var(--accent-soft); border-radius: 6px; box-shadow: inset 3px 0 0 var(--accent); }
 .bracket-svg text.bt.is-mine { fill: var(--accent); font-weight: 900; }
 .tkp { max-height: 80vh; overflow: auto; width: min(560px, calc(100vw - 24px)); }
 .tkp-list { display: grid; gap: 8px; }
-.tkp-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); border-left: 4px solid var(--hairline); }
+.tkp-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-radius: 6px; background: var(--surface-strong); border-left: 4px solid var(--hairline); }
 .tkp-row.win { border-left-color: var(--success); }
 .tkp-row.lose { border-left-color: var(--danger, #d33); }
 .tkp-cat { font-weight: 800; }
@@ -6782,7 +6782,7 @@ ruby.nm rt {
 .tkp-op small { color: var(--text-secondary); }
 .tkp-res { font-weight: 700; text-align: right; }
 .pri-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.pri-list li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--surface-strong); }
+.pri-list li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: var(--surface-strong); }
 .pri-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 800; font-size: 0.85rem; flex: none; }
 .pri-t { flex: 1; font-weight: 650; }
 .tk-outs { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
@@ -6800,13 +6800,13 @@ ruby.nm rt {
 .tkr-p small { display: inline; margin-left: 2mm; }
 .tk-ph { font-size: 11pt; margin: 4mm 0 1mm; }
 /* かけもち・試合の進行・受付・まとめて取り込み */
-.busy-chip { display: inline-block; margin: 2px 0 4px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 138, 0, 0.14); color: #b45309; font-size: 0.8rem; font-weight: 700; }
+.busy-chip { display: inline-block; margin: 2px 0 4px; padding: 3px 10px; border-radius: 6px; background: rgba(255, 138, 0, 0.14); color: #b45309; font-size: 0.8rem; font-weight: 700; }
 .lm-busy { grid-column: 1 / -1; }
 .lm-busy:empty { display: none; }
 .run-h { margin: 6px 0 0; font-size: 1rem; }
 .run-h small { color: var(--text-secondary); font-weight: 600; }
 .run-list { display: grid; gap: 8px; }
-.run-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); flex-wrap: wrap; }
+.run-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; background: var(--surface-strong); flex-wrap: wrap; }
 .run-row.is-live { box-shadow: inset 4px 0 0 rgb(255, 138, 0); }
 .run-row.is-busy { opacity: 0.7; }
 .run-ct { display: grid; place-items: center; min-width: 3.2em; font-size: 1.4rem; font-weight: 900; color: var(--accent); }
@@ -6819,14 +6819,14 @@ ruby.nm rt {
 .rec summary, .bulk summary { cursor: pointer; }
 .rec-sch { margin: 10px 0; }
 .rec-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.rec-p { display: grid; text-align: left; gap: 1px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.rec-p { display: grid; text-align: left; gap: 1px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--hairline); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
 .rec-p small { color: var(--text-secondary); font-size: 0.72rem; }
 .rec-p em { font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--success); }
 .rec-p.is-abs { background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.5); }
 .rec-p.is-abs em { color: #dc2626; }
 /* 大会運営の選手用ページ(見るだけ) */
 .tks-list { display: grid; gap: 8px; }
-.tks-row { padding: 10px 12px; border-radius: 14px; background: var(--surface-strong); }
+.tks-row { padding: 10px 12px; border-radius: 6px; background: var(--surface-strong); }
 .tks-row.is-live { box-shadow: inset 4px 0 0 rgb(255, 138, 0); }
 .tks-row.is-hit { outline: 2px solid var(--accent); }
 .tks-h { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; }
@@ -6868,7 +6868,7 @@ ruby.nm rt {
 .tk-invite { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
 .tk-inv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tk-inv-l { font-size: 0.82rem; opacity: 0.75; min-width: 11em; }
-.tk-inv-url { font-size: 0.85rem; background: rgba(255, 255, 255, 0.08); padding: 6px 10px; border-radius: 8px; user-select: all; overflow-wrap: anywhere; flex: 1 1 260px; }
+.tk-inv-url { font-size: 0.85rem; background: rgba(255, 255, 255, 0.08); padding: 6px 10px; border-radius: 6px; user-select: all; overflow-wrap: anywhere; flex: 1 1 260px; }
 /* 「ゲーム」の字を数字の上の段に置く(スマホで数字に重ならないように) */
 .sheet .sh-tot::before {
   position: static;
@@ -6894,7 +6894,7 @@ ruby.nm rt {
 .tks-sc { text-align: center; }
 .tks-sc .tks-g { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
 /* 呼び出しの帯 */
-.call-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 14px; background: rgba(47, 76, 240, 0.08); border: 1px solid rgba(47, 76, 240, 0.25); }
+.call-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 6px; background: rgba(47, 76, 240, 0.08); border: 1px solid rgba(47, 76, 240, 0.25); }
 .call-bar .call-tx { font-weight: 700; flex: 1 1 280px; line-height: 1.6; }
 /* 会場用の大きな表示 */
 .tk-board { position: fixed; inset: 0; z-index: 9000; background: #0b0d12; color: #fff; overflow: auto; padding: 2.5vh 3vw; font-size: clamp(16px, 1.6vw, 28px); }
@@ -6902,9 +6902,9 @@ body.board-on { overflow: hidden; }
 .tk-board .bd-head { display: flex; align-items: center; gap: 2vw; margin-bottom: 2vh; }
 .tk-board .bd-head b { font-size: 1.6em; flex: 1; }
 .tk-board .bd-clock { font-size: 1.6em; font-variant-numeric: tabular-nums; opacity: 0.85; }
-.tk-board .bd-x { background: rgba(255, 255, 255, 0.12); color: #fff; border: 0; border-radius: 999px; padding: 0.4em 1em; font-size: 0.8em; cursor: pointer; }
+.tk-board .bd-x { background: rgba(255, 255, 255, 0.12); color: #fff; border: 0; border-radius: 6px; padding: 0.4em 1em; font-size: 0.8em; cursor: pointer; }
 .tk-board .bd-courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26em), 1fr)); gap: 1.2vh 1.2vw; }
-.tk-board .bd-court { display: flex; gap: 1em; align-items: center; background: rgba(255, 255, 255, 0.07); border-radius: 0.8em; padding: 0.7em 1em; border-left: 0.35em solid #ff8a00; }
+.tk-board .bd-court { display: flex; gap: 1em; align-items: center; background: rgba(255, 255, 255, 0.07); border-radius: 6px; padding: 0.7em 1em; border-left: 0.35em solid #ff8a00; }
 .tk-board .bd-no { font-size: 2.6em; font-weight: 900; line-height: 1; text-align: center; min-width: 1.6em; }
 .tk-board .bd-no small { display: block; font-size: 0.28em; font-weight: 700; opacity: 0.7; }
 .tk-board .bd-m { flex: 1; min-width: 0; }
@@ -6924,8 +6924,8 @@ body.board-on { overflow: hidden; }
 #print-area .ss-qr svg, .ss-qr svg { width: 20mm !important; height: 20mm !important; max-width: 20mm !important; max-height: 20mm !important; display: block; flex: none; }
 .ss-title .ss-qr small { font-size: 7pt; font-weight: 400; line-height: 1.3; white-space: nowrap; }
 /* 届いた点数 */
-.inlog-n { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 999px; background: var(--error, #d33); color: #fff; font-size: .78rem; line-height: 1.4em; text-align: center; }
-.inlog { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-soft); }
+.inlog-n { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 6px; background: var(--error, #d33); color: #fff; font-size: .78rem; line-height: 1.4em; text-align: center; }
+.inlog { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-soft); }
 .inlog ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
 .inlog li { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
 .inlog li.is-new { font-weight: 650; }
@@ -6936,13 +6936,13 @@ body.board-on { overflow: hidden; }
 /* 審判用QRの作り直し */
 .ref-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
 /* タイムテーブルの遅れ */
-.plan-dl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-soft); }
+.plan-dl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 6px; background: var(--surface-soft); }
 .plan-dl.is-late b { color: var(--error, #d33); }
 /* コールタイマー */
 .call-tm { display: block; margin-top: 4px; font-size: .85rem; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
 .call-tm.is-over { color: var(--error, #d33); }
 /* 第19条 */
-.out19 { border: 1px solid var(--error, #d33); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.out19 { border: 1px solid var(--error, #d33); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .out19 ul { list-style: none; margin: 0; padding: 0; }
 .out19 li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
 .out19 li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
@@ -7015,17 +7015,17 @@ body.board-on { overflow: hidden; }
   .tk-shell:not([data-cur="kids"]):not(.is-kid) .tk-hero { display: none; }
   .tk-shell .tk-jump { display: none; }
   .page:has(> .tk-shell) > .tk-tabs { display: none; }
-  .tk-side { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 10px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border-soft); }
+  .tk-side { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border-soft); }
   .tk-side-g { display: flex; flex-direction: column; gap: 2px; }
   .tk-side-h { margin: 12px 10px 4px; font-size: 0.74rem; font-weight: 750; letter-spacing: 0.06em; color: var(--text-tertiary); }
-  .tk-side-b { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 14px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 650; text-align: left; cursor: pointer; }
+  .tk-side-b { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 650; text-align: left; cursor: pointer; }
   .tk-side-b svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tk-side-b span { flex: 1; min-width: 0; line-height: 1.3; }
   .tk-side-b:hover { background: var(--accent-soft); color: var(--text); }
   .tk-side-b.on { background: var(--accent); color: var(--accent-text); }
   .tk-side-k { flex-wrap: wrap; row-gap: 0; }
   .tk-side-k small { flex-basis: 100%; font-size: 0.72rem; font-weight: 600; opacity: 0.75; }
-  .tk-side-n { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; font-size: 0.75rem; font-weight: 800; background: var(--error); color: #fff; }
+  .tk-side-n { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; display: grid; place-items: center; font-size: 0.75rem; font-weight: 800; background: var(--error); color: #fff; }
   .tk-side-b.on .tk-side-n { background: #fff; color: var(--accent); }
 }
 @media (min-width: 800px) and (max-width: 1023px) {
@@ -7045,7 +7045,7 @@ body.board-on { overflow: hidden; }
 /* 時間がかかる操作の「作っています」 */
 #busy { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s; }
 #busy.on { opacity: 1; visibility: visible; transition-delay: .12s; }
-.busy-card { display: grid; justify-items: center; gap: 14px; padding: 28px 34px 24px; border-radius: 28px 28px 28px 8px; background: var(--bg); border: 1px solid var(--border-soft); box-shadow: 0 24px 60px -18px var(--accent-glow), 0 2px 10px rgba(0,0,0,.08); min-width: 240px; max-width: min(86vw, 360px); text-align: center; }
+.busy-card { display: grid; justify-items: center; gap: 14px; padding: 28px 34px 24px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border-soft); box-shadow: 0 24px 60px -18px var(--accent-glow), 0 2px 10px rgba(0,0,0,.08); min-width: 240px; max-width: min(86vw, 360px); text-align: center; }
 .busy-ring { position: relative; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; }
 .busy-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 20%, var(--arc-1, #2f4cf0) 45%, var(--arc-2, #7a4cf0) 70%, var(--arc-3, #12b981) 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); animation: busySpin 0.9s linear infinite; }
 .busy-ring svg { width: 40px; height: 40px; animation: busyBob 0.9s ease-in-out infinite; }
@@ -7053,8 +7053,8 @@ body.board-on { overflow: hidden; }
 .busy-ln { stroke: var(--accent); stroke-width: 1.1; fill: none; opacity: .7; }
 .busy-cork { fill: var(--accent); }
 .busy-msg { font-size: .95rem; line-height: 1.5; }
-.busy-bar { position: relative; display: block; width: 180px; height: 4px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
-.busy-bar i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 99px; background: var(--aurora); animation: busyBar 1.1s cubic-bezier(.5, 0, .3, 1) infinite; }
+.busy-bar { position: relative; display: block; width: 180px; height: 4px; border-radius: 6px; background: var(--accent-soft); overflow: hidden; }
+.busy-bar i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 6px; background: var(--aurora); animation: busyBar 1.1s cubic-bezier(.5, 0, .3, 1) infinite; }
 @keyframes busySpin { to { transform: rotate(1turn); } }
 @keyframes busyBob { 0%, 100% { transform: translateY(-2px) rotate(-8deg); } 50% { transform: translateY(2px) rotate(8deg); } }
 @keyframes busyBar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
@@ -7068,14 +7068,14 @@ body.board-on { overflow: hidden; }
 .tk-sec details > summary > h2 + .faint { display: block; margin: 2px 0 0 1.4em; font-size: 0.82rem; line-height: 1.5; }
 .tk-settings .tk-del { justify-content: flex-start; margin: 0; padding: 0; border: 0; }
 /* 大会の会場 */
-.venue-chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 99px; font-size: 0.74rem; font-weight: 750; background: var(--accent-soft); color: var(--accent); white-space: nowrap; vertical-align: middle; }
+.venue-chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 750; background: var(--accent-soft); color: var(--accent); white-space: nowrap; vertical-align: middle; }
 .venue-chip.is-none { background: var(--warn-soft); color: var(--warn, #b45309); }
 .venue-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .venue-row .field:first-child { flex: 1 1 200px; }
 .venue-row .field:nth-child(2) { width: 7.5em; }
 .venue-load { display: flex; flex-wrap: wrap; gap: 6px; }
-.venue-warn { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--warn-soft); font-weight: 650; }
-.venue-ok { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--success-soft, var(--accent-soft)); font-weight: 650; }
+.venue-warn { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--warn-soft); font-weight: 650; }
+.venue-ok { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--success-soft, var(--accent-soft)); font-weight: 650; }
 .venue-t { width: 100%; border-collapse: collapse; }
 .venue-t th, .venue-t td { padding: 6px 8px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: middle; font-size: 0.9rem; }
 .venue-t td.faint { font-size: 0.8rem; }
@@ -7087,35 +7087,16 @@ body.board-on { overflow: hidden; }
 .share-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 /* 小さいスマホ: ヘッダーの右のボタンがはみ出さないように折り返す */
 @media (max-width: 420px) { .nav-right { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; min-width: 0; max-width: 100%; } }
-/* 練習試合: 対戦の画面のいちばん上の「会場用の大きな表示」「届いた点数」。角はふつうの長方形(丸めない) */
+/* 練習試合: 対戦の画面のいちばん上の「届いた点数」。角はふつうの長方形(丸めない) */
 .p-tools { gap: 8px; flex-wrap: wrap; margin: 0 0 6px; }
 .p-tools .btn { border-radius: 6px; }
 .p-tools + .inlog { margin-bottom: 8px; border-radius: 6px; }
-/* 練習試合の会場用の大きな表示: 遠くから読めるように、ゆったり・大きく。角は丸めない */
-.p-board { padding: 3vh 4vw; font-size: clamp(15px, 1.25vw, 26px); }
-.p-board .pb-head { display: flex; align-items: center; gap: 2vw; padding-bottom: 1.5vh; border-bottom: 2px solid rgba(255, 255, 255, 0.2); }
-.p-board .pb-head b { font-size: 1.4em; flex: 1; min-width: 0; }
-.p-board .pb-clock { font-size: 1.6em; font-variant-numeric: tabular-nums; opacity: 0.85; }
-.p-board .pb-x { background: rgba(255, 255, 255, 0.14); color: #fff; border: 0; border-radius: 4px; padding: 0.5em 1em; font-size: 0.8em; cursor: pointer; }
-.p-board .pb-h { margin: 4vh 0 1.6vh; font-size: 1.15em; color: #ffb35c; }
-.p-board .pb-h span { color: #fff; opacity: 0.8; margin-left: 0.6em; font-weight: 700; }
-.p-board .pb-courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 23em), 1fr)); gap: 1.6vh 1.4vw; }
-.p-board .pb-court { display: grid; grid-template-columns: auto 1fr; gap: 0.4em 1em; align-items: center; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 0.9em 1.1em; }
-.p-board .pb-no { font-size: 2.6em; font-weight: 900; line-height: 1; text-align: center; min-width: 1.6em; color: #ffb35c; }
-.p-board .pb-no small { display: block; font-size: 0.26em; font-weight: 700; color: #fff; opacity: 0.7; margin-bottom: 0.3em; }
-.p-board .pb-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.8em; align-items: center; }
-.p-board .pb-side { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
-.p-board .pb-side b { font-size: 1.05em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.p-board .pb-side small { font-size: 0.7em; opacity: 0.7; }
-.p-board .pb-mid { font-size: 0.85em; opacity: 0.75; text-align: center; white-space: nowrap; display: flex; flex-direction: column; }
-.p-board .pb-mid b { font-size: 1.1em; opacity: 1; font-variant-numeric: tabular-nums; }
-.p-board .pb-sub { grid-column: 1 / -1; font-size: 0.7em; opacity: 0.6; }
-.p-board .pb-next { width: 100%; border-collapse: collapse; }
-.p-board .pb-next td { padding: 1.2vh 1vw; border-top: 1px solid rgba(255, 255, 255, 0.14); vertical-align: middle; }
-.p-board .pb-next tr:last-child td { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
-.p-board .pb-num { width: 5em; font-weight: 900; font-size: 1.1em; white-space: nowrap; }
-.p-board .pb-num small { display: block; font-size: 0.6em; font-weight: 700; opacity: 0.7; }
-.p-board .pb-taiv { width: 2em; text-align: center; opacity: 0.6; }
-.p-board .pb-empty { opacity: 0.6; margin: 0; }
-.p-board .pb-next { max-width: 52em; font-size: inherit; }
-.p-board .pb-next td { font-size: 1em; }
+/* 練習試合: 右はしのつまみ(スクロールバー)。回転が3つ以上の日だけ。指でつかみやすい太さ */
+.p-scroll { position: fixed; right: 4px; top: 76px; bottom: 12px; width: 30px; z-index: 60; border-radius: 6px; background: rgba(127, 127, 127, 0.12); touch-action: none; cursor: pointer; }
+.p-thumb { position: absolute; left: 3px; right: 3px; top: 0; height: 64px; border-radius: 4px; background: var(--accent); opacity: 0.75; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.p-scroll:hover .p-thumb, .p-scroll.is-drag .p-thumb { opacity: 1; }
+.p-tip { display: none; position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 10px; border-radius: 6px; background: var(--ink, #111); color: #fff; font-size: 0.95rem; font-weight: 700; }
+.p-scroll.is-drag .p-tip:not(:empty) { display: block; }
+[id^="round-"] { scroll-margin-top: 72px; }
+@media print { .p-scroll { display: none; } }
+body:has(.p-scroll) #app { padding-right: 38px; }
