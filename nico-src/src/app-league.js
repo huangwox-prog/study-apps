@@ -976,14 +976,16 @@
       const e = ev(),
         k = b.dataset.k;
       e.lv = e.lv || {};
+      // かけもち・休み中の帯は、始める前のカードから読む(始めたあとは「休み中」の帯を出さないため)
+      const el0 = document.querySelector(`[data-k="${CSS.escape(k)}"]`),
+        card0 = el0 && el0.closest(".lmatch"),
+        chipTx = [...((card0 && card0.querySelectorAll(".busy-chip")) || [])].map((x) => x.textContent).join(" / ");
       e.lv[k] = b.dataset.on === "1" ? false : true;
       commit();
       render();
       // かけもち: 別の実施種目で試合中の人がいたら知らせる
       if (e.lv[k]) {
-        const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`),
-          card = el && el.closest(".lmatch"),
-          chip = card && card.querySelector(".busy-chip");
+        const chip = chipTx ? { textContent: chipTx } : null;
         const clash = App.tkCourtClash ? App.tkCourtClash(e, k) : "";
         if (clash) toast(`${(e.ct || {})[k]}コートは、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
         else if (chip) toast(chip.textContent + "。この試合は待たせたほうがいいかもしれません", 6000);
