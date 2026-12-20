@@ -561,7 +561,7 @@
             bad = Core.gameWarn(e, x, y);
           return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}"><span>-</span><input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}"></div>`;
         }).join("")}
-      <div class="row"><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
+      <div class="row"><button class="btn btn-ghost btn-sm" data-action="print-scoresheet" data-k="m:${m.id}">審判用紙</button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
     return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}</span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
@@ -603,7 +603,7 @@
           ? `<div class="confirm"><b>${Core.roundTitle(e, ri)}を削除します。</b>結果も消えます。<button class="btn btn-del btn-sm" data-action="pdel-yes" data-r="${r.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
           : "";
     return `<section class="card" id="round-${r.id}"><div class="card-head"><div><h2>${Core.roundNo(e, ri)}回転目</h2><p class="faint">${kindLabel(r)} · ${r.matches.length}試合 · ${done}/${r.matches.length} 終了${hasDup ? ` · <span class="chip" style="background:var(--arc-2-soft);color:var(--arc-2)">かぶり ${hasDup}</span>` : ""}</p></div>
-      <div class="row"><button class="btn btn-secondary btn-sm" data-action="print-round" data-r="${r.id}">印刷・PDF</button><button class="btn btn-secondary btn-sm" data-action="preg" data-r="${r.id}">組み直す</button><button class="btn btn-ghost btn-sm btn-danger" data-action="pdel" data-r="${r.id}">削除</button></div></div>
+      <div class="row"><button class="btn btn-secondary btn-sm" data-action="print-round" data-r="${r.id}">印刷・PDF</button><button class="btn btn-secondary btn-sm" data-action="print-scoresheet" data-k="p:${r.id}">審判用紙</button><button class="btn btn-secondary btn-sm" data-action="preg" data-r="${r.id}">組み直す</button><button class="btn btn-ghost btn-sm btn-danger" data-action="pdel" data-r="${r.id}">削除</button></div></div>
     ${askMsg}${dup ? `<div class="confirm perr"><b>同じ人が同じ回転に2回入っています。</b>直してください。</div>` : ""}
     ${r.kind === "mixed" ? mixedTableHTML(e, r, ri) + `<div class="cards-box"><h3 class="cards-head">点数の入力・入れ替え(試合カード)</h3>` : ""}
     <div class="pgrid">${r.matches.map((_, mi) => pMatchHTML(e, SC, r, ri, mi, iss, cum)).join("")}</div>${r.kind === "mixed" ? "" : benchHTML(e, SC, r, ri, iss)}${r.kind === "mixed" ? "</div>" : ""}</section>`;
@@ -807,7 +807,7 @@
     if (e.players.length < 2)
       return `<section class="card empty"><h2>選手が足りません</h2><p class="muted">「選手」のタブで、2人以上入れてください。</p><button class="btn btn-primary" data-action="tab" data-tab="players">選手の画面へ</button></section>`;
     return `${rs.length ? `<section class="card stack">${searchHTML(e, SC)}${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>` : ""}
-    <div data-part="prounds" style="display:contents">${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
+    <div data-part="prounds" style="display:contents">${App.pToolsHTML ? App.pToolsHTML(e) : ""}${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
   }
   /* 片方が休むときのポップアップ */
   function askHTML(e) {

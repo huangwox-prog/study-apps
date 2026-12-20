@@ -82,7 +82,7 @@
       <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span>${refQR(e, m)}</div>
       <table class="ss-head"><tbody>
         <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス"))}</tr>
-        <tr>${box("回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
+        <tr>${box(e.mode === "practice" ? "回転" : "回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
         <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
       </tbody></table>
       <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><tbody>${Array.from({ length: games }, (_, g) => `<tr><th>第${g + 1}ゲーム</th><td class="ss-sc"></td><td class="ss-dash">−</td><td class="ss-sc"></td></tr>`).join("")}${games > 1 ? `<tr class="ss-tot"><th>ゲーム数</th><td class="ss-sc"></td><td class="ss-dash">−</td><td class="ss-sc"></td></tr>` : ""}</tbody></table><span class="ss-ruleline">${e.points}点${e.noDeuce ? "(延長なし)" : ""}${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
@@ -97,6 +97,7 @@
   function matchesFor(e, onlyKey) {
     const em = Core.entryMap(e),
       out = [];
+    if (e.mode === "practice") return practiceMatches(e, onlyKey);
     if (e.mode === "tournament") {
       const st = Core.bracketState(e);
       if (!st) return out;
@@ -121,6 +122,29 @@
         );
       });
     }
+    return out;
+  }
+  /* 練習試合: onlyKey は「p:回転id」(その回転のまだ終わっていない試合)か「m:試合id」(その1試合)。
+     ダブルスは2人の名前、学校は2人の学校(違えば「東高・西高」) */
+  function practiceMatches(e, onlyKey) {
+    const pm = Core.playerMap(e),
+      out = [];
+    const side = (ids) => {
+      const ps = (ids || []).filter((x) => x && pm[x]).map((x) => pm[x]);
+      const school = [...new Set(ps.map((p) => (p.school || "").trim()).filter(Boolean))].join("・");
+      return ps.length === 2 ? { name: "", names: ps.map((p) => p.name), school } : { name: ps[0] ? ps[0].name : "", school };
+    };
+    const [kind, id] = String(onlyKey || "").split(":");
+    e.practice.rounds.forEach((r, ri) => {
+      if (kind === "p" && r.id !== id) return;
+      r.matches.forEach((m, mi) => {
+        if (kind === "m" ? m.id !== id : Core.pOutcome(e, m).winner) return;
+        const a = (m.a || []).filter(Boolean),
+          b = (m.b || []).filter(Boolean);
+        if (!a.length || !b.length) return; // 空き枠のある試合は出さない
+        out.push({ A: side(a), B: side(b), no: mi + 1, round: Core.roundTitle(e, ri), court: m.ct || "", sub: a.length === 2 ? "doubles" : "singles", key: "" });
+      });
+    });
     return out;
   }
   /* 団体戦: 1対戦を、中の試合(単1・複1…)ごとに1枚ずつ。選手はオーダーが入っていればその名前、なければ空欄 */
@@ -164,6 +188,7 @@
     }
     await ensureRef(e);
     const list = expandTeam(e, matchesFor(e, onlyKey), onlyKey);
+    if (!list.length && e.mode === "practice") return toast("今、審判用紙を出せる試合はありません。まだ終わっていない試合の用紙を出します");
     if (!list.length) return toast(onlyKey ? "この試合は、まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます" : "今、審判用紙を出せる試合はありません。相手が決まっていて、まだ終わっていない試合の用紙をまとめて出します");
     const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
     App.printOverride = html;
