@@ -1914,7 +1914,7 @@ const Core = (() => {
         B = m.b.filter(Boolean);
       const both = A.concat(B);
       if (A.length < m.a.length || B.length < m.b.length)
-        out.push({ lv: "warn", t: "空き枠:入れる人を、下の置き場からここへドラッグ" });
+        out.push({ lv: "warn", t: "空き枠があります" });
       both
         .filter((id, i) => both.indexOf(id) !== i || dup.includes(id))
         .forEach((id) => out.push({ lv: "err", t: `${nm(id)} が同じ回転に2回入っています` }));
