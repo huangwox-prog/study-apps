@@ -351,7 +351,7 @@
       .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${v}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
       .join("")}</div>
     <label class="field"><span>内容(2000文字まで)</span><textarea class="input" name="body" id="report-body" rows="6" maxlength="2000" required placeholder="例: 2回転目を作ると、同じ人が2回入ってしまう。&#10;どの操作をしたら、どうなったかを書いてもらえると助かります。">${esc(r.body || "")}</textarea></label>
-    <p class="faint" style="margin:0;font-size:.85rem">送った画面: ${esc(r.where || reportWhere(e))}(自動で付きます)。名前などの個人情報は、なるべく書かないでください。</p>
+    <p class="faint" style="margin:0;font-size:.85rem">名前などの個人情報は、なるべく書かないでください。</p>
     <div class="row"><button class="btn btn-primary" type="submit" ${r.sending ? "disabled" : ""}>${r.sending ? "送っています…" : "送る"}</button></div></form></div>`;
   }
   async function billGo(fn) {

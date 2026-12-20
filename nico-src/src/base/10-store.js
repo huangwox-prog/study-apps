@@ -302,6 +302,7 @@
             } catch (x) {}
           }
           const sent = clone(cur);
+          if (App.tkScoreMine) App.tkScoreMine(sent);
           const res = await this.db.collection("events").doc(id, owner).set(sent, this.cloud ? { rev: this.rev.has(id) ? this.rev.get(id) : null } : undefined);
           if (res && res.ok === false) continue; // 読んでから書くまでのあいだに、だれかが書いた。もう一度
           if (res && res.rev != null) this.rev.set(id, res.rev);

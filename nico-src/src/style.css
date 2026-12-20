@@ -6850,7 +6850,13 @@ ruby.nm rt {
 .tk-ph { font-size: 11pt; margin: 4mm 0 1mm; }
 /* かけもち・試合の進行・受付・まとめて取り込み */
 .busy-chip { display: inline-block; margin: 2px 0 4px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 138, 0, 0.14); color: #b45309; font-size: 0.8rem; font-weight: 700; }
-.lm-busy { grid-column: 1 / -1; }
+/* かけもちの知らせは、コート番号の右・試合の上に(コート番号は2段ぶん)。スマホは1列なので横いっぱい */
+.lm-busy { grid-column: 2; }
+.lmatch:has(> .lm-busy:not(:empty)) > .lm-num { grid-row: 1 / span 2; }
+@media (max-width: 600px) {
+  .lm-busy { grid-column: 1 / -1; }
+  .lmatch:has(> .lm-busy:not(:empty)) > .lm-num { grid-row: auto; }
+}
 .lm-busy:empty { display: none; }
 .run-h { margin: 6px 0 0; font-size: 1rem; }
 .run-h small { color: var(--text-secondary); font-weight: 600; }
@@ -7136,3 +7142,19 @@ body.board-on { overflow: hidden; }
 .share-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 /* 小さいスマホ: ヘッダーの右のボタンがはみ出さないように折り返す */
 @media (max-width: 420px) { .nav-right { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; min-width: 0; max-width: 100%; } }
+/* 試合カード: ゲーム数(2−0)を点数の上に大きく */
+.m-tally { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin: 0 0 6px; font-size: 1.7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.m-tally span { font-size: 1.1rem; color: var(--text-tertiary); }
+.m-tally b.lead { color: var(--text); }
+.match.is-done .m-tally b.lead { color: var(--success, #1f7a4d); }
+/* 大会: 横に広い画面(パソコンの大きい画面)では、左のメニューを左に寄せて、中身を横いっぱいに。試合のカードは2列 */
+@media (min-width: 1600px) {
+  .page:has(> .tk-shell) { max-width: none; }
+  .tk-shell { grid-template-columns: 232px minmax(0, 1fr); }
+  .tk-main .bm-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .tk-main .bm-cards > * { margin: 0 !important; }
+  .tk-main .bm-cards > p { grid-column: 1 / -1; }
+  .tk-main .round { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .tk-main .round > .row { grid-column: 1 / -1; }
+  .tk-main .round > * { margin: 0 !important; }
+}
