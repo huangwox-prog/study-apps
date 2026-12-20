@@ -492,23 +492,14 @@
     const t = App.tkInfo(ui.taikaiId);
     if (!t) return;
     const nid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-    // 来年用: 日付は1年後の同じ日(2/29は2/28)。大会名の西暦も1つ進める(進めたら「(コピー)」は付けない)
-    const m = String(t.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    let date = "";
-    if (m) {
-      const y = +m[1] + 1,
-        last = new Date(y, +m[2], 0).getDate();
-      date = `${y}-${m[2]}-${String(Math.min(+m[3], last)).padStart(2, "0")}`;
-    }
-    const bumped = String(t.name || "").replace(/(19|20)\d{2}/g, (x) => String(+x + 1));
-    const name = bumped !== t.name ? bumped : `${t.name}(コピー)`;
+    const name = `${t.name}(コピー)`;
     const sh = t.shell || {};
-    App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined, ...(date ? { date } : {}) });
+    App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined });
     const keep = ["games", "points", "noDeuce", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "spreadSchools", "groupSize", "splitMethod", "tTop", "woRule"];
     t.kids
       .filter((k) => !k.fromLeague && !/ (決勝|下位)T$/.test(k.cat || ""))
       .forEach((k, i) => {
-        const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now(), ...(date ? { date } : {}) };
+        const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now() };
         keep.forEach((f) => k[f] !== undefined && (extra[f] = JSON.parse(JSON.stringify(k[f]))));
         // 第30条: 前の年の1回戦で当たった組を写しておき、来年の組み合わせで1回戦に当てないようにする
         const r1 = prevR1Of(k);
@@ -518,7 +509,7 @@
     Object.assign(ui, { view: "taikai", taikaiId: nid });
     render();
     scrollTo(0, 0);
-    toast(`大会を複製しました(種目と設定だけ。選手・組み合わせ・結果は入っていません)。${date ? `日付は1年後の ${date.replace(/-/g, "/")} にしました。` : ""}大会名と日付を確かめてください`, 6000);
+    toast("大会を複製しました(種目と設定だけ。選手・組み合わせ・結果は入っていません)。大会名と日付を直してください", 6000);
   };
 
   /* ---------- 大会全体の結果をExcelに ---------- */

@@ -1,5 +1,5 @@
 // 2026-12-20 見回り2周目・プロ目線の直し: 申込の取り込み先・組み合わせ後の申込(空き枠)・学年とランク・出欠確認・
-// 第1ゲームが空の勝ち・不戦勝の線・閲覧用ページの表・休み中の帯・来年用の複製・決勝Tはリーグのあと・団体の人数・審判(負け審)
+// 第1ゲームが空の勝ち・不戦勝の線・閲覧用ページの表・休み中の帯・決勝Tはリーグのあと・団体の人数・審判(負け審)
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {
@@ -48,10 +48,6 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     // 7. 閲覧用ページのトーナメント表(押す印なし)
     const vs = await p.evaluate(() => App.bracketViewSVG(App.ev()));
     ok(/<svg/.test(vs) && !/data-action|data-drag/.test(vs), `${W}: 閲覧用の表の図を作れる(押す印なし)`);
-    // 9. 来年用の複製
-    await p.evaluate((tid) => { Object.assign(App.ui, { view: "taikai", taikaiId: tid }); const sh = Object.values(App.events()).find((x) => x.tkShell && x.taikai.id === tid); sh.date = "2026-12-20"; App.Store.save(sh); App.render(); App.A["tk-copy"](); }, tid);
-    const cp = await p.evaluate(() => { const t = App.tkInfo(App.ui.taikaiId); return { name: t.name, date: t.date }; });
-    ok(cp.date === "2027-12-20" && cp.name === "2027年 市内大会", `${W}: 来年用の複製は1年後・年も進む ${JSON.stringify(cp)}`);
     console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); if (errs.length) ng++;
   }
   // 11. 決勝トーナメントはリーグのあと / 13. 審判(負け審) / 8. 試合中に休み中の帯を出さない
