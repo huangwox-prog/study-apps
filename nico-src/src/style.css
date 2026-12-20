@@ -7064,3 +7064,6 @@ body.board-on { overflow: hidden; }
 .busy-sub:empty { display: none; }
 /* タイムテーブルの昼休みの行 */
 .plan-lunch td { background: var(--warn-soft); font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* 大会の折りたたみ欄: 説明は見出しの下の行に(スマホで見出しと説明が混ざって読みにくいため) */
+.tk-sec details > summary > h2 + .faint { display: block; margin: 2px 0 0 1.4em; font-size: 0.82rem; line-height: 1.5; }
+.tk-settings .tk-del { justify-content: flex-start; margin: 0; padding: 0; border: 0; }

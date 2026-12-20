@@ -165,7 +165,7 @@
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
       ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(見る人・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「閲覧用コード」を選手や保護者に見せると、自分のスマホで全部の実施種目の組み合わせ・試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">閲覧用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
       ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
-      ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会の複製・削除</h2><div class="tk-del">${
+      ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会の複製・削除</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
       fo
         ? ""
         : ui.tkDel
@@ -339,7 +339,7 @@
     });
     out.push(wd);
     // 男子団体(1複2単): 4校×5人(いつもの名簿と同じく1人ずつ。同じ学校の選手が1チーム)。全部の結果入り
-    const mt = Core.blankEvent(base({ mode: "tournament", type: "team", name: `${tname} 男子団体`, cat: "男子団体", catOrder: 3, games: 3, points: 15, teamFmt: "1d2s", subGames: 3 }));
+    const mt = Core.blankEvent(base({ mode: "tournament", type: "team", name: `${tname} 男子団体`, cat: "男子団体", catOrder: 3, games: 3, points: 15, teamFmt: "1d2s", subGames: 3, teamOrd: 2 })); // teamOrd: 試合は新しい並び(複→単1→単2)で入れる
     SCH.concat(["若松", "千歳"]).forEach((sc, i) => [0, 1, 2, 3, 4].forEach((k) => mt.players.push({ id: `mt${i}_${k}`, name: `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k + 5) % 16]}`, kana: "", school: sc, level: Math.max(1, 5 - Math.floor(i / 2) - (k > 2 ? 1 : 0)), grade: 4 + (k % 2) })));
     Core.buildBracket(mt);
     const lvT = (t) => t.members.reduce((a, id) => a + (mt.players.find((p) => p.id === id) || { level: 3 }).level, 0);

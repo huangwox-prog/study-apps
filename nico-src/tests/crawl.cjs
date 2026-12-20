@@ -38,7 +38,7 @@ let clicks = 0;
       const u0 = JSON.parse(s.ui);
       if (u0.view === "roster") { App.ui.view = "roster"; }
       if (s.cur) App.A["open-event"]({ dataset: { id: s.cur } });
-      const u = JSON.parse(s.ui); ["view", "tab", "pView", "detailMode", "addMode", "taikaiId"].forEach((k) => { if (u[k] !== undefined) App.ui[k] = u[k]; });
+      const u = JSON.parse(s.ui); ["view", "tab", "pView", "detailMode", "addMode", "taikaiId", "tkSecOf", "tkPlanOpen", "tkRecOpen", "tkBulkOpen"].forEach((k) => { if (u[k] !== undefined) App.ui[k] = u[k]; });
       App.render();
     }, s);
     await P.waitForTimeout(150);
@@ -142,11 +142,14 @@ let clicks = 0;
     }),
   };
   // 大会運営(見本の大会)と、その実施種目
-  const tk = (cat) => async () => P.evaluate((cat) => {
+  const tk = (cat, sec) => async () => P.evaluate(([cat, sec]) => {
     App.A["sample-taikai"]();
+    if (sec) { const t = Object.values(App.events()).find((x) => x.tkShell); App.ui.tkSecOf = { [t.taikai.id]: sec }; ["tkPlanOpen", "tkRecOpen", "tkBulkOpen"].forEach((k) => (App.ui[k] = true)); App.render(); }
     if (cat) { const e = Object.values(App.events()).find((x) => x.cat === cat && !x.tkShell); App.A["open-event"]({ dataset: { id: e.id } }); }
-  }, cat);
+  }, [cat, sec]);
   Object.assign(scenarios, { taikai: tk(null), tkS: tk("男子シングルス"), tkD: tk("女子ダブルス"), tkT: tk("男子団体") });
+  // 左のメニューの欄ごと(広い画面では、選んだ欄しか出ないため)
+  if (W >= 800) ["run", "reception", "plan", "bulk", "entry", "share", "print", "settings"].forEach((k) => (scenarios["tk_" + k] = tk(null, k)));
   for (const [name, open] of Object.entries(scenarios)) {
     if (ONLY.length && !ONLY.includes(name)) continue;
     await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForTimeout(300);
@@ -157,7 +160,7 @@ let clicks = 0;
     }
     await P.evaluate(() => { try { localStorage.setItem("nico-welcome-off", "1"); } catch (x) {} });
     await open(); await P.waitForTimeout(300);
-    const tabs = name === "home" || name === "roster" || name === "taikai" ? [null] : await P.evaluate(() => [...document.querySelectorAll('[data-action="tab"]')].map((b) => b.dataset.tab));
+    const tabs = name === "home" || name === "roster" || name === "taikai" || name.startsWith("tk_") ? [null] : await P.evaluate(() => [...document.querySelectorAll('[data-action="tab"]')].map((b) => b.dataset.tab));
     for (const tab of tabs) {
       if (process.env.TAB && tab && tab !== process.env.TAB) continue;
       if (tab) { await P.evaluate((t) => { App.ui.tab = t; App.render(); }, tab); await P.waitForTimeout(200); }
