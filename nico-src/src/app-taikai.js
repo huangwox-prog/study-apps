@@ -151,31 +151,94 @@
       .join("");
     const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id)),
       canShare = !!(window.Cloud && t.shell && !fo && A["coach-open"]);
-    return `${tkNavHTML(t.id, null)}
-    <section class="hero tk-hero${t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length)) ? " tk-live" : ""}">${fo ? `<span class="chip chip-cohost">共同開催(ほかの先生の大会)</span>` : ""}<span class="kicker">大会運営</span>
-      <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
-      <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
-      <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>${t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length)) ? `<button class="btn btn-secondary btn-sm tk-jump" data-action="tk-jump-run">試合の進行へ ↓</button>` : ""}${t.shell && !fo && App.tkInviteHTML ? App.tkInviteHTML(t.shell) : ""}
-    </section>
-    <section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd || fo ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
+    // 広い画面(iPad・パソコン)では左のメニューで欄を切り替える。スマホは今までどおり縦に全部
+    const live = t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length));
+    const parts = [
+      ["kids", `<section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd || fo ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
       <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
-      ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>
-    ${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(見る人・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「閲覧用コード」を選手や保護者に見せると、自分のスマホで全部の実施種目の組み合わせ・試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">閲覧用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}
-    ${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}
-    ${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}
-    ${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}
-    ${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}
-    ${App.tkRunHTML ? App.tkRunHTML(t) : ""}
-    ${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}
-    ${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}
-    <div class="tk-del">${
+      ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>`],
+      ["run", `${App.tkRunHTML ? App.tkRunHTML(t) : ""}`],
+      ["reception", `${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}`],
+      ["plan", `${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}`],
+      ["bulk", `${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}`],
+      ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
+      ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(見る人・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「閲覧用コード」を選手や保護者に見せると、自分のスマホで全部の実施種目の組み合わせ・試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">閲覧用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
+      ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
+      ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会の複製・削除</h2><div class="tk-del">${
       fo
         ? ""
         : ui.tkDel
         ? `<div class="confirm"><b>大会「${esc(t.name)}」を、種目(${t.kids.length}つ)ごと削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="tk-del-yes">削除する</button><button class="btn btn-ghost btn-sm" data-action="tk-del-no">やめる</button></div></div>`
         : `<button class="btn btn-ghost btn-sm" data-action="tk-copy">この大会を複製(来年用)</button><button class="btn btn-ghost btn-sm" data-action="tk-del">この大会を削除</button>`
-    }</div>`;
+    }</div></section>`],
+    ]
+      .filter(([k]) => secKeys(t).includes(k))
+      .map(([k, h]) => [k, h && h.trim() ? h : `<section class="card stack"><h2 style="margin:0">${SEC[k][0]}</h2><p class="faint" style="margin:0">実施種目に選手を入れると、ここに出ます。</p></section>`]);
+    const cur = curSec(t, secKeys(t));
+    return `${tkNavHTML(t.id, null)}${shellHTML(
+      t,
+      cur,
+      null,
+      `<section class="hero tk-hero${live ? " tk-live" : ""}">${fo ? `<span class="chip chip-cohost">共同開催(ほかの先生の大会)</span>` : ""}<span class="kicker">大会運営</span>
+      <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
+      <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
+      <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>${t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length)) ? `<button class="btn btn-secondary btn-sm tk-jump" data-action="tk-jump-run">試合の進行へ ↓</button>` : ""}${t.shell && !fo && App.tkInviteHTML ? App.tkInviteHTML(t.shell) : ""}
+    </section>${parts.map(([k, h]) => `<div class="tk-sec${k === cur ? " is-cur" : ""}" data-sec="${k}">${h}</div>`).join("")}${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}`,
+    )}`;
+  };
+  /* ===== 左のメニュー(iPad・パソコン)。スマホでは出さず、今までどおり縦に並べる ===== */
+  const SEC = {
+    kids: ["大会と実施種目", '<path d="M4 5h16M4 12h16M4 19h10"/>'],
+    run: ["試合の進行", '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3z"/>'],
+    reception: ["受付", '<path d="M5 12l4 4 10-10"/>'],
+    plan: ["タイムテーブル", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
+    bulk: ["名簿の一括入力", '<path d="M4 6h16M4 12h16M4 18h16M9 4v16"/>'],
+    entry: ["Web申込", '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>'],
+    share: ["コード・QR", '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/>'],
+    print: ["印刷・PDF", '<path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M8 14h8v6H8z"/>'],
+    settings: ["複製・削除", '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
+  };
+  function secKeys(t) {
+    const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id)),
+      canShare = !!(window.Cloud && t.shell && !fo && A["coach-open"]);
+    return Object.keys(SEC).filter((k) => !((k === "entry" || k === "bulk" || k === "settings") && fo) && !(k === "entry" && !App.tkEntryHTML) && !(k === "share" && !canShare) && !((k === "print" || k === "plan") && !t.kids.length));
+  }
+  function curSec(t, keys) {
+    // はじめは「大会と実施種目」。試合中の数は「試合の進行」の横に赤い数字で出る
+    const want = (ui.tkSecOf || {})[t.id] || "kids";
+    return keys.includes(want) ? want : "kids";
+  }
+  function shellHTML(t, cur, kidId, inner) {
+    const keys = secKeys(t),
+      ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    const live = (App.tkMatchesOf ? App.tkMatchesOf(t.id) : []).filter((m) => m.live).length;
+    const side = `<nav class="tk-side" aria-label="大会のメニュー"><div class="tk-side-g">${keys
+      .map((k) => `<button class="tk-side-b${!kidId && k === cur ? " on" : ""}" data-action="tk-sec" data-sec="${k}" ${!kidId && k === cur ? 'aria-current="page"' : ""}>${ic(SEC[k][1])}<span>${SEC[k][0]}</span>${k === "run" && live ? `<i class="tk-side-n">${live}</i>` : ""}</button>`)
+      .join("")}</div>${
+      t.kids.length
+        ? `<div class="tk-side-h">実施種目</div><div class="tk-side-g">${t.kids
+            .map((x) => `<button class="tk-side-b tk-side-k${kidId === x.id ? " on" : ""}" data-action="open-event" data-id="${x.id}" ${kidId === x.id ? 'aria-current="page"' : ""}><span>${esc(x.cat || x.name)}</span><small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></button>`)
+            .join("")}</div>`
+        : ""
+    }</nav>`;
+    return `<div class="tk-shell${kidId ? " is-kid" : ""}" data-cur="${kidId ? "kid" : cur}">${side}<div class="tk-main">${inner}</div></div>`;
+  }
+  A["tk-sec"] = (b) => {
+    const cev = App.ev && App.ev(),
+      tid = (ui.view === "taikai" && ui.taikaiId) || (cev && cev.taikai && cev.taikai.id) || ui.taikaiId;
+    ui.tkSecOf = Object.assign({}, ui.tkSecOf, { [tid]: b.dataset.sec });
+    // 左のメニューで選んだ欄は、折りたたまずに開いて出す
+    if (b.dataset.sec === "plan") ui.tkPlanOpen = true;
+    if (b.dataset.sec === "reception") ui.tkRecOpen = true;
+    if (b.dataset.sec === "bulk") ui.tkBulkOpen = true;
+    if (ui.view !== "taikai") return A["open-taikai"]({ dataset: { id: tid } });
+    render();
+    window.scrollTo(0, 0);
+  };
+  App.tkWrapKid = (e, inner) => {
+    const t = info(e.taikai.id);
+    return t ? `${tkNavHTML(t.id, e.id)}${shellHTML(t, null, e.id, inner)}` : inner;
   };
   /* 大会の画面・種目の画面のいちばん上: パンくず(はじめの画面 › 大会 › 種目)と、種目を切り替えるタブ */
   function tkNavHTML(tid, curId) {
@@ -199,7 +262,7 @@
       e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
     }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
-  App.taikaiBackHTML = (e) => tkNavHTML(e.taikai.id, e.id) + modeBarHTML(e) + App.tkPlayerHTML(e);
+  App.taikaiBackHTML = (e) => modeBarHTML(e) + App.tkPlayerHTML(e);
 
   const setAll = (fn) => {
     const t = info(ui.taikaiId);

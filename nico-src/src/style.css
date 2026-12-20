@@ -6995,14 +6995,44 @@ body.board-on { overflow: hidden; }
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
   }
 }
+/* ===== 大会: 左のメニュー(iPad・パソコン)。スマホは今までどおり縦に全部 ===== */
+.tk-shell, .tk-main, .tk-sec { display: contents; }
+.tk-side { display: none; }
 /* スマホ: 試合が始まったら、当日いちばん使う「試合の進行」を大会名のすぐ下に出す */
-@media (max-width: 760px) {
-  .page:has(> .tk-hero.tk-live) > .tk-crumb,
-  .page:has(> .tk-hero.tk-live) > .tk-tabs,
-  .page > .tk-hero.tk-live { order: -2; }
-  .page > .tk-hero.tk-live ~ .run { order: -1; }
+@media (max-width: 799px) {
+  .page:has(.tk-hero.tk-live) > .tk-crumb,
+  .page:has(.tk-hero.tk-live) > .tk-tabs { order: -3; }
+  .tk-main > .tk-hero.tk-live { order: -2; }
+  .tk-main:has(> .tk-hero.tk-live) > .tk-sec[data-sec="run"] > * { order: -1; }
   .tk-hero.tk-live .tk-jump { display: none; }
 }
+@media (min-width: 800px) {
+  .tk-shell { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .tk-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .tk-sec { display: block; }
+  .tk-sec > * + * { margin-top: 22px; }
+  .tk-shell:not(.is-kid) .tk-sec:not(.is-cur) { display: none; }
+  .tk-shell:not([data-cur="kids"]):not(.is-kid) .tk-hero { display: none; }
+  .tk-shell .tk-jump { display: none; }
+  .page:has(> .tk-shell) > .tk-tabs { display: none; }
+  .tk-side { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 10px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border-soft); }
+  .tk-side-g { display: flex; flex-direction: column; gap: 2px; }
+  .tk-side-h { margin: 12px 10px 4px; font-size: 0.74rem; font-weight: 750; letter-spacing: 0.06em; color: var(--text-tertiary); }
+  .tk-side-b { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 14px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 650; text-align: left; cursor: pointer; }
+  .tk-side-b svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tk-side-b span { flex: 1; min-width: 0; line-height: 1.3; }
+  .tk-side-b:hover { background: var(--accent-soft); color: var(--text); }
+  .tk-side-b.on { background: var(--accent); color: var(--accent-text); }
+  .tk-side-k { flex-wrap: wrap; row-gap: 0; }
+  .tk-side-k small { flex-basis: 100%; font-size: 0.72rem; font-weight: 600; opacity: 0.75; }
+  .tk-side-n { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; font-size: 0.75rem; font-weight: 800; background: var(--error); color: #fff; }
+  .tk-side-b.on .tk-side-n { background: #fff; color: var(--accent); }
+}
+@media (min-width: 800px) and (max-width: 1023px) {
+  .tk-shell { grid-template-columns: 176px minmax(0, 1fr); gap: 16px; }
+  .tk-side-b { padding: 8px 10px; gap: 8px; font-size: 0.86rem; }
+}
+@media print { .tk-side { display: none !important; } .tk-shell, .tk-main, .tk-sec { display: contents !important; } }
 
 /* リーグで途中棄権した人(BWFどおり成績を消す設定のとき) */
 .hoshi tr.is-out td { opacity: 0.5; }

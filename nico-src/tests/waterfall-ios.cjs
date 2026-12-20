@@ -103,9 +103,15 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     await tap('[data-action="print-scoresheets"]');
     ok(await p.evaluate(() => window.__printed === 1 && document.querySelectorAll("#print-area .ss-page").length >= 7), `${dev}: 審判用紙を印刷(まだの試合ぶん)`);
     await p.evaluate(() => { window.dispatchEvent(new Event("afterprint")); });
-    // 4. タブで女子ダブルスへ
-    await tap(".tk-tabs .tab:nth-child(3)");
-    ok(await p.evaluate(() => App.ev() && App.ev().cat === "女子ダブルス"), `${dev}: 種目のタブで女子ダブルスへ`);
+    // 4. 女子ダブルスへ(iPad は左のメニュー、iPhone は上のタブ)
+    if (dev === "ipad") {
+      ok(await p.isVisible(".tk-side") && !(await p.isVisible(".tk-tabs")), `${dev}: 左のメニューが出て、上のタブは出ない`);
+      await tap('.tk-side-k:has-text("女子ダブルス")');
+    } else {
+      ok(!(await p.isVisible(".tk-side")), `${dev}: スマホは左のメニューを出さない`);
+      await tap(".tk-tabs .tab:nth-child(3)");
+    }
+    ok(await p.evaluate(() => App.ev() && App.ev().cat === "女子ダブルス"), `${dev}: 女子ダブルスへ移れる`);
     await tap('[data-action="tk-mode"][data-v="league"]');
     ok(await p.evaluate(() => App.ev().mode === "league"), `${dev}: 対戦方式をリーグ戦に変えられる`);
     await p.evaluate(() => { const e = App.ev(); const sc = ["桜ヶ丘", "青葉台", "若葉", "緑ヶ丘"]; for (let i = 0; i < 16; i++) e.players.push({ id: "w" + i, name: "女子" + i, school: sc[(i >> 1) % 4], level: 3 }); for (let i = 0; i < 8; i++) e.pairs.push({ id: "wp" + i, a: "w" + 2 * i, b: "w" + (2 * i + 1), level: 3 }); App.Store.save(e); App.render(); });
