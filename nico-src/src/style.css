@@ -7087,6 +7087,35 @@ body.board-on { overflow: hidden; }
 .share-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 /* 小さいスマホ: ヘッダーの右のボタンがはみ出さないように折り返す */
 @media (max-width: 420px) { .nav-right { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; min-width: 0; max-width: 100%; } }
-/* 練習試合: 対戦の画面のいちばん上の「会場用の大きな表示」「届いた点数」 */
+/* 練習試合: 対戦の画面のいちばん上の「会場用の大きな表示」「届いた点数」。角はふつうの長方形(丸めない) */
 .p-tools { gap: 8px; flex-wrap: wrap; margin: 0 0 6px; }
-.p-tools + .inlog { margin-bottom: 8px; }
+.p-tools .btn { border-radius: 6px; }
+.p-tools + .inlog { margin-bottom: 8px; border-radius: 6px; }
+/* 練習試合の会場用の大きな表示: 遠くから読めるように、ゆったり・大きく。角は丸めない */
+.p-board { padding: 3vh 4vw; font-size: clamp(15px, 1.25vw, 26px); }
+.p-board .pb-head { display: flex; align-items: center; gap: 2vw; padding-bottom: 1.5vh; border-bottom: 2px solid rgba(255, 255, 255, 0.2); }
+.p-board .pb-head b { font-size: 1.4em; flex: 1; min-width: 0; }
+.p-board .pb-clock { font-size: 1.6em; font-variant-numeric: tabular-nums; opacity: 0.85; }
+.p-board .pb-x { background: rgba(255, 255, 255, 0.14); color: #fff; border: 0; border-radius: 4px; padding: 0.5em 1em; font-size: 0.8em; cursor: pointer; }
+.p-board .pb-h { margin: 4vh 0 1.6vh; font-size: 1.15em; color: #ffb35c; }
+.p-board .pb-h span { color: #fff; opacity: 0.8; margin-left: 0.6em; font-weight: 700; }
+.p-board .pb-courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 23em), 1fr)); gap: 1.6vh 1.4vw; }
+.p-board .pb-court { display: grid; grid-template-columns: auto 1fr; gap: 0.4em 1em; align-items: center; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 0.9em 1.1em; }
+.p-board .pb-no { font-size: 2.6em; font-weight: 900; line-height: 1; text-align: center; min-width: 1.6em; color: #ffb35c; }
+.p-board .pb-no small { display: block; font-size: 0.26em; font-weight: 700; color: #fff; opacity: 0.7; margin-bottom: 0.3em; }
+.p-board .pb-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.8em; align-items: center; }
+.p-board .pb-side { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
+.p-board .pb-side b { font-size: 1.05em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-board .pb-side small { font-size: 0.7em; opacity: 0.7; }
+.p-board .pb-mid { font-size: 0.85em; opacity: 0.75; text-align: center; white-space: nowrap; display: flex; flex-direction: column; }
+.p-board .pb-mid b { font-size: 1.1em; opacity: 1; font-variant-numeric: tabular-nums; }
+.p-board .pb-sub { grid-column: 1 / -1; font-size: 0.7em; opacity: 0.6; }
+.p-board .pb-next { width: 100%; border-collapse: collapse; }
+.p-board .pb-next td { padding: 1.2vh 1vw; border-top: 1px solid rgba(255, 255, 255, 0.14); vertical-align: middle; }
+.p-board .pb-next tr:last-child td { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.p-board .pb-num { width: 5em; font-weight: 900; font-size: 1.1em; white-space: nowrap; }
+.p-board .pb-num small { display: block; font-size: 0.6em; font-weight: 700; opacity: 0.7; }
+.p-board .pb-taiv { width: 2em; text-align: center; opacity: 0.6; }
+.p-board .pb-empty { opacity: 0.6; margin: 0; }
+.p-board .pb-next { max-width: 52em; font-size: inherit; }
+.p-board .pb-next td { font-size: 1em; }

@@ -59,18 +59,34 @@
     const live = list.filter((x) => x.live).sort((x, y) => (x.m.ct || "").localeCompare(y.m.ct || "", "ja", { numeric: true }) || x.ri - y.ri || x.mi - y.mi);
     // 次の試合: いま試合中の回転(なければ、終わった試合がある最後の回転)から先の、まだ始まっていない試合。前の回転で点数を入れ忘れた試合は出さない
     const cur = Math.max(0, ...list.filter((x) => x.live).map((x) => x.ri), ...(live.length ? [] : list.filter((x) => x.done).map((x) => x.ri)));
-    const next = list.filter((x) => !x.live && !x.done && x.ri >= cur).slice(0, 8);
-    const who = (ids) => `<span class="bd-p"><b>${esc(names(e, ids))}</b><small>${esc(schools(e, ids))}</small></span>`;
-    return `<div class="bd-in"><header class="bd-head"><b>${esc(e.name)}</b><span class="bd-clock">${hm(Date.now())}</span><button class="bd-x" data-action="pboard-close" aria-label="閉じる">閉じる ✕</button></header>
-      <div class="bd-courts">${
-        live
+    const next = list.filter((x) => !x.live && !x.done && x.ri >= cur).slice(0, 6);
+    // 1人ずつ1行。学校は名前の下
+    const side = (ids, cls) => `<div class="pb-side ${cls}">${(ids || []).filter((x) => x && pmOf(e)[x]).map((x) => `<b>${esc(pmOf(e)[x].name)}</b>`).join("")}<small>${esc(schools(e, ids))}</small></div>`;
+    const kind = (x) => (x.a.length === 2 || x.b.length === 2 ? "ダブルス" : "シングルス");
+    const liveHTML = live.length
+      ? `<div class="pb-courts">${live
           .map((x) => {
             const pt = ptsText(e, x.m);
-            return `<div class="bd-court"><div class="bd-no">${esc(x.m.ct || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.title)}${pt ? ` · ${esc(pt)}` : ""}</span><div class="bd-vs">${who(x.a)}<i>対</i>${who(x.b)}</div></div></div>`;
+            return `<div class="pb-court"><div class="pb-no"><small>コート</small>${esc(x.m.ct || "−")}</div><div class="pb-vs">${side(x.a, "")}<span class="pb-mid">${pt ? pt.split("、").map((g) => `<b>${esc(g)}</b>`).join("") : "対"}</span>${side(x.b, "")}</div><div class="pb-sub">${esc(Core.roundTitle(e, x.ri))} ${x.mi + 1}番 · ${kind(x)}</div></div>`;
           })
-          .join("") || `<p class="bd-empty">いま試合中のコートはありません</p>`
-      }</div>
-      ${next.length ? `<h3 class="bd-h">次の試合</h3><ol class="bd-next">${next.map((x) => `<li><span class="bd-cat">${esc(x.title)}${x.m.ct ? ` · ${esc(x.m.ct)}コート` : ""}</span> ${who(x.a)}<i>対</i>${who(x.b)}</li>`).join("")}</ol>` : ""}</div>`;
+          .join("")}</div>`
+      : `<p class="pb-empty">いま試合中のコートはありません</p>`;
+    // 次の試合は、回転ごとに見出しを付けて表にする
+    const groups = [];
+    next.forEach((x) => {
+      const g = groups.at(-1);
+      if (g && g.ri === x.ri) g.list.push(x);
+      else groups.push({ ri: x.ri, list: [x] });
+    });
+    const nextHTML = groups
+      .map(
+        (g) => `<h3 class="pb-h">次の試合 <span>${esc(Core.roundTitle(e, g.ri))}</span></h3><table class="pb-next"><tbody>${g.list
+          .map((x) => `<tr><td class="pb-num">${x.mi + 1}番${x.m.ct ? `<small>${esc(x.m.ct)}コート</small>` : ""}</td><td>${side(x.a, "")}</td><td class="pb-taiv">対</td><td>${side(x.b, "")}</td></tr>`)
+          .join("")}</tbody></table>`
+      )
+      .join("");
+    return `<div class="bd-in"><header class="pb-head"><b>${esc(e.name)}</b><span class="pb-clock">${hm(Date.now())}</span><button class="pb-x" data-action="pboard-close" aria-label="閉じる">閉じる ✕</button></header>
+      <h3 class="pb-h">いま試合中</h3>${liveHTML}${nextHTML}</div>`;
   }
   function boardDraw() {
     const el = document.getElementById("p-board");
@@ -81,7 +97,7 @@
     if (!el) {
       el = document.createElement("div");
       el.id = "p-board";
-      el.className = "tk-board";
+      el.className = "tk-board p-board";
       document.body.appendChild(el);
     }
     boardDraw();

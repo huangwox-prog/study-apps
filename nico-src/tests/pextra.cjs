@@ -35,8 +35,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.evaluate(() => { dispatchEvent(new Event("afterprint")); App.ui.pOpen = null; App.render(); });
   // 大きな表示
   await p.click('[data-action="pboard-open"]'); await p.waitForTimeout(200);
-  const bd = await p.evaluate(() => { const b = document.getElementById("p-board"); return b ? { courts: b.querySelectorAll(".bd-court").length, next: b.querySelectorAll(".bd-next li").length, txt: b.textContent } : null; });
-  ok(bd && bd.courts >= 1 && /3コート/.test(bd.txt.replace(/\s/g, "")) && bd.next > 0 && bd.next <= 8, `大きな表示: 試合中のコートと次の試合 (${bd && bd.courts}コート・次${bd && bd.next})`);
+  const bd = await p.evaluate(() => { const b = document.getElementById("p-board"); return b ? { courts: b.querySelectorAll(".pb-court").length, next: b.querySelectorAll(".pb-next tr").length, txt: b.textContent } : null; });
+  ok(bd && bd.courts >= 1 && /コート3/.test(bd.txt.replace(/\s/g, "")) && bd.next > 0 && bd.next <= 6, `大きな表示: 試合中のコートと次の試合 (${bd && bd.courts}コート・次${bd && bd.next})`);
   await p.screenshot({ path: "/tmp/pboard.png" });
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   ok(await p.$("#p-board") == null, "Escで閉じる");
