@@ -43,7 +43,7 @@
       <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
         : ""
     }
-    ${left ? welcomeHTML() : ""}${shareAppHTML()}${accountHTML()}${legalFooter()}`;
+    ${left ? welcomeHTML() : ""}${accountHTML()}${legalFooter()}`;
     }
     const old = list.filter(isLegacy),
       cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
@@ -53,7 +53,7 @@
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}
-    ${welcomeHTML()}${shareAppHTML()}${accountHTML()}${legalFooter()}`;
+    ${welcomeHTML()}${accountHTML()}${legalFooter()}`;
   }
   /* はじめての人だけ: 最初の対戦表までの3ステップ。見本以外を1つでも作ったら、または「閉じる」で出なくなる */
   const lsGet = (k) => {
@@ -198,14 +198,8 @@
     const u = "https://huangwox-prog.github.io/study-apps/loveall/";
     return `<p class="legal-foot"><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望・アイデアを送る</button>` : ""}</p>`;
   }
-  /* ほかの先生に紹介する: アドレスのコピー・紹介文のコピー・LINE・メール・スマホの「共有」 */
+  /* 紹介(拡散)ボタン: スマホ・iPad は「共有」の画面、パソコンはアドレスをコピー */
   const APP_URL = "https://nico-system.com/";
-  const APP_PITCH = `練習試合や大会の対戦表を自動で作れる「にこシステム」です。名前とランクを入れてボタンを押すだけで対戦表ができます。大会のリーグ戦・トーナメント・団体戦にも使えます。iPadやスマホからも使えます。\n${APP_URL}`;
-  function shareAppHTML() {
-    const canShare = typeof navigator !== "undefined" && !!navigator.share;
-    return `<section class="card share-app" aria-label="ほかの先生に紹介する"><div class="share-app-t"><h3 style="margin:0">ほかの先生に紹介する</h3><p class="faint" style="margin:0">気に入ったら、ほかの先生にも教えてください。</p></div>
-    <div class="share-app-b">${canShare ? `<button class="btn btn-primary btn-sm" data-action="app-share">共有する</button>` : ""}<a class="btn btn-sm share-line" href="https://line.me/R/share?text=${encodeURIComponent(APP_PITCH)}" target="_blank" rel="noopener">LINEで送る</a><a class="btn btn-secondary btn-sm" href="mailto:?subject=${encodeURIComponent("にこシステムの紹介")}&body=${encodeURIComponent(APP_PITCH)}">メールで送る</a><button class="btn btn-secondary btn-sm" data-action="app-copy" data-k="url">アドレスをコピー</button><button class="btn btn-secondary btn-sm" data-action="app-copy" data-k="pitch">紹介文をコピー</button></div></section>`;
-  }
   const copyText = async (t) => {
     try {
       await navigator.clipboard.writeText(t);
@@ -227,18 +221,17 @@
       }
     }
   };
-  App.A["app-copy"] = async (b) => {
-    const pitch = b.dataset.k === "pitch";
-    const ok = await copyText(pitch ? APP_PITCH : APP_URL);
-    toast(ok ? (pitch ? "紹介文をコピーしました。LINEやメールに貼り付けて送れます" : "アドレスをコピーしました") : `コピーできませんでした。${APP_URL} を手で送ってください`);
-  };
   App.A["app-share"] = async () => {
-    try {
-      await navigator.share({ title: "にこシステム", text: APP_PITCH.replace(APP_URL, "").trim(), url: APP_URL });
-    } catch (e) {
-      if (e && e.name === "AbortError") return; // 途中でやめた
-      App.A["app-copy"]({ dataset: { k: "pitch" } });
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "にこシステム", url: APP_URL });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return; // 途中でやめた
+      }
     }
+    const ok = await copyText(APP_URL);
+    toast(ok ? "アドレスをコピーしました" : `コピーできませんでした。${APP_URL} を送ってください`);
   };
   /* ログインしているときだけ:アカウントとログアウト、ログイン前のデータの取り込み */
   function accountHTML() {

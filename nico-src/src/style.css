@@ -7082,10 +7082,8 @@ body.board-on { overflow: hidden; }
 .venue-t select { min-width: 7.5em; }
 .venue-f { margin: 2px 0 0; flex-wrap: wrap; }
 @media (max-width: 600px) { .venue-t td.faint { display: none; } .venue-t th:nth-child(2) { display: none; } }
-/* ほかの先生に紹介する */
-.share-app { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; }
-.share-app-b { display: flex; flex-wrap: wrap; gap: 8px; }
-.share-line { background: #06c755; color: #fff; border-color: transparent; }
-.share-line:hover { background: #05b34c; color: #fff; }
-@media (max-width: 600px) { .share-app-b { width: 100%; } .share-app-b .btn { flex: 1 1 calc(50% - 8px); justify-content: center; } }
-.share-app-b a.btn { text-decoration: none; }
+/* 紹介(拡散)ボタン: ヘッダーの小さな共有アイコン */
+.share-btn { padding: 7px 10px; }
+.share-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+/* 小さいスマホ: ヘッダーの右のボタンがはみ出さないように折り返す */
+@media (max-width: 420px) { .nav-right { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; min-width: 0; max-width: 100%; } }
