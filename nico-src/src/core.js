@@ -934,6 +934,21 @@ const Core = (() => {
      第1シード=一番上、第2シード=一番下。3・4 は上半分の一番下と下半分の一番上(どちらに入るかは抽選)。
      5〜8 は4つに分けたそれぞれの、まだシードのない端(抽選)、9〜16 は8つに分けた端(抽選)…と続ける。
      最後の段は「1回戦の相手の枠」。不戦勝(人数が足りない枠)は、上のシードの相手から順に入る */
+  /* 抽選の順番を、上の山・下の山へ交互に(さらにその中も交互に)。
+     5・6シードが同じ山に入ると、不戦勝(弱い順位の相手)が片方の山にかたよるので、それを防ぐ */
+  function spreadDraw(items, lo, size, rand) {
+    if (items.length <= 1 || size < 2) return items;
+    const half = size / 2,
+      top = spreadDraw(items.filter((x) => x.at < lo + half), lo, half, rand),
+      bot = spreadDraw(items.filter((x) => x.at >= lo + half), lo + half, half, rand);
+    const [a, b] = rand() < 0.5 ? [top, bot] : [bot, top],
+      out = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if (i < a.length) out.push(a[i]);
+      if (i < b.length) out.push(b[i]);
+    }
+    return out;
+  }
   function drawRanks(N, rand) {
     const rankAt = new Array(N).fill(0);
     if (N === 1) return [1];
@@ -949,7 +964,7 @@ const Core = (() => {
       }
       // いちばん下の段(1回戦の相手)は、弱い順位から強いシードの相手に(第1シードの相手が最後の順位=不戦勝になりやすい)。それ以外は抽選
       if (size === 2) news.sort((a, b) => b.by - a.by);
-      else shuffle(news, rand);
+      else news.splice(0, news.length, ...spreadDraw(shuffle(news, rand), 0, N, rand));
       news.forEach((x) => (rankAt[x.at] = next++));
     }
     return rankAt;

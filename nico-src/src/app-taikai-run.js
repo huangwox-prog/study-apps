@@ -363,8 +363,10 @@
       if (x && App.tkRefFix && App.tkRefFix(x)) App.Store.save(e);
       if (x && App.tkCallText) (ui.tkCall = App.tkCallText(x)), (ui.tkCallKey = e.id + "|" + k);
       render();
-      const clash = App.tkCourtClash(e, k);
-      if (clash) toast(`${v}コートは、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
+      const clash = App.tkCourtClash(e, k),
+        warn = [...((b.closest(".run-row") || document.createElement("i")).querySelectorAll(".busy-chip"))].map((c) => c.textContent.trim()).filter(Boolean);
+      if (!clash && warn.length) toast(`${v ? v + "コートで" : ""}試合開始にしました。ただし ${warn.join(" / ")}`, 8000);
+      else if (clash) toast(`${v}コートは、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
       else toast(v ? `${v}コートで試合開始にしました` : "試合開始にしました(コート番号はあとからでも入れられます)");
     },
     "run-open": (b) => {
@@ -570,7 +572,7 @@
     return Object.values(byCat).map((g) => ({ ...g, kid: t.kids.find((x) => x.cat === g.c.cat && (x.type === g.c.type || (g.c.type === "singles" && x.type === "singles"))) || null }));
   }
   const SAMPLE_ROWS = [
-    ["名前", "学校", "種目", "ペアの相手", "ランク"],
+    ["名前", "学校", "種目", "ペアの相手", "ランク(5が強い)"],
     ["佐藤 大翔", "桜ヶ丘", "男子S", "", "4"],
     ["鈴木 蓮", "桜ヶ丘", "男子S・男子D", "田中 陸", "3"],
     ["田中 陸", "桜ヶ丘", "男子D", "鈴木 蓮", "3"],
@@ -584,7 +586,7 @@
     const ex = `<div class="table-wrap"><table class="bulk-ex"><thead><tr><th></th>${["A", "B", "C", "D", "E"].map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${SAMPLE_ROWS.map((r, i) => `<tr><th>${i + 1}</th>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     return `<details class="card bulk" ${ui.tkBulkOpen ? "open" : ""} data-bulk><summary><h2 style="margin:0;display:inline">名簿をExcelから一度に入れる</h2> <span class="faint">全部の種目の選手を、1回で入れられます(種目ごとに入れるなら使わなくて大丈夫です)</span></summary>
       <ol class="bulk-steps">
-        <li><b>Excelでこの形の表を作る</b><span class="faint">1人1行。種目は「男子S」「女子D」「混合D」「男子団体」などでOK。2種目に出る人は「男子S・男子D」。ダブルスは「ペアの相手」に名前を書くと組になります。ランク(1〜5)は空でもかまいません。</span>${ex}
+        <li><b>Excelでこの形の表を作る</b><span class="faint">1人1行。種目は「男子S」「女子D」「混合D」「男子団体」などでOK。2種目に出る人は「男子S・男子D」。ダブルスは「ペアの相手」に名前を書くと組になります。<b>ランクは1〜5で、5がいちばん強い</b>です(シードや組み合わせに使います)。空なら3になります。</span>${ex}
           <div class="row"><button class="btn btn-secondary btn-sm" data-action="tk-bulk-tpl">この形のExcel(ひな形)をダウンロード</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-sample">見本を下に入れてみる</button></div></li>
         <li><b>表を選んでコピーし、ここに貼る</b>
           <textarea class="input" id="tk-bulk" data-input="tk-bulk" rows="5" style="width:100%" placeholder="ここに貼り付け(Ctrl+V)">${esc(txt)}</textarea></li>
@@ -595,7 +597,7 @@
     if (!parsed.rows.length && !parsed.bad.length) return `<p class="faint" style="margin:0">貼ると、ここに「どの種目に誰が入るか」が出ます。</p>`;
     const list = parsed.rows
       .slice(0, 30)
-      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td></tr>`)
+      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td><td>ランク${esc(String(r.level))}</td></tr>`)
       .join("");
     return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
       <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}

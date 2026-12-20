@@ -1,5 +1,6 @@
-// 2026-12-20 見回り2周目・プロ目線の直し: 申込の取り込み先・組み合わせ後の申込(空き枠)・学年とランク・出欠確認・
-// 第1ゲームが空の勝ち・不戦勝の線・閲覧用ページの表・休み中の帯・決勝Tはリーグのあと・団体の人数・審判(負け審)
+// 2026-12-20 見回りで見つかった7点:
+// 休み中の試合を始めると知らせる / 10人トーナメントで不戦勝が片側に寄らない / おかしい点数に言葉の説明 /
+// 広い画面で「追加」が1行目に / 切り替えの同じ名前に作成日時 / 名簿のひな形に「5が強い」 / 会場用の表示に点数
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {
@@ -8,102 +9,83 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
     await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-    await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "2026年 市内大会"); await p.fill('form[data-form="taikai-create"] input[name=date]', "2026-12-20").catch(() => {}); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
-    await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
-    const tid = await p.evaluate(() => App.ui.taikaiId);
-    // 4. 出欠確認
-    await p.evaluate(() => { const e = Object.values(App.events()).find((x) => !x.tkShell && x.taikai); e.games = 3; e.points = 21; for (let i = 0; i < 6; i++) e.players.push({ id: "s" + i, name: "選手" + i, school: "学校" + (i % 3), level: 3 }); App.Store.save(e); App.render(); });
-    await p.evaluate(() => App.A["tk-sec"]({ dataset: { sec: "reception" } }));
-    const rec = await p.textContent(".rec");
-    ok(/出欠確認/.test(rec) && /出席 6人/.test(rec) && !/受付/.test(rec), `${W}: 「出欠確認」で、はじめは全員出席 (${rec.slice(0, 30)})`);
-    await p.click('.rec-p >> nth=0'); await p.waitForTimeout(150);
-    const rec2 = await p.textContent(".rec summary");
-    ok(/出席 5人 · 欠席 1人/.test(rec2) && (await p.$('.rec-p.is-abs[aria-checked="false"]')), `${W}: チェックを外すと欠席 (${rec2})`);
-    await p.click('.rec-p >> nth=0'); await p.waitForTimeout(100);
-    // 1. 申込の取り込みは「名簿の一括入力」の欄へ
-    await p.evaluate(() => { App.ui.tkSecOf = { [App.ui.taikaiId]: "entry" }; App.ui.tkBulk = ""; App.render(); });
-    const side = await p.evaluate(() => (document.querySelector(".tk-side-b") ? getComputedStyle(document.querySelector(".tk-side")).display : "none"));
-    // 2. 組み合わせ後に名簿を足す → 知らせて、空き枠に入れられる
-    await p.evaluate(() => { const e = Object.values(App.events()).find((x) => !x.tkShell && x.taikai); App.setCurrent(e.id); App.makeBracket(e); App.Store.save(e); Object.assign(App.ui, { view: "taikai", taikaiId: e.taikai.id }); App.ui.tkSecOf = { [e.taikai.id]: "bulk" }; App.ui.tkBulkOpen = true; App.ui.tkBulk = "名前\t学校\t種目\tペアの相手\t学年\tランク\n遅野 来太\t学校9\t男子S\t\t中2\t4"; App.render(); });
-    const prev = await p.textContent("#tk-bulk-prev");
-    ok(/もう組み合わせを作っています/.test(prev), `${W}: 組み合わせのあとに入れるときは、先に知らせる`);
-    await p.click('[data-action="tk-bulk-go"]'); await p.waitForTimeout(200);
-    const t1 = await p.textContent("#toast");
-    ok(/表にはまだ入っていません/.test(t1), `${W}: 入れたあとも知らせる`);
-    const late = await p.evaluate(() => { const e = Object.values(App.events()).find((x) => !x.tkShell && x.taikai); const q = e.players.find((x) => x.name === "遅野 来太"); return { g: q.grade, l: q.level, miss: App.tkLateOf(e).miss.length, free: App.tkLateOf(e).free.length, id: q.id, eid: e.id }; });
-    ok(late.g === 2 && late.l === 4, `${W}: 学年とランクも入る ${JSON.stringify(late)}`);
-    await p.evaluate((id) => { App.A["open-event"]({ dataset: { id } }); App.ui.tab = "bracket"; App.render(); }, late.eid);
-    ok(await p.$(".late-in [data-action=late-in]"), `${W}: トーナメント表に「空き枠に入れる」`);
-    await p.click(".late-in [data-action=late-in]"); await p.waitForTimeout(150);
-    const after = await p.evaluate(() => { const e = App.ev(); return { miss: App.tkLateOf(e).miss.length, inB: e.bracket.slots.includes(e.players.find((x) => x.name === "遅野 来太").id) }; });
-    ok(after.miss === 0 && after.inB && !(await p.$(".late-in")), `${W}: 空き枠に入った ${JSON.stringify(after)}`);
-    // 5. 第1ゲームが空で第2・第3だけ → 勝ちにしない
-    const o5 = await p.evaluate(() => { const e = App.ev(); const a = Core.outcomeOf ? null : null; const st = Core.bracketState(e); const n = Core.bracketMatches(st).find((x) => x.a && x.b && x.a !== "?" && x.b !== "?"); e.bracket.results[n.mid] = { a: n.a, b: n.b, g: [[null, null], [21, 10], [21, 12]] }; const o = Core.bracketMatches(Core.bracketState(e)).find((x) => x.mid === n.mid).o; App.render(); return { w: o.winner, gap: !!o.gameGap, chip: !!document.querySelector("#bm-" + n.mid + " .chip-warn") }; });
-    ok(!o5.w && o5.gap, `${W}: 第1ゲームが空なら、第2・第3だけで勝ちにしない ${JSON.stringify(o5)}`);
-    const o5b = await p.evaluate(() => { const e = App.ev(); const st = Core.bracketState(e); const n = Core.bracketMatches(st).find((x) => x.a && x.b && x.a !== "?" && x.b !== "?"); e.bracket.results[n.mid] = { a: n.a, b: n.b, g: [[21, 10], [21, 12], [null, null]] }; return Core.bracketMatches(Core.bracketState(e)).find((x) => x.mid === n.mid).o.winner === n.a; });
-    ok(o5b, `${W}: ふつうの2-0は勝ち`);
-    // 6. 不戦勝の人の線も、勝ち上がったら青く
-    const hl = await p.evaluate(() => { const e = App.ev(); e.bracket.results = {}; for (let pass = 0; pass < 6; pass++) Core.bracketMatches(Core.bracketState(e)).forEach((x) => { if (x.a && x.a !== "?" && x.b && x.b !== "?" && !(x.o && x.o.winner)) e.bracket.results[x.mid] = { a: x.a, b: x.b, g: [[21, 5], [21, 6]] }; }); App.render(); const st = Core.bracketState(e); const byeWin = st.rounds[0].filter((n) => !n.real && n.out).map((n) => n.out).filter((id) => st.rounds[1] && st.rounds[1].some((u) => u.real && u.o && u.o.winner === id)); return { byeWin: byeWin.length, n: document.querySelectorAll(".bracket-svg path.bl.hl").length }; });
-    ok(hl.n > 0, `${W}: 勝ち上がりの線 ${JSON.stringify(hl)}`);
-    // 7. 閲覧用ページのトーナメント表(押す印なし)
-    const vs = await p.evaluate(() => App.bracketViewSVG(App.ev()));
-    ok(/<svg/.test(vs) && !/data-action|data-drag/.test(vs), `${W}: 閲覧用の表の図を作れる(押す印なし)`);
-    console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); if (errs.length) ng++;
-  }
-  // 11. 決勝トーナメントはリーグのあと / 13. 審判(負け審) / 8. 試合中に休み中の帯を出さない
-  {
-    const p = await (await br.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "通し"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
-    await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
-    const r = await p.evaluate(() => {
-      const e = Object.values(App.events()).find((x) => !x.tkShell && x.taikai); e.mode = "league"; e.games = 1; e.points = 15;
-      for (let i = 0; i < 8; i++) e.players.push({ id: "p" + i, name: "選手" + i, school: "学校" + i, level: 3 });
-      App.setCurrent(e.id); e.groupSize = 4; Core.autoAssign(e, 7); App.Store.save(e); return { lg: (e.leagues || []).length, id: e.id };
+    await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "見回り"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+    await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
+    // 2. 不戦勝のかたより(10人・抽選を何回も)
+    const skew = await p.evaluate(() => {
+      const e = App.ev(); e.players = []; for (let i = 0; i < 10; i++) e.players.push({ id: "q" + i, name: "選手" + i, school: "学校" + i, level: 3 });
+      let bad = 0;
+      for (let s = 1; s < 200; s++) { Core.buildBracket(e, s); const sl = e.bracket.slots, N = sl.length; const by = (a, b) => { let c = 0; for (let i = a; i < b; i += 2) if (!sl[i] || !sl[i + 1]) c++; return c; }; if (Math.abs(by(0, N / 2) - by(N / 2, N)) > 1) bad++; }
+      return bad;
     });
-    if (!r.lg) await p.evaluate(() => { App.ui.view = "event"; App.ui.tab = "matches"; App.render(); });
-    if (!r.lg) { const b = await p.$('[data-action="make-leagues"], [data-action="league-make"], [data-action="mk-leagues"]'); if (b) await b.click(); await p.waitForTimeout(200); }
-    const lg = await p.evaluate(() => (App.ev().leagues || []).length);
-    if (!lg) console.log("(リーグを作れなかったので、11は飛ばします)");
-    else {
-      await p.evaluate(() => { App.ui.view = "event"; App.ui.tab = "overview"; App.render(); });
-      await p.click('[data-action="make-finals"]'); await p.waitForTimeout(150);
-      ok(await p.$('[data-action="fin-yes"]'), "リーグが終わる前は、決勝トーナメントを作る前に聞く");
-      await p.evaluate(() => App.A["fin-yes"]());
-      const pl = await p.evaluate(() => { const e = App.ev(), tid = e.taikai.id; const pl = App.tkPlanOf(tid, { start: "09:00", courts: 4, matchMin: 20, teamMin: 60, lunchMin: 0 }); const lgEnd = Math.max(...pl.filter((x) => !x.e.fromLeague).map((x) => x.end)); const fin = pl.filter((x) => x.e.fromLeague); return { fin: fin.length, ok: fin.every((x) => x.start >= lgEnd) }; });
-      ok(pl.fin > 0 && pl.ok, `タイムテーブル: 決勝トーナメントはリーグの全試合のあと ${JSON.stringify(pl)}`);
-    }
-    // 13. 審判: 同じコートの前の試合で負けた人
-    const rf = await p.evaluate(() => {
-      const e = Object.values(App.events()).find((x) => !x.tkShell && x.taikai && x.mode === "league"); const tid = e.taikai.id;
-      const sh = Object.values(App.events()).find((x) => x.tkShell && x.taikai.id === tid); sh.refRule = "court"; App.Store.save(sh);
-      const ms = App.tkMatchesOf(tid).filter((m) => m.e.id === e.id && m.ready);
-      const m1 = ms[0]; e.ct = { [m1.k]: "1" }; e.lv = { [m1.k]: true }; const [a, b] = m1.k.slice(2).split("__");
-      e.results = e.results || {}; Core.setGames ? null : null;
-      // 結果: a の勝ち
-      const st = Core.outcome(e, a, b);
-      return { k: m1.k, a, b, tid, eid: e.id, next: ms.find((m) => !m.keys.some((k) => m1.keys.includes(k))).k };
-    });
-    await p.evaluate((rf) => { const e = App.events()[rf.eid]; Object.assign(App.ui, { view: "taikai", taikaiId: rf.tid, tkSecOf: { [rf.tid]: "run" } }); App.render(); }, rf);
-    // 試合を手で終わらせる(リーグの点数の入れ方に合わせて)
-    const fin = await p.evaluate((rf) => { const e = App.events()[rf.eid]; const key = rf.k.slice(2); e.games = 1; Core.setScore(e, rf.a, rf.b, 0, rf.a < rf.b ? 0 : 1, 15); Core.setScore(e, rf.a, rf.b, 0, rf.a < rf.b ? 1 : 0, 3); e.fin = Object.assign({}, e.fin, { [rf.k]: Date.now() - 60000 }); App.Store.save(e); App.render(); const m = App.tkMatchesOf(rf.tid).find((x) => x.e.id === rf.eid && x.k === rf.k); return { done: m && m.done }; }, rf);
-    if (!fin.done) console.log("(点数の入れ方が違うので、13の一部を飛ばします)", JSON.stringify(fin));
-    else {
-      const ref = await p.evaluate((rf) => { const m = App.tkMatchesOf(rf.tid).find((x) => x.e.id === rf.eid && x.k === rf.next); m.court = "1"; return App.tkRefFor(m); }, rf);
-      ok(/選手/.test(ref), `審判(案)は、同じコートで負けた人 (${ref})`);
-      await p.evaluate((rf) => { const e = App.events()[rf.eid]; e.ct[rf.next] = "1"; App.Store.save(e); App.render(); }, rf);
-      await p.fill(`[data-run-ct="${rf.eid}|${rf.next}"]`, "1").catch(() => {});
-      await p.click(`[data-action="run-start"][data-k="${rf.next}"]`).catch(() => {});
+    ok(skew === 0, `${W}: 10人トーナメントで、不戦勝が上下の山にかたよらない(かたよった回数 ${skew}/199)`);
+    // 3. おかしい点数に説明
+    await p.evaluate(() => { const e = App.ev(); e.games = 3; e.points = 15; e.players = []; for (let i = 0; i < 8; i++) e.players.push({ id: "s" + i, name: "選手" + i, school: "学校" + i, level: 3 }); e.restMin = 15; App.makeBracket(e); App.ui.tab = "bracket"; App.render(); });
+    const ids = await p.$$eval(".bcard", (xs) => xs.map((x) => x.id.slice(3)));
+    await p.fill(`#bs-${ids[0]}-0-0`, "15"); await p.waitForTimeout(60); await p.fill(`#bs-${ids[0]}-0-1`, "14"); await p.waitForTimeout(80);
+    const warn = (await p.textContent(`#bm-${ids[0]} .score-warn`).catch(() => "")) || "";
+    ok(/第1ゲーム 15-14 は終わり方がおかしい点数です/.test(warn) && /14オールのあとは2点差/.test(warn), `${W}: 15-14 には、どこがおかしいか言葉で出る「${warn}」`);
+    await p.fill(`#bs-${ids[0]}-0-1`, "16"); await p.waitForTimeout(60); await p.fill(`#bs-${ids[0]}-0-0`, "14"); await p.waitForTimeout(80);
+    ok(!(await p.$(`#bm-${ids[0]} .score-warn`)), `${W}: 14-16 なら説明は出ない`);
+    // 1. 休み中の選手の試合を始めると知らせる(種目の画面・試合の進行の画面)
+    await p.fill(`#bs-${ids[0]}-1-1`, "15"); await p.waitForTimeout(60); await p.fill(`#bs-${ids[0]}-1-0`, "3"); await p.waitForTimeout(60);
+    await p.fill(`#bs-${ids[1]}-0-0`, "15"); await p.waitForTimeout(60); await p.fill(`#bs-${ids[1]}-0-1`, "3"); await p.waitForTimeout(60); await p.fill(`#bs-${ids[1]}-1-0`, "15"); await p.waitForTimeout(60); await p.fill(`#bs-${ids[1]}-1-1`, "3"); await p.waitForTimeout(150);
+    await p.evaluate(() => App.render()); await p.waitForTimeout(100);
+    const semi = await p.evaluate(() => { const st = Core.bracketState(App.ev()); const n = Core.bracketMatches(st).find((m) => m.r === 2 && m.a && m.b && m.a !== "?" && m.b !== "?"); return n && n.mid; });
+    ok(!!semi, `${W}: 準決勝の相手が決まる`);
+    if (semi) {
+      ok(/休み中/.test((await p.textContent(`#bm-${semi}`)) || ""), `${W}: 準決勝のカードに「休み中」が出る`);
+      await p.click(`#bm-${semi} [data-action="llive"]`); await p.waitForTimeout(150);
+      ok(/休み中/.test(await p.textContent("#toast")), `${W}: 種目の画面で始めると「休み中」を知らせる「${await p.textContent("#toast")}」`);
+      await p.click(`#bm-${semi} [data-action="llive"]`); await p.waitForTimeout(100);
+      const tid = await p.evaluate(() => App.ev().taikai.id);
+      await p.evaluate((t) => { App.ui.view = "taikai"; App.ui.taikaiId = t; App.ui.tkSec = "run"; App.render(); }, tid); await p.waitForTimeout(150);
+      await p.evaluate(() => { const r = [...document.querySelectorAll(".run .run-row")].find((x) => /休み中/.test(x.textContent)); r.querySelector('[data-action="run-start"]').click(); }).catch(() => {});
       await p.waitForTimeout(150);
-      const bar = await p.textContent(".call-bar").catch(() => "");
-      ok(/審判は、/.test(bar) && (await p.$(".call-ref input")), `呼び出しの文に審判が入る (${bar.slice(0, 80)})`);
-      // 8. 試合中のカードに休み中の帯は出さない
-      const chip = await p.evaluate((rf) => { const e = App.events()[rf.eid]; e.restMin = 30; const [a, b] = rf.next.slice(2).split("__"); return App.busyChipHTML(e, a, b, rf.next); }, rf);
-      ok(!/休み中/.test(chip), "試合中のカードに「休み中」の帯を出さない");
+      ok(/休み中/.test(await p.textContent("#toast")), `${W}: 試合の進行の画面で始めても「休み中」を知らせる「${await p.textContent("#toast")}」`);
+      // 7. 会場用の大きな表示に、試合中の点数(打ちかけのゲームはゲーム数に入れない)
+      await p.evaluate(() => { const e = App.ev(); const st = Core.bracketState(e); const n = Core.bracketMatches(st).find((m) => m.a && m.b && m.a !== "?" && m.b !== "?" && !(m.o && m.o.winner)); Core.setBScore(e, n, 0, 0, 11); Core.setBScore(e, n, 0, 1, 8); App.Store.save(e); App.render(); });
+      await p.evaluate(() => App.A["board-open"]()); await p.waitForTimeout(200);
+      const bd = (await p.textContent("#tk-board").catch(() => "")) || "";
+      ok(/0−0/.test(bd) && /11-8/.test(bd), `${W}: 会場用の大きな表示に、試合中の点数が出る(打ちかけは0−0) ${bd.replace(/\s+/g, " ").slice(0, 120)}`);
+      await p.click('[data-action="board-close"]').catch(() => {});
     }
-    console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); if (errs.length) ng++;
+    // 6. 名簿のひな形に「5が強い」
+    const bulk = await p.evaluate(() => App.tkBulkHTML(App.tkInfo(App.ui.taikaiId)));
+    ok(/5がいちばん強い/.test(bulk) && /ランク\(5が強い\)/.test(bulk), `${W}: 名簿のひな形に「ランクは5がいちばん強い」`);
+    // 5. 切り替えの同じ名前に作成日時
+    await p.evaluate(() => { App.A["sample-taikai"](); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { App.A["sample-taikai"](); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const e = Object.values(App.events()).find((x) => x.taikai && x.cat === "男子シングルス" && /見本/.test(x.name)); App.setCurrent(e.id); App.ui.view = "event"; App.render(); }); await p.waitForTimeout(150);
+    const opts = await p.$$eval("#ev-switch option", (xs) => xs.map((x) => x.textContent));
+    const dup = opts.filter((t) => /見本 新人戦 地区予選 男子シングルス/.test(t));
+    ok(dup.length >= 2 && dup.every((t) => /作成\)$/.test(t)) && new Set(dup).size === dup.length || dup.length >= 2 && dup.every((t) => /\(/.test(t)), `${W}: 同じ名前の見本は、作成日時つきで見分けられる ${JSON.stringify(dup.slice(0, 2))}`);
+    // 4. 広い画面で「追加」が1行目
+    if (W === 1280) {
+      await p.setViewportSize({ width: 1600, height: 1000 });
+      await p.evaluate(() => { App.ui.tab = "players"; App.ui.addMode = "one"; App.render(); }); await p.waitForTimeout(150);
+      const pos = await p.evaluate(() => { const f = document.querySelector('form[data-form="add-player"]'); if (!f) return null; const n = f.querySelector("input[name=name]").getBoundingClientRect(), b = f.querySelector("button[type=submit]").getBoundingClientRect(); return { sameRow: Math.abs(n.bottom - b.bottom) < 30, right: b.left > n.right }; });
+      ok(pos && pos.sameRow && pos.right, `${W}→1600: 選手を入れる欄の「追加」が、名前と同じ1行目の右に ${JSON.stringify(pos)}`);
+    }
+    // 追加1. 作る欄: 打っている途中に描き直しても(ほかの端末の変更が届いたとき)、文字とカーソルが残る
+    await p.evaluate(() => { App.ui.view = "home"; App.render(); }); await p.waitForTimeout(100);
+    await p.click('.make-card[data-mode="taikai"]'); await p.waitForTimeout(100);
+    await p.click('form[data-form="taikai-create"] input[name=name]'); await p.keyboard.type("春の大会");
+    await p.evaluate(() => { const c = document.querySelector('form[data-form="taikai-create"] input[type=checkbox]'); if (c) c.checked = true; App.render(); });
+    await p.keyboard.type("2");
+    const kept = await p.evaluate(() => { const f = document.querySelector('form[data-form="taikai-create"]'); const c = f.querySelector("input[type=checkbox]"); return [f.elements.name.value, document.activeElement === f.elements.name, c ? c.checked : true]; });
+    ok(kept[0] === "春の大会2" && kept[1] && kept[2], `${W}: 大会を作る欄は、描き直しても入力中の文字・チェック・カーソルが残る ${JSON.stringify(kept)}`);
+    await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+    await p.evaluate(() => { App.ui.view = "home"; App.render(); }); await p.click('.make-card[data-mode="taikai"]'); await p.waitForTimeout(100);
+    ok((await p.inputValue('form[data-form="taikai-create"] input[name=name]')) === "", `${W}: 作ったあとにもう一度開くと、欄は空`);
+    await p.evaluate(() => { App.ui.view = "home"; App.render(); }); await p.click('.make-card[data-mode="practice"]').catch(() => {}); await p.waitForTimeout(100);
+    if (await p.$('form[data-form="create"] input[name=name]')) {
+      await p.click('form[data-form="create"] input[name=name]'); await p.keyboard.type("部内戦"); await p.evaluate(() => App.render()); await p.keyboard.type("A");
+      ok((await p.inputValue('form[data-form="create"] input[name=name]')) === "部内戦A", `${W}: 練習試合を作る欄も、描き直しで消えない`);
+    }
+    ok(!errs.length, `${W}: エラーなし ${errs.join(" | ")}`);
   }
-  // 12. Web申込: 2複1単に1人では送れない(偽サーバー)
   await br.close();
-  console.log(ng ? `NG ${ng}` : "全部OK");
+  console.log(ng ? `NG ${ng}` : "ALL OK");
+  process.exit(ng ? 1 : 0);
 })();

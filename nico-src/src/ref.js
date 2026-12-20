@@ -10,6 +10,8 @@
   const CSS = `
 .rf-wrap{max-width:560px;margin:0 auto;padding:20px 14px 60px;display:flex;flex-direction:column;gap:14px}
 .rf-top{font-weight:800;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rf-home{font-size:.8rem;font-weight:700;letter-spacing:0;padding:8px 12px;border:1px solid currentColor;border-radius:4px;color:inherit;text-decoration:none;text-align:center;line-height:1.3;opacity:.85}
+.rf-br{display:none}@media (max-width:420px){.rf-br{display:inline}}
 .rf-h{font-size:.9rem;color:var(--muted)}
 .rf-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center}
 .rf-vs b{display:block;font-size:1.3rem;line-height:1.35;overflow-wrap:anywhere}
@@ -149,7 +151,9 @@
   function drawNow() {
     const d = S.data,
       m = d && matchOf(d);
-    const head = `<div class="rf-top"><span>審判用 · 点数を入れる</span><span class="rf-h">にこシステム</span></div>`;
+    // 審判用の画面から出る道(QRで開いたあと、ほかに行く所がなかった)。はじめの画面へは ?ref= を外したアドレスで
+    const home = esc(location.pathname || "/");
+    const head = `<div class="rf-top"><span>審判用 · 点数を入れる</span><a class="rf-home" href="${home}">にこシステムの<br class="rf-br">はじめの画面へ</a></div>`;
     let body = "";
     if (S.busy && !d) body = `<section class="card"><p>読み込んでいます…</p></section>`;
     else if (!d) body = `<section class="card"><p class="rf-err">${esc(S.err)}</p></section>`;
@@ -165,7 +169,7 @@
       else if (m.cut) body = `<section class="card">${info}${vs}<p>この対戦は、もう勝ち負けが決まりました。この試合はしません。審判用紙は本部に出してください。</p></section>`;
       else if (m.wo || m.o.win) body = `<section class="card">${info}${vs}<p>この試合は本部で結果が入っています(${m.wo ? "棄権" : "勝ちだけ"})。直すときは本部へ。</p></section>`;
       else if (S.step === "done")
-        body = `<section class="card">${info}${vs}<div class="rf-sum" style="margin-top:12px">${esc(gs(m.base)) || "点数なし"}</div><p style="font-weight:700">${m.o.winner ? `送りました。${esc((m.o.winner === m.a ? m.A : m.B).name)} の勝ちです。審判用紙は本部に出してください。` : "送りました(途中の点数)。終わったらもう一度入れてください。"}</p><button class="btn btn-secondary rf-btn" data-r="again">点数を直す</button></section>`;
+        body = `<section class="card">${info}${vs}<div class="rf-sum" style="margin-top:12px">${esc(gs(m.base)) || "点数なし"}</div><p style="font-weight:700">${m.o.winner ? `送りました。${esc((m.o.winner === m.a ? m.A : m.B).name)} の勝ちです。審判用紙は本部に出してください。` : "送りました(途中の点数)。終わったらもう一度入れてください。"}</p><button class="btn btn-secondary rf-btn" data-r="again">点数を直す</button><p class="faint" style="margin:14px 0 0">これで終わりです。この画面は閉じてかまいません。ほかの試合は、その審判用紙のQRを読んでください。</p><a class="btn btn-ghost rf-btn" href="${esc(location.pathname || "/")}" style="margin-top:8px">にこシステムのはじめの画面へ</a></section>`;
       else if (S.step === "confirm") {
         const wins = [0, 0];
         S.g.forEach(([x, y]) => {

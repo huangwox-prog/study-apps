@@ -3,6 +3,42 @@
   const root = () => $("#app");
   const draftCache = {};
   const dropDraft = (name) => Object.keys(draftCache).forEach((k) => k.startsWith(name + ":") && delete draftCache[k]);
+  /* 作る欄(大会・練習試合・種目を作る、名簿の項目・直す、申込)は、描き直しても入力中の中身とカーソルを残す。
+     ほかの端末の変更が届いて描き直したときに、打っている途中の文字が消えていた。送ったときは残さない */
+  const KEEP_FORMS = ["create", "taikai-create", "taikai-add", "rs-item-add", "rs-edit", "entry-make"];
+  let sentForm = "";
+  if (typeof document !== "undefined") document.addEventListener("submit", (ev) => (sentForm = (ev.target && ev.target.dataset && ev.target.dataset.form) || ""), true);
+  const keepSnap = () => {
+    const ae = document.activeElement,
+      out = [];
+    KEEP_FORMS.forEach((name) => {
+      if (name === sentForm) return;
+      const f = document.querySelector(`form[data-form="${name}"]`);
+      if (!f) return;
+      const els = [...f.elements].filter((x) => /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file" && x.type !== "submit");
+      out.push({ name, vals: els.map((x) => [x.name, x.type, x.value, x.checked]), fi: els.indexOf(ae) });
+    });
+    sentForm = "";
+    return out;
+  };
+  const keepRestore = (snap, selS, selE) => {
+    snap.forEach(({ name, vals, fi }) => {
+      const f = document.querySelector(`form[data-form="${name}"]`);
+      if (!f) return;
+      const els = [...f.elements].filter((x) => /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && x.type !== "file" && x.type !== "submit");
+      if (els.length !== vals.length || els.some((x, i) => x.name !== vals[i][0] || x.type !== vals[i][1])) return; // 欄の形が変わったら触らない
+      els.forEach((x, i) => {
+        if (x.type === "checkbox" || x.type === "radio") x.checked = vals[i][3];
+        else if (x.value !== vals[i][2]) x.value = vals[i][2];
+      });
+      if (fi >= 0 && els[fi] && document.activeElement !== els[fi]) {
+        els[fi].focus({ preventScroll: true });
+        try {
+          if (selS != null) els[fi].setSelectionRange(selS, selE);
+        } catch (x) {}
+      }
+    });
+  };
   // 生徒用ページ(試合コードで参加)を出している間は描かない(ログイン中だと、お知らせの読み込みのあとで元の画面に戻ってしまっていた)
   const shareOn = () => !!(window.Share && window.Share.isOn && window.Share.isOn());
   function render() {
@@ -45,6 +81,7 @@
     const drafts = Object.entries(draftCache)
       .filter(([k]) => k.endsWith(":" + (ui.view === "event" ? currentId : ui.view)))
       .map(([k, v]) => [k.split(":")[0], v]);
+    const kept = keepSnap();
     app.innerHTML = pageHTML(e);
     drafts.forEach(([k, vals]) => {
       const f = document.querySelector(`form[data-form="${k}"]`);
@@ -65,6 +102,7 @@
         }
       }
     }
+    keepRestore(kept, selS, selE);
     scrollTo(0, keepY);
     markMine();
     const cm = document.querySelector(".chat-msgs");
@@ -182,12 +220,31 @@
   App.render = render;
   App.renderPart = renderPart;
   let ready = false;
+  /* 切り替えの一覧: 同じ名前が2つ以上あるとき(見本を何回も開いたときなど)は、作った日時を付けて見分けられるように */
+  function swOptions() {
+    const list = sortedEvents(),
+      cnt = {};
+    list.forEach((x) => (cnt[x.name] = (cnt[x.name] || 0) + 1));
+    const when = (x) => {
+      const d = new Date(x.createdAt || 0);
+      return x.createdAt ? `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}作成` : "";
+    };
+    const nth = {},
+      used = new Set();
+    return list
+      .map((x) => {
+        nth[x.name] = (nth[x.name] || 0) + 1;
+        let tag = cnt[x.name] > 1 ? when(x) || `${nth[x.name]}つ目` : "";
+        if (tag && used.has(x.name + tag)) tag += `・${nth[x.name]}つ目`;
+        used.add(x.name + tag);
+        return `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}${tag ? ` (${esc(tag)})` : ""}</option>`;
+      })
+      .join("");
+  }
   function navHTML(e) {
     const sel =
       Object.keys(events).length > 1 && e
-        ? `<select class="select" id="ev-switch" data-change="switch-event" aria-label="作ったものを切り替える">${sortedEvents()
-            .map((x) => `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}</option>`)
-            .join("")}</select>`
+        ? `<select class="select" id="ev-switch" data-change="switch-event" aria-label="作ったものを切り替える">${swOptions()}</select>`
         : "";
     return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${App.trialBadge()}${sel}
     <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-action="report-open" aria-label="不具合・要望・アイデアを送る" title="不具合・要望・アイデアを送る">✉<span class="tt"> 不具合・要望・アイデア</span><span class="ts">要望</span></button>` : ""}<button class="theme-btn share-btn" data-action="app-share" aria-label="にこシステムを紹介する(共有)" title="にこシステムを紹介する"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg></button><button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span><span class="ts">ライト</span>` : `☾<span class="tt"> ダークにする</span><span class="ts">ダーク</span>`}</button></div>`;
