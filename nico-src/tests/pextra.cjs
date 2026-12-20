@@ -68,6 +68,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(await p.evaluate((m) => App.ui.pOpen === m, got.mid), "「表で見る」でその試合へ");
   const same = await p.evaluate(() => { const e = App.ev(), s = App.pScoreSnap(e); const L0 = localStorage.getItem("nico-inlog-p:" + e.id); App.pScoreArrived(e.id, s); return L0 === localStorage.getItem("nico-inlog-p:" + e.id); });
   ok(same, "変わっていなければ何もしない");
+  const mine = await p.evaluate((rid) => { const e = App.ev(), before = App.pScoreSnap(e), m = e.practice.rounds.find((r) => r.id === rid).matches[3]; m.g = [[15, 1], [15, 2], [null, null]]; App.pScoreMine(JSON.parse(JSON.stringify(e))); const L0 = localStorage.getItem("nico-inlog-p:" + e.id); App.pScoreArrived(e.id, before); return L0 === localStorage.getItem("nico-inlog-p:" + e.id); }, info.rid);
+  ok(mine, "このブラウザで入れた点数は「届いた」に数えない");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
 })();

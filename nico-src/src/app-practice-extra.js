@@ -69,15 +69,43 @@
     e.practice.rounds.forEach((r) => r.matches.forEach((m) => (s[m.id] = JSON.stringify([m.g || [], m.win || null]))));
     return s;
   };
+  /* このブラウザ(ほかのタブも)で保存した点数を覚えておく。サーバーから戻ってきても「届いた」に数えない(大会と同じ) */
+  const MK = (id) => "nico-inmine-p:" + id;
+  const mineRead = (id) => {
+    try {
+      return JSON.parse(localStorage.getItem(MK(id)) || "{}") || {};
+    } catch (x) {
+      return {};
+    }
+  };
+  App.pScoreMine = (e) => {
+    if (!e || !e.id || e.mode !== "practice") return;
+    const s = App.pScoreSnap(e),
+      M = mineRead(e.id);
+    let ch = false;
+    Object.keys(s).forEach((k) => {
+      const L = M[k] || [];
+      if (L.includes(s[k])) return;
+      L.push(s[k]);
+      M[k] = L.slice(-12);
+      ch = true;
+    });
+    if (!ch) return;
+    try {
+      localStorage.setItem(MK(e.id), JSON.stringify(M));
+    } catch (x) {}
+  };
   App.pScoreArrived = (id, before) => {
     const e = (App.events() || {})[id];
     if (!e || e.mode !== "practice" || !before) return;
     const now = App.pScoreSnap(e),
+      mine = mineRead(id),
       L = logRead(id),
       got = [];
     allMatches(e).forEach((x) => {
       const k = x.m.id;
       if (!(k in before) || now[k] === before[k]) return; // 新しく足した試合(組み直しなど)は数えない
+      if ((mine[k] || []).includes(now[k])) return; // このブラウザで入れた点数
       if (!hasPts(x.m) && !x.m.win) return;
       const win = x.o.winner ? names(e, x.o.winner === "a" ? x.a : x.b) : "";
       L.unshift({ at: Date.now(), m: k, t: x.title, a: names(e, x.a), b: names(e, x.b), sc: ptsText(e, x.m), win, seen: false });
