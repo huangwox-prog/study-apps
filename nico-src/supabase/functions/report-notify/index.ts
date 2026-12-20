@@ -23,6 +23,16 @@ Deno.serve(async () => {
   if (!data || !data.length) return new Response("nothing");
   // Supabase からは 587 番が使えないので、465 番(SSL)で Gmail に送る
   const mail = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+  // 送った人は、番号ではなくニックネームと学校・チーム名で出す(profiles 表から読む)
+  const ids = [...new Set(data.map((r: any) => r.user_id).filter(Boolean))];
+  const who: Record<string, string> = {};
+  if (ids.length) {
+    const { data: ps } = await db.from("profiles").select("id, nickname, team").in("id", ids);
+    for (const p of ps || []) {
+      const nn = (p.nickname || "").trim(), tm = (p.team || "").trim();
+      who[p.id] = nn && tm ? `${nn}(${tm})` : nn || (tm ? `ニックネームなし(${tm})` : "");
+    }
+  }
   let sent = 0;
   for (const r of data) {
     const kind = KIND[r.kind] || r.kind;
@@ -36,7 +46,7 @@ Deno.serve(async () => {
           `種類: ${kind}`,
           `日時: ${when}`,
           `画面: ${r.page || "(なし)"}`,
-          `送った人: ${r.user_id ? "ログイン中の先生(" + r.user_id + ")" : "ログインしていない人"}`,
+          `送った人: ${r.user_id ? who[r.user_id] || "ニックネームなしの先生" : "ログインしていない人"}`,
           `連絡先: ${r.contact || "(なし)"}`,
           "",
           "---- 内容 ----",
@@ -45,6 +55,7 @@ Deno.serve(async () => {
           "",
           `端末: ${r.ua || "(不明)"}`,
           `番号: ${r.id}(Supabase の Table Editor → reports で見られます)`,
+          ...(r.user_id ? [`アカウント番号: ${r.user_id}`] : []),
         ].join("\n"),
       });
       sent++;

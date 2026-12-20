@@ -54,7 +54,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       const L = await p.evaluate((X) => { const e = App.ev(), r = e.practice.rounds[e.practice.rounds.length - 1], i = r.matches.length - 1; r.matches[0].a[0] = r.matches[i].a[0]; r.matches[i].a[0] = null; r.out.push(X); App.render(); return i; }, X);
       const slotL = `button.empty-slot[data-drop-id="${s.ri}:${L}:a:0"]`;
       await p.evaluate(async ([src, dst]) => {
-        const el = document.querySelector(src); el.scrollIntoView({ block: "center" }); const b = el.getBoundingClientRect(), x = b.left + 3, y = b.top + 3;
+        const el = document.querySelector(src + " .plink"); el.scrollIntoView({ block: "center" }); const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; // 名前をつかむ
         const t = document.querySelector(dst); const tb = t.getBoundingClientRect(), tx = tb.left + 10, ty = tb.top + 10;
         const o = (x, y) => ({ bubbles: true, cancelable: true, pointerId: 7, pointerType: "mouse", isPrimary: true, clientX: x, clientY: y, button: 0 });
         el.dispatchEvent(new PointerEvent("pointerdown", o(x, y)));
@@ -62,7 +62,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
         document.dispatchEvent(new PointerEvent("pointerup", o(tx, ty)));
         await new Promise((r) => setTimeout(r, 200));
       }, [chip, slotL]);
-      ok(await p.isVisible(".swap-ask"), `${w}: 出場しない人をドラッグすると確認が出る`);
+      ok(await p.isVisible(".swap-ask"), `${w}: 出場しない人の名前をつかんでドラッグすると確認が出る`);
       await p.waitForTimeout(400); await p.click('[data-action="swap-yes"]'); await p.waitForTimeout(250);
       s = await S();
       ok(s.m[L][0][0] === X && !s.out.includes(X), `${w}: ドラッグで空き枠に入る`);
@@ -81,6 +81,11 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(s2.n === s.n - 1 && !s2.ids.includes(id2), `${w}: 『消す』で試合がなくなる`);
     ok(inM.every((x) => s2.rest.includes(x)), `${w}: 入っていた人は「休み」になる`);
     ok((await p.$$eval(".bench .bchip.rest", (l) => l.length)) >= inM.length, `${w}: 休みの人は、試合に入っていない人の欄に出る`);
+    ok(!(await p.$$eval(".rest-out b", (l) => l.map((x) => x.textContent).join(" "))).includes(await p.evaluate((id) => App.ev().players.find((x) => x.id === id).name, inM[0])), `${w}: 消した試合の人は、上の休みの欄には重ねて出さない`);
+    // 名前を押すと(動かさなければ)選手のページが開く
+    await tap(`.bench .bchip.rest .plink`); await p.waitForTimeout(250);
+    ok(await p.isVisible('[data-action="pplayer-close"]'), `${w}: 名前を押すと選手のページが開く`);
+    await tap('[data-action="pplayer-close"]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${w}: 横にはみ出さない`);
     if (w === 1024) await p.screenshot({ path: "/tmp/rotate-1024.png", fullPage: false });
     ok(!errs.length, `${w}: 画面のエラーなし ${errs.join(" / ")}`);

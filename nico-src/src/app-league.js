@@ -117,11 +117,31 @@
   function woSelect(a, b, cur, na, nb, attrs) {
     return `<select class="select wo-select ${cur ? "is-on" : ""}" ${attrs} aria-label="棄権"><option value="">棄権なし</option><option value="${a}" ${cur === a ? "selected" : ""}>${esc(na)} が棄権</option><option value="${b}" ${cur === b ? "selected" : ""}>${esc(nb)} が棄権</option></select>`;
   }
+  /* 終わり方がおかしい点数(15-14 など)には、どこがおかしいかを言葉で出す */
+  function scoreWarnHTML(e, games) {
+    const t = e.points,
+      cap = Core.scoreCap(e);
+    const bad = (games || []).map((g, i) => (g && Core.gameWarn(e, g[0], g[1]) ? i : -1)).filter((i) => i >= 0 && i < e.games);
+    if (!bad.length) return "";
+    const rule = e.noDeuce ? `${t}点を先に取ったら終わりです` : `${t}点で終わりです。${t - 1}オールのあとは2点差がつくまで(${cap}点まで)続けます`;
+    return `<p class="score-warn" role="note">${bad.map((i) => `第${i + 1}ゲーム ${games[i][0]}-${games[i][1]}`).join("、")} は終わり方がおかしい点数です。${rule}。</p>`;
+  }
   /* ゲーム数(2−0 など)を点数の上に大きく出す */
-  function tallyHTML(e, o) {
+  /* 終わったゲームだけ数える(11-8 のような打ちかけは数えない) */
+  function doneGames(e, games) {
+    let ga = 0,
+      gb = 0;
+    (games || []).slice(0, e.games).forEach((g) => {
+      if (!g || g[0] == null || g[1] == null || Math.max(g[0], g[1]) < e.points || Core.gameWarn(e, g[0], g[1])) return;
+      if (g[0] > g[1]) ga++;
+      else gb++;
+    });
+    return [ga, gb];
+  }
+  App.doneGames = doneGames;
+  function tallyHTML(e, o, games) {
     if (e.games < 2 || !o || o.wo || o.quick || !o.started) return "";
-    const ga = o.ga || 0,
-      gb = o.gb || 0;
+    const [ga, gb] = doneGames(e, games);
     return `<div class="m-tally" aria-label="ゲーム数 ${ga}対${gb}"><b class="${ga > gb ? "lead" : ""}">${ga}</b><span>−</span><b class="${gb > ga ? "lead" : ""}">${gb}</b></div>`;
   }
   function statusChip(e, o, games) {
@@ -151,7 +171,7 @@
       lv = liveOf(e, k, o, o.started);
     if (e.type === "team" && App.tieHTML) return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${App.tieHTML(e, a, b)}</div>`;
     return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${o.winner || !App.busyChipHTML ? "" : `<div class="lm-busy">${App.busyChipHTML(e, a, b, k)}</div>`}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}" data-sch="${esc(A_.school || "")}"><span class="pname">${nameStack(A_)}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
-    <div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc("l:" + keyOf(a, b))}">スコアシートを印刷</button>${tallyHTML(e, o)}${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
+    <div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc("l:" + keyOf(a, b))}">スコアシートを印刷</button>${tallyHTML(e, o, games)}${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${scoreWarnHTML(e, games)}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`)}</div>
     <div class="m-side b ${o.winner === b ? "win" : ""}" data-sch="${esc(B_.school || "")}"><span class="pname">${nameStack(B_)}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
   }
   function matchesHTML(e) {
@@ -717,7 +737,7 @@
     const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}" data-sch="${em[id] ? esc(em[id].school || "") : ""}"><span class="pname">${em[id] ? nameStack(em[id]) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
     if (e.type === "team" && App.tieHTML)
       return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b, n.o || {})}</div></div>`;
-    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${o.winner || !App.busyChipHTML ? "" : App.busyChipHTML(e, n.a, n.b, k)}<div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">スコアシートを印刷</button>${tallyHTML(e, o)}${inputs}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${o.winner || !App.busyChipHTML ? "" : App.busyChipHTML(e, n.a, n.b, k)}<div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">スコアシートを印刷</button>${tallyHTML(e, o, games)}${inputs}${scoreWarnHTML(e, games)}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* トーナメント表の試合を押したとき: その試合の審判用紙 / 点数を入れる */
   function bmenuHTML(e, st) {

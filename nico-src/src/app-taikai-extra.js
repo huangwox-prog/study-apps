@@ -120,11 +120,24 @@
       const p = side ? x.B : x.A;
       return `<span class="bd-p"><b>${esc(p ? p.name : "")}</b><small>${esc(sch(p))}</small></span>`;
     };
+    // 試合中の点数(ゲーム数と、各ゲームの点)。団体戦は対戦の勝ち数だけ
+    const scoreOf = (x) => {
+      const o = x.o || {};
+      if (x.e.type === "team") return o.ga || o.gb ? `<div class="bd-sc"><b>${o.ga || 0}−${o.gb || 0}</b></div>` : "";
+      let g = [];
+      if (x.k.startsWith("b:")) {
+        const r = x.e.bracket && x.e.bracket.results[x.k.slice(2)];
+        g = r && r.a === x.a && r.b === x.b ? r.g || [] : [];
+      } else g = Core.gamesOf(x.e, x.a, x.b) || [];
+      const pts = g.filter((y) => y && (y[0] != null || y[1] != null)).map((y) => `${y[0] ?? 0}-${y[1] ?? 0}`);
+      const [ga, gb] = App.doneGames ? App.doneGames(x.e, g) : [o.ga || 0, o.gb || 0];
+      return pts.length ? `<div class="bd-sc"><b>${ga}−${gb}</b><span>${esc(pts.join("  "))}</span></div>` : "";
+    };
     return `<div class="bd-in"><header class="bd-head"><b>${esc(t.name)}</b><span class="bd-clock">${hm(Date.now())}</span><button class="bd-x" data-action="board-close" aria-label="閉じる">閉じる ✕</button></header>
       <div class="bd-courts">${
         live
           .map(
-            (x) => `<div class="bd-court"><div class="bd-no">${esc(x.court || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))} · ${esc(x.label)}</span><div class="bd-vs">${who(x, 0)}<i>対</i>${who(x, 1)}</div></div></div>`
+            (x) => `<div class="bd-court"><div class="bd-no">${esc(x.court || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))} · ${esc(x.label)}</span><div class="bd-vs">${who(x, 0)}<i>対</i>${who(x, 1)}</div></div>${scoreOf(x)}</div>`
           )
           .join("") || `<p class="bd-empty">いま試合中のコートはありません</p>`
       }</div>
@@ -298,7 +311,9 @@
     const sh = shellOf(tid);
     return sh ? delayOf(tid, Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, sh.plan || {})) : null;
   };
-  const delayText = (m) => (m == null ? "" : Math.abs(m) < 5 ? "ほぼ予定どおり" : m > 0 ? `予定より約${m}分遅れ` : `予定より約${-m}分早い`);
+  // 60分を超えたら「約2時間15分」のように時間で(「約837分」と出ていた)
+  const durText = (m) => (m < 60 ? `${m}分` : m % 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : `${m / 60}時間`);
+  const delayText = (m) => (m == null ? "" : Math.abs(m) < 5 ? "ほぼ予定どおり" : m > 0 ? `予定より約${durText(m)}遅れ` : `予定より約${durText(-m)}早い`);
   function planHTML(tid) {
     const sh = shellOf(tid);
     if (!sh) return "";
@@ -607,4 +622,65 @@
     }
     render();
   };
+  /* ---------- 右端のつまみ(大会の画面だけ) ----------
+     iPad の Safari はふつうのスクロールバーをつかめないので、長い画面では右端に、指でつかんで上下に動かせるつまみを出す */
+  (() => {
+    if (typeof document === "undefined") return;
+    let bar = null,
+      drag = null,
+      raf = 0;
+    const onTk = () => ui.view === "taikai" || (ui.view === "event" && App.ev && App.ev() && App.ev().taikai);
+    const make = () => {
+      bar = document.createElement("div");
+      bar.className = "tk-sbar";
+      bar.innerHTML = `<div class="tk-sbar-th" role="scrollbar" aria-orientation="vertical" aria-label="画面を上下に動かす" tabindex="-1"></div>`;
+      document.body.appendChild(bar);
+      const th = bar.firstChild;
+      th.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        th.setPointerCapture(ev.pointerId);
+        drag = { y: ev.clientY, top: scrollY };
+        bar.classList.add("is-drag");
+      });
+      th.addEventListener("pointermove", (ev) => {
+        if (!drag) return;
+        const H = document.documentElement.scrollHeight - innerHeight,
+          room = bar.clientHeight - th.offsetHeight;
+        if (room > 0) scrollTo(0, Math.max(0, Math.min(H, drag.top + ((ev.clientY - drag.y) * H) / room)));
+      });
+      const end = () => {
+        drag = null;
+        bar.classList.remove("is-drag");
+      };
+      th.addEventListener("pointerup", end);
+      th.addEventListener("pointercancel", end);
+      // つまみの外(レール)を押したら、その場所へ
+      bar.addEventListener("pointerdown", (ev) => {
+        if (ev.target !== bar) return;
+        const r = bar.getBoundingClientRect(),
+          H = document.documentElement.scrollHeight - innerHeight;
+        scrollTo(0, Math.max(0, Math.min(H, ((ev.clientY - r.top - th.offsetHeight / 2) / (r.height - th.offsetHeight)) * H)));
+      });
+    };
+    const upd = () => {
+      raf = 0;
+      const H = document.documentElement.scrollHeight,
+        show = onTk() && H > innerHeight * 2.2 && !document.body.classList.contains("has-print");
+      if (!show) {
+        if (bar) bar.hidden = true;
+        return;
+      }
+      if (!bar) make();
+      bar.hidden = false;
+      const th = bar.firstChild,
+        room = bar.clientHeight - th.offsetHeight,
+        p = scrollY / Math.max(1, H - innerHeight);
+      th.style.transform = `translateY(${Math.round(Math.max(0, Math.min(1, p)) * room)}px)`;
+    };
+    const kick = () => raf || (raf = requestAnimationFrame(upd));
+    addEventListener("scroll", kick, { passive: true });
+    addEventListener("resize", kick);
+    new MutationObserver(kick).observe(document.body, { childList: true, subtree: true });
+    App.tkSbarUpdate = upd;
+  })();
 })();

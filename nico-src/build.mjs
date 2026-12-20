@@ -69,7 +69,7 @@ if (isRoot) {
     join(root, "..", "clear", "index.html"),
     `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>にこシステム(移動しました)</title><meta name="robots" content="noindex"><link rel="canonical" href="https://huangwox-prog.github.io/study-apps/nico/">
+<title>にこシステム(移動しました)</title><meta name="robots" content="noindex"><link rel="canonical" href="https://nico-system.com/">
 <script>location.replace("../nico/" + location.search + location.hash);</script>
 </head><body style="font-family:sans-serif;padding:24px"><p>にこシステムは <a href="../nico/">新しい場所</a> に移りました。自動で移らないときは、リンクを押してください。</p></body></html>
 `
@@ -88,6 +88,10 @@ if (isRoot) {
   writeFileSync(join(newRepo, "index.html"), html);
   for (const f of ["sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"]) writeFileSync(join(newRepo, f), readFileSync(join(root, "..", "nico", f)));
   writeFileSync(join(newRepo, "CNAME"), "nico-system.com\n");
+  /* 検索向け: ロボットへの案内・ページの一覧・共有したときの絵(ogp.png は ../nico/ にある) */
+  writeFileSync(join(newRepo, "ogp.png"), readFileSync(join(root, "..", "nico", "ogp.png")));
+  writeFileSync(join(newRepo, "robots.txt"), "User-agent: *\nAllow: /\n\nSitemap: https://nico-system.com/sitemap.xml\n");
+  writeFileSync(join(newRepo, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://nico-system.com/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>\n</urlset>\n`);
   writeFileSync(join(newRepo, ".nojekyll"), "");
   console.log("built (新しいアドレス) -> " + newRepo);
 } else writeFileSync(join(out, "old.html"), oldHtml);
