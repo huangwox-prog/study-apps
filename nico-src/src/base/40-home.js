@@ -33,7 +33,6 @@
           ? `ログインしなくても、あと${left}試合作れます(この端末だけに保存)。`
           : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
     }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
-    ${left ? welcomeHTML() : ""}
     ${left ? makeGrid : ""}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button></div>${GUEST_LIMITS ? `<span>(見本は人の追加${GUEST_ADDS}人まで)</span>` : ""}</div>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
@@ -44,17 +43,17 @@
       <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
         : ""
     }
-    ${accountHTML()}${legalFooter()}`;
+    ${left ? welcomeHTML() : ""}${accountHTML()}${legalFooter()}`;
     }
     const old = list.filter(isLegacy),
       cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
-    return `${moveNoticeHTML()}${welcomeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+    return `${moveNoticeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button></div></div>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}
-    ${accountHTML()}${legalFooter()}`;
+    ${welcomeHTML()}${accountHTML()}${legalFooter()}`;
   }
   /* はじめての人だけ: 最初の対戦表までの3ステップ。見本以外を1つでも作ったら、または「閉じる」で出なくなる */
   const lsGet = (k) => {
@@ -78,7 +77,7 @@
     if (Object.values(events).some((x) => x && !Store.foreign(x.id) && !isSampleEv(x))) return "";
     const n = (k) => `<span class="wl-n">${k}</span>`;
     return `<section class="welcome" aria-label="はじめての方へ"><div class="wl-text"><p class="wl-kicker">はじめての方へ</p><h2 class="wl-title">最初の対戦表まで、3ステップ。</h2><p class="wl-lead">まずは見本の32人で、ボタンを押すと対戦表ができるところを見てみてください。1分で終わります。</p>
-    <div class="wl-acts"><button class="btn wl-main" data-action="sample" data-type="practice">見本で試してみる(1分)</button><button class="btn wl-sub" data-action="pick-mode" data-mode="practice">自分の名簿で始める</button></div><button class="wl-close" data-action="welcome-off">この案内を閉じる</button></div>
+    <div class="wl-acts"><button class="btn wl-main" data-action="sample" data-type="practice">見本で試してみる(1分)</button></div><button class="wl-close" data-action="welcome-off">この案内を閉じる</button></div>
     <ol class="wl-steps"><li>${n(1)}<b>選手を登録する</b><span>名前と学校を入れます。Excelからまとめて貼ることもできます。</span></li><li>${n(2)}<b>ランクを付ける</b><span>1〜5のボタンを押すだけ。選手には見えません。</span></li><li>${n(3)}<b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></li></ol></section>`;
   }
   App.A["welcome-off"] = () => {

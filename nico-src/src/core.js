@@ -345,7 +345,7 @@ const Core = (() => {
       if (!p) return "";
       if (p.pref) return p.pref;
       const pm = playerMap(e);
-      return ((p.ids || []).map((x) => pm[x] && pm[x].pref).find(Boolean)) || "";
+      return ((p.ids || p.members || []).map((x) => pm[x] && pm[x].pref).find(Boolean)) || "";
     };
     const cost = (g) => {
       let c = 0;

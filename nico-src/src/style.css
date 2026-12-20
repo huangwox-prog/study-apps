@@ -7067,3 +7067,18 @@ body.board-on { overflow: hidden; }
 /* 大会の折りたたみ欄: 説明は見出しの下の行に(スマホで見出しと説明が混ざって読みにくいため) */
 .tk-sec details > summary > h2 + .faint { display: block; margin: 2px 0 0 1.4em; font-size: 0.82rem; line-height: 1.5; }
 .tk-settings .tk-del { justify-content: flex-start; margin: 0; padding: 0; border: 0; }
+/* 大会の会場 */
+.venue-chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 99px; font-size: 0.74rem; font-weight: 750; background: var(--accent-soft); color: var(--accent); white-space: nowrap; vertical-align: middle; }
+.venue-chip.is-none { background: var(--warn-soft); color: var(--warn, #b45309); }
+.venue-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.venue-row .field:first-child { flex: 1 1 200px; }
+.venue-row .field:nth-child(2) { width: 7.5em; }
+.venue-load { display: flex; flex-wrap: wrap; gap: 6px; }
+.venue-warn { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--warn-soft); font-weight: 650; }
+.venue-ok { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--success-soft, var(--accent-soft)); font-weight: 650; }
+.venue-t { width: 100%; border-collapse: collapse; }
+.venue-t th, .venue-t td { padding: 6px 8px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: middle; font-size: 0.9rem; }
+.venue-t td.faint { font-size: 0.8rem; }
+.venue-t select { min-width: 7.5em; }
+.venue-f { margin: 2px 0 0; flex-wrap: wrap; }
+@media (max-width: 600px) { .venue-t td.faint { display: none; } .venue-t th:nth-child(2) { display: none; } }

@@ -277,7 +277,7 @@
   const MAX_DAY = 5;
   const dayNoOf = (e) => e.dayNo || (+((e.name || "").match(/([1-5])日目/) || [])[1] || 1);
   function nextDayHTML(e) {
-    if (e.mode !== "league" || e.leagues.length < 2 || e.taikai) return ""; // 大会運営では「決勝・下位トーナメント」を使う(2日目は実施種目の追加で)
+    if (e.mode !== "league" || e.leagues.length < 2) return ""; // 大会運営では、2日目は新しい実施種目(「○○ 2日目」)として作る
     const d = dayNoOf(e);
     if (d >= MAX_DAY) return "";
     const done = e.leagues.reduce((t, l) => t + Core.standings(e, l).finished, 0);
@@ -296,6 +296,13 @@
     ne.name = /[1-5]日目/.test(e.name) ? e.name.replace(/[1-5]日目/, `${d + 1}日目`) : `${e.name} ${d + 1}日目`;
     ne.leagues = R.groups.map((ids) => ({ id: uid(), ids }));
     ne.results = {};
+    // 大会運営: 同じ大会の新しい実施種目「○○ 2日目」。団体戦のオーダー・会場・コート・終わった時刻は持ち越さない
+    if (e.taikai) {
+      const c = e.cat || "";
+      ne.cat = /[1-5]日目/.test(c) ? c.replace(/[1-5]日目/, `${d + 1}日目`) : `${c} ${d + 1}日目`.trim();
+      ne.catOrder = (Number(e.catOrder) || 0) + 0.1;
+      ["tie", "ct", "fin", "lgVenue", "venue", "bracket", "fromLeague", "calls", "refCode"].forEach((k) => delete ne[k]);
+    }
     ne.pastPairs = R.played;
     delete ne.updatedAt;
     ne.createdAt = Date.now();
@@ -307,7 +314,7 @@
     return `${nextDayHTML(e)}${finalsHTML(e)}${App.tkLeaguePrintBtn && App.tkLeaguePrintBtn(e) ? `<div class="row" style="margin:0 0 12px">${App.tkLeaguePrintBtn(e)}</div>` : ""}<div class="overview">${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
-        return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
+        return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ ${App.tkVenueChip ? App.tkVenueChip(e, l) : ""}</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
     <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${nameRb(r.p)}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}</section>`;
       })
       .join("")}</div>`;

@@ -207,8 +207,13 @@
           );
         });
     });
+    // 会場が2つ以上: 会場ごとのコートで組む(試合は、その試合の会場のコートにだけ入る。会場が未定の試合は最初の会場)
+    const vs = App.tkVenues ? App.tkVenues(tid) : [],
+      multi = vs.length >= 2;
+    const fv = multi ? vs.flatMap((v) => Array.from({ length: Math.max(1, Math.min(40, v.courts || 1)) }, (_, i) => ({ v: v.id, n: i + 1, name: v.name }))) : null;
+    if (multi) items.forEach((it) => (it.v = (App.tkVenueIdOf && App.tkVenueIdOf(it.e, it.key)) || vs[0].id));
     // 早く空いたコートに、呼べる試合を順に入れていく(同じ選手は休みを空ける・同じ試合の前の回が終わってから)
-    const free = Array.from({ length: courts }, () => t0);
+    const free = Array.from({ length: multi ? fv.length : courts }, () => t0);
     const busy = new Map(); // 人 → 出られる時刻
     let left = items.slice().sort((a, b) => a.order - b.order || (a.e.catOrder || 0) - (b.e.catOrder || 0));
     const out = [];
@@ -226,7 +231,7 @@
           it.end = opt.now + it.dur / 2;
           it.state = "live";
           it.court = parseInt(m.court, 10) || 0;
-          if (it.court >= 1 && it.court <= courts) free[it.court - 1] = Math.max(free[it.court - 1], it.end);
+          if (!multi && it.court >= 1 && it.court <= courts) free[it.court - 1] = Math.max(free[it.court - 1], it.end);
         }
         it.people.forEach((p) => busy.set(p, Math.max(busy.get(p) || 0, it.end + it.rest)));
         return false;
@@ -244,20 +249,27 @@
       let best = -1,
         bestAt = Infinity;
       left.forEach((it, i) => {
+        if (multi && it.v !== fv[ci].v) return;
         if (it.deps.some((d) => !d.end)) return;
         const at = readyAt(it);
         if (at <= T && best < 0) (best = i), (bestAt = at);
         else if (best < 0 && at < bestAt) bestAt = at;
       });
       if (best < 0) {
-        if (bestAt === Infinity) break;
+        if (bestAt === Infinity) {
+          if (!multi) break;
+          free[ci] = Infinity; // この会場の試合はもうない(ほかの会場は続ける)
+          if (free.every((x) => x === Infinity)) break;
+          continue;
+        }
         free[ci] = bestAt;
         continue;
       }
       const it = left.splice(best, 1)[0];
       it.start = T;
       it.end = T + it.dur;
-      it.court = ci + 1;
+      it.court = multi ? fv[ci].n : ci + 1;
+      if (multi) it.cl = `${fv[ci].name} ${fv[ci].n}`;
       it.people.forEach((p) => busy.set(p, it.end + it.rest));
       free[ci] = it.end;
       out.push(it);
@@ -306,14 +318,14 @@
       body = pl.length
         ? `${dlRow}<p class="faint" style="margin:0">${re ? "残りの試合" : "試合"} ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
             .sort((a, b) => a.start - b.start || a.court - b.court)
-            .map((it, i, arr) => `${lunchAt && it.start >= lunchAt[1] && (i === 0 || arr[i - 1].start < lunchAt[1]) ? `<tr class="plan-lunch"><td>${hm(lunchAt[0])}</td><td colspan="4">昼休み(${hm(lunchAt[0])}〜${hm(lunchAt[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+            .map((it, i, arr) => `${lunchAt && it.start >= lunchAt[1] && (i === 0 || arr[i - 1].start < lunchAt[1]) ? `<tr class="plan-lunch"><td>${hm(lunchAt[0])}</td><td colspan="4">昼休み(${hm(lunchAt[0])}〜${hm(lunchAt[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
             .join("")}</tbody></table></div><div class="row"><button class="btn btn-secondary btn-sm" data-action="plan-print">タイムテーブルを印刷・PDF</button></div>`
         : re
         ? `${dlRow}<p class="faint">残りの試合はありません。</p>`
         : `<p class="faint">組み合わせを作ると、ここに予定が出ます。</p>`;
     }
     return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)</h2> <span class="faint">開始時刻・コート数・1試合の時間から、試合ごとの予定</span></summary>
-      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label><label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label><label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
+      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
       <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。昼休みを入れると、その間は新しい試合を始めません(空けておくと昼休みなし)。当日の進み具合で前後します。</p>${body}</details>`;
   }
   App.tkPlanHTML = planHTML;
@@ -347,7 +359,7 @@
     };
     App.printHTML(
       `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${re ? `残りの試合(${hm(Date.now())}に組み直し)` : `開始 ${esc(o.start)}`} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
-        .map((it, i, arr) => `${pl.lunch && it.start >= pl.lunch[1] && (i === 0 || arr[i - 1].start < pl.lunch[1]) ? `<tr class="plan-lunch"><td>${hm(pl.lunch[0])}</td><td colspan="4">昼休み(${hm(pl.lunch[0])}〜${hm(pl.lunch[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${it.court}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+        .map((it, i, arr) => `${pl.lunch && it.start >= pl.lunch[1] && (i === 0 || arr[i - 1].start < pl.lunch[1]) ? `<tr class="plan-lunch"><td>${hm(pl.lunch[0])}</td><td colspan="4">昼休み(${hm(pl.lunch[0])}〜${hm(pl.lunch[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
         .join("")}</tbody></table></div>`
     );
   };

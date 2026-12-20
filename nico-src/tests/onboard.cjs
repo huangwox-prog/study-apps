@@ -30,7 +30,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.click('[data-action="home"]'); await T(250);
     ok(await has(".welcome"), `${w}: 見本しか作っていなければ、案内はまだ出る`);
     // 3) 自分の練習試合を作ると、案内は出ない。道しるべは一度終わったので出ない
-    await p.click('.welcome [data-action="pick-mode"]'); await p.waitForSelector('form[data-form="create"]');
+    ok(!(await has('.welcome [data-action="pick-mode"]')), `${w}: 案内に「自分の名簿で始める」は出さない(上の「何を作りますか」から作る)`);
+    ok(await p.evaluate(() => { const wl = document.querySelector(".welcome"), mk = document.querySelector(".make-grid"); return !!(wl && mk && (mk.compareDocumentPosition(wl) & Node.DOCUMENT_POSITION_FOLLOWING)); }), `${w}: はじめての案内は、作るボタンより下`);
+    await p.click('.make-grid [data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector('form[data-form="create"]');
     await p.fill('form[data-form="create"] input[name=name]', "自分の練習"); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
     ok(!(await has(".guide")), `${w}: 一度回転を作り終えた人には、新しい練習試合でも道しるべは出ない`);
     await p.click('[data-action="home"]'); await T(250);

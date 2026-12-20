@@ -160,6 +160,7 @@
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>`],
       ["run", `${App.tkRunHTML ? App.tkRunHTML(t) : ""}`],
       ["reception", `${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}`],
+      ["venues", `${App.tkVenueHTML ? App.tkVenueHTML(t) : ""}`],
       ["plan", `${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}`],
       ["bulk", `${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}`],
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
@@ -192,6 +193,7 @@
     kids: ["大会と実施種目", '<path d="M4 5h16M4 12h16M4 19h10"/>'],
     run: ["試合の進行", '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3z"/>'],
     reception: ["受付", '<path d="M5 12l4 4 10-10"/>'],
+    venues: ["会場", '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'],
     plan: ["タイムテーブル", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
     bulk: ["名簿の一括入力", '<path d="M4 6h16M4 12h16M4 18h16M9 4v16"/>'],
     entry: ["Web申込", '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>'],
@@ -202,7 +204,7 @@
   function secKeys(t) {
     const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id)),
       canShare = !!(window.Cloud && t.shell && !fo && A["coach-open"]);
-    return Object.keys(SEC).filter((k) => !((k === "entry" || k === "bulk" || k === "settings") && fo) && !(k === "entry" && !App.tkEntryHTML) && !(k === "share" && !canShare) && !((k === "print" || k === "plan") && !t.kids.length));
+    return Object.keys(SEC).filter((k) => !((k === "entry" || k === "bulk" || k === "settings") && fo) && !(k === "entry" && !App.tkEntryHTML) && !(k === "venues" && (fo || !App.tkVenueHTML)) && !(k === "share" && !canShare) && !((k === "print" || k === "plan") && !t.kids.length));
   }
   function curSec(t, keys) {
     // はじめは「大会と実施種目」。試合中の数は「試合の進行」の横に赤い数字で出る
