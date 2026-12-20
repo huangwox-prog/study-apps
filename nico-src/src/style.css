@@ -7109,3 +7109,21 @@ body.board-on { overflow: hidden; }
   .tk-main .round > .row { grid-column: 1 / -1; }
   .tk-main .round > * { margin: 0 !important; }
 }
+/* 大会: 右端のつまみ(長い画面で、指でつかんで上下に動かす)。角はふつうの長方形 */
+.tk-sbar { position: fixed; top: 76px; bottom: 16px; right: 2px; width: 26px; z-index: 40; touch-action: none; border-radius: 4px; background: rgba(127, 127, 127, 0.12); }
+.tk-sbar[hidden] { display: none; }
+.tk-sbar-th { width: 22px; height: 64px; margin-left: 2px; border-radius: 4px; background: var(--text-secondary); opacity: 0.6; cursor: grab; touch-action: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); transition: opacity 0.15s; }
+.tk-sbar-th::before { content: ""; display: block; width: 10px; height: 12px; margin: 26px auto 0; border-top: 2px solid var(--surface); border-bottom: 2px solid var(--surface); box-sizing: border-box; background: linear-gradient(var(--surface), var(--surface)) center / 100% 2px no-repeat; }
+.tk-sbar:hover .tk-sbar-th, .tk-sbar.is-drag .tk-sbar-th { opacity: 0.9; }
+.tk-sbar.is-drag .tk-sbar-th { cursor: grabbing; }
+@media print { .tk-sbar { display: none !important; } }
+@media (max-width: 600px) { .tk-sbar { width: 18px; right: 0; } .tk-sbar-th { width: 16px; margin-left: 1px; } }
+.score-warn { margin: 4px 0 2px; max-width: 18em; font-size: 0.78rem; line-height: 1.4; color: #b45309; text-align: center; }
+/* 広い画面: 選手を入れる欄は「名前・ふりがな・学校・ランク・追加」を1行に(追加が名前の下に落ちて、学年との間に挟まらないように) */
+@media (min-width: 1025px) {
+  .add-form[data-form="add-player"] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) auto auto; }
+}
+/* 会場用の大きな表示: 試合中の点数 */
+.tk-board .bd-sc { text-align: right; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tk-board .bd-sc b { display: block; font-size: 1.9em; font-weight: 900; }
+.tk-board .bd-sc span { font-size: 0.75em; opacity: 0.75; white-space: pre; }

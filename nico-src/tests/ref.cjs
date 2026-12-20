@@ -71,6 +71,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(/の勝ちで送ります/.test(await R.textContent(".rf-wrap")), "審判: 確かめる画面で勝ちを出す");
   await R.click('[data-r="send"]'); await R.waitForTimeout(500);
   ok(/送りました。.+の勝ちです/.test(await R.textContent(".rf-wrap")), "審判: 送れた");
+  ok(/この画面は閉じてかまいません/.test(await R.textContent(".rf-wrap")) && (await R.$$(".rf-wrap a[href]")).length >= 2 && !(await R.$eval(".rf-top a", (a) => a.getAttribute("href"))).includes("ref="), "審判: 送ったあとに終わりの案内と「はじめの画面へ」(ref= を外したアドレス)");
   const sv = await R.evaluate(([id, mid]) => window.__mockdb.events.find((r) => r.id === id).data.bracket.results[mid], [ids.s, ids.mid]);
   ok(sv && JSON.stringify(sv.g) === "[[15,10],[15,12]]" && sv.a && sv.b, "サーバー: 決勝の点数が入った " + JSON.stringify(sv));
   // 同じ試合をもう一度(古い点数のまま)送ると conflict
