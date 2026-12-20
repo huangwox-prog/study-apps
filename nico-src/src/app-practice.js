@@ -828,7 +828,7 @@
     const manual = r.rest.filter((id) => !(r.autoRest || []).includes(id) && playerMap(e)[id]);
     const back = (ids) =>
       `<button class="btn btn-primary btn-sm" data-action="mixed-back" data-r="${ri}" data-ids="${ids.join(",")}">戻す</button>`;
-    const restBlock = `<div class="rest-out" data-drop="pteam pmember" data-drop-id="${ri}"><b>休みになっています</b>(表には入りません)${info.length || manual.length ? "" : `<div class="faint" style="margin-top:6px">休みの人はいません。</div>`}${info.map((x) => `<div class="rest-row"><span class="chip chip-warn">休み</span> <b>${nm(x.ids)}</b><span class="pschool" style="display:inline">${esc(sideSch(e, x.ids))}</span> <span class="faint">${x.kind === "pair" ? "ペアの数が奇数のため、この組は休みです" : "シングルスに出る人が奇数なので、1人だけ休みになります"}</span> ${x.kind === "pair" ? back(x.ids) : `<button class="btn btn-secondary btn-sm" data-action="mixed-back" data-r="${ri}" data-ids="${x.ids.join(",")}">別の人と替える</button>`}</div>`).join("")}${manual.map((id) => `<div class="rest-row"><span class="chip chip-warn">休み</span> <b>${pnr(e, id)}</b> <span class="pschool" style="display:inline">${esc(playerMap(e)[id].school)}</span> <span class="faint">抜いた人</span> ${back([id])}</div>`).join("")}</div>`;
+    const restBlock = `<div class="rest-out" data-drop="pteam pmember" data-drop-id="${ri}"><b>休みになっています</b>(表には入りません)${info.length ? "" : `<div class="faint" style="margin-top:6px">${manual.length ? "抜いた人は、下の「試合に入っていない人」にいます。" : "休みの人はいません。"}</div>`}${info.map((x) => `<div class="rest-row"><span class="chip chip-warn">休み</span> <b>${nm(x.ids)}</b><span class="pschool" style="display:inline">${esc(sideSch(e, x.ids))}</span> <span class="faint">${x.kind === "pair" ? "ペアの数が奇数のため、この組は休みです" : "シングルスに出る人が奇数なので、1人だけ休みになります"}</span> ${x.kind === "pair" ? back(x.ids) : `<button class="btn btn-secondary btn-sm" data-action="mixed-back" data-r="${ri}" data-ids="${x.ids.join(",")}">別の人と替える</button>`}</div>`).join("")}</div>`;
     const ts = (r.toSingles || []).filter((id) => playerMap(e)[id]);
     const tsNote = ts.length
       ? `<p class="faint" style="margin:8px 0 0">${ts.map((id) => pnr(e, id)).join("・")} は、ペアの数が奇数か相方が休みなので、この回転だけシングルスで出ます。</p>`
@@ -918,6 +918,25 @@
       if (!r) return;
       const ids = b.dataset.ids.split(",").filter(Boolean);
       const auto = ids.every((x) => (r.autoRest || []).includes(x));
+      // 空き枠があれば、そこへ入れるだけ(ほかの試合は組み直さない)
+      const pair = ids.length === 2 && placeInto(r, ids);
+      const done = pair ? ids : ids.length === 1 && placeInto(r, ids) ? ids : [];
+      if (done.length) {
+        done.forEach((x) => {
+          r.rest = r.rest.filter((y) => y !== x);
+          unRest(r, x);
+        });
+        commit();
+        render();
+        toast(`${done.map((x) => pn(e, x)).join("・")} を空き枠に入れました`);
+        return;
+      }
+      if (!auto) {
+        toast("空き枠がありません。⇄ で誰かと入れ替えてください");
+        return;
+      }
+      const touched = r.matches.some((m) => m.win || m.live || !Core.isEmptyGames(m.g));
+      if (touched && !App.askOk("この回転を組み直します。入れた点数と、手で入れ替えたところは消えます。組み直しますか？")) return;
       regen(
         e,
         r,
@@ -1486,7 +1505,7 @@
   const HOLD = 350;
   document.addEventListener("pointerdown", (evt) => {
     const el = evt.target.closest && evt.target.closest("[data-drag]");
-    if (!el || evt.button > 0 || evt.target.closest("select,button,input,textarea,a")) return;
+    if (!el || evt.button > 0 || evt.target.closest("select,input,textarea,a,button:not(.plink)")) return; // 名前(.plink)をつかんでもドラッグできる
     const touch = evt.pointerType === "touch" || evt.pointerType === "pen";
     drag = {
       el,

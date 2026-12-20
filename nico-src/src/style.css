@@ -2279,10 +2279,12 @@ button.empty-slot small {
 }
 .pm-del {
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.1;
-  padding: 3px 8px;
+  min-height: 30px;
+  margin-top: 8px;
+  padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid var(--border-soft);
   background: transparent;
@@ -4063,6 +4065,22 @@ button.empty-slot small {
   }
 }
 
+/* はじめの画面のいちばん下の、アプリの説明(検索向け) */
+.home-about {
+  margin: 28px 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+.home-about h1 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+}
+.home-about p {
+  margin: 0;
+}
 /* はじめの画面のいちばん下の、規約などへのリンク */
 .legal-foot {
   display: flex;
@@ -7169,3 +7187,9 @@ body.board-on { overflow: hidden; }
 .run-ref { display: block; font-size: .78rem; color: var(--text-secondary); font-weight: 650; }
 .late-in .row { margin-top: 6px; }
 .tks-bk { margin-bottom: 8px; }
+@media (max-width: 640px) {
+  .pm-del {
+    margin-top: 0;
+    margin-left: auto;
+  }
+}
