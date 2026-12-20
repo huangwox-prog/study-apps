@@ -32,6 +32,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await A.click('[data-e="next"]'); await A.waitForTimeout(100);
   ok(/2人とも入れてください/.test(await A.textContent(".en-wrap")), "申込: ダブルスの1人だけは止める");
   await A.fill(`#en-${ids[1]}-0-1`, "江口 春子");
+  // 団体戦は、その形で試合ができる人数がいないと送れない(2026-12-20 プロ目線)
+  await A.fill(`#en-${ids[2]}-0-0`, "団体 一人");
+  await A.click('[data-e="next"]'); await A.waitForTimeout(100);
+  ok(/男子団体\(.+\)は、\d人以上入れてください/.test(await A.textContent(".en-wrap")), "申込: 団体戦に1人だけでは送れない");
+  await A.fill(`#en-${ids[2]}-0-0`, "");
+  // 学年とランク(なくてもよい)
+  await A.selectOption(`#en-${ids[0]}-0-0-g`, "中2"); await A.selectOption(`#en-${ids[0]}-0-0-l`, "4");
   await A.click('[data-e="next"]'); await A.waitForTimeout(100);
   const conf = await A.textContent(".en-wrap");
   ok(/この内容で送ります/.test(conf) && /男子シングルス\(2人\)/.test(conf) && /上田 花子・江口 春子/.test(conf), "申込: 確かめる画面");
@@ -46,6 +53,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(/白鳥台中学校/.test(li) && /男子シングルス 2人/.test(li) && /女子ダブルス 1組/.test(li), "主催: 届いた申込 " + li.replace(/\s+/g, " ").slice(0, 80));
   await T.click('[data-action="entry-import"]'); await T.waitForTimeout(300);
   ok((await T.evaluate(() => App.ui.tkBulk)).split("\n").length === 5, "主催: 「名簿をExcelから一度に入れる」に4行入った");
+  ok(/青木 一郎\t白鳥台中学校\t男子シングルス\t\t中2\t4/.test(await T.evaluate(() => App.ui.tkBulk)), "主催: 学年とランクも入る");
+  ok(W < 700 || (await T.evaluate(() => App.ui.tkSecOf[App.ui.taikaiId])) === "bulk", "主催: 広い画面は「名簿の一括入力」の欄に移る");
   await T.click('[data-action="tk-bulk-go"]'); await T.waitForTimeout(600);
   const got = await T.evaluate(() => { const E = Object.values(App.events()); const s = E.find((x) => x.cat === "男子シングルス"), d = E.find((x) => x.cat === "女子ダブルス" && !x.stage && !x.fromLeague); return { s: s.players.filter((p) => p.school === "白鳥台中学校").map((p) => p.name), d: d.pairs.filter((q) => { const pm = Core.playerMap(d); return pm[q.a] && pm[q.a].school === "白鳥台中学校"; }).length }; });
   ok(got.s.join("/") === "青木 一郎/伊藤 二郎" && got.d === 1, "主催: 名簿に入った " + JSON.stringify(got));

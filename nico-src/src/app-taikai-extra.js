@@ -33,10 +33,96 @@
     return `${sch(ent) ? sch(ent) + "、" : ""}${names}`;
   }
   function callText(x) {
-    const e = x.e;
-    return `${x.court ? `第${x.court}コート、` : ""}${e.cat || ""}、${no(x)}、${x.label}。${sideText(e, x.A)}。対、${sideText(e, x.B)}。${x.court ? `第${x.court}コートに入ってください。` : "コートに入ってください。"}`;
+    const e = x.e,
+      ref = (e.refBy && e.refBy[x.k]) || "";
+    return `${x.court ? `第${x.court}コート、` : ""}${e.cat || ""}、${no(x)}、${x.label}。${sideText(e, x.A)}。対、${sideText(e, x.B)}。${ref ? `審判は、${ref}。` : ""}${x.court ? `第${x.court}コートに入ってください。` : "コートに入ってください。"}`;
   }
   App.tkCallText = callText;
+
+  /* ---------- 審判(負け審): 前の試合で負けた人が、次の試合の審判をする(地区大会でよくあるやり方) ----------
+     shell.refRule: "" = 入れない / "court" = 同じコートの前の試合で負けた人(コートが未定なら、いちばん最近負けた人)
+     e.refBy[k] = 審判の名前(試合開始のときに決めて残す。呼び出しの帯で直せる) */
+  const refRuleOf = (tid) => {
+    const sh = shellOf(tid);
+    return (sh && sh.refRule) || "";
+  };
+  const keysOf = (ent, e) => {
+    if (!ent) return [];
+    const pm = Core.playerMap(e);
+    return (ent.ids || []).map((i) => pm[i]).filter(Boolean).map((p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`);
+  };
+  function refFor(x, list) {
+    const e = x.e;
+    if (e.refBy && e.refBy[x.k]) return e.refBy[x.k];
+    const tid = e.taikai && e.taikai.id;
+    if (!tid || !refRuleOf(tid)) return "";
+    list = list || App.tkMatchesOf(tid) || [];
+    const mine = new Set(x.keys || []);
+    // いま試合中の人・ほかの試合の審判をしている人は外す
+    const busy = new Set(),
+      used = new Set();
+    list.forEach((m) => {
+      if (m.live && !(m.e.id === e.id && m.k === x.k)) {
+        (m.keys || []).forEach((k) => busy.add(k));
+        const r = m.e.refBy && m.e.refBy[m.k];
+        if (r) used.add(r);
+      }
+    });
+    const vOf = (m) => (App.tkVenueIdOf ? App.tkVenueIdOf(m.e, m.k) : "");
+    const done = list
+      .filter((m) => m.done && m.o && m.o.winner && !m.o.wo && (m.e.fin || {})[m.k])
+      .sort((p, q) => (q.e.fin[q.k] || 0) - (p.e.fin[p.k] || 0));
+    const ok = (m) => {
+      const lose = m.o.winner === m.a ? m.B : m.A,
+        ks = keysOf(lose, m.e);
+      if (!lose || !ks.length || ks.some((k) => mine.has(k) || busy.has(k))) return null;
+      const t = sideText(m.e, lose);
+      return used.has(t) ? null : t;
+    };
+    const same = x.court ? done.filter((m) => m.court === x.court && vOf(m) === vOf(x)) : [];
+    for (const m of [...same.slice(0, 1), ...done]) {
+      const t = ok(m);
+      if (t) return t;
+    }
+    return "";
+  }
+  App.tkRefFor = refFor;
+  App.tkRefRule = refRuleOf;
+  /* 試合開始のときに審判を決めて残す(あとで「前の試合」が変わっても、呼んだ審判のまま) */
+  App.tkRefFix = (x) => {
+    const r = refFor(x);
+    if (!r) return "";
+    x.e.refBy = Object.assign({}, x.e.refBy, { [x.k]: r });
+    return r;
+  };
+  App.tkRefRuleHTML = (tid) => {
+    const v = refRuleOf(tid);
+    return `<label class="run-rest">呼び出しに審判 <select class="input" data-change="ref-rule"><option value="" ${v ? "" : "selected"}>入れない</option><option value="court" ${v === "court" ? "selected" : ""}>前の試合で負けた人(同じコート)</option></select><span class="faint">試合開始のとき、同じコートの前の試合で負けた人(いなければ、いちばん最近負けた人)を審判にして、呼び出しの文に入れます。呼び出しの帯で直せます</span></label>`;
+  };
+  Ch["ref-rule"] = (b) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.refRule = b.value === "court" ? "court" : "";
+    App.Store.save(sh);
+    render();
+  };
+  Ch["call-ref"] = (b) => {
+    const [id, ...rest] = (ui.tkCallKey || "").split("|"),
+      k = rest.join("|"),
+      e = App.events()[id];
+    if (!e) return;
+    const v = String(b.value || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    e.refBy = Object.assign({}, e.refBy);
+    if (v) e.refBy[k] = v;
+    else delete e.refBy[k];
+    App.Store.save(e);
+    const x = (App.tkMatchesOf(ui.taikaiId) || []).find((m) => m.e.id === id && m.k === k);
+    if (x) {
+      ui.tkCall = callText(x);
+      callSeen = ui.tkCall; // 審判を直しても、呼び出しからの時間は0にしない
+    }
+    render();
+  };
   /* 試合の進行の上に出す、呼び出しの帯 */
   /* コールタイマー: 呼び出してからの時間。要項の「コールを受けてから5分以内にコートに入ること」の目安(5分で赤く) */
   let callSeen = "";
@@ -51,6 +137,13 @@
     el.textContent = tmText();
     el.classList.toggle("is-over", Date.now() - (ui.tkCallAt || 0) >= 300000);
   }, 1000);
+  const refBarHTML = () => {
+    const [id, ...rest] = (ui.tkCallKey || "").split("|"),
+      e = id && App.events()[id];
+    if (!e || !e.taikai || (!refRuleOf(e.taikai.id) && !(e.refBy && e.refBy[rest.join("|")]))) return "";
+    const v = (e.refBy && e.refBy[rest.join("|")]) || "";
+    return `<label class="call-ref">審判 <input class="input" data-change="call-ref" value="${esc(v)}" maxlength="60" placeholder="審判の名前(空なら呼ばない)" aria-label="審判"></label>`;
+  };
   App.tkCallBarHTML = () => {
     // 呼び出した試合が終わったら、呼び出しの帯は消す(「5分たちました」が残り続けないように)
     if (ui.tkCall && ui.tkCallKey && App.tkMatchesOf) {
@@ -60,7 +153,7 @@
     if (ui.tkCall && ui.tkCall !== callSeen) ui.tkCallAt = Date.now();
     callSeen = ui.tkCall || "";
     return ui.tkCall
-      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}<span class="call-tm ${Date.now() - (ui.tkCallAt || 0) >= 300000 ? "is-over" : ""}">${esc(tmText())}</span></span><span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-again">もう一度呼ぶ(時間を0に)</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
+      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}<span class="call-tm ${Date.now() - (ui.tkCallAt || 0) >= 300000 ? "is-over" : ""}">${esc(tmText())}</span></span>${refBarHTML()}<span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-again">もう一度呼ぶ(時間を0に)</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
       : "";
   };
   const say = (t) => {
@@ -213,6 +306,13 @@
           );
         });
     });
+    // リーグから作った決勝・下位トーナメントは、元のリーグの試合が全部終わってから(1回戦は元のリーグの全試合のあと)
+    kids.forEach((e) => {
+      if (!e.fromLeague) return;
+      const src = items.filter((it) => it.e.id === e.fromLeague);
+      if (!src.length) return;
+      items.filter((it) => it.e === e && !it.deps.length).forEach((it) => (it.deps = src.slice()));
+    });
     // 会場が2つ以上: 会場ごとのコートで組む(試合は、その試合の会場のコートにだけ入る。会場が未定の試合は最初の会場)
     const vs = App.tkVenues ? App.tkVenues(tid) : [],
       multi = vs.length >= 2;
@@ -264,7 +364,9 @@
       if (best < 0) {
         if (bestAt === Infinity) {
           if (!multi) break;
-          free[ci] = Infinity; // この会場の試合はもうない(ほかの会場は続ける)
+          // この会場の残りが、ほかの会場の試合を待っている(リーグのあとの決勝など): ほかのコートが空くまで待つ
+          const wait = left.some((it) => it.v === fv[ci].v) ? Math.min(T + 5 * 60000, ...free.filter((x, j) => j !== ci && x > T && x !== Infinity)) : Infinity;
+          free[ci] = wait; // Infinity なら、この会場の試合はもうない(ほかの会場は続ける)
           if (free.every((x) => x === Infinity)) break;
           continue;
         }
@@ -335,6 +437,7 @@
       <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。昼休みを入れると、その間は新しい試合を始めません(空けておくと昼休みなし)。当日の進み具合で前後します。</p>${body}</details>`;
   }
   App.tkPlanHTML = planHTML;
+  App.tkPlanOf = planOf;
   document.addEventListener("toggle", (ev) => ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-plan") && ui.tkPlanOpen !== ev.target.open && ((ui.tkPlanOpen = ev.target.open), render()), true);
   Ch.plan = (el) => {
     const sh = shellOf(ui.taikaiId);
@@ -389,14 +492,23 @@
     const t = App.tkInfo(ui.taikaiId);
     if (!t) return;
     const nid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-    const name = `${t.name}(コピー)`;
+    // 来年用: 日付は1年後の同じ日(2/29は2/28)。大会名の西暦も1つ進める(進めたら「(コピー)」は付けない)
+    const m = String(t.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    let date = "";
+    if (m) {
+      const y = +m[1] + 1,
+        last = new Date(y, +m[2], 0).getDate();
+      date = `${y}-${m[2]}-${String(Math.min(+m[3], last)).padStart(2, "0")}`;
+    }
+    const bumped = String(t.name || "").replace(/(19|20)\d{2}/g, (x) => String(+x + 1));
+    const name = bumped !== t.name ? bumped : `${t.name}(コピー)`;
     const sh = t.shell || {};
-    App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined });
+    App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined, ...(date ? { date } : {}) });
     const keep = ["games", "points", "noDeuce", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "spreadSchools", "groupSize", "splitMethod", "tTop", "woRule"];
     t.kids
       .filter((k) => !k.fromLeague && !/ (決勝|下位)T$/.test(k.cat || ""))
       .forEach((k, i) => {
-        const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now() };
+        const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now(), ...(date ? { date } : {}) };
         keep.forEach((f) => k[f] !== undefined && (extra[f] = JSON.parse(JSON.stringify(k[f]))));
         // 第30条: 前の年の1回戦で当たった組を写しておき、来年の組み合わせで1回戦に当てないようにする
         const r1 = prevR1Of(k);
@@ -406,7 +518,7 @@
     Object.assign(ui, { view: "taikai", taikaiId: nid });
     render();
     scrollTo(0, 0);
-    toast("大会を複製しました(種目と設定だけ。選手・組み合わせ・結果は入っていません)。大会名と日付を直してください", 6000);
+    toast(`大会を複製しました(種目と設定だけ。選手・組み合わせ・結果は入っていません)。${date ? `日付は1年後の ${date.replace(/-/g, "/")} にしました。` : ""}大会名と日付を確かめてください`, 6000);
   };
 
   /* ---------- 大会全体の結果をExcelに ---------- */

@@ -3,7 +3,7 @@
    - 参加申込をまとめて入れる: 1回の貼り付けで、全部の実施種目に選手・ペアを振り分ける
    - かけもちチェック: 別の実施種目で試合中の選手がいる試合に、しるしを出す
    - 試合の進行: 全部の実施種目の「試合中」と「次に呼べる試合」を1か所に。コートを入れて「試合開始」
-   - 受付(出欠): 来ていない選手に印を付けると、その人の試合をまとめて棄権に
+   - 出欠確認: 来ていない選手のチェックを外すと、その人の試合をまとめて棄権に
    人は「名前と学校」で同じ人とみなす(実施種目ごとに選手のデータは別のため)
    ============================================================ */
 (() => {
@@ -101,14 +101,14 @@
         stampFin(e);
       } catch (_) {}
       const out = save0(e, ...r);
-      // 受付で欠席にした人がいるときは、あとから組み合わせを作った試合も棄権にする(抽選の前に欠席を付けた場合など)
+      // 出欠確認で欠席にした人がいるときは、あとから組み合わせを作った試合も棄権にする(抽選の前に欠席を付けた場合など)
       if (!applying && e && e.taikai && !e.tkShell && App.tkApplyAbsent) {
         const sh = shellOf(e.taikai.id);
         if (sh && (sh.absent || []).length) {
           applying = true;
           try {
             const n = App.tkApplyAbsent(e.taikai.id);
-            if (n) setTimeout(() => toast(`受付で欠席の人の試合(${n}試合)を棄権にしました`), 0);
+            if (n) setTimeout(() => toast(`出欠確認で欠席の人の試合(${n}試合)を棄権にしました`), 0);
           } catch (_) {}
           applying = false;
         }
@@ -171,7 +171,10 @@
       const x = bm.get(pk);
       if (x && !(x.e.id === e.id && x.k === k)) hits.push(`${nameOfKey(pk)}は ${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}${x.court ? `(${x.court}コート)` : ""}で試合中`);
     });
-    const rm = restFor(e, mine, lastEndMap(matchesOf(e.taikai.id))),
+    const all = matchesOf(e.taikai.id),
+      me = all.find((x) => x.e.id === e.id && x.k === k);
+    // 休みの帯は「これから呼ぶ試合」だけ。もう始まった(試合中)・終わった試合には出さない
+    const rm = me && (me.live || me.done) ? new Map() : restFor(e, mine, lastEndMap(all)),
       rest = e.fin && e.fin[k] ? [] : [...rm].map(([pk, until]) => restText(pk, until));
     return (hits.length ? `<div class="busy-chip" role="note">かけもち: ${hits.map(esc).join(" / ")}</div>` : "") + (rest.length ? `<div class="busy-chip rest-chip" role="note">休み中: ${rest.map(esc).join(" / ")}</div>` : "");
   };
@@ -294,16 +297,21 @@
     // 呼べる試合と、休みが終わるのを待っている試合を分けて出す(休み待ちが後ろに隠れないように)
     const nowNext = next.filter((x) => !waitOf(x)),
       waitNext = next.filter((x) => waitOf(x));
+    const refHint = (x) => {
+      const r = App.tkRefFor && App.tkRefRule && App.tkRefRule(t.id) ? App.tkRefFor(x, list) : "";
+      return r ? `<span class="run-ref">審判(案): ${esc(r)}</span>` : "";
+    };
     const rowOf = (x) => {
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
     return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">全部の実施種目の「試合中」と「次に呼べる試合」です。空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいる試合には「かけもち中」、試合のあとの休みが終わっていない選手がいる試合には「休み中(何時から出られるか)」と出ます。</p></div></div>
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間(大会の要項に合わせて)。種目ごとに変えるときは、その種目の画面の上で</span></label>
+      ${App.tkRefRuleHTML ? App.tkRefRuleHTML(t.id) : ""}
       ${App.tkVenueFilterHTML ? App.tkVenueFilterHTML(t.id) : ""}<h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
       <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
       ${waitNext.length ? `<h3 class="run-h">休みが終わるのを待っている試合 <small>${waitNext.length}</small></h3><div class="run-list">${waitRows}</div>${waitNext.length > 12 ? `<p class="faint" style="margin:0">ほか ${waitNext.length - 12}試合</p>` : ""}` : ""}</section>`;
@@ -352,6 +360,7 @@
       App.Store.save(e);
       // 放送で読める呼び出しの文を、試合の進行の上に出す
       const x = matchesOf(e.taikai.id).find((m) => m.e.id === e.id && m.k === k);
+      if (x && App.tkRefFix && App.tkRefFix(x)) App.Store.save(e);
       if (x && App.tkCallText) (ui.tkCall = App.tkCallText(x)), (ui.tkCallKey = e.id + "|" + k);
       render();
       const clash = App.tkCourtClash(e, k);
@@ -381,7 +390,7 @@
     },
   });
 
-  /* ---------- 受付(出欠) ---------- */
+  /* ---------- 出欠確認(はじめは全員出席。来ていない人のチェックを外す) ---------- */
   function people(t) {
     const m = new Map();
     t.kids.forEach((e) =>
@@ -401,9 +410,19 @@
     const by = {};
     ps.forEach((p) => (by[p.school || "(学校なし)"] = by[p.school || "(学校なし)"] || []).push(p));
     const open = !!ui.tkRecOpen;
-    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">受付(出欠)</h2> <span class="faint">${ps.length}人${abs.size ? ` · 欠席 ${abs.size}人` : ""}</span></summary><p class="faint">来ていない選手の「欠席」を押すと、その人の試合(全部の実施種目)をまとめて棄権にします。ダブルスはペアごと、団体戦はその人の試合だけです(オーダーから外してください)。もう一度押すと元に戻ります。</p>${Object.keys(by)
+    const nAbs = ps.filter((p) => abs.has(p.k)).length;
+    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">はじめは全員「出席」です。来ていない選手のチェックを外すと「欠席」になり、その人の試合(全部の実施種目)をまとめて棄権にします。ダブルスはペアごと、団体戦はその人の試合だけです(オーダーから外してください)。もう一度押すと出席に戻ります。</p>${Object.keys(by)
       .sort((a, b) => a.localeCompare(b, "ja"))
-      .map((sc) => `<div class="rec-sch"><b>${esc(sc)}</b><div class="rec-list">${by[sc].map((p) => `<button class="rec-p ${abs.has(p.k) ? "is-abs" : ""}" data-action="rec-abs" data-k="${esc(p.k)}" aria-pressed="${abs.has(p.k)}"><span>${esc(p.name)}</span><small>${[...p.cats].map(esc).join("・")}</small><em>${abs.has(p.k) ? "欠席" : "出席"}</em></button>`).join("")}</div></div>`)
+      .map((sc) => {
+        const l = by[sc],
+          na = l.filter((p) => abs.has(p.k)).length;
+        return `<div class="rec-sch"><b>${esc(sc)}</b> <span class="faint">${l.length - na}/${l.length}人${na ? ` · 欠席 ${na}人` : ""}</span><div class="rec-list">${l
+          .map((p) => {
+            const a = abs.has(p.k);
+            return `<button class="rec-p ${a ? "is-abs" : ""}" data-action="rec-abs" data-k="${esc(p.k)}" role="checkbox" aria-checked="${!a}"><i class="rec-box" aria-hidden="true">${a ? "" : "✓"}</i><span>${esc(p.name)}</span><small>${[...p.cats].map(esc).join("・")}</small><em>${a ? "欠席" : "出席"}</em></button>`;
+          })
+          .join("")}</div></div>`;
+      })
       .join("")}</details>`;
   }
   App.tkReceptionHTML = receptionHTML;
@@ -544,6 +563,7 @@
     });
     return { rows, bad };
   }
+  const drawn = (e) => (e.mode === "league" ? (e.leagues || []).length > 0 : !!e.bracket);
   function bulkPlan(t, parsed) {
     const byCat = {};
     parsed.rows.forEach((r) => r.cats.forEach((c) => ((byCat[c.cat] = byCat[c.cat] || { c, rows: [] }).rows.push(r))));
@@ -580,6 +600,7 @@
     return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
       <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}
       ${(() => { const d = parsed.rows.length - new Set(parsed.rows.map((r) => pkey(r))).size; return d ? `<span class="faint">同じ名前・学校が2回ある行が${d}行あります(1人にまとめます。種目は合わせて入ります)</span>` : ""; })()}
+      ${(() => { const st = plan.filter((g) => g.kid && drawn(g.kid)); return st.length ? `<span class="perr">${st.map((g) => esc(g.c.cat)).join("・")}は、もう組み合わせを作っています。入れた人は${st.some((g) => g.kid.mode === "league") ? "リーグ・" : ""}トーナメント表に自動では入りません(入れたあと、その種目の画面で空き枠に入れるか、組み合わせを作り直してください)。</span>` : ""; })()}
       ${parsed.bad.length ? `<span class="perr">読めなかった行が ${parsed.bad.length}行あります(名前か種目がない): ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}
       <div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length ? "" : "disabled"}>この${parsed.rows.length}人を入れる</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">消す</button></div></div>`;
   }
@@ -632,10 +653,12 @@
     parsed.rows.forEach((r) => (byName[r.name.replace(/\s+/g, "")] = byName[r.name.replace(/\s+/g, "")] || r));
     let nP = 0,
       nPair = 0;
+    const late = [];
     plan.forEach((g) => {
       const e = g.kid;
       if (!e) return;
-      const have = new Map(e.players.map((p) => [pkey(p), p]));
+      const have = new Map(e.players.map((p) => [pkey(p), p])),
+        nP0 = nP + nPair;
       const ensure = (r) => {
         const k = pkey(r);
         if (have.has(k)) return have.get(k);
@@ -659,6 +682,7 @@
           nPair++;
         });
       } else g.rows.forEach(ensure);
+      if (drawn(e) && nP0 !== nP + nPair) late.push(e.cat || e.name);
       App.Store.save(e);
     });
     ui.tkBulk = "";
@@ -666,6 +690,6 @@
     render();
     const nPeople = new Set(parsed.rows.map((r) => pkey(r))).size,
       nDup = parsed.rows.length - nPeople;
-    toast(`取り込みました(選手 ${nPeople}人${nPair ? `・ペア ${nPair}組` : ""})${nDup ? `。同じ名前・学校が2回あった${nDup}行は1人にまとめました` : ""}`);
+    toast(`取り込みました(選手 ${nPeople}人${nPair ? `・ペア ${nPair}組` : ""})${nDup ? `。同じ名前・学校が2回あった${nDup}行は1人にまとめました` : ""}${late.length ? `。${late.join("・")}は組み合わせを作ったあとなので、表にはまだ入っていません。種目の画面で空き枠に入れるか、作り直してください` : ""}`, late.length ? 9000 : undefined);
   };
 })();

@@ -254,7 +254,7 @@
   function tkRow(m, q) {
     const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}${esc(x.name)}</b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
     const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
-    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${esc(m.cat)} · ${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
+    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
   }
   function taikaiHTML(d) {
     const ms = tkMatches(d),
@@ -264,11 +264,18 @@
     let body = "";
     if (cur === "me") {
       const mine = ms.filter((m) => [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q)));
-      body = mine.length ? mine.map((m) => tkRow(m, q)).join("") : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
+      body = mine.length ? mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("") : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
     } else {
       const k = (d.kids || [])[cur];
       const list = ms.filter((m) => m.ki === cur).sort((x, y) => x.order - y.order);
       let stand = "";
+      // トーナメントは表の図を上に出す(横に動かすと全部見える)
+      if (k && k.mode !== "league" && k.bracket && window.App && App.bracketViewSVG) {
+        try {
+          const svg = App.bracketViewSVG(tkEv(k));
+          if (svg) stand = `<div class="tks-bk"><div class="bracket-wrap">${svg}</div><p class="faint" style="margin:4px 0 0;font-size:.8rem">表は横に動かすと全部見られます。下に試合の一覧があります。</p></div>`;
+        } catch (x) {}
+      }
       if (k && k.mode === "league") {
         const e = tkEv(k);
         stand = e.leagues
