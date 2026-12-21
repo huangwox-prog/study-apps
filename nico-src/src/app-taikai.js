@@ -687,7 +687,14 @@
       if (t) printHTML(detailHTML(t));
     },
     // 印刷・PDFの欄から: タイムテーブル(と公式練習)の欄を開いて、そこへ動く(公式練習の割り当てを確かめてから印刷できるように)
-    "tk-plan-go": () => A["tk-sec"]({ dataset: { sec: "plan" } }),
+    "tk-plan-go": () => {
+      A["tk-sec"]({ dataset: { sec: "plan" } });
+      // スマホ幅では欄が縦に全部並ぶので、タイムテーブルの欄まで動かす
+      setTimeout(() => {
+        const d = document.querySelector("details[data-plan]");
+        if (d && d.scrollIntoView && d.getBoundingClientRect().top > innerHeight * 0.6) d.scrollIntoView({ block: "start" });
+      }, 40);
+    },
     "tk-print-schools": () => {
       const t = info(ui.taikaiId);
       if (t) printHTML(schoolsHTML(t));
