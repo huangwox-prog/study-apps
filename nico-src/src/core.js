@@ -183,7 +183,8 @@ const Core = (() => {
   const gN = (e) => (isTeam(e) ? teamOrder(e).length : e.games);
   const needOf = (e) => (isTeam(e) ? Math.ceil(teamOrder(e).length / 2) : e.games === 1 ? 1 : 2);
   /* 団体戦: 選手は1人ずつ(いつもの名簿の入れ方)。同じ「学校・チーム」の選手がまとまって1チームになる。
-     チームの id は "T_学校名"。ランクは e.teamLv[id](なければメンバーの上位の平均) */
+     チームの id は "T_学校名"。ランクは学校ランク e.teamLv[id](団体戦では選手のランクは聞かない。
+     学校ランクが未設定なら、前に入れた選手のランクの上位の平均。なければ3) */
   function teamEntries(e) {
     const by = {};
     e.players.forEach((p) => {
@@ -196,7 +197,8 @@ const Core = (() => {
         id = "T_" + sc,
         top = ms.map((p) => p.level || 3).sort((x, y) => y - x).slice(0, 3),
         avg = Math.round((top.reduce((t, v) => t + v, 0) / top.length) * 2) / 2;
-      return { id, kind: "team", name: sc, kana: "", grade: 0, school: sc, level: (e.teamLv && e.teamLv[id]) || avg || 3, ids: ms.map((p) => p.id), members: ms.map((p) => p.name) };
+      const auto = e.teamLvV === 2 ? 3 : avg || 3; // 学校ランクが未設定なら3(前の版のデータだけ選手のランクから)
+      return { id, kind: "team", name: sc, kana: "", grade: 0, school: sc, level: (e.teamLv && e.teamLv[id]) || auto, ids: ms.map((p) => p.id), members: ms.map((p) => p.name) };
     });
   }
   function entries(e) {
@@ -592,9 +594,12 @@ const Core = (() => {
     return teamOrder(e).map((k, i) => {
       const s = raw.subs[i] || {};
       const g = (s.g || []).map((x) => (flip ? [x[1], x[0]] : [x[0], x[1]]));
-      const wo = s.wo ? (flip ? (s.wo === "a" ? "b" : "a") : s.wo) : null;
-      const o = outcomeOf(subEv(e), g, "a", "b", wo, null);
-      return { k, label: subName(k, teamOrder(e), e.teamFmt), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, o };
+      const cut = !!s.cut,
+        wo = !cut && s.wo ? (flip ? (s.wo === "a" ? "b" : "a") : s.wo) : null;
+      let o = outcomeOf(subEv(e), g, "a", "b", wo, null);
+      // 打ち切り(本部が途中で止めた試合): そこまでの点数は残し、勝ちはどちらにも付けない
+      if (cut) o = Object.assign({}, o, { winner: null, cut: true });
+      return { k, label: subName(k, teamOrder(e), e.teamFmt), pa: (flip ? s.pb : s.pa) || [], pb: (flip ? s.pa : s.pb) || [], g, wo, cut, o };
     });
   }
   /* 団体戦の試合の点数・選手・棄権を入れる(a, b の向きで渡す。しまうときは keyOf の向きにする) */
@@ -612,8 +617,15 @@ const Core = (() => {
     while (s.g.length <= gi) s.g.push([null, null]);
     s.g[gi][flip ? 1 - side : side] = val;
   }
+  /* who: "a" / "b"(その側が棄権)、"cut"(打ち切り: 点数は残して勝ちなし)、null(どちらもなし) */
   function tieSetWo(e, a, b, i, who) {
     const { s, flip } = tieSub(e, a, b, i);
+    if (who === "cut") {
+      s.cut = true;
+      delete s.wo;
+      return;
+    }
+    delete s.cut;
     if (who === "a" || who === "b") s.wo = flip ? (who === "a" ? "b" : "a") : who;
     else delete s.wo;
   }
@@ -2236,6 +2248,7 @@ const Core = (() => {
           rounds: [],
         },
         updatedAt: 0,
+        ...(over && over.type === "team" ? { teamLvV: 2 } : {}), // 団体戦は学校ランクだけ(選手のランクは使わない)
       },
       over || {}
     );
@@ -2479,6 +2492,14 @@ const Core = (() => {
         ...(p.rid ? { rid: String(p.rid) } : {}),
         ...(p.by ? { by: String(p.by) } : {}), // コーチ(ほかの学校の顧問・コーチ)が入れた人
       }));
+    /* 団体戦の学校ランク(2026-12-21): 選手1人ずつのランクは使わなくなった。前の版で、学校ランクを決めずに
+       選手のランクから自動で決まっていたチームは、その値(上位3人の平均を四捨五入)を学校ランクとして残す */
+    if (e.type === "team" && e.teamLvV !== 2) {
+      teamEntries({ ...e, teamLvV: 1 }).forEach((t) => {
+        if (!(t.id in e.teamLv) && t.level !== 3) e.teamLv[t.id] = clamp(Math.round(t.level), 1, RANK_MAX);
+      });
+      e.teamLvV = 2;
+    }
     const pids = new Set(e.players.map((p) => p.id)),
       used = new Set();
     e.pairs = (Array.isArray(e.pairs) ? e.pairs : [])

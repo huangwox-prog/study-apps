@@ -6831,6 +6831,9 @@ ruby.nm rt {
 .tm-score { font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .tm-sub { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px; border-radius: 18px; background: var(--surface-strong); }
 .tm-sub.is-done { opacity: 0.95; }
+.tm-sub.is-cutoff { background: transparent; border: 1.5px dashed var(--hairline); }
+.tm-sub.is-cutoff .tm-lab .chip { justify-self: start; }
+.tm-lv-note { font-size: 0.75rem; }
 .tm-lab { font-size: 0.8rem; font-weight: 800; display: grid; gap: 2px; }
 .tm-ps { display: grid; gap: 4px; }
 .tm-ps.win .tm-pick { border-color: var(--success); font-weight: 700; }

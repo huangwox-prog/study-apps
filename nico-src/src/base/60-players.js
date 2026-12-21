@@ -38,7 +38,9 @@
     const cnt = Core.pCum(e),
       last = cnt.length ? cnt[cnt.length - 1] : {};
     // リーグ戦・トーナメントのダブルスは、ペアのランクだけで組む → 1人ずつのランクは聞かない(並びは学校順だけ)
-    const noRk = dbl && e.mode !== "practice",
+    // 団体戦も、1人ずつのランクは聞かない(学校ランクを下の「チーム」の欄で決める)
+    const team = e.type === "team",
+      noRk = (dbl && e.mode !== "practice") || team,
       bySchool = noRk || App.hideRk || ui.plSort === "school";
     const list = keepOrder(
       `players:${e.id}:${bySchool ? "school" : ui.plSort}`,
@@ -80,7 +82,7 @@
       })
       .join("");
     const selNames = ui.sel.map((id) => pnr(e, id));
-    return `<section class="card"><div class="card-head"><div><h2>${isDbl(e) ? "ペアを作る" : "選手を入れる"}</h2><p class="faint">${noRk ? "ランクはペアごとに決めます(下の「ペア」の欄で 1〜5)。" : "ランクは 1〜5(5 がいちばん強い)。"}${dbl ? "ペアは、一覧から2人を選んで作ります。" : ""}</p></div>
+    return `<section class="card"><div class="card-head"><div><h2>${isDbl(e) ? "ペアを作る" : "選手を入れる"}</h2><p class="faint">${team ? "団体戦では選手1人ずつのランクは使いません。ランクは学校ごとに、下の「チーム」の欄の学校ランクで決めます。" : noRk ? "ランクはペアごとに決めます(下の「ペア」の欄で 1〜5)。" : "ランクは 1〜5(5 がいちばん強い)。"}${dbl ? "ペアは、一覧から2人を選んで作ります。" : ""}</p></div>
       <div class="row"><button type="button" class="onoff ${ui.detailMode ? "is-on" : ""}" data-action="detail-mode" role="switch" aria-checked="${!!ui.detailMode}" aria-label="詳細設定">詳細設定<span class="onoff-track"><i></i></span><b>${ui.detailMode ? "オン" : "オフ"}</b></button><div class="seg" role="group"><button class="${ui.addMode === "one" ? "on" : ""}" data-action="add-mode" data-k="one">1人ずつ</button><button class="${ui.addMode === "paste" ? "on" : ""}" data-action="add-mode" data-k="paste">名簿を貼り付け</button></div>${App.rosterPickBtn ? App.rosterPickBtn(e) : ""}</div></div>
     ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
@@ -380,7 +382,7 @@
       ones = res.rows.length - pairs;
     const sample = res.rows
       .slice(0, 3)
-      .map((r) => `${esc(r.names.join("・"))}(${esc(r.school) || "学校なし"}・ランク${r.level})`)
+      .map((r) => `${esc(r.names.join("・"))}(${esc(r.school) || "学校なし"}${e.type === "team" ? "" : `・ランク${r.level}`})`)
       .join("、");
     const notes = [
       res.dup ? `同じ名前・学校の人がもう入っている(または2回書いてある)ので、${res.dup}行はまとめて1人にします` : "",

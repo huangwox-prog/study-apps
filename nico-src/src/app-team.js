@@ -21,11 +21,17 @@
     const used = (id) => !!e.bracket || (e.leagues || []).some((l) => l.ids.includes(id));
     const rows = ts
       .map(
-        (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span>${t.ids.length < App.teamMinMembers(e.teamFmt) ? `<span class="busy-chip">${esc(fmt.label || "")}には${App.teamMinMembers(e.teamFmt)}人以上いります</span>` : ""}<label class="tm-lv">チームのランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${used(t.id) ? "disabled" : ""}><option value="">自動(${Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level})</option>${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${e.teamLv && e.teamLv[t.id] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
+        (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span>${t.ids.length < App.teamMinMembers(e.teamFmt) ? `<span class="busy-chip">${esc(fmt.label || "")}には${App.teamMinMembers(e.teamFmt)}人以上いります</span>` : ""}${App.hideRk ? "" : schoolRankHTML(e, t, used(t.id))}</div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
       )
       .join("");
-    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map((k) => Core.subName(k, Core.teamOrder(e), e.teamFmt)).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。チームのランク(シード・組み合わせに使う)は、ふだんはメンバーのランクから自動で決まります。</p></div></div>
+    return `<section class="card stack" id="tm-teams"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map((k) => Core.subName(k, Core.teamOrder(e), e.teamFmt)).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。${App.hideRk ? "" : "団体戦では選手1人ずつのランクは使いません。<b>学校ランク</b>(1〜5、5がいちばん強い)を学校ごとに選ぶと、リーグ分け・トーナメントの組み合わせとシードに使います。"}</p></div></div>
       <div class="tm-list">${rows || `<p class="faint">まだチームがありません。選手を入れると、学校・チームごとにここに出ます。</p>`}</div></section>`;
+  }
+  /* 学校ランク(1〜5)。未設定なら3(前に選手のランクを入れていた大会は、その上位の平均) */
+  function schoolRankHTML(e, t, locked) {
+    const set = e.teamLv && e.teamLv[t.id],
+      auto = Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level;
+    return `<label class="tm-lv">学校ランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${locked ? "disabled" : ""} aria-label="${esc(t.name)} の学校ランク"><option value="">未設定${auto !== 3 ? `(${auto})` : ""}</option>${[5, 4, 3, 2, 1].map((v) => `<option value="${v}" ${set === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>${locked ? `<span class="faint tm-lv-note">組み合わせを作ったあとは変えられません</span>` : ""}`;
   }
   const origPlayers = App.views.players;
   App.views.players = (e) => (isTeam(e) ? origPlayers(e) + teamSummaryHTML(e) : origPlayers(e));
@@ -83,7 +89,7 @@
     };
     // 打ち切り: 対戦の勝ちが決まったら、まだ始めていない残りの試合はしない(大会ごとに「最後までやる」も選べる)
     const decided = subs.filter((s) => s.o.winner === "a").length >= Core.needOf(e) || subs.filter((s) => s.o.winner === "b").length >= Core.needOf(e);
-    const untouched = (s) => !s.o.winner && !s.wo && !(s.g || []).some((g) => g && (g[0] != null || g[1] != null));
+    const untouched = (s) => !s.o.winner && !s.wo && !s.cut && !(s.g || []).some((g) => g && (g[0] != null || g[1] != null));
     const rows = subs
       .map((s, i) => {
         if (e.tieCut !== false && decided && untouched(s)) return `<div class="tm-sub is-cut"><div class="tm-lab">${esc(s.label)}<span class="chip">打ち切り</span></div><span class="faint">勝ちが決まったので行いません</span></div>`;
@@ -98,8 +104,9 @@
           const [x, y] = s.g[g] || [null, null];
           return `<div class="game">${ng > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="0" value="${x ?? ""}" ${s.wo ? "disabled" : ""} aria-label="${esc(s.label)} 第${g + 1}ゲーム"><span>-</span><input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="1" value="${y ?? ""}" ${s.wo ? "disabled" : ""}></div>`;
         }).join("");
-        const wo = `<select class="select wo-select ${s.wo ? "is-on" : ""}" data-change="tm-wo" ${cur} data-i="${i}" aria-label="棄権"><option value="">棄権なし</option><option value="a" ${s.wo === "a" ? "selected" : ""}>${esc(em[a].name)} が棄権</option><option value="b" ${s.wo === "b" ? "selected" : ""}>${esc(em[b].name)} が棄権</option></select>`;
-        return `<div class="tm-sub ${w ? "is-done" : ""}"><div class="tm-lab">${esc(s.label)}${w ? `<span class="chip chip-ok">${w === "a" ? esc(em[a].name) : esc(em[b].name)}</span>` : ""}</div>${side(0)}<div class="tm-sc"><div class="tm-games">${games}</div>${wo}</div>${side(1)}</div>`;
+        // 打ち切り(団体戦だけ): 試合の途中で止める。そこまでの点数は残し、勝ちはどちらにも付けない
+        const wo = `<select class="select wo-select ${s.wo || s.cut ? "is-on" : ""}" data-change="tm-wo" ${cur} data-i="${i}" aria-label="棄権・打ち切り"><option value="">棄権なし</option><option value="cut" ${s.cut ? "selected" : ""}>打ち切り(勝ちなし)</option><option value="a" ${s.wo === "a" ? "selected" : ""}>${esc(em[a].name)} が棄権</option><option value="b" ${s.wo === "b" ? "selected" : ""}>${esc(em[b].name)} が棄権</option></select>`;
+        return `<div class="tm-sub ${w ? "is-done" : ""} ${s.cut ? "is-cutoff" : ""}"><div class="tm-lab">${esc(s.label)}${w ? `<span class="chip chip-ok">${w === "a" ? esc(em[a].name) : esc(em[b].name)}</span>` : ""}${s.cut ? `<span class="chip">打ち切り</span>` : ""}</div>${side(0)}<div class="tm-sc"><div class="tm-games">${games}</div>${wo}</div>${side(1)}</div>`;
       })
       .join("");
     const won = (x) => subs.filter((s) => s.o.winner === x).length;

@@ -102,7 +102,8 @@
         base: s.g || [],
         court: (e.ct || {})[k] || "",
         wo: s.wo,
-        cut: decided && !s.o.started && e.tieCut !== false,
+        cut: s.cut || (decided && !s.o.started && e.tieCut !== false),
+        cutByHq: !!s.cut, // 本部が「打ち切り」にした(点数は残って勝ちなし)
         games: e.subGames === 1 ? 1 : 3,
       };
     }
@@ -144,6 +145,7 @@
       const vs = `<div class="rf-vs">${side(m.A)}<span class="faint">対</span>${side(m.B)}</div>`;
       const gs = (g) => g.filter((x) => x && (x[0] != null || x[1] != null)).map((x) => `${x[0] ?? ""}-${x[1] ?? ""}`).join("、");
       if (!m.A || !m.B) body = `<section class="card">${info}${vs}<p>まだ相手が決まっていません。前の試合が終わってから開き直してください。</p></section>`;
+      else if (m.cutByHq) body = `<section class="card">${info}${vs}<p>この試合は本部で「打ち切り」になりました(そこまでの点数を残して、勝ち負けはつけません)。審判用紙は本部に出してください。</p></section>`;
       else if (m.cut) body = `<section class="card">${info}${vs}<p>この対戦は、もう勝ち負けが決まりました。この試合はしません。審判用紙は本部に出してください。</p></section>`;
       else if (m.wo || m.o.win) body = `<section class="card">${info}${vs}<p>この試合は本部で結果が入っています(${m.wo ? "棄権" : "勝ちだけ"})。直すときは本部へ。</p></section>`;
       else if (S.step === "done")
