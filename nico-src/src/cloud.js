@@ -38,7 +38,7 @@
 .auth-links{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}
 .auth-msg{font-size:.86rem;padding:8px 12px;border-radius:18px;background:var(--surface-soft);color:var(--text-secondary)}
 .auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}
-.auth-guest{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--hairline);text-align:center}
+.auth-guest{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:22px;background:var(--accent-soft);text-align:center}.auth-guest .btn{min-height:56px;font-size:1.08rem;white-space:normal}.auth-guest-note{font-size:.84rem;line-height:1.6;color:var(--text-secondary)}.auth-or{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:.8rem;color:var(--text-tertiary)}.auth-or::before,.auth-or::after{content:"";flex:1;border-top:1px solid var(--hairline)}
 .auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}
 .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 0;font-size:.78rem}.auth-legal a{color:var(--text-tertiary)}
 .account-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
@@ -523,6 +523,8 @@
   /* ============ ログインの画面 ============ */
   const LEGAL = "https://huangwox-prog.github.io/study-apps/loveall/";
   const legalLinks = `<p class="auth-legal"><a href="${LEGAL}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${LEGAL}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${LEGAL}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
+  /* ログインせずに使う入口は、ログイン画面のいちばん上に大きく出す(はじめての先生が、登録の手間で離れないように) */
+  const GUEST_TOP = `<div class="auth-guest"><button type="button" class="btn btn-primary" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div><div class="auth-or">または ログイン</div>`;
   const COACH_MSG =
     "顧問・コーチ用コードで参加するには、ログインしてください。はじめての方は「新規登録」から。ログインすると、コードを入れる画面が出ます。";
   const UI = {
@@ -553,7 +555,7 @@
       const capBox = TURNSTILE_SITE_KEY ? `<div class="auth-cap" id="auth-cap"></div>` : "";
       this.captcha = "";
       if (this.mode === "login")
-        body = `<h2>ログイン</h2>${msg}${email}${pass("current-password")}${capBox}<button class="btn btn-primary" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>${ALLOW_GUEST ? `<div class="auth-guest"><button type="button" class="btn btn-ghost" data-auth-guest>ログインせずに使う</button><span class="faint">ログインしなくても使えます(この端末だけに保存)。あとからいつでもログインできます。</span></div>` : ""}`;
+        body = `${ALLOW_GUEST ? GUEST_TOP : "<h2>ログイン</h2>"}${msg}${email}${pass("current-password")}${capBox}<button class="btn ${ALLOW_GUEST ? "btn-secondary" : "btn-primary"}" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>試合コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>`;
       else if (this.mode === "signup")
         body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p>${capBox}<button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
@@ -588,7 +590,9 @@
       if (g) g.addEventListener("click", () => this.guest && this.guest());
       if (capBox) this.mountCaptcha();
       const first = f.querySelector("input");
-      if (first && !first.value) first.focus();
+      /* ログインせずに使う入口があるときは、メール欄に自動で入らない(スマホで下に動いて、上の入口が見えなくなるため) */
+      if (this.mode === "login" && ALLOW_GUEST && !this.msg) {
+      } else if (first && !first.value) first.focus();
       else if (f.elements.password) f.elements.password.focus();
     },
     /* Cloudflare Turnstile(ロボットでないかの確認)。たいていは何もしなくても自動で終わる */
