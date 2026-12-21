@@ -12,12 +12,12 @@ const build = () => { execSync("node build.mjs" + (process.env.NOMIN ? " --no-mi
 try {
   writeFileSync(cloudPath, real.replace(/const SUPABASE_URL = "[^"]*";/, 'const SUPABASE_URL = "https://x.supabase.co";').replace(/const SUPABASE_ANON_KEY = "[^"]*";/, 'const SUPABASE_ANON_KEY = "test";').replace(/const TURNSTILE_SITE_KEY = "[^"]*";/, 'const TURNSTILE_SITE_KEY = "";')); // ロボット対策は captcha.cjs だけで試す
   const cloudHtml = build();
-  writeFileSync(join(out, "cloud.html"), cloudHtml.replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>', '<script src="/mock-supabase.js"></script>'));
+  writeFileSync(join(out, "cloud.html"), cloudHtml.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]*"[^>]*><\/script>/, '<script src="/mock-supabase.js"></script>'));
   // remote.html: mock-server.cjs につなぐ版(何台のブラウザからでも同じデータ)
-  writeFileSync(join(out, "remote.html"), cloudHtml.replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>', '<script src="/mock-supabase-remote.js"></script>'));
+  writeFileSync(join(out, "remote.html"), cloudHtml.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]*"[^>]*><\/script>/, '<script src="/mock-supabase-remote.js"></script>'));
   // cloud-cap.html: ロボット対策(Turnstile)のテスト用のキーを入れた版(captcha.cjs だけが使う)
   writeFileSync(cloudPath, real.replace(/const SUPABASE_URL = "[^"]*";/, 'const SUPABASE_URL = "https://x.supabase.co";').replace(/const SUPABASE_ANON_KEY = "[^"]*";/, 'const SUPABASE_ANON_KEY = "test";').replace(/const TURNSTILE_SITE_KEY = "[^"]*";/, 'const TURNSTILE_SITE_KEY = "1x00000000000000000000AA";'));
-  writeFileSync(join(out, "cloud-cap.html"), build().replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>', '<script src="/mock-supabase.js"></script>'));
+  writeFileSync(join(out, "cloud-cap.html"), build().replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]*"[^>]*><\/script>/, '<script src="/mock-supabase.js"></script>'));
   writeFileSync(cloudPath, real.replace(/const SUPABASE_URL = "[^"]*";/, 'const SUPABASE_URL = "";'));
   const plain = build();
   for (const n of ["plain", "new", "xss"]) writeFileSync(join(out, n + ".html"), plain);

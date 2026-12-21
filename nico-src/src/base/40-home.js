@@ -113,7 +113,7 @@
   /* 運ぶもの: ログインせずに作った試合とその控え、マイ選手(名簿)、ログインせずに使う設定、見た目の設定、ログイン中のしるし、
      ログイン中の人のこの端末の控えと、まだサーバーに送っていない変更(arca-league-v1:<人の id>・…:dirty・…#roster) */
   const MOVE_KEYS = (k) =>
-    /^arca-league-v1(-backup)?(:[0-9a-f-]+)?(#roster|:dirty)?$/.test(k) || k === THEME_KEY || /^(clear-guest|clear-guest-made|nico-grade-order)$/.test(k) || /^sb-[a-z0-9]+-auth-token$/.test(k);
+    /^arca-league-v1(-backup)?(:[0-9a-f-]+)?(#roster|:dirty)?$/.test(k) || k === THEME_KEY || /^(clear-guest|clear-guest-made|nico-grade-order|nico-hide-rank)$/.test(k) || /^sb-[a-z0-9]+-auth-token$/.test(k);
   /* 受けとったものを、新しいアドレスにもともとあるものと合わせる(もともとあるものは消さない) */
   const moveMerge = (k, inc, curRaw) => {
     const P = (t, d) => {

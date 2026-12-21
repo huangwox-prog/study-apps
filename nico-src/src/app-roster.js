@@ -253,7 +253,7 @@
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" maxlength="30" autocomplete="off" required value="${esc(roster.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(ui.rsGrade || 0)}</select></label>
       <label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${(ui.rsGender || "") === "m" ? "selected" : ""}>男子</option><option value="f" ${(ui.rsGender || "") === "f" ? "selected" : ""}>女子</option></select></label>
-      <div class="field"><span>ランク <em class="req">必須</em></span>${App.levelPicker(`data-action="rs-new-level"`, ui.rsLevel || 3)}</div><button class="btn btn-primary" type="submit">登録</button></form>
+      <div class="field rk"><span>ランク <em class="req">必須</em></span>${App.levelPicker(`data-action="rs-new-level"`, ui.rsLevel || 3)}</div><button class="btn btn-primary" type="submit">登録</button></form>
       ${pasteHTML()}</section>
     <section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員 ${list.length}人</h2></div></div>
       ${list.length > 6 ? `<div class="qbox"><input class="input" type="search" data-change="rs-q" value="${esc(q)}" placeholder="名前・学校・チームで探す"></div>` : ""}
@@ -286,7 +286,7 @@
     <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${p.id}" style="margin-top:10px">
       <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" value="${esc(p.kana || "")}" placeholder="例: やまだ たろう"></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(p.grade)}</select></label><label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${p.gender === "m" ? "selected" : ""}>男子</option><option value="f" ${p.gender === "f" ? "selected" : ""}>女子</option></select></label></div>
-      <div class="field"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${p.id}"`, p.level)}</div>
+      <div class="field rk"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${p.id}"`, p.level)}</div>
       <label class="field"><span>ひとことメモ(部員の一覧に出ます。例: ペア たなか / 左きき)</span><input class="input" name="tag" maxlength="40" value="${esc(p.tag || "")}" placeholder="例: ペア たなか"></label>
       <label class="field"><span>くわしいメモ(名前を押したときだけ出ます。得意なショット・課題・けがなど)</span><textarea class="input" name="note" rows="3" maxlength="1000">${esc(p.note)}</textarea></label>
       <div class="row"><button class="btn btn-primary btn-sm" type="submit">保存</button><button type="button" class="btn btn-ghost btn-sm" data-action="rs-active" data-id="${p.id}">${p.active ? "引退・休部にする" : "部員に戻す"}</button><button type="button" class="btn btn-del btn-sm" data-action="rs-del" data-id="${p.id}">マイ選手から消す</button></div></form></details>
@@ -406,7 +406,7 @@
       .map((p) => {
         const done = inIds.has(p.id),
           on = sel.includes(p.id);
-        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · "))} · ランク${p.level}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
+        return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-change="rs-pick" data-id="${p.id}" ${on ? "checked" : ""} ${done ? "disabled" : ""}>${avatar(p, 36)}<span><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · "))}<span class="rk"> · ランク${p.level}</span>${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
       })
       .join("")}</div>
     <div class="row"><button class="btn btn-primary" data-action="rs-pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`

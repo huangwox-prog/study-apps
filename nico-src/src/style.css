@@ -5084,6 +5084,28 @@ body:has(.chat-fab) main.page {
     display: none !important;
   }
 }
+/* 「ランクを隠す」: 選手に画面を見せるとき。印刷と同じものに加えて、ランク別のまとまり・シードの横のランクも消す */
+html[data-hiderk="1"] .rk,
+html[data-hiderk="1"] .lvpick,
+html[data-hiderk="1"] .lv,
+html[data-hiderk="1"] .lv-bar,
+html[data-hiderk="1"] .st-lv,
+html[data-hiderk="1"] .pair-rank-cell,
+html[data-hiderk="1"] .c-lv,
+html[data-hiderk="1"] .rk-group,
+html[data-hiderk="1"] .seed-rk {
+  display: none !important;
+}
+.hide-rk-btn.on {
+  background: var(--accent-soft, rgba(255, 200, 0, 0.18));
+}
+.hide-rk-note {
+  margin: 8px 0 0;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: rgba(255, 200, 0, 0.16);
+  font-size: 0.88rem;
+}
 /* 自分のチームの選手: 名前を薄く塗る(対戦・成績) */
 .plink.is-mine,
 [data-pid].is-mine {

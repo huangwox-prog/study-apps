@@ -7,6 +7,7 @@
   const { RANK_MAX, clamp, clone, uid, to5, playerMap, isDbl } = Core;
   const LS_KEY = "arca-league-v1"; // 旧名のまま(変えると今までのデータが読めなくなる)
   const THEME_KEY = "arca-league-theme";
+  const HIDE_RK_KEY = "nico-hide-rank"; // 「ランクを隠す」(この端末だけ。選手に画面を見せるとき用)
   const BACKUP_KEY = "arca-league-v1-backup";
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) =>

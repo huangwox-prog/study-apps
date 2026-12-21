@@ -597,7 +597,7 @@
     if (!parsed.rows.length && !parsed.bad.length) return `<p class="faint" style="margin:0">貼ると、ここに「どの種目に誰が入るか」が出ます。</p>`;
     const list = parsed.rows
       .slice(0, 30)
-      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td><td>ランク${esc(String(r.level))}</td></tr>`)
+      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td><td class="rk">ランク${esc(String(r.level))}</td></tr>`)
       .join("");
     return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
       <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}

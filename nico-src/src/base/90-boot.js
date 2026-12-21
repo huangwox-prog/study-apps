@@ -7,6 +7,11 @@
     } catch (e) {
       document.documentElement.dataset.theme = "light";
     }
+    let hr = false;
+    try {
+      hr = localStorage.getItem(HIDE_RK_KEY) === "1";
+    } catch (e) {}
+    setHideRk(hr);
     render();
     await Store.init();
     events = await Store.loadAll();

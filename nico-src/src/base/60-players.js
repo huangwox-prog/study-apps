@@ -37,7 +37,7 @@
       last = cnt.length ? cnt[cnt.length - 1] : {};
     // リーグ戦・トーナメントのダブルスは、ペアのランクだけで組む → 1人ずつのランクは聞かない(並びは学校順だけ)
     const noRk = dbl && e.mode !== "practice",
-      bySchool = noRk || ui.plSort === "school";
+      bySchool = noRk || App.hideRk || ui.plSort === "school";
     const list = keepOrder(
       `players:${e.id}:${bySchool ? "school" : ui.plSort}`,
       e.players,
@@ -85,13 +85,13 @@
       ui.addMode === "one"
         ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off" required></label>
-      ${noRk ? "" : `<div class="field"><span>ランク <em class="req">必須</em></span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div>`}<button class="btn btn-primary" type="submit">追加</button>
+      ${noRk ? "" : `<div class="field rk"><span>ランク <em class="req">必須</em></span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div>`}<button class="btn btn-primary" type="submit">追加</button>
       <div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${n}" id="new-${n}"`)}</div></div></form>`
         : pasteHTML(e)
     }
     ${detailLists()}<datalist id="schools">${SC.list.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></section>
   <section class="card"><div class="card-head"><div><h2>登録 ${e.players.length}人</h2></div>
-      ${noRk ? "" : `<div class="seg"><button class="${ui.plSort === "level" ? "on" : ""}" data-action="plsort" data-k="level">ランク順</button><button class="${ui.plSort === "school" ? "on" : ""}" data-action="plsort" data-k="school">学校順</button></div>`}</div>
+      ${noRk || App.hideRk ? "" : `<div class="seg"><button class="${ui.plSort === "level" ? "on" : ""}" data-action="plsort" data-k="level">ランク順</button><button class="${ui.plSort === "school" ? "on" : ""}" data-action="plsort" data-k="school">学校順</button></div>`}</div>
     ${
       dbl && e.players.length > 1
         ? (() => {

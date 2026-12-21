@@ -142,7 +142,7 @@
     } else if (!data) {
       S.data = null;
       S.err = quiet
-        ? "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。"
+        ? "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から7日たちました)。"
         : "コードがちがうか、もう使えないコードです。顧問・コーチに確かめてください。";
     } else {
       /* 自動更新で点数が変わった試合は、少しのあいだ光らせる */
@@ -620,7 +620,7 @@
         .map((p) => {
           const done = inEvent(p),
             on = sel.includes(p.id);
-          return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-pick="${esc(p.id)}" ${on ? "checked" : ""} ${done ? "disabled" : ""}><span><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")} · ランク${p.level || 3}${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
+          return `<label class="rs-pick ${done ? "is-in" : ""} ${on ? "on" : ""}"><input type="checkbox" data-pick="${esc(p.id)}" ${on ? "checked" : ""} ${done ? "disabled" : ""}><span><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")}<span class="rk"> · ランク${p.level || 3}</span>${p.tag ? " · " + esc(p.tag) : ""}${done ? " · 入っています" : ""}</span></span></label>`;
         })
         .join("")}</div>
       <div class="row"><button class="btn btn-primary" data-sh="pick-go" ${sel.length ? "" : "disabled"}>${sel.length}人を入れる</button></div>`
@@ -968,7 +968,7 @@
       S.ask = false;
       S.conflict = null;
       if (error || !data) {
-        const msg = error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。";
+        const msg = error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から7日たちました)。";
         if (error && /bad score/.test(error.message || "")) {
           S.edit.err = msg;
           draw();
@@ -1003,7 +1003,7 @@
       p_ct: v,
     });
     if (error || !data) {
-      toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。");
+      toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から7日たちました)。");
       return load(S.code, true);
     }
     S.data = data;
@@ -1029,7 +1029,7 @@
     const { data, error } = await call("share_live", { p_code: S.code, p_round: b.dataset.r, p_mid: b.dataset.m, p_on: on });
     S.busy = false;
     if (error || !data) {
-      toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしました)。");
+      toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から7日たちました)。");
       return load(S.code, true);
     }
     S.data = data;

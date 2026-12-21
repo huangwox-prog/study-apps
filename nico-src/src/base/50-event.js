@@ -117,7 +117,7 @@
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>
     ${hostTag(e)}${App.membersHTML ? App.membersHTML(e) : ""}
-    <div class="hero-actions"><button class="btn btn-excel btn-sm" data-action="toggle-export">Excelに貼り付け</button>${App.shareBtn ? App.shareBtn(e) : ""}</div>
+    <div class="hero-actions"><button class="btn btn-excel btn-sm" data-action="toggle-export">Excelに貼り付け</button>${App.shareBtn ? App.shareBtn(e) : ""}${App.hideRkBtn()}</div>${App.hideRk ? `<p class="hide-rk-note">ランクを隠しています。選手に画面を見せても、ランクはわかりません。</p>` : ""}
     ${ui.showSettings ? settingsHTML(e) : ""}</section>`;
   }
   function settingsHTML(e) {

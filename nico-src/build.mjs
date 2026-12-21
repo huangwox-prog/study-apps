@@ -5,6 +5,9 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+// ログインの部品(supabase-js)。版を決めて、中身がすり替えられていたら読み込まない印(SRI)を付ける。
+// 版を上げるときは、npm pack で取った dist/umd/supabase.js の sha384 を入れ直す(しだOK 12/21)
+export const SB_TAG = `<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>`;
 
 const root = dirname(fileURLToPath(import.meta.url));
 const src = join(root, "src"), out = join(root, "nico-new");
@@ -46,7 +49,7 @@ ${withCloud ? splash + "\n" : ""}<div class="bg-glow"></div><div class="bg-ring"
 <script>
 ${CORE}
 </script>
-${withCloud ? `<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+${withCloud ? `${SB_TAG}
 <script>
 ${CLOUD}
 </script>

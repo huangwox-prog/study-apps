@@ -446,6 +446,21 @@
     const t = document.documentElement.dataset.theme;
     return t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
   }
+  /* 「ランクを隠す」: 先生の画面を選手に見せる・テレビに映すとき用。この端末だけ覚える。
+     隠している間は、ランクの数字・ランクの選び方・ランク順の並びを全部出さない(印刷と同じ消し方) */
+  function setHideRk(on) {
+    App.hideRk = !!on;
+    if (on) document.documentElement.dataset.hiderk = "1";
+    else delete document.documentElement.dataset.hiderk;
+    try {
+      if (on) localStorage.setItem(HIDE_RK_KEY, "1");
+      else localStorage.removeItem(HIDE_RK_KEY);
+    } catch (e) {}
+  }
+  App.setHideRk = setHideRk;
+  const hideRkBtn = () =>
+    `<button class="btn btn-ghost btn-sm hide-rk-btn ${App.hideRk ? "on" : ""}" data-action="hide-rk" aria-pressed="${!!App.hideRk}">${App.hideRk ? "ランクを出す" : "ランクを隠す"}</button>`;
+  App.hideRkBtn = hideRkBtn;
   function setTheme(t) {
     document.documentElement.dataset.theme = t;
     try {

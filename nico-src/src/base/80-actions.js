@@ -64,6 +64,11 @@
       render();
       scrollTo(0, 0);
     },
+    "hide-rk": () => {
+      setHideRk(!App.hideRk);
+      toast(App.hideRk ? "ランクを隠しました。この端末では、もう一度押すまで出ません" : "ランクを出しました");
+      render();
+    },
     theme: () => {
       setTheme(isDark() ? "light" : "dark");
       render();

@@ -1,34 +1,8 @@
 -- 本番(Supabase wcpksigsukcpljazeomp)の関数のうち、supabase/*.sql・sql/*.sql と中身が違っていたもの(17個)を、
 -- 2026-12-21 に本番から写した(pg_get_functiondef そのまま)。この17個は、ここがいちばん新しい。
 -- ほかの41個は supabase/*.sql・sql/*.sql のどれかと同じ。関数を変えたら、このファイルも同じに直す。
+-- coach_create・share_create は 12/21 に sql/hardening-1221.sql へ移った(そちらが新しい)。
 -- 確かめ方は check.mjs(このフォルダ)
-
-CREATE OR REPLACE FUNCTION public.coach_create(p_event text)
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  uid uuid := auth.uid();
-  c text;
-begin
-  if uid is null then raise exception 'login required'; end if;
-  if not exists (select 1 from public.events where user_id = uid and id = p_event) then
-    raise exception 'event not found';
-  end if;
-  perform public.code_make_check(uid);
-  delete from public.coach_codes where user_id = uid and event_id = p_event;
-  loop
-    c := lpad(floor(random() * 100000000)::int::text, 8, '0');
-    exit when not exists (select 1 from public.coach_codes where code = c)
-          and not exists (select 1 from public.shares where code = c);
-  end loop;
-  insert into public.coach_codes (code, user_id, event_id) values (c, uid, p_event);
-  return c;
-end;
-$function$
-;
 
 CREATE OR REPLACE FUNCTION public.coach_decide(p_event text, p_coach uuid, p_ok boolean)
  RETURNS boolean
@@ -206,33 +180,6 @@ begin
     end if;
   end loop;
 end; $function$
-;
-
-CREATE OR REPLACE FUNCTION public.share_create(p_event text)
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  uid uuid := auth.uid();
-  c text;
-begin
-  if uid is null then raise exception 'login required'; end if;
-  if not exists (select 1 from public.events where user_id = uid and id = p_event) then
-    raise exception 'event not found';
-  end if;
-  perform public.code_make_check(uid);
-  delete from public.shares where user_id = uid and event_id = p_event;
-  loop
-    c := lpad(floor(random() * 100000000)::int::text, 8, '0');
-    exit when not exists (select 1 from public.shares where code = c)
-          and not exists (select 1 from public.coach_codes where code = c);
-  end loop;
-  insert into public.shares (code, user_id, event_id) values (c, uid, p_event);
-  return c;
-end;
-$function$
 ;
 
 CREATE OR REPLACE FUNCTION public.share_ip()
