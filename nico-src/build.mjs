@@ -21,7 +21,7 @@ if (!process.argv.includes("--no-min")) {
     const req = createRequire(import.meta.url);
     esb = req(req.resolve("esbuild", { paths: [root, process.env.ESBUILD_DIR || "", "/home/claude/tools"].filter(Boolean) }));
   } catch (x) {
-    console.log("(esbuild が見つからないので、小さくしないで作ります)");
+    console.log("(esbuild が見つからないので、小さくしないで作ります。nico-src で npm ci を流すと入ります)");
   }
 }
 const mini = (code, loader) => (esb ? esb.transformSync(code, { loader, minify: true, target: loader === "css" ? ["safari15", "chrome100"] : "es2020", charset: "utf8", legalComments: "none" }).code.trim() : code);

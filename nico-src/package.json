@@ -1,0 +1,11 @@
+{
+  "name": "nico-system-src",
+  "private": true,
+  "description": "にこシステムのソース。ビルドは node build.mjs --root(先に npm ci で esbuild を入れる)",
+  "scripts": {
+    "build": "node build.mjs --root"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
