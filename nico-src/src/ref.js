@@ -28,29 +28,7 @@
 
   /* サーバーの点数の決まり(score_check)と同じ。途中の点数でも送れる */
   function check(pts, games, g, nd) {
-    const cap = nd ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15,
-      need = games === 3 ? 2 : 1;
-    let wa = 0,
-      wb = 0,
-      gap = false;
-    for (let i = 0; i < g.length; i++) {
-      const [x, y] = g[i],
-        L = games > 1 ? `第${i + 1}ゲーム:` : "";
-      if (x == null && y == null) {
-        gap = true;
-        continue;
-      }
-      if (gap) return `${L}その前のゲームが空いています。`;
-      if (wa >= need || wb >= need) return `${L}もう勝負がついているので、このゲームはありません。点数を消してください。`;
-      if ((x != null && x > cap) || (y != null && y > cap)) return `${L}${pts}点のゲームなので、${cap}点より多くはなりません。`;
-      if (x == null || y == null) continue;
-      const hi = Math.max(x, y),
-        lo = Math.min(x, y);
-      if (hi === lo && hi >= cap) return `${L}${x}-${y} にはなりません。`;
-      if (hi > pts && hi - lo > 2) return `${L}${x}-${y} にはなりません(${pts}点を超えるのは、${pts - 1}点どうしから2点差がつくまで)。`;
-      if (hi !== lo && (hi >= cap || (hi >= pts && (nd || hi - lo >= 2)))) x > y ? wa++ : wb++;
-    }
-    return "";
+    return Core.scoreProblem({ points: pts, games, noDeuce: nd }, g);
   }
   function jaErr(err) {
     const m = String((err && err.message) || err || "");
@@ -173,11 +151,7 @@
       else if (S.step === "confirm") {
         const wins = [0, 0];
         S.g.forEach(([x, y]) => {
-          if (x == null || y == null || x === y) return;
-          const hi = Math.max(x, y),
-            lo = Math.min(x, y),
-            cap = d.noDeuce ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15;
-          if (hi >= cap || (hi >= pts && (d.noDeuce || hi - lo >= 2))) wins[x > y ? 0 : 1]++;
+          if (Core.gameOver({ points: pts, noDeuce: d.noDeuce }, x, y)) wins[x > y ? 0 : 1]++;
         });
         const need = games === 3 ? 2 : 1,
           w = wins[0] >= need ? m.A : wins[1] >= need ? m.B : null;

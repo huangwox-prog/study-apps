@@ -644,7 +644,7 @@ const Core = (() => {
     if (w === l) return true;
     // 延長なし(ローカルルール): ちょうどその点数を先に取った方の勝ち(14オールからでも15点で終わり)
     if (e.noDeuce) return w !== t;
-    const cap = t === 21 ? 30 : t === 15 ? 21 : 15;
+    const cap = scoreCap(e);
     if (w === t) return l > t - 2;
     if (w > t && w < cap) return w - l !== 2;
     if (w === cap) return !(l === cap - 1 || l === cap - 2);
@@ -653,6 +653,39 @@ const Core = (() => {
   /* 大会のゲームが終わっているか: 設定の点数に届いていて、終わり方がおかしくない */
   function gameDone(e, x, y) {
     return x != null && y != null && x !== y && Math.max(x, y) >= e.points && !gameWarn(e, x, y);
+  }
+  /* 入れてはいけない点数(サーバーの score_check / share_score と同じ決まり)。問題があれば言葉、なければ ""。
+     途中の点数・片方だけ・勝負がつく前でも入れてよい。審判QR(ref.js)・選手の画面(share.js)はここを使う */
+  function scoreProblem(e, g) {
+    const cap = scoreCap(e),
+      rule = `${e.points}点のゲームなので`,
+      need = e.games === 3 ? 2 : 1;
+    let wa = 0,
+      wb = 0,
+      gap = false;
+    for (let i = 0; i < g.length; i++) {
+      const [x, y] = g[i],
+        L = e.games > 1 ? `第${i + 1}ゲーム:` : "";
+      if (x == null && y == null) {
+        gap = true;
+        continue;
+      }
+      if (gap) return `${L}その前のゲームが空いています。前のゲームから入れてください。`;
+      if (wa >= need || wb >= need)
+        return `${L}もう${need}ゲーム先に取って勝負がついているので、このゲームはありません。点数を消してください。`;
+      if ((x != null && x > cap) || (y != null && y > cap)) return `${L}${rule}、${cap}点より多くはなりません。`;
+      if (x == null || y == null) continue;
+      const hi = Math.max(x, y),
+        lo = Math.min(x, y);
+      if (hi === lo && hi >= cap) return `${L}${rule}、${x}-${y} にはなりません。`;
+      if (hi > e.points && hi - lo > 2)
+        return `${L}${rule}、${x}-${y} にはなりません(${e.points}点を超えるのは、${e.points - 1}点どうしから2点差がつくまで)。`;
+      if (gameOver(e, x, y)) {
+        if (x > y) wa++;
+        else wb++;
+      }
+    }
+    return "";
   }
   /* 入力できる点数の上限(21点なら30) */
   const scoreCap = (e) => (e.noDeuce ? e.points : e.points === 21 ? 30 : e.points === 15 ? 21 : 15);
@@ -2499,6 +2532,8 @@ const Core = (() => {
     outcome,
     extraGame,
     gameWarn,
+    gameDone,
+    scoreProblem,
     scoreCap,
     cleanResult,
     standings,

@@ -132,7 +132,7 @@
     let ga = 0,
       gb = 0;
     (games || []).slice(0, e.games).forEach((g) => {
-      if (!g || g[0] == null || g[1] == null || Math.max(g[0], g[1]) < e.points || Core.gameWarn(e, g[0], g[1])) return;
+      if (!g || !Core.gameDone(e, g[0], g[1])) return;
       if (g[0] > g[1]) ga++;
       else gb++;
     });

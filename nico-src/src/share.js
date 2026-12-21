@@ -496,35 +496,7 @@
   }
   /* 本当にありえない点数だけ止める(サーバーの share_score と同じ決まり)。途中の点数・片方だけ・勝負がつく前でも入れてよい */
   function check(e, g) {
-    const cap = e.noDeuce ? e.points : e.points === 21 ? 30 : e.points === 15 ? 21 : 15,
-      rule = `${e.points}点のゲームなので`,
-      need = e.games === 3 ? 2 : 1;
-    let wa = 0,
-      wb = 0,
-      gap = false;
-    for (let i = 0; i < g.length; i++) {
-      const [x, y] = g[i],
-        L = e.games > 1 ? `第${i + 1}ゲーム:` : "";
-      if (x == null && y == null) {
-        gap = true;
-        continue;
-      }
-      if (gap) return `${L}その前のゲームが空いています。前のゲームから入れてください。`;
-      if (wa >= need || wb >= need)
-        return `${L}もう${need}ゲーム先に取って勝負がついているので、このゲームはありません。点数を消してください。`;
-      if ((x != null && x > cap) || (y != null && y > cap)) return `${L}${rule}、${cap}点より多くはなりません。`;
-      if (x == null || y == null) continue;
-      const hi = Math.max(x, y),
-        lo = Math.min(x, y);
-      if (hi === lo && hi >= cap) return `${L}${rule}、${x}-${y} にはなりません。`;
-      if (hi > e.points && hi - lo > 2)
-        return `${L}${rule}、${x}-${y} にはなりません(${e.points}点を超えるのは、${e.points - 1}点どうしから2点差がつくまで)。`;
-      if (hi !== lo && (hi >= cap || (hi >= e.points && (e.noDeuce || hi - lo >= 2)))) {
-        if (x > y) wa++;
-        else wb++;
-      }
-    }
-    return "";
+    return Core.scoreProblem(e, g);
   }
   function askHTML(e, pm) {
     const x = S.edit,
@@ -789,7 +761,7 @@
     /* 点数の欄:全角でも入る。2けた入れたら次の欄へ(顧問・コーチの画面と同じ) */
     const boxes = [...root.querySelectorAll(".pm-extra .score")],
       pts = S.data ? ev().points : 21,
-      cap = S.data && ev().noDeuce ? pts : pts === 21 ? 30 : pts === 15 ? 21 : 15;
+      cap = S.data ? Core.scoreCap(ev()) : Core.scoreCap({ points: pts });
     /* 勝ち負けが決まったら(2ゲーム先取で2-0など)、残りのゲームは飛ばして「記録する」へ */
     const decided = () => {
       if (!S.data) return false;

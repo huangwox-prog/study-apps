@@ -417,8 +417,9 @@
             : "";
         const gs = m.g.slice(0, e.games).filter((x) => x[0] != null || x[1] != null);
         // 取ったゲーム数(2−1 など)をいちばん上に大きく
-        const ga = gs.filter(([x, y]) => x != null && y != null && x > y).length,
-          gb = gs.filter(([x, y]) => x != null && y != null && y > x).length,
+        // 終わったゲームだけ数える(練習試合の勝ち負け Core.pOutcome と同じ)
+        const ga = gs.filter(([x, y]) => Core.gameOver(e, x, y) && x > y).length,
+          gb = gs.filter(([x, y]) => Core.gameOver(e, x, y) && y > x).length,
           tot = gs.length ? `<div class="sh-tot"><b class="${ga > gb ? "w" : ""}">${ga}</b><i>−</i><b class="${gb > ga ? "w" : ""}">${gb}</b></div>` : "";
         const sc = gs.length
           ? tot + gs
@@ -771,8 +772,8 @@
           o0 = Core.pOutcome(e, m0),
           w = fl ? (o0.winner === "a" ? "b" : o0.winner === "b" ? "a" : o0.winner) : o0.winner,
           gs = (m.g || []).slice(0, e.games).filter((x) => x[0] != null || x[1] != null),
-          ga = gs.filter(([x, y]) => x > y).length,
-          gb = gs.filter(([x, y]) => y > x).length,
+          ga = gs.filter(([x, y]) => Core.gameOver(e, x, y) && x > y).length,
+          gb = gs.filter(([x, y]) => Core.gameOver(e, x, y) && y > x).length,
           n = m.a.filter(Boolean).length + m.b.filter(Boolean).length,
           done = !!w;
         const games = gs.length
