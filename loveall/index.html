@@ -189,10 +189,10 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .steps6{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:28px 0 0;padding:0;list-style:none;counter-reset:s}
 .steps6::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:rgba(255,255,255,.12)}
 .steps6::after{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:linear-gradient(90deg,var(--blue),var(--vio),var(--teal));transform:scaleX(0);transform-origin:left;transition:transform 1.6s var(--ease) .2s}
-.steps6.in::after{transform:scaleX(1)}
+.steps6.vis::after{transform:scaleX(1)}
 .steps6 li{position:relative;counter-increment:s}
 .steps6 li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink2);border:2px solid rgba(255,255,255,.2);font-family:var(--round);font-weight:800;color:#fff;position:relative;z-index:1;margin-bottom:14px;transition:border-color .4s,background .4s}
-.steps6.in li::before{border-color:#8fa0ff;background:#1b1f45}
+.steps6.vis li::before{border-color:#8fa0ff;background:#1b1f45}
 .steps6 b{display:block;color:#fff;font-size:1rem;margin-bottom:4px}
 .steps6 span{display:block;font-size:.86rem;color:rgba(241,240,236,.62);line-height:1.65}
 @media(max-width:1000px){.steps6{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}.steps6::before,.steps6::after{display:none}}
@@ -275,7 +275,7 @@ footer a{color:var(--faint)}
 /* スクロールで出てくる動き(JSがあるときだけ隠す。JSがなくても全部見える) */
 .js .rv{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
 .js .rv.l{transform:translateX(-32px)}.js .rv.r{transform:translateX(32px)}.js .rv.z{transform:scale(.96)}
-.js .rv.in{opacity:1;transform:none}
+.js .rv.vis{opacity:1;transform:none}
 .js .rv.d1{transition-delay:.08s}.js .rv.d2{transition-delay:.16s}.js .rv.d3{transition-delay:.24s}.js .rv.d4{transition-delay:.32s}.js .rv.d5{transition-delay:.4s}
 .js .hero h1 .w{opacity:0;transform:translateY(.5em);animation:up .9s var(--ease) forwards}
 @keyframes up{to{opacity:1;transform:none}}
@@ -528,7 +528,7 @@ footer a{color:var(--faint)}
   addEventListener("scroll",onScroll,{passive:true});onScroll();
   /* スクロールで出す */
   var els=[].slice.call(document.querySelectorAll(".rv,#steps6,#nums"));
-  function show(el){el.classList.add("in");if(el.id==="nums")count(el);}
+  function show(el){el.classList.add("vis");if(el.id==="nums")count(el);}
   if(!("IntersectionObserver" in window)||reduce){els.forEach(show);}
   else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){show(e.target);io.unobserve(e.target);}});},{rootMargin:"0px 0px -8% 0px",threshold:.08});els.forEach(function(el){io.observe(el);});}
   /* 数字を数え上げる */
