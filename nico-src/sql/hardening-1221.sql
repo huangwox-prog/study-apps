@@ -1,5 +1,5 @@
 -- 2026-12-21 ハッキング対策(しだOK済み)
--- 1) 選手用コード・閲覧用コード(shares)は、試合の日(events.data.date)から7日たつと使えない。
+-- 1) 選手用コード・閲覧用コード(shares)は、試合の日(events.data.date)から30日(1か月)たつと使えない(12/21 に7日→30日)。
 --    日付を変える(今日にする)と、また使える。日付がない試合は今までどおり。
 -- 2) 8けたのコード(選手用・顧問コーチ用)は、暗号用の乱数(gen_random_bytes)で作る。random() は先が読めることがあるため
 -- 3) anon・authenticated から、表の TRUNCATE・TRIGGER・REFERENCES の権限を外す(REST からは使わない。念のため)
@@ -23,7 +23,7 @@ security definer set search_path = ''
 as $$
   select coalesce((
     select case when e.data->>'date' ~ '^\d{4}-\d{2}-\d{2}$'
-                then (e.data->>'date')::date >= (now() at time zone 'Asia/Tokyo')::date - 7
+                then (e.data->>'date')::date >= (now() at time zone 'Asia/Tokyo')::date - 30
                 else true end
     from public.events e where e.user_id = p_user and e.id = p_event), false)
 $$;
@@ -45,7 +45,7 @@ begin
   if p_code ~ '^[0-9]{8}$' then
     select * into s from public.shares where code = p_code and enabled;
   end if;
-  -- 試合の日から7日たったコードは、無いのと同じ(当てずっぽうで当たる先を減らす)
+  -- 試合の日から30日たったコードは、無いのと同じ(当てずっぽうで当たる先を減らす)
   if s.code is not null and not public.share_alive(s.user_id, s.event_id) then
     s := null;
   end if;

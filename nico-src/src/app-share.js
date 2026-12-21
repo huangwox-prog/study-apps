@@ -33,11 +33,11 @@
   };
 
   /* ログインしていないとき(この端末だけに保存)も出して、押したらログインを案内する。claude.ai 版(Cloud がない)では出さない */
-  /* 選手用コードは、試合の日から7日たつと使えない(サーバーの share_alive と同じ決まり。日本時間) */
+  /* 選手用コードは、試合の日から30日たつと使えない(サーバーの share_alive と同じ決まり。日本時間) */
   const shareOld = (e) => {
     if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date || "")) return false;
     const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-    return new Date(e.date + "T00:00:00Z").getTime() < new Date(today + "T00:00:00Z").getTime() - 7 * 86400e3;
+    return new Date(e.date + "T00:00:00Z").getTime() < new Date(today + "T00:00:00Z").getTime() - 30 * 86400e3;
   };
   App.shareOld = shareOld;
   const isForeign = (e) => !!(e && App.Store && App.Store.foreign(e.id));
@@ -68,9 +68,9 @@
     else
       body = `${S.enabled && qrSvg(S.code) ? `<button class="share-qr" data-action="share-big" aria-label="QRコードを大きく表示">${qrSvg(S.code)}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">スマホのカメラで読み取ると入れます。押すと大きく表示します。</p>` : ""}
       <div class="share-code num ${S.enabled ? "" : "off"}">${spaced(S.code)}</div>
-      ${S.enabled ? "" : `<div class="confirm"><b>止めています。</b>このコードでは今は入れません。</div>`}${S.enabled && shareOld(e) ? `<div class="confirm"><b>試合の日から7日たったので、このコードはもう使えません。</b>また使うときは、日付を今日に直してください。</div>` : ""}
+      ${S.enabled ? "" : `<div class="confirm"><b>止めています。</b>このコードでは今は入れません。</div>`}${S.enabled && shareOld(e) ? `<div class="confirm"><b>試合の日から1か月たったので、このコードはもう使えません。</b>また使うときは、日付を今日に直してください。</div>` : ""}
       <div class="share-url faint">${esc(joinUrl(S.code))}</div>
-      <p class="faint" style="margin:0;font-size:.82rem">試合の日から7日たつと、このコードは自動で使えなくなります。</p>
+      <p class="faint" style="margin:0;font-size:.82rem">試合の日から1か月たつと、このコードは自動で使えなくなります。</p>
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
       ${fo ? "" : `<div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`}`;
     if (S.big && S.code && S.enabled)
