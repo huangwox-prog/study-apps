@@ -64,8 +64,32 @@
 
   /* Store が使う形(collection / doc / get / set / delete / onSnapshot)で Supabase の表を読み書きする */
   /* 電波がないときだけ: この端末に残っている前回のログイン(期限切れでも、ユーザーが分かれば控えで開ける) */
-  function offlineSession() {
-    if (typeof navigator === "undefined" || navigator.onLine !== false) return null;
+  /* 体育館の弱い電波: つながっているように見えて返事が来ないと、いつまでも待ってしまう。
+     決まった時間で切って「つながらない」(timeout)にする。そうすると電波なしと同じに、端末に残してあとで送る */
+  const NET_WAIT = 12000;
+  function slowFetch(input, init) {
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    if (!ctl) return fetch(input, init);
+    const outer = init && init.signal;
+    if (outer) {
+      if (outer.aborted) ctl.abort();
+      else outer.addEventListener("abort", () => ctl.abort(), { once: true });
+    }
+    let late = false;
+    const t = setTimeout(() => {
+      late = true;
+      ctl.abort();
+    }, NET_WAIT);
+    return fetch(input, Object.assign({}, init, { signal: ctl.signal }))
+      .catch((e) => {
+        throw late ? new TypeError("Failed to fetch (timeout)") : e;
+      })
+      .finally(() => clearTimeout(t));
+  }
+  /* force: 電波の表示はあるが、ログインの確かめが通信の失敗で終わったとき */
+  let netFailed = false;
+  function offlineSession(force) {
+    if (typeof navigator === "undefined" || (navigator.onLine !== false && !force && !netFailed)) return null;
     try {
       const ref = new URL(SUPABASE_URL).hostname.split(".")[0];
       const v = JSON.parse(localStorage.getItem("sb-" + ref + "-auth-token") || "null");
@@ -248,6 +272,7 @@
       document.head.appendChild(st);
       const client = (this.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        global: { fetch: slowFetch },
       }));
       let recovering = /type=recovery/.test(location.hash);
       /* メールのリンクの失敗(#error=...&error_code=otp_expired など) */
@@ -337,7 +362,8 @@
         });
         client.auth
           .getSession()
-          .then(({ data }) => {
+          .then(({ data, error }) => {
+            if (error && /fetch|network|timeout|load failed/i.test(String(error.message || error.name || ""))) netFailed = true;
             if (recovering) {
               UI.show("newpass");
               return;
@@ -375,7 +401,7 @@
               else UI.show("login");
             }
           })
-          .catch(() => (offlineSession() ? finish(offlineSession()) : UI.show("login")));
+          .catch(() => (offlineSession(true) ? finish(offlineSession(true)) : UI.show("login")));
       });
     },
 

@@ -21,6 +21,7 @@
 .rf-g span{font-weight:700;color:var(--muted)}
 .rf-err{color:var(--error);font-weight:650;margin:8px 0 0}
 .rf-sum{padding:12px;border-radius:18px;background:var(--surface-soft);font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:center}
+.rf-wait{margin:12px 0 6px;padding:10px 12px;border-radius:18px;background:var(--warn-soft);color:inherit;line-height:1.6}
 .rf-btn{width:100%;height:3.4rem;font-size:1.1rem;margin-top:12px}
 `;
   const S = { code: "", ev: "", key: "", data: null, err: "", busy: false, g: [], step: "input", msg: "" };
@@ -40,6 +41,114 @@
     if (/decided/.test(m)) return "この対戦は、もう勝ち負けが決まりました。この試合はしません。";
     if (/bad score/.test(m)) return "点数の形が正しくありません。";
     return "うまくいきませんでした。もう一度ためしてください。";
+  }
+  const isNet = (err) => /Failed to fetch|NetworkError|network|timeout|load failed/i.test(String((err && err.message) || err || ""));
+  /* 電波がなくて送れなかった点数は、この端末に残して(控え)、つながったら自動で送る。
+     控え: { "コード|種目|試合": { code, ev, key, g, a, b, base, t } }。画面を閉じても、次に審判用のQRを開いたときに送る */
+  const QK = "nico-ref-q",
+    DK = "nico-ref-d";
+  const qid = (x) => x.code + "|" + x.ev + "|" + x.key;
+  const lsGet = (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      if (Object.keys(v).length) localStorage.setItem(k, JSON.stringify(v));
+      else localStorage.removeItem(k);
+    } catch (e) {}
+  };
+  const queue = () => lsGet(QK);
+  function queuePut(item) {
+    const q = queue();
+    q[qid(item)] = item;
+    lsSet(QK, q);
+  }
+  function queueDrop(id) {
+    const q = queue();
+    delete q[id];
+    lsSet(QK, q);
+  }
+  /* 前に読めた種目の中身(電波がないまま開き直しても出せるように)。新しい8つだけ残す */
+  function dataPut(data) {
+    const d = lsGet(DK);
+    d[S.code + "|" + S.ev] = { t: Date.now(), data };
+    const ks = Object.keys(d).sort((x, y) => d[y].t - d[x].t);
+    ks.slice(8).forEach((k) => delete d[k]);
+    try {
+      localStorage.setItem(DK, JSON.stringify(d));
+    } catch (e) {
+      try {
+        localStorage.removeItem(DK);
+      } catch (x) {}
+    }
+  }
+  const dataGet = () => {
+    const x = lsGet(DK)[S.code + "|" + S.ev];
+    return x && x.data;
+  };
+  let flushing = false;
+  async function flushQueue() {
+    if (flushing) return;
+    const q = queue(),
+      ids = Object.keys(q);
+    if (!ids.length) return;
+    flushing = true;
+    try {
+      for (const id of ids) {
+        const it = q[id];
+        const { data, error } = await call("ref_score", { p_code: it.code, p_event: it.ev, p_key: it.key, p_g: it.g, p_a: it.a, p_b: it.b, p_base: it.base });
+        if (error && isNet(error)) return; // まだつながらない。あとでもう一度
+        const now = queue()[id];
+        if (now && JSON.stringify(now) !== JSON.stringify(it)) {
+          // 送っているあいだに直された。次の回に新しい方を送る(届いた分を、くらべる元の点数にする)
+          if (!error && data) {
+            now.base = it.g;
+            queuePut(now);
+          }
+          continue;
+        }
+        queueDrop(id);
+        if (id !== qid(S)) continue;
+        if (S.step !== "queued") {
+          if (!error && data) {
+            S.data = data;
+            dataPut(data);
+          }
+          continue;
+        }
+        if (error) {
+          S.step = "input";
+          if (/conflict/.test(error.message || "")) {
+            await load();
+            S.err = "電波がないあいだに、ほかの人がこの試合の点数を入れていました。いまの点数を確かめてください。";
+          } else S.err = jaErr(error);
+        } else if (data) {
+          S.data = data;
+          dataPut(data);
+          S.step = "done";
+          S.sentLater = true;
+        } else {
+          S.step = "input";
+          S.err = "このQRは使えなくなりました。本部に知らせてください。";
+        }
+        draw();
+      }
+    } finally {
+      flushing = false;
+    }
+  }
+  let retryOn = false;
+  function startRetry() {
+    if (retryOn) return;
+    retryOn = true;
+    addEventListener("online", () => flushQueue());
+    setInterval(() => {
+      if (Object.keys(queue()).length) flushQueue();
+    }, 15000);
   }
   async function call(fn, args) {
     try {
@@ -112,8 +221,15 @@
   async function load() {
     S.busy = true;
     draw();
-    const { data, error } = await call("ref_get", { p_code: S.code, p_event: S.ev });
+    let { data, error } = await call("ref_get", { p_code: S.code, p_event: S.ev });
     S.busy = false;
+    S.stale = false;
+    if (error && isNet(error) && dataGet()) {
+      // 電波がない: 前に読めたときの中身で出す(点数は入れられる。送るのはつながってから)
+      data = dataGet();
+      error = null;
+      S.stale = true;
+    } else if (data) dataPut(data);
     if (error) S.err = jaErr(error);
     else if (!data) S.err = "このQRは使えません。本部で審判用紙を出し直してもらってください。";
     else {
@@ -122,6 +238,12 @@
       const m = matchOf(data);
       const n = m ? m.games : data.games === 3 ? 3 : 1;
       S.g = Array.from({ length: n }, (_, i) => (m && m.base[i] ? [m.base[i][0], m.base[i][1]] : [null, null]));
+      const it = queue()[qid(S)];
+      if (it && S.step !== "done") {
+        // まだ送れていない点数がある: それを出す
+        S.g = S.g.map((x, i) => (it.g[i] ? [it.g[i][0], it.g[i][1]] : x));
+        S.step = "queued";
+      }
     }
     draw();
   }
@@ -133,6 +255,7 @@
     const home = esc(location.pathname || "/");
     const head = `<div class="rf-top"><span>審判用 · 点数を入れる</span><a class="rf-home" href="${home}">にこシステムの<br class="rf-br">はじめの画面へ</a></div>`;
     let body = "";
+    const stale = S.stale && d ? `<p class="rf-wait" role="status">電波がないので、前に読んだときの試合を出しています。</p>` : "";
     if (S.busy && !d) body = `<section class="card"><p>読み込んでいます…</p></section>`;
     else if (!d) body = `<section class="card"><p class="rf-err">${esc(S.err)}</p></section>`;
     else if (!m) body = `<section class="card"><p class="rf-err">この試合が見つかりません。本部で組み直された可能性があります。本部に知らせてください。</p></section>`;
@@ -146,8 +269,10 @@
       if (!m.A || !m.B) body = `<section class="card">${info}${vs}<p>まだ相手が決まっていません。前の試合が終わってから開き直してください。</p></section>`;
       else if (m.cut) body = `<section class="card">${info}${vs}<p>この対戦は、もう勝ち負けが決まりました。この試合はしません。審判用紙は本部に出してください。</p></section>`;
       else if (m.wo || m.o.win) body = `<section class="card">${info}${vs}<p>この試合は本部で結果が入っています(${m.wo ? "棄権" : "勝ちだけ"})。直すときは本部へ。</p></section>`;
+      else if (S.step === "queued")
+        body = `<section class="card">${info}${vs}<div class="rf-sum" style="margin-top:12px">${esc(m.A.name)} から見て ${esc(gs(S.g))}</div><p class="rf-wait" role="status"><b>電波がないので、まだ送れていません。</b>この端末に残しました。つながったら自動で送ります。</p><p class="faint" style="margin:0">できれば、この画面を開いたままにしてください。閉じても、次に審判用のQRを開いたときに送ります。</p><button class="btn btn-secondary rf-btn" data-r="back">点数を直す</button></section>`;
       else if (S.step === "done")
-        body = `<section class="card">${info}${vs}<div class="rf-sum" style="margin-top:12px">${esc(gs(m.base)) || "点数なし"}</div><p style="font-weight:700">${m.o.winner ? `送りました。${esc((m.o.winner === m.a ? m.A : m.B).name)} の勝ちです。審判用紙は本部に出してください。` : "送りました(途中の点数)。終わったらもう一度入れてください。"}</p><button class="btn btn-secondary rf-btn" data-r="again">点数を直す</button><p class="faint" style="margin:14px 0 0">これで終わりです。この画面は閉じてかまいません。ほかの試合は、その審判用紙のQRを読んでください。</p><a class="btn btn-ghost rf-btn" href="${esc(location.pathname || "/")}" style="margin-top:8px">にこシステムのはじめの画面へ</a></section>`;
+        body = `<section class="card">${info}${vs}<div class="rf-sum" style="margin-top:12px">${esc(gs(m.base)) || "点数なし"}</div><p style="font-weight:700">${m.o.winner ? `${S.sentLater ? "つながったので" : ""}送りました。${esc((m.o.winner === m.a ? m.A : m.B).name)} の勝ちです。審判用紙は本部に出してください。` : "送りました(途中の点数)。終わったらもう一度入れてください。"}</p><button class="btn btn-secondary rf-btn" data-r="again">点数を直す</button><p class="faint" style="margin:14px 0 0">これで終わりです。この画面は閉じてかまいません。ほかの試合は、その審判用紙のQRを読んでください。</p><a class="btn btn-ghost rf-btn" href="${esc(location.pathname || "/")}" style="margin-top:8px">にこシステムのはじめの画面へ</a></section>`;
       else if (S.step === "confirm") {
         const wins = [0, 0];
         S.g.forEach(([x, y]) => {
@@ -167,7 +292,7 @@
         body = `<section class="card">${info}${vs}<p class="faint" style="margin:12px 0 0">${pts}点${d.noDeuce ? "(延長なし)" : ""}・${games === 3 ? "2ゲーム先取" : "1ゲーム"}。左が ${esc(m.A.name)}、右が ${esc(m.B.name)} の点数です。</p>${rows}${msg || S.err ? `<p class="rf-err">${esc(msg || S.err)}</p>` : ""}<button class="btn btn-primary rf-btn" data-r="next" ${msg || !S.g.some((x) => x[0] != null && x[1] != null) ? "disabled" : ""}>確かめる</button></section>`;
       }
     }
-    app().innerHTML = `<main class="rf-wrap">${head}${body}</main>`;
+    app().innerHTML = `<main class="rf-wrap">${head}${stale}${body}</main>`;
   }
   function draw() {
     const ae = document.activeElement,
@@ -188,9 +313,15 @@
     S.err = "";
     draw();
     const g = S.g.filter((x, i) => x[0] != null || x[1] != null || S.g.slice(i + 1).some((y) => y[0] != null || y[1] != null));
+    const item = { code: S.code, ev: S.ev, key: S.key, g, a: m.a, b: m.b, base: m.base, t: Date.now() };
     const { data, error } = await call("ref_score", { p_code: S.code, p_event: S.ev, p_key: S.key, p_g: g, p_a: m.a, p_b: m.b, p_base: m.base });
     S.busy = false;
-    if (error) {
+    S.sentLater = false;
+    if (error && isNet(error)) {
+      queuePut(item);
+      S.step = "queued";
+      startRetry();
+    } else if (error) {
       S.err = jaErr(error);
       if (/conflict/.test(error.message || "")) {
         S.step = "input";
@@ -198,7 +329,9 @@
         S.err = jaErr(error);
       }
     } else if (data) {
+      queueDrop(qid(S));
       S.data = data;
+      dataPut(data);
       S.step = "done";
     } else S.err = "このQRは使えなくなりました。本部に知らせてください。";
     draw();
@@ -249,7 +382,8 @@
       document.head.appendChild(st);
       document.title = "審判用 | にこシステム";
       bind();
-      load();
+      startRetry();
+      load().then(() => flushQueue());
     },
     /* テスト用: サーバーなしで描く */
     _test(w, data) {

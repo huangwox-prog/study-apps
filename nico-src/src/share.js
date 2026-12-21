@@ -18,6 +18,7 @@
   const CSS = `
 .sh-wrap{max-width:760px;margin:0 auto;padding:20px 14px 60px;display:flex;flex-direction:column;gap:14px}
 .sh-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;letter-spacing:.06em}
+.sh-unsent{display:block;margin:4px auto 0;width:max-content;padding:2px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font-size:.72rem;font-weight:700}
 .sh-code{font-size:1.6rem;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
 .sh-names{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;font-weight:650;font-size:1.35rem;line-height:1.35}
 .sh-confirm{border:2px solid var(--error);}
@@ -119,6 +120,128 @@
       return { data: null, error: { message: "Failed to fetch" } };
     }
   }
+  const isNet = (err) => /Failed to fetch|NetworkError|network|timeout|load failed/i.test(String((err && err.message) || err || ""));
+  /* 電波がなくて送れなかった点数は、この端末に残して(控え)、つながったら自動で送る。
+     控え: { "コード|回転|試合": { code, r, m, g, base, t } }。base はサーバーの点数(くらべる元) */
+  const QK = "nico-share-q",
+    DK = "nico-share-d";
+  const lsGet = (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      if (Object.keys(v).length) localStorage.setItem(k, JSON.stringify(v));
+      else localStorage.removeItem(k);
+    } catch (e) {}
+  };
+  const queue = () => lsGet(QK);
+  const qid = (code, r, m) => code + "|" + r + "|" + m;
+  function queuePut(it) {
+    const q = queue();
+    q[qid(it.code, it.r, it.m)] = it;
+    lsSet(QK, q);
+  }
+  function queueDrop(id) {
+    const q = queue();
+    delete q[id];
+    lsSet(QK, q);
+  }
+  const myQueue = () => Object.values(queue()).filter((x) => x.code === S.code);
+  /* 届いた中身に、まだ送れていない点数を重ねる(画面には入れた点数を出す)。サーバーの点数は _srv に */
+  function overlay(data, code) {
+    if (!data || !data.rounds) return data;
+    const q = queue();
+    data.rounds.forEach((r) =>
+      r.matches.forEach((m) => {
+        const it = q[qid(code, r.id, m.id)];
+        if (!it) return;
+        m._srv = m.g || [];
+        m.g = JSON.parse(JSON.stringify(it.g));
+        m._wait = true;
+      })
+    );
+    return data;
+  }
+  /* 前に読めた中身(電波がないまま開き直しても出せるように)。新しい4つだけ残す */
+  function dataPut(code, data) {
+    const d = lsGet(DK);
+    d[code] = { t: Date.now(), data };
+    Object.keys(d)
+      .sort((x, y) => d[y].t - d[x].t)
+      .slice(4)
+      .forEach((k) => delete d[k]);
+    try {
+      localStorage.setItem(DK, JSON.stringify(d));
+    } catch (e) {
+      try {
+        localStorage.removeItem(DK);
+      } catch (x) {}
+    }
+  }
+  const dataGet = (code) => {
+    const x = lsGet(DK)[code];
+    return x && x.data ? JSON.parse(JSON.stringify(x.data)) : null;
+  };
+  let flushing = false;
+  async function flushQueue() {
+    if (flushing) return;
+    const q = queue(),
+      ids = Object.keys(q);
+    if (!ids.length) return;
+    flushing = true;
+    let sent = 0,
+      clash = 0,
+      bad = "";
+    try {
+      for (const id of ids) {
+        const it = q[id];
+        const { data, error } = await call("share_score", { p_code: it.code, p_round: it.r, p_mid: it.m, p_g: it.g, p_base: it.base });
+        if (error && isNet(error)) break; // まだつながらない。あとでもう一度
+        const now = queue()[id];
+        if (now && JSON.stringify(now) !== JSON.stringify(it)) {
+          if (!error && data) {
+            now.base = it.g;
+            queuePut(now);
+          }
+          continue;
+        }
+        queueDrop(id);
+        if (error && /conflict/.test(error.message || "")) clash++;
+        else if (error || !data) bad = error ? jaErr(error) : "このコードは使えなくなりました。";
+        else {
+          sent++;
+          if (it.code === S.code) {
+            dataPut(it.code, data);
+            S.data = overlay(data, it.code);
+          }
+        }
+      }
+    } finally {
+      flushing = false;
+    }
+    if (!sent && !clash && !bad) return;
+    if (clash) {
+      toast("電波がないあいだに、ほかの人が先に記録した試合がありました。その試合は送っていません。いまの点数を確かめてください。", 7000);
+      if (S.code) await load(S.code, true);
+    } else if (bad) {
+      toast(bad);
+      if (S.code) await load(S.code, true);
+    } else toast("つながったので、残しておいた点数を送りました");
+    if (S.data && !S.edit && !S.ask) draw();
+  }
+  let retryOn = false;
+  function startRetry() {
+    if (retryOn) return;
+    retryOn = true;
+    addEventListener("online", () => flushQueue());
+    setInterval(() => {
+      if (Object.keys(queue()).length) flushQueue();
+    }, 15000);
+  }
   const gTxt = (g) =>
     (g || [])
       .filter((x) => x && (x[0] != null || x[1] != null))
@@ -126,6 +249,12 @@
       .join("、") || "なし";
   const sameG = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
 
+  /* 自動更新で電波がなかった: 画面はそのまま(打っている最中なら描き直さない) */
+  function draw0() {
+    const ae = document.activeElement,
+      typing = !!(ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && app().contains(ae));
+    if (!(S.edit || S.ask || typing)) draw();
+  }
   async function load(code, quiet) {
     const c = window.Cloud && window.Cloud.client;
     if (!c) return;
@@ -134,8 +263,23 @@
       draw();
     }
     const before = S.data;
-    const { data, error } = await call("share_get", { p_code: code });
+    let { data, error } = await call("share_get", { p_code: code });
     if (!quiet) S.busy = false;
+    S.stale = false;
+    if (error && isNet(error) && (quiet ? S.data : dataGet(code))) {
+      // 電波がない: 前に読めたときの中身で出す(点数は入れられる。送るのはつながってから)
+      if (!quiet) data = overlay(dataGet(code), code);
+      else data = null;
+      error = null;
+      S.stale = true;
+      if (quiet) {
+        draw0();
+        return;
+      }
+    } else if (data) {
+      dataPut(code, data);
+      overlay(data, code);
+    }
     if (error) {
       S.err = jaErr(error);
       if (!quiet) S.data = null;
@@ -310,7 +454,14 @@
   function drawNow(onlyList, into) {
     const root = into || app();
     if (!root) return;
-    const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
+    const wq = S.data ? myQueue().length : 0;
+    const msg =
+      (S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "") +
+      (wq
+        ? `<div class="note warn sh-wait" role="status"><b>電波がないので、まだ送れていない点数が ${wq} 試合あります。</b>この端末に残しています。つながったら自動で送ります。</div>`
+        : S.stale && S.data
+          ? `<div class="note warn sh-wait" role="status">電波がないので、前に読んだときの試合を出しています。</div>`
+          : "");
     const top = `<div class="sh-top"><button class="lockup sh-logo" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(72) : "<span>にこシステム</span>"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<button class="link-btn" data-sh="home">はじめの画面へ</button></div>`;
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
@@ -406,7 +557,7 @@
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
       return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a")}
-      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
+      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}${m._wait ? `<span class="sh-unsent">未送信(電波待ち)</span>` : ""}</button>
       ${team(m.b, "b", o.winner === "b")}${inputs}</div>`;
     };
     const rounds = rs
@@ -892,7 +1043,7 @@
       S.edit = S.drafts[b.dataset.m] || {
         r: b.dataset.r,
         m: b.dataset.m,
-        base: JSON.parse(JSON.stringify(m.g || [])),
+        base: JSON.parse(JSON.stringify(m._wait ? m._srv || [] : m.g || [])),
         g: Array.from({ length: n }, (_, i) => {
           const g = (m.g || [])[i] || [null, null];
           return [g[0] ?? null, g[1] ?? null];
@@ -959,12 +1110,21 @@
         draw();
         return;
       }
-      if (error && /Failed to fetch|NetworkError|network/i.test(error.message || "")) {
-        /* 電波:確認画面のまま、もう一度押せるようにする(打った数字はそのまま) */
-        S.sendErr = "送れませんでした。電波を確かめて、もう一度「はい」を押してください。";
+      if (error && isNet(error)) {
+        /* 電波がない: この端末に残して、つながったら自動で送る。画面には入れた点数を出す */
+        const base = k === "force" && S.conflict ? S.conflict : S.edit.base;
+        queuePut({ code: S.code, r: S.edit.r, m: S.edit.m, g, base, t: Date.now() });
+        overlay(S.data, S.code);
+        delete S.drafts[S.edit.m];
+        S.ask = false;
+        S.conflict = null;
+        S.edit = null;
+        startRetry();
         draw();
+        toast("電波がないので、この端末に残しました。つながったら自動で送ります", 5000);
         return;
       }
+      if (!error) queueDrop(qid(S.code, S.edit.r, S.edit.m));
       S.ask = false;
       S.conflict = null;
       if (error || !data) {
@@ -984,7 +1144,7 @@
         draw();
         return;
       }
-      S.data = data;
+      S.data = overlay(data, S.code);
       S.edit = null;
       S.flash = null;
       draw();
@@ -1006,7 +1166,7 @@
       toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から1か月たちました)。");
       return load(S.code, true);
     }
-    S.data = data;
+    S.data = overlay(data, S.code);
     const r = S.data.rounds.find((x) => x.id === inp.dataset.r),
       dup = v && r ? r.matches.map((x, i) => (x.id !== inp.dataset.m && x.ct === v ? i + 1 : 0)).filter(Boolean) : [];
     toast(
@@ -1032,7 +1192,7 @@
       toast(error ? jaErr(error) : "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から1か月たちました)。");
       return load(S.code, true);
     }
-    S.data = data;
+    S.data = overlay(data, S.code);
     toast(on ? "試合中にしました" : "試合中を取り消しました");
     if (!S.edit) draw();
   }
@@ -1068,10 +1228,12 @@
       } catch (e) {}
       const c = String(code || saved || "").replace(/\D/g, "");
       startPoll();
-      if (c.length === CODE_LEN) load(c);
+      startRetry();
+      if (c.length === CODE_LEN) load(c).then(() => flushQueue());
       else {
         S.code = c;
         draw();
+        if (Object.keys(queue()).length) flushQueue();
       }
     },
     isOn: () => !!S.on,

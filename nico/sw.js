@@ -1,5 +1,5 @@
 // にこシステムをホーム画面に追加したとき(PWA)用。
-// 画面(index.html)はいつもネットから最新を取りに行き、つながらないときだけ前回の控えを出す。
+// 画面(index.html)はいつもネットから最新を取りに行き、つながらない・3秒で返事がないときは前回の控えを出す。
 // ログイン・保存(Supabase)への通信には手を出さない。
 // ログインの部品(supabase-js、cdn.jsdelivr.net)だけは控えておき、電波がなくても開けるようにする。
 const CACHE = "nico-v2";
@@ -34,17 +34,21 @@ self.addEventListener("fetch", (e) => {
   }
   if (u.origin !== location.origin) return;
   if (r.mode === "navigate") {
-    // 画面: ネットを先に。取れたら控えを更新。だめなら控え
+    // 画面: ネットを先に。取れたら控えを更新。だめなら控え。
+    // 体育館の弱い電波で返事が来ないときは、3秒で控えを出す(ネットの分は届いたら控えに入れて、次に開くとき使う)
+    const net = fetch(r).then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        e.waitUntil(caches.open(CACHE).then((c) => c.put("./", copy)));
+      }
+      return res;
+    });
     e.respondWith(
-      fetch(r)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put("./", copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match("./"))
+      caches.match("./").then((hit) => {
+        if (!hit) return net;
+        const wait = new Promise((ok) => setTimeout(() => ok(hit), 3000));
+        return Promise.race([net.catch(() => hit), wait]);
+      })
     );
     return;
   }
