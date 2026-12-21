@@ -624,7 +624,7 @@
     const pm = playerMap(e),
       { rest, other, otherLabel } = benchList(e, r, Core.pIssues(e, a.ri));
     const btn = (id) =>
-      `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:6px" data-action="pslot-go" data-id="${id}">${esc(pm[id].name)} <span class="faint">${esc(pm[id].school)}</span></button>`;
+      `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:18px" data-action="pslot-go" data-id="${id}">${esc(pm[id].name)} <span class="faint">${esc(pm[id].school)}</span></button>`;
     const grp = (t, l) => (l.length ? `<div class="field"><span>${t}</span><div class="rchips">${l.map(btn).join("")}</div></div>` : "");
     return `<div class="modal-bg" data-action="pslot-bg"><div class="modal stack slot-ask" role="dialog" aria-label="空き枠に入れる人"><h3>空き枠に入れる人を選んでください</h3>${rest.length || other.length ? grp("休み", rest) + grp(otherLabel, other) : `<p class="muted" style="margin:0">試合に入っていない人がいません。</p>`}<div class="row"><button class="btn btn-ghost" data-action="pslot-no">やめる</button></div></div></div>`;
   }
@@ -859,7 +859,7 @@
       ).slice(0, 8);
     return `<div class="modal-bg"><div class="modal stack"><h3>${pnr(e, a.id)} を抜きます</h3><p class="muted" style="margin:0">ペアの相方 ${pnr(e, a.mate)} はどうしますか？</p>
     <div class="row"><button class="btn btn-primary" data-action="ask-go" data-k="both">相方も待機にする</button></div>
-    ${pool.length ? `<div class="field"><span>その回転だけ、別の人と組む(近い順)</span><div class="rchips">${pool.map((p) => `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:6px" data-action="ask-go" data-k="swap" data-with="${p.id}">${esc(p.name)} <span class="faint">${esc(p.school)}・${p.level}</span></button>`).join("")}</div></div>` : `<p class="faint">待機中の人がいないので、別の人とは組めません。</p>`}
+    ${pool.length ? `<div class="field"><span>その回転だけ、別の人と組む(近い順)</span><div class="rchips">${pool.map((p) => `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:18px" data-action="ask-go" data-k="swap" data-with="${p.id}">${esc(p.name)} <span class="faint">${esc(p.school)}・${p.level}</span></button>`).join("")}</div></div>` : `<p class="faint">待機中の人がいないので、別の人とは組めません。</p>`}
     <div class="row"><button class="btn btn-ghost" data-action="ask-cancel">やめる</button></div></div></div>`;
   }
 

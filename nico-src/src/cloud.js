@@ -36,7 +36,7 @@
 .auth-card .btn{width:100%}
 .auth-brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.06em}
 .auth-links{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}
-.auth-msg{font-size:.86rem;padding:8px 12px;border-radius:6px;background:var(--surface-soft);color:var(--text-secondary)}
+.auth-msg{font-size:.86rem;padding:8px 12px;border-radius:18px;background:var(--surface-soft);color:var(--text-secondary)}
 .auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}
 .auth-guest{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--hairline);text-align:center}
 .auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}

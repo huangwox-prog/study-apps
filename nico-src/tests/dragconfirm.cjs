@@ -15,7 +15,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const pdrag = (src, dst, type, hold, dy) => p.evaluate(async ([src, dst, type, hold, dy]) => {
     const el = document.querySelector(src); el.scrollIntoView({ block: "center" }); const b = el.getBoundingClientRect(), x = b.left + 3, y = b.top + 3;
     let tx = x, ty = y + dy;
-    if (dst) { const t = document.querySelector(dst).getBoundingClientRect(); tx = t.left + 3; ty = t.top + 3; }
+    if (dst) { const t = document.querySelector(dst).getBoundingClientRect(); tx = t.left + t.width / 2; ty = t.top + t.height / 2; } // まん中に落とす(角は丸いので、すみの1点は外になる)
     const o = (x, y) => ({ bubbles: true, cancelable: true, pointerId: 7, pointerType: type, isPrimary: true, clientX: x, clientY: y, button: 0 });
     el.dispatchEvent(new PointerEvent("pointerdown", o(x, y)));
     await new Promise((r) => setTimeout(r, hold));
