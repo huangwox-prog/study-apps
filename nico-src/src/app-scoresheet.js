@@ -190,7 +190,10 @@
       document.body.classList.remove("has-print", "print-ss");
       removeEventListener("afterprint", done);
     };
-    addEventListener("afterprint", done);
+    // 片づけは次に画面を触ったとき(print-pages.js)。iPhone・iPad の Safari は、紙を作るまえに afterprint が来ることがあり、
+    // そこで消すと PDF が白紙や、ふだんの画面になる。ないときだけ afterprint
+    if (window.ppCleanup) window.ppCleanup(done);
+    else addEventListener("afterprint", done);
     try {
       window.print();
     } catch (x) {}
