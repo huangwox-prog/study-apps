@@ -179,7 +179,8 @@
       ["bulk", `${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}`],
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
       ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(見る人・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">「閲覧用コード」を選手や保護者に見せると、自分のスマホで全部の実施種目の組み合わせ・試合・結果を見られます(点数は入れられません)。ほかの学校の先生に「顧問・コーチ用コード」を渡すと、この大会の実施種目を全部いっしょに使えます(あとから追加した種目も)。参加は、あなたが「許可する」を押してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">閲覧用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
-      ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">大会の結果一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
+      ["results", `${t.kids.length ? resScreenHTML(t) : ""}`],
+      ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果一覧(トーナメント版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果一覧(詳細版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
       ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会の複製・削除</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
       fo
         ? ""
@@ -199,7 +200,7 @@
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
       <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>${t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length)) ? `<button class="btn btn-secondary btn-sm tk-jump" data-action="tk-jump-run">試合の進行へ ↓</button>` : ""}${t.shell && !fo && App.tkInviteHTML ? App.tkInviteHTML(t.shell) : ""}
-    </section>${parts.map(([k, h]) => `<div class="tk-sec${k === cur ? " is-cur" : ""}" data-sec="${k}">${h}</div>`).join("")}${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}`,
+    </section>${parts.map(([k, h]) => `<div class="tk-sec${k === cur ? " is-cur" : ""}" data-sec="${k}">${h}</div>`).join("")}${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}${App.tkPlayerHTML(null)}`,
     )}`;
   };
   /* ===== 左のメニュー(iPad・パソコン)。スマホでは出さず、今までどおり縦に並べる ===== */
@@ -212,13 +213,14 @@
     bulk: ["名簿の一括入力", '<path d="M4 6h16M4 12h16M4 18h16M9 4v16"/>'],
     entry: ["Web申込", '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>'],
     share: ["コード・QR", '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/>'],
+    results: ["結果一覧", '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/>'],
     print: ["印刷・PDF", '<path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M8 14h8v6H8z"/>'],
     settings: ["複製・削除", '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
   };
   function secKeys(t) {
     const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id)),
       canShare = !!(window.Cloud && t.shell && !fo && A["coach-open"]);
-    return Object.keys(SEC).filter((k) => !((k === "entry" || k === "bulk" || k === "settings") && fo) && !(k === "entry" && !App.tkEntryHTML) && !(k === "venues" && (fo || !App.tkVenueHTML)) && !(k === "share" && !canShare) && !((k === "print" || k === "plan") && !t.kids.length));
+    return Object.keys(SEC).filter((k) => !((k === "entry" || k === "bulk" || k === "settings") && fo) && !(k === "entry" && !App.tkEntryHTML) && !(k === "venues" && (fo || !App.tkVenueHTML)) && !(k === "share" && !canShare) && !((k === "print" || k === "plan" || k === "results") && !t.kids.length));
   }
   function curSec(t, keys) {
     // はじめは「大会と実施種目」。試合中の数は「試合の進行」の横に赤い数字で出る
@@ -401,40 +403,53 @@
   /* ---------- 選手ごとの試合一覧(大会の全部の実施種目から。名前と学校で同じ人を探す) ---------- */
   const pkey = (p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
   function personMatches(tid, key) {
+    return matchesOf(kids(tid), (e, em, pm) => new Set(Object.values(em).filter((x) => (x.ids || []).some((i) => pm[i] && pkey(pm[i]) === key)).map((x) => x.id)));
+  }
+  /* ペア・チーム(その実施種目だけ) */
+  const entryMatches = (e, id) => matchesOf([e], () => new Set([id]));
+  function matchesOf(evs, mineOf) {
     const out = [];
-    kids(tid).forEach((e) => {
+    evs.forEach((e) => {
       const em = Core.entryMap(e),
         pm = Core.playerMap(e);
-      const mine = new Set(Object.values(em).filter((x) => (x.ids || []).some((i) => pm[i] && pkey(pm[i]) === key)).map((x) => x.id));
+      const mine = mineOf(e, em, pm);
       if (!mine.size) return;
-      const push = (a, b, o, label, num, k) => {
+      // g: 1ゲームずつの点数(a から見た向き)。自分から見た向き(自分の点が先)にして持つ
+      const push = (a, b, o, label, num, k, g) => {
         const me = mine.has(a) ? a : b,
-          op = me === a ? b : a;
-        out.push({ cat: e.cat || e.name, eid: e.id, label, num, me: em[me], op: op && op !== "?" ? em[op] : null, o, court: (e.ct || {})[k] || "", won: o && o.winner ? o.winner === me : null });
+          op = me === a ? b : a,
+          mg = (g || []).map((x) => (x && me !== a ? [x[1], x[0]] : x)),
+          mo = o && me !== a ? Object.assign({}, o, { ga: o.gb, gb: o.ga, pa: o.pb, pb: o.pa }) : o;
+        out.push({ cat: e.cat || e.name, eid: e.id, e, label, num, me: em[me], op: op && op !== "?" ? em[op] : null, o, sc: App.gameTexts ? App.gameTexts(e, mo, mg).join(" ") : "", court: (e.ct || {})[k] || "", won: o && o.winner ? o.winner === me : null });
       };
       if (e.mode === "tournament" && e.bracket) {
         const st = Core.bracketState(e);
         Core.bracketMatches(st).forEach((n) => {
-          if (mine.has(n.a) || mine.has(n.b)) push(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid);
+          if (mine.has(n.a) || mine.has(n.b)) push(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid, n.g);
         });
       } else if (e.mode === "league")
         e.leagues.forEach((l, li) =>
           Core.roundRobin(l.ids).forEach((r) =>
             r.pairs.forEach(([a, b]) => {
-              if (mine.has(a) || mine.has(b)) push(a, b, Core.outcome(e, a, b), `${Core.letter(li)}リーグ`, null, "l:" + Core.keyOf(a, b));
+              if (mine.has(a) || mine.has(b)) push(a, b, Core.outcome(e, a, b), `${Core.letter(li)}リーグ`, null, "l:" + Core.keyOf(a, b), Core.gamesOf(e, a, b));
             })
           )
         );
     });
     return out;
   }
-  App.tkPlayerHTML = (e) => {
-    if (!ui.tkP || !e.taikai) return "";
-    const p = Core.playerMap(e)[ui.tkP];
+  App.tkPlayerHTML = (e0) => {
+    if (!ui.tkP) return "";
+    const e = (ui.tkPE && (App.events() || {})[ui.tkPE]) || e0;
+    if (!e || !e.taikai) return "";
+    const p = Core.playerMap(e)[ui.tkP] || Core.entryMap(e)[ui.tkP];
     if (!p) return "";
-    const list = personMatches(e.taikai.id, pkey(p));
-    const row = (m) => `<div class="tkp-row ${m.won === true ? "win" : m.won === false ? "lose" : ""}"><span class="tkp-cat">${esc(m.cat)}</span><span class="tkp-lab">${m.num ? `第${m.num}試合 ` : ""}${esc(m.label)}${m.court ? ` · ${esc(m.court)}コート` : ""}</span><span class="tkp-op">対 ${m.op ? esc(m.op.name) + `<small> ${esc(m.op.school || "")}</small>` : "(まだ決まっていません)"}</span><span class="tkp-res">${m.o && m.o.winner ? `${m.won ? "○ 勝ち" : "● 負け"} ${esc(App.xlScore(e.id === m.eid ? e : App.events()[m.eid], m.o).replace("－", "-"))}` : "まだ"}</span></div>`;
-    return `<div class="bmenu-bg" data-action="tk-player-close"></div><div class="bmenu tkp" role="dialog" aria-label="${esc(p.name)} の試合"><div class="bmenu-h"><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")}</span><button class="bmenu-x" data-action="tk-player-close" aria-label="閉じる">×</button></div><p class="faint" style="margin:0">この大会の全部の実施種目の試合(${list.length})</p><div class="tkp-list">${list.map(row).join("") || `<p class="faint">まだ試合がありません(組み合わせを作ると出ます)。</p>`}</div></div>`;
+    const one = !Core.playerMap(e)[ui.tkP]; // ペア・チームは、その実施種目の試合だけ
+    const list = one ? entryMatches(e, ui.tkP) : personMatches(e.taikai.id, pkey(p));
+    const nw = list.filter((m) => m.won === true).length,
+      nl = list.filter((m) => m.won === false).length;
+    const row = (m) => `<div class="tkp-row ${m.won === true ? "win" : m.won === false ? "lose" : ""}"><span class="tkp-cat">${esc(m.cat)}</span><span class="tkp-lab">${m.num ? `第${m.num}試合 ` : ""}${esc(m.label)}${m.court ? ` · ${esc(m.court)}コート` : ""}</span><span class="tkp-op">対 ${m.op ? esc(m.op.name) + `<small> ${esc(m.op.school || "")}</small>` : "(まだ決まっていません)"}</span><span class="tkp-res">${m.o && m.o.winner ? `${m.won ? "○ 勝ち" : "● 負け"} ${esc(m.sc)}` : "まだ"}</span></div>`;
+    return `<div class="bmenu-bg" data-action="tk-player-close"></div><div class="bmenu tkp" role="dialog" aria-label="${esc(p.name)} の試合"><div class="bmenu-h"><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")}</span><button class="bmenu-x" data-action="tk-player-close" aria-label="閉じる">×</button></div><p class="faint" style="margin:0">${one ? `${esc(e.cat || e.name)}の試合` : "この大会の全部の実施種目の試合"}(${list.length})${nw + nl ? ` · <b class="tkp-wl">${nw}勝${nl}敗</b>` : ""}</p><div class="tkp-list">${list.map(row).join("") || `<p class="faint">まだ試合がありません(組み合わせを作ると出ます)。</p>`}</div></div>`;
   };
   App.personMatches = personMatches;
 
@@ -499,6 +514,127 @@
       .join("");
     return `<div class="pp tk-print">${head(t, "大会の結果一覧")}<table class="tk-pt tkr"><thead><tr><th>実施種目</th><th>結果</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
+  /* 大会の結果一覧(詳細版): 種目ごとに全部の試合を1行ずつ。1ゲームずつの点数、団体戦は中の試合(ダブルス・シングルス)まで
+     並びは練習試合の「対戦結果」のPDFと同じ(選手名 | 取ったゲーム数 | 点数 | 取ったゲーム数 | 選手名)。太字が勝ち */
+  function detailRowsOf(e) {
+    const em = Core.entryMap(e),
+      rows = [];
+    const add = (num, label, a, b, o, g) => rows.push({ num, label, A: a && a !== "?" ? em[a] : null, B: b && b !== "?" ? em[b] : null, aId: a, bId: b, o: o || {}, g: g || [] });
+    if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => add(n.num, n.label, n.a, n.b, n.o, n.g));
+    else if (e.mode === "league")
+      e.leagues.forEach((l, li) => {
+        let c = 0;
+        Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => add(`${Core.letter(li)}${++c}`, `${Core.letter(li)}リーグ`, a, b, Core.outcome(e, a, b), Core.gamesOf(e, a, b))));
+      });
+    return rows;
+  }
+  function detailHTML(t) {
+    const team = (e) => e.type === "team";
+    const nmCell = (x, win) =>
+      `<td class="rs-nm${win ? " rs-w" : ""}">${x ? `<div>${esc(x.name)}</div>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<div class="rs-none">(まだ決まっていません)</div>`}</td>`;
+    const gamesCell = (e, o, g) => {
+      const gs = (g || []).slice(0, e.games).filter((x) => x && (x[0] != null || x[1] != null));
+      if (o.wo && !gs.length) return `<span class="rs-g">${o.ret ? "途中棄権" : "不戦"}</span>`;
+      if (gs.length) return gs.map(([x, y]) => `<span class="rs-g">${x ?? ""}-${y ?? ""}</span>`).join("") + (o.wo ? `<span class="rs-g">途中棄権</span>` : "");
+      return o.winner ? `<span class="rs-g">勝敗のみ</span>` : `<span class="rs-yet">まだ</span>`;
+    };
+    const cnt = (o, side) => (o.winner ? (side ? o.gb : o.ga) ?? "" : "");
+    const body = t.kids
+      .map((e) => {
+        const rows = detailRowsOf(e);
+        if (!rows.length) return `<h3 class="tk-ph">${esc(e.cat || e.name)}</h3><p class="rs-note">まだ組み合わせがありません。</p>`;
+        const places = placesOf(e).filter(([, x]) => x);
+        const plHTML = places.length ? `<p class="tkd-pl">${places.map(([k, x]) => `<span><b>${esc(k)}</b> ${esc(x.name)}${x.school && x.school !== x.name ? `(${esc(x.school)})` : ""}</span>`).join("")}</p>` : "";
+        if (team(e)) return `<h3 class="tk-ph">${esc(e.cat || e.name)} <small>${e.mode === "league" ? "リーグ戦" : "トーナメント"}</small></h3>${plHTML}<div class="tkd-boxes">${rows.map((r) => tieBoxHTML(e, r)).join("")}</div>`;
+        let tb = "";
+        rows.forEach((r) => {
+          const w = r.o.winner;
+          tb += `<tr class="rs-m"><td class="rs-no">${esc(r.num ?? "")}</td><td class="rs-kind">${esc(r.label || "")}</td>${nmCell(r.A, w && w === r.aId)}<td class="rs-c${w && w === r.aId ? " rs-w" : ""}">${cnt(r.o, 0)}</td><td class="rs-gs">${gamesCell(e, r.o, r.g)}</td><td class="rs-c${w && w === r.bId ? " rs-w" : ""}">${cnt(r.o, 1)}</td>${nmCell(r.B, w && w === r.bId)}</tr>`;
+        });
+        return `<h3 class="tk-ph">${esc(e.cat || e.name)} <small>${e.mode === "league" ? "リーグ戦" : "トーナメント"}</small></h3>${plHTML}<table class="rs-table tkd"><colgroup><col class="c-no"><col class="c-kind"><col class="c-nm"><col class="c-c"><col class="c-gs"><col class="c-c"><col class="c-nm"></colgroup><thead><tr><th>試合</th><th>回戦</th><th>選手名(学校)</th><th colspan="3">結果</th><th>選手名(学校)</th></tr></thead><tbody>${tb}</tbody></table>`;
+      })
+      .join("");
+    return `<div class="pp tk-print tkd-print">${head(t, "大会の結果一覧(詳細)")}${body}<p class="rs-note">数字は取ったゲーム数(団体戦は勝った試合の数)、まん中は1ゲームずつの点数(左から見た点)。太字が勝ち。</p></div>`;
+  }
+  App.tkDetailRows = detailRowsOf;
+  /* 団体戦の1対戦の枠: 上に「第○試合 準決勝」、学校名と 3-0、下に中の試合(選手・取ったゲーム数・1ゲームずつの点数) */
+  function tieBoxHTML(e, r) {
+    const w = r.o.winner,
+      wa = w && w === r.aId,
+      wb = w && w === r.bId;
+    const subs = r.A && r.B ? Core.tieOf(e, r.aId, r.bId) : [];
+    const pl = (ps) => (ps || []).filter(Boolean).map((n) => `<div>${esc(n)}</div>`).join("") || `<div class="rs-none">—</div>`;
+    const gs = (x) => {
+      const g = (x.g || []).slice(0, e.subGames === 1 ? 1 : 3).filter((y) => y && (y[0] != null || y[1] != null));
+      if (x.o.wo) return g.map(([a, b]) => `<div>${a ?? ""}-${b ?? ""}</div>`).join("") + `<div>${x.o.ret ? "途中棄権" : "不戦"}</div>`;
+      return g.map(([a, b]) => `<div>${a ?? ""}-${b ?? ""}</div>`).join("") || (x.o.winner ? "<div>勝敗のみ</div>" : "");
+    };
+    const rows = subs
+      .map((x) => {
+        const sw = x.o.winner;
+        return `<tr><th>${esc(x.label)}</th><td class="tkd-nm${sw === "a" ? " rs-w" : ""}">${pl(x.pa)}</td><td class="tkd-c${sw === "a" ? " rs-w" : ""}">${sw ? x.o.ga : ""}</td><td class="tkd-g">${gs(x)}</td><td class="tkd-c${sw === "b" ? " rs-w" : ""}">${sw ? x.o.gb : ""}</td><td class="tkd-nm${sw === "b" ? " rs-w" : ""}">${pl(x.pb)}</td></tr>`;
+      })
+      .join("");
+    const nm = (x, win) => `<b class="${win ? "rs-w" : ""}">${x ? esc(x.name) : "(まだ決まっていません)"}</b>`;
+    return `<div class="tkd-box"><div class="tkd-bh"><span>${esc(e.cat || e.name)} ${typeof r.num === "number" ? `第${r.num}試合` : esc(r.num || "")}</span><span>${esc(r.label || "")}</span></div><div class="tkd-vs">${nm(r.A, wa)}<span class="tkd-tot">${w ? `${r.o.ga}<i>−</i>${r.o.gb}` : "対"}</span>${nm(r.B, wb)}</div>${rows ? `<table class="tkd-sub"><tbody>${rows}</tbody></table>` : ""}</div>`;
+  }
+  /* 大会の結果一覧(トーナメント版): 1枚目に各実施種目の上位、2枚目から実施種目ごとのトーナメント表(点数入り)・リーグの順位表 */
+  function bracketsHTML(t) {
+    const pages = t.kids
+      .map((e) => {
+        if (e.mode === "tournament" && e.bracket && App.printSheetSVG) {
+          const st = Core.bracketState(e);
+          return st ? `<div class="pp tk-print tkb-page">${App.printSheetSVG(e, st)}</div>` : "";
+        }
+        if (e.mode === "league" && e.leagues && e.leagues.length) return `<div class="tkb-page">${leagueHTML(e, t)}</div>`;
+        return "";
+      })
+      .join("");
+    return resultsHTML(t) + pages;
+  }
+  /* 画面の結果一覧: 実施種目ごとの上位と、全部の試合。名前を押すと、その人(ペア・チーム)の試合と勝ち負け */
+  function resScreenHTML(t) {
+    const btn = (e, id, name) => `<button class="tkx-n" data-action="tk-player" data-id="${esc(id)}" data-eid="${esc(e.id)}">${esc(name)}</button>`;
+    const who = (e, x) => {
+      if (!x) return `<i class="faint">まだ</i>`;
+      const sch = x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : "";
+      if (x.kind === "pair" && x.names) return `<span class="tkx-pair">${(x.ids || []).map((pid, i) => btn(e, pid, x.names[i] || "")).join("<i>・</i>")}</span>${sch}`;
+      return btn(e, x.id, x.name) + sch;
+    };
+    const evHTML = (e) => {
+      const rows = detailRowsOf(e),
+        places = placesOf(e),
+        done = rows.filter((r) => r.o.winner).length;
+      const row = (r) => {
+        const w = r.o.winner,
+          ts = App.gameTexts ? App.gameTexts(e, r.o, r.g) : [];
+        const subs =
+          e.type === "team" && r.A && r.B
+            ? Core.tieOf(e, r.aId, r.bId)
+                .filter((x) => x.o.started)
+                .map((x) => `<div class="tkx-sub"><span>${esc(x.label)}</span><span class="${x.o.winner === "a" ? "w" : ""}">${esc((x.pa || []).filter(Boolean).join("・"))}</span><b>${esc((x.g || []).filter((y) => y && (y[0] != null || y[1] != null)).map(([a, b]) => `${a ?? ""}-${b ?? ""}`).join(" ")) || (x.o.wo ? "不戦" : "")}</b><span class="${x.o.winner === "b" ? "w" : ""}">${esc((x.pb || []).filter(Boolean).join("・"))}</span></div>`)
+                .join("")
+            : "";
+        return `<div class="tkx-m${w ? " is-done" : ""}"><span class="tkx-no">${typeof r.num === "number" ? `第${r.num}試合 ` : ""}${esc(r.label || "")}</span><div class="tkx-vs"><span class="tkx-a${w && w === r.aId ? " w" : ""}">${w && w === r.aId ? "<em>○</em>" : ""}${who(e, r.A)}</span><span class="tkx-sc">${ts.length ? ts.map((x) => `<b>${esc(x)}</b>`).join("") : `<i class="faint">${w ? "勝ち" : "まだ"}</i>`}</span><span class="tkx-b${w && w === r.bId ? " w" : ""}">${w && w === r.bId ? "<em>○</em>" : ""}${who(e, r.B)}</span></div>${subs}</div>`;
+      };
+      const open = !!(ui.tkxOpen || {})[e.id];
+      return `<div class="tkx-ev"><div class="tkx-h"><b>${esc(e.cat || e.name)}</b><span class="tk-how">${e.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">試合 ${done}/${rows.length}</span></div>${
+        places.length ? `<div class="tkx-pl">${places.map(([k, x]) => `<div class="tkx-p"><b>${esc(k)}</b><span>${who(e, x)}</span></div>`).join("")}</div>` : `<p class="faint" style="margin:0">まだ組み合わせがありません。</p>`
+      }${rows.length ? `<details class="tkx-all" data-tkx="${esc(e.id)}" ${open ? "open" : ""}><summary>全部の試合を見る(${rows.length})</summary><div class="tkx-ms">${rows.map(row).join("")}</div></details>` : ""}</div>`;
+    };
+    return `<section class="card stack tkx"><div class="card-head" style="margin:0"><div><h2 style="margin:0">結果一覧</h2><p class="faint" style="margin:4px 0 0">選手の名前を押すと、その選手が誰と対戦して、勝ったか負けたかが出ます。</p></div><div class="row"><button class="btn btn-secondary btn-sm" data-action="tk-print-results">PDF(トーナメント版)</button><button class="btn btn-secondary btn-sm" data-action="tk-print-detail">PDF(詳細版)</button></div></div>${t.kids.map(evHTML).join("")}</section>`;
+  }
+  App.tkResultsHTML = resScreenHTML;
+  App.tkDetailHTML = detailHTML;
+  App.tkBracketsHTML = bracketsHTML;
+  document.addEventListener(
+    "toggle",
+    (ev) => {
+      const d = ev.target;
+      if (d && d.dataset && d.dataset.tkx) (ui.tkxOpen = ui.tkxOpen || {})[d.dataset.tkx] = d.open;
+    },
+    true
+  );
   /* 学校ごとの参加者一覧(実施種目ごとの出場数と、のべ人数・実人数) */
   function schoolsHTML(t) {
     const sch = {};
@@ -542,7 +678,11 @@
   Object.assign(A, {
     "tk-print-results": () => {
       const t = info(ui.taikaiId);
-      if (t) printHTML(resultsHTML(t));
+      if (t) printHTML(bracketsHTML(t));
+    },
+    "tk-print-detail": () => {
+      const t = info(ui.taikaiId);
+      if (t) printHTML(detailHTML(t));
     },
     "tk-print-schools": () => {
       const t = info(ui.taikaiId);
@@ -554,10 +694,12 @@
     },
     "tk-player": (b) => {
       ui.tkP = b.dataset.id;
+      ui.tkPE = b.dataset.eid || null;
       render();
     },
     "tk-player-close": () => {
       ui.tkP = null;
+      ui.tkPE = null;
       render();
     },
     "sample-taikai": () => makeTaikaiSample(),

@@ -1124,7 +1124,8 @@ const Core = (() => {
       if (n.a && n.a !== "?" && n.b && n.b !== "?") {
         const res = B.results[n.mid];
         const same = res && res.a === n.a && res.b === n.b;
-        n.o = outcomeOf(e, same ? res.g || [] : [], n.a, n.b, same ? res.wo : null, same ? res.win : null);
+        n.g = same ? res.g || [] : []; // 1ゲームずつの点数(a から見た向き)。表に 15-11 のように出すため
+        n.o = outcomeOf(e, n.g, n.a, n.b, same ? res.wo : null, same ? res.win : null);
         n.out = n.o.winner || "?";
       } else n.out = "?";
     };

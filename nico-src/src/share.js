@@ -252,7 +252,7 @@
     return g;
   }
   function tkRow(m, q) {
-    const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}${esc(x.name)}</b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
+    const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button></b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
     const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
     return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
   }
@@ -264,7 +264,18 @@
     let body = "";
     if (cur === "me") {
       const mine = ms.filter((m) => [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q)));
-      body = mine.length ? mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("") : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
+      // 勝ち負けの数(見つかった人の側が勝ったか)
+      let nw = 0,
+        nl = 0;
+      mine.forEach((m) => {
+        if (!m.o.winner) return;
+        const side = m.A && m.A.name.replace(/\s+/g, "").includes(q) ? m.aId : m.bId;
+        if (m.o.winner === side) nw++;
+        else nl++;
+      });
+      body = mine.length
+        ? (nw + nl ? `<p class="tks-wl"><b>${esc(S.tkQ.trim())}</b> の結果: ${nw}勝${nl}敗</p>` : "") + mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("")
+        : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
     } else {
       const k = (d.kids || [])[cur];
       const list = ms.filter((m) => m.ki === cur).sort((x, y) => x.order - y.order);
@@ -296,6 +307,16 @@
       b.addEventListener("click", () => {
         S.tkCat = b.dataset.tk === "me" ? "me" : Number(b.dataset.tk);
         drawNow();
+      })
+    );
+    // 名前(試合の一覧・トーナメント表)を押すと、その人の試合と勝ち負け
+    root.querySelectorAll("[data-tkq], .tks-bk [data-nm]").forEach((b) =>
+      b.addEventListener("click", () => {
+        S.tkQ = b.dataset.tkq || b.dataset.nm || "";
+        S.tkCat = "me";
+        drawNow();
+        const box = root.querySelector(".tks");
+        if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
       })
     );
     const qi = root.querySelector("#tks-q");

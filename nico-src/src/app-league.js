@@ -139,6 +139,21 @@
     return [ga, gb];
   }
   App.doneGames = doneGames;
+  /* 結果の点数を1ゲームずつの文字に(15-11 のように。g は a から見た向き)。
+     団体戦は勝った試合の数(2-1)、1ゲームの試合はその点数、不戦勝は「不戦」。点数なしの「勝ち」だけのときは何も出さない */
+  function gameTexts(e, o, g) {
+    if (!o || !o.winner) return [];
+    const pts = (g || [])
+      .slice(0, e.games)
+      .filter((x) => x && x[0] != null && x[1] != null)
+      .map((x) => `${x[0]}-${x[1]}`);
+    if (o.wo) return o.ret ? ["途中棄権", ...(Core.isTeam(e) ? [] : pts)] : ["不戦"];
+    if (o.quick) return [];
+    if (Core.isTeam(e)) return [`${o.ga}-${o.gb}`];
+    if (e.games === 1) return [`${o.pa}-${o.pb}`];
+    return pts.length ? pts : [`${o.ga}-${o.gb}`];
+  }
+  App.gameTexts = gameTexts;
   function tallyHTML(e, o, games) {
     if (e.games < 2 || !o || o.wo || o.quick || !o.started) return "";
     const [ga, gb] = doneGames(e, games);
@@ -410,16 +425,20 @@
     const bottom = top + maxRows * rowH,
       thirdY = bottom + 46,
       ex = st.extra || [],
-      exY = (st.third ? thirdY + 30 : bottom + 14) + 34,
-      H = ex.length ? exY + ex.length * 46 : st.third ? thirdY + 30 : bottom + 14;
+      exY = (st.third ? thirdY + 40 : bottom + 14) + 34,
+      H = ex.length ? exY + ex.length * 58 : st.third ? thirdY + 40 : bottom + 14;
     let out = "",
       fg = ""; // 試合の番号と点数は線より上に描く(線が文字に重ならないように)
     const box = (n, x, y) =>
       `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect class="bhit" x="${x - 24}" y="${y - 20}" width="48" height="40" fill="transparent" stroke="none"/><rect class="bbg" x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
-    const scoreLabel = (n, x, y) =>
-      n.o && n.o.winner
-        ? `<text class="bsc" x="${x}" y="${y - 6}">${esc(App.xlScore(e, n.o).replace("－", "-").replace("不戦", "不戦"))}</text>`
-        : "";
+    // 点数: 1ゲームずつ(15-11 / 7-15 / 15-11)を線の上に縦に積む。上の人の点が先。one のときは1行に並べる(決勝・3位決定戦など)
+    const scoreLabel = (n, x, y, one) => {
+      const ts = gameTexts(e, n.o, n.g);
+      if (!ts.length) return "";
+      if (one || ts.length === 1) return `<text class="bsc" x="${x}" y="${one ? y : y - 6}">${esc(ts.join(" "))}</text>`;
+      const lh = 11;
+      return `<text class="bsc bsc-g" x="${x}" y="${y - 6 - (ts.length - 1) * lh}">${ts.map((t, i) => `<tspan x="${x}"${i ? ` dy="${lh}"` : ""}>${esc(t)}</tspan>`).join("")}</text>`;
+    };
     // 線を青くする: その試合に勝った側。不戦勝(相手のいない枠)の線は、勝ち上がった先の試合に勝っていれば青くする(線が途中で切れないように)
     const hl = (n, c) => {
       if (!c || c === "?") return false;
@@ -438,7 +457,9 @@
         sd = e.bracket.seeds && e.bracket.seeds[id],
         mark = sd ? `<tspan class="bseed">[${sd}]</tspan> ` : "",
         hx = h === 0 ? 0 : W - nameW + 4;
-      out += `<g class="bslot" data-drag="slot" data-drag-id="${s}" data-drop="slot" data-drop-id="${s}" data-drag-label="${esc(nameFlat(em[id]))}"><rect class="bhit" x="${hx}" y="${leafY[s] - rowH / 2 + 1}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${x}" y="${leafY[s] + 4}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs">${em[id].school && em[id].school !== em[id].name ? " " + esc(em[id].school) : ""}</tspan></text></g>`;
+      // 大会運営: 名前を押すと、その人(ペア・チーム)の試合と勝ち負け
+      const tap = e.taikai ? ` data-action="tk-player" data-id="${esc(id)}" data-eid="${esc(e.id)}"` : "";
+      out += `<g class="bslot" data-drag="slot" data-drag-id="${s}" data-drop="slot" data-drop-id="${s}" data-drag-label="${esc(nameFlat(em[id]))}" data-nm="${esc(em[id].name)}"${tap}><rect class="bhit" x="${hx}" y="${leafY[s] - rowH / 2 + 1}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${x}" y="${leafY[s] + 4}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs">${em[id].school && em[id].school !== em[id].name ? " " + esc(em[id].school) : ""}</tspan></text></g>`;
       const kn = em[id].names ? (em[id].kanas || []).filter(Boolean).join("・") : em[id].kana;
       if (kn) out += `<text class="bkana" x="${x}" y="${leafY[s] - 9}" text-anchor="${h === 0 ? "end" : "start"}">${esc(kn)}</text>`;
     });
@@ -456,7 +477,7 @@
         });
         if (n.real) {
           fg += box(n, X(h, ri + 1), y);
-          fg += scoreLabel(n, X(h, ri + 1) + (h === 0 ? colW / 2 : -colW / 2), y);
+          fg += scoreLabel(n, X(h, ri + 1) + (h === 0 ? colW / 2 + 3 : -colW / 2 - 3), y);
         }
       });
     }
@@ -473,19 +494,21 @@
       out += `<text class="blabel" x="${cx}" y="22">決勝</text>`;
       if (st.champion && st.champion !== "?")
         out += `<text class="bchamp" x="${cx}" y="40">優勝 ${esc(nameFlat(em[st.champion]))}</text>`;
-      fg += scoreLabel(f, cx, fy + 30);
+      fg += scoreLabel(f, cx, fy + 24, true);
     }
     const t = st.third;
     if (t) {
       const nm = (id) => (id && id !== "?" ? esc(nameFlat(em[id])) : "(準決勝の敗者)");
       out += `<text class="blabel" x="${cx}" y="${thirdY - 20}">3位決定戦</text><text class="bt" x="${cx - 70}" y="${thirdY + 4}" text-anchor="end">${nm(t.a)}</text><text class="bt" x="${cx + 70}" y="${thirdY + 4}" text-anchor="start">${nm(t.b)}</text><path class="bl${hl(t, t.a) ? " hl" : ""}" d="M${cx - 64} ${thirdY}H${cx}"/><path class="bl${hl(t, t.b) ? " hl" : ""}" d="M${cx + 64} ${thirdY}H${cx}"/>${box(t, cx, thirdY)}`;
+      fg += scoreLabel(t, cx, thirdY + 26, true);
     }
     // 5〜8位決定戦
     ex.forEach((x, k) => {
-      const y = exY + k * 46,
+      const y = exY + k * 58,
         who = (c) => (c && c.num ? `(第${c.num}試合の${x.src === "winner" ? "勝者" : "敗者"})` : "(未定)"),
         nm = (id, c) => (id && id !== "?" && em[id] ? esc(nameFlat(em[id])) : who(c));
       out += `<text class="blabel" x="${cx}" y="${y - 18}">${x.label}</text><text class="bt" x="${cx - 70}" y="${y + 4}" text-anchor="end">${nm(x.a, x.L)}</text><text class="bt" x="${cx + 70}" y="${y + 4}" text-anchor="start">${nm(x.b, x.R)}</text><path class="bl${hl(x, x.a) ? " hl" : ""}" d="M${cx - 64} ${y}H${cx}"/><path class="bl${hl(x, x.b) ? " hl" : ""}" d="M${cx + 64} ${y}H${cx}"/>${box(x, cx, y)}`;
+      fg += scoreLabel(x, cx, y + 26, true);
     });
     // 画面の幅いっぱいに広げる(小さい画面では元の大きさで横にスクロール。広げすぎないよう1.7倍まで)
     return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${Math.round(W * 1.7)}px;height:auto" role="img" aria-label="トーナメント表">${out}${fg}</svg>`;
@@ -623,12 +646,16 @@
     // 結果が入っている試合は、勝ち上がった線を赤く太く、点数も書く(空のトーナメント表のままにしない)
     const WIN = ` stroke="#d11" stroke-width="3"`;
     const won = (n, child) => !!(n.o && n.o.winner && child && child.out === n.o.winner);
-    const scoreOf = (n) => {
-      const res = e.bracket && e.bracket.results && e.bracket.results[n.mid];
-      if (!n.o || !n.o.winner) return "";
-      const gs = ((res && res.g) || []).filter((x) => x[0] != null || x[1] != null);
-      if (gs.length) return gs.map(([x, y]) => `${x ?? ""}-${y ?? ""}`).join(" ");
-      return res && res.wo ? ((res.g || []).some((g) => g && (g[0] != null || g[1] != null)) ? "途中棄権" : "不戦") : "";
+    // 点数: 1ゲームずつ(15-11 / 15-9)。上(左の表なら上の人)の点が先。団体戦は勝った試合の数(3-0)
+    const scoresOf = (n) => gameTexts(e, n.o, n.g);
+    const scoreOf = (n) => scoresOf(n).join(" ");
+    // 線の内側(試合の番号の下)に、1ゲームずつ縦に積んで書く
+    const stack = (n, x, y, anchor) => {
+      const ts = scoresOf(n);
+      if (!ts.length) return "";
+      const fsz = numFs * 0.8,
+        lh = fsz * 1.08;
+      return `<text x="${x}" y="${y}" font-size="${fsz}" fill="#d11" text-anchor="${anchor}">${ts.map((t, i) => `<tspan x="${x}"${i ? ` dy="${lh}"` : ""}>${esc(t)}</tspan>`).join("")}</text>`;
     };
     for (let ri = 0; ri < K - 1; ri++) {
       const per = rounds[ri].length;
@@ -640,9 +667,13 @@
           if (cy != null) out += `<path d="M${X(h, ri)} ${cy}H${X(h, ri + 1)}V${y}"${won(n, ci ? n.R : n.L) ? WIN : ""}/>`;
         });
         if (n.real) {
-          out += `<text x="${X(h, ri + 1) + (h === 0 ? -3 : 3)}" y="${y + numFs * 0.35}" font-size="${numFs}" text-anchor="${h === 0 ? "end" : "start"}">${n.num}</text>`;
-          const sc = scoreOf(n);
-          if (sc) out += `<text x="${X(h, ri + 1) + (h === 0 ? -3 : 3)}" y="${y + numFs * 1.45}" font-size="${numFs * 0.8}" fill="#d11" text-anchor="${h === 0 ? "end" : "start"}">${esc(sc)}</text>`;
+          // 結果が入ったら: 点数を線の内側(2本の線のあいだ)に縦に積み、試合の番号は外側(勝ち上がる線の上)へ
+          const ts = scoresOf(n);
+          if (ts.length) {
+            const lh = numFs * 0.8 * 1.08;
+            out += `<text x="${X(h, ri + 1) + (h === 0 ? 3 : -3)}" y="${y - 3}" font-size="${numFs * 0.85}" text-anchor="${h === 0 ? "start" : "end"}">${n.num}</text>`;
+            out += stack(n, X(h, ri + 1) + (h === 0 ? -3 : 3), y - ((ts.length - 1) * lh) / 2 + numFs * 0.28, h === 0 ? "end" : "start");
+          } else out += `<text x="${X(h, ri + 1) + (h === 0 ? -3 : 3)}" y="${y + numFs * 0.35}" font-size="${numFs}" text-anchor="${h === 0 ? "end" : "start"}">${n.num}</text>`;
         }
       });
     }
@@ -679,7 +710,7 @@
         wb = x.o && x.o.winner === x.b;
       out += `<text x="40" y="${y}" font-size="${numFs}">第${x.num}試合 ${x.label}</text><text x="${cx - 20}" y="${y}" font-size="${numFs}" text-anchor="end"${wa ? ' font-weight="700" fill="#d11"' : ""}>${esc(nm(x.a))}</text><text x="${cx}" y="${y}" font-size="${numFs * 0.85}" text-anchor="middle" fill="#d11">${esc(sc || "−")}</text><text x="${cx + 20}" y="${y}" font-size="${numFs}"${wb ? ' font-weight="700" fill="#d11"' : ""}>${esc(nm(x.b))}</text>`;
     });
-    const sub = `トーナメント・${dbl ? "ダブルス" : "シングルス"}(${App.countText(e, Object.keys(leafY).length)})　${e.date || ""}`;
+    const sub = `トーナメント・${e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス"}(${App.countText(e, Object.keys(leafY).length)})　${e.date || ""}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" fill="#000"><text x="${cx}" y="38" font-size="22" font-weight="700" text-anchor="middle">${esc(e.name)}</text><text x="${cx}" y="62" font-size="12" text-anchor="middle">${esc(sub)}</text><g fill="none" stroke="#000" stroke-width="1.3">${out.match(/<path[^>]*>/g)?.join("") || ""}</g>${out.replace(/<path[^>]*>/g, "")}</svg>`;
   }
   App.printSheetSVG = printSheetSVG;
