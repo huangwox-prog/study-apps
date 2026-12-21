@@ -635,6 +635,9 @@
     App.hideRk
       ? `<div class="wr-mode"><button class="btn btn-primary btn-sm" data-action="print-practice">PDFにする</button></div>`
       : `<div class="wr-mode"><span class="faint">並べ方</span><div class="seg">${[["rank", "ランク別"], ["rate", "勝率の順"]].map(([k, l]) => `<button class="${(wrM() === "rate" ? "rate" : "rank") === k ? "on" : ""}" data-action="wr-mode" data-m="${k}">${l}</button>`).join("")}</div><button class="btn btn-primary btn-sm" data-action="print-practice">この並べ方でPDFにする</button></div>`;
+  /* PDFにする日(成績の「対戦結果」)。回転がある日だけ。選んだ日がなくなっていたら全日程 */
+  const pdfDays = (e) => [...new Set(e.practice.rounds.map((r) => r.day || 1))].sort((a, b) => a - b);
+  const pdfDayOf = (e) => (ui.sheetDay && pdfDays(e).includes(ui.sheetDay) ? ui.sheetDay : null);
   function pstatsHTML(e) {
     if (!e.practice.rounds.length)
       return `<section class="card empty"><h2>まだ回転がありません</h2><p class="muted">「対戦」のタブで回転を作ると、ここに成績が出ます。</p><button class="btn btn-primary" data-action="tab" data-tab="rounds">対戦へ</button></section>`;
@@ -655,7 +658,12 @@
           : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。${wrM() === "rate" ? "全員を勝率の高い順に並べます。" : "ランクの高いグループから順に並びます。"}${App.hideRk ? "" : "(ランク別はこの画面とPDFだけ。選手やほかの先生には見えません)。"}</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: wrM() !== "rate" })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
-    ${ui.pView === "sheet" ? `<div class="sheet-round-pick"><label class="field"><span>PDFにする回転(1回転だけ印刷・PDFにするときに選ぶ)</span><select class="select" data-change="sheet-round"><option value="">全部の回転</option>${e.practice.rounds.map((r, ri) => `<option value="${r.id}" ${ui.sheetRound === r.id ? "selected" : ""}>${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目</option>`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div>` : ""}
+    ${ui.pView === "sheet" ? (() => {
+      // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
+      const ds = pdfDays(e),
+        cur = pdfDayOf(e);
+      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${d}" ${cur === d ? "selected" : ""}>${d}日目(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
+    })() : ""}
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
     ${SC.list.length ? `<div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>${App.markChk ? App.markChk(e, s) : ""}</span>`).join("")}</div><p class="faint" style="margin:0;font-size:.85rem">「マーキング」にチェックすると、その学校・チームの選手の名前が薄く塗られます(自分の画面だけ)。</p>` : ""}</section>
@@ -663,8 +671,8 @@
   }
   App.playerPageHTML = playerPageHTML;
   App.views.pstats = pstatsHTML;
-  App.Ch["sheet-round"] = (t) => {
-    ui.sheetRound = t.value || null;
+  App.Ch["sheet-day"] = (t) => {
+    ui.sheetDay = t.value && t.value !== "all" ? Number(t.value) : null;
   };
 
   /* ---------- 操作 ---------- */
@@ -737,7 +745,7 @@
         box.querySelectorAll("button:not(.plink), select, .seg, .row").forEach((n) => n.remove());
         if (ui.pView === "sheet") {
           // 成績の「対戦結果」: 全部、または選んだ1回転だけ
-          html = sheetPrintHTML(e, ui.sheetRound && e.practice.rounds.some((x) => x.id === ui.sheetRound) ? ui.sheetRound : null);
+          html = sheetPrintHTML(e, null, pdfDayOf(e));
           area.innerHTML = html;
           document.body.classList.toggle("has-print", !!html);
           return;
@@ -765,6 +773,7 @@
     let body = "";
     e.practice.rounds.forEach((r, ri) => {
       if (opt.roundId && r.id !== opt.roundId) return;
+      if (opt.day && (r.day || 1) !== opt.day) return;
       const ms = r.matches
         .map((m0, mi) => ({ m0, mi }))
         .filter(({ m0 }) => (!sk || hasSch(e, m0.a.concat(m0.b), sk)) && (!only || only.has(m0)));
@@ -791,17 +800,17 @@
     return `<table class="rs-table"><colgroup><col class="c-no"><col class="c-kind"><col class="c-nm"><col class="c-c"><col class="c-gs"><col class="c-c"><col class="c-nm"></colgroup><thead><tr><th>試合</th><th>種目</th><th>選手名(学校)</th><th colspan="3">結果</th><th>選手名(学校)</th></tr></thead><tbody>${body || `<tr><td colspan="7">試合がありません</td></tr>`}</tbody></table>`;
   }
   App.resultSheetHTML = resultSheetHTML;
-  /* 対戦結果のPDF。roundId を渡すと、その回転だけ */
-  function sheetPrintHTML(e, roundId) {
+  /* 対戦結果のPDF。roundId を渡すと、その回転だけ。day を渡すと、その日だけ */
+  function sheetPrintHTML(e, roundId, day) {
     const sk = schOf(e);
     let t;
     App.printing = true;
     try {
-      t = resultSheetHTML(e, { roundId, sk });
+      t = resultSheetHTML(e, { roundId, day, sk });
     } finally {
       App.printing = false;
     }
-    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${t}<p class="rs-note">単=シングルス 複=ダブルス。数字は取ったゲーム数、まん中は1ゲームずつの点数(左の選手から見た点)。太字が勝ち。</p></div>`;
+    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${day ? ` · ${day}日目` : ""}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${t}<p class="rs-note">単=シングルス 複=ダブルス。数字は取ったゲーム数、まん中は1ゲームずつの点数(左の選手から見た点)。太字が勝ち。</p></div>`;
   }
   App.doPrint = () => {
     if (window.claude && typeof window.claude.use === "function") {
@@ -809,16 +818,23 @@
       return;
     }
     fillPrint();
+    // 片づけは次に画面を触ったとき(print-pages.js)。iPhone・iPad の Safari は、紙を作るまえに afterprint が来ることがある
+    if (window.ppCleanup) window.ppCleanup(clearPrint);
     try {
       window.print();
     } catch (x) {
       toast("印刷の画面を開けませんでした");
     }
   };
-  addEventListener("beforeprint", fillPrint);
-  addEventListener("afterprint", () => {
+  function clearPrint() {
     document.body.classList.remove("has-print");
     App.printRoundId = null;
     App.printBlank = false;
+  }
+  addEventListener("beforeprint", fillPrint);
+  // ブラウザのメニューから印刷したときの片づけ(ボタンから印刷したときは、次に画面を触ったとき)
+  addEventListener("afterprint", () => {
+    if (!window.ppCleanup) clearPrint();
+    else window.ppCleanup(clearPrint);
   });
 })();

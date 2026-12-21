@@ -360,7 +360,8 @@
       document.body.classList.remove("has-print");
       removeEventListener("afterprint", done);
     };
-    addEventListener("afterprint", done);
+    if (window.ppCleanup) window.ppCleanup(done);
+    else addEventListener("afterprint", done);
     try {
       window.print();
     } catch (x) {}

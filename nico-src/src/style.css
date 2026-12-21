@@ -6693,6 +6693,7 @@ ruby.nm rt {
 .pp-foot { display: none; }
 @media print {
   .pp-break { break-after: page; page-break-after: always; }
+  .pp-break-before { break-before: page; page-break-before: always; }
   .pp-foot { display: block; text-align: right; font-size: 7pt; color: #666; margin-top: 4px; }
 }
 
@@ -7035,6 +7036,11 @@ body.board-on { overflow: hidden; }
 .tk-board .bd-empty { opacity: 0.6; }
 /* タイムテーブル */
 .plan .plan-in { gap: 10px; margin-top: 10px; }
+.plan .plan-print { gap: 8px; margin: 10px 0 4px; }
+.plan .op-h { margin: 18px 0 6px; font-size: 1.05rem; }
+.plan .op-box { gap: 8px; padding-top: 4px; border-top: 1px solid var(--border-soft); }
+.op-t td { vertical-align: top; }
+.op-t tr.op-new td { border-top-width: 2px; }
 .plan .plan-in .field { flex: 1 1 120px; }
 .plan-t td:first-child { font-variant-numeric: tabular-nums; font-weight: 700; }
 /* 届いた点数 */

@@ -416,6 +416,67 @@
   // 60分を超えたら「約2時間15分」のように時間で(「約837分」と出ていた)
   const durText = (m) => (m < 60 ? `${m}分` : m % 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : `${m / 60}時間`);
   const delayText = (m) => (m == null ? "" : Math.abs(m) < 5 ? "ほぼ予定どおり" : m > 0 ? `予定より約${durText(m)}遅れ` : `予定より約${durText(-m)}早い`);
+  /* ---------- 公式練習(タイムテーブルと同じ作り) ----------
+     試合の前に、学校ごとにコートと時間を割り当てる表。開始・1枠の分・1コートに入る学校数・コート数を入れると、
+     参加している学校を上から順に、1枠目のコート1・コート2…に入れていく(にこ先生 12/21)。sh.plan.op に保存 */
+  const OP0 = { on: false, start: "08:30", slotMin: 10, per: 2, gap: 0 };
+  const opOf = (sh) => Object.assign({}, OP0, { courts: (sh && sh.plan && sh.plan.courts) || 8 }, (sh && sh.plan && sh.plan.op) || {});
+  // 参加している学校・チーム(種目の並び順に、最初に出てきた順)
+  function schoolsOf(tid) {
+    const seen = new Set(),
+      out = [];
+    const add = (x) => {
+      const k = String(x || "").trim();
+      if (k && !seen.has(k)) seen.add(k), out.push(k);
+    };
+    kidsOf(tid).forEach((e) => {
+      (e.players || []).forEach((p) => add(p.school));
+      if (e.type === "team") Core.entries(e).forEach((t) => add(t.school || t.name));
+    });
+    return out;
+  }
+  function opPlan(tid, op) {
+    const vs = App.tkVenues ? App.tkVenues(tid) : [],
+      courts = vs.length >= 2 ? vs.flatMap((v) => Array.from({ length: Math.max(1, Math.min(40, v.courts || 1)) }, (_, i) => `${v.name} ${i + 1}`)) : Array.from({ length: Math.max(1, Math.min(40, op.courts || 1)) }, (_, i) => String(i + 1));
+    const [h, m] = String(op.start || "08:30").split(":").map((x) => parseInt(x, 10) || 0),
+      t0 = new Date();
+    t0.setHours(h, m, 0, 0);
+    const per = Math.max(1, Math.min(8, op.per || 1)),
+      slot = Math.max(1, op.slotMin || 1) * 60000,
+      gap = Math.max(0, op.gap || 0) * 60000,
+      list = schoolsOf(tid),
+      rows = [];
+    let i = 0,
+      k = 0;
+    while (i < list.length && k < 200) {
+      const st = t0.getTime() + k * (slot + gap);
+      courts.forEach((c) => {
+        if (i >= list.length) return;
+        rows.push({ start: st, end: st + slot, court: c, schools: list.slice(i, i + per) });
+        i += per;
+      });
+      k++;
+    }
+    return { rows, courts: courts.length, schools: list.length, end: rows.length ? Math.max(...rows.map((r) => r.end)) : t0.getTime() };
+  }
+  const opTable = (pl, print) =>
+    `<table class="tk-pt plan-t op-t"><thead><tr><th>時間</th><th>コート</th><th>学校・チーム</th></tr></thead><tbody>${pl.rows
+      .map((r, i, a) => `<tr${i && a[i - 1].start !== r.start ? ' class="op-new"' : ""}><td>${hm(r.start)}〜${hm(r.end)}</td><td>${esc(r.court)}</td><td>${r.schools.map(esc).join(print ? "・" : "<br>")}</td></tr>`)
+      .join("")}</tbody></table>`;
+  function opHTML(tid, sh) {
+    const op = opOf(sh),
+      multi = (App.tkVenues ? App.tkVenues(tid) : []).length >= 2;
+    const head = `<label class="check"><input type="checkbox" data-change="plan-op" data-k="on" ${op.on ? "checked" : ""}> 公式練習の割り当てを作る</label>`;
+    if (!op.on) return `<div class="op-box stack">${head}</div>`;
+    const pl = opPlan(tid, op),
+      p0 = Object.assign({ start: "09:00" }, sh.plan || {}),
+      [h, m] = String(p0.start).split(":").map((x) => parseInt(x, 10) || 0),
+      ms = new Date();
+    ms.setHours(h, m, 0, 0);
+    const over = pl.rows.length && pl.end > ms.getTime();
+    return `<div class="op-box stack">${head}<div class="row plan-in"><label class="field"><span>公式練習の開始</span><input class="input" type="time" value="${esc(op.start)}" data-change="plan-op" data-k="start"></label><label class="field"><span>1枠(分)</span><input class="input" type="number" min="1" max="120" value="${op.slotMin}" data-change="plan-op" data-k="slotMin"></label><label class="field"><span>1コートの学校数</span><input class="input" type="number" min="1" max="8" value="${op.per}" data-change="plan-op" data-k="per"></label>${multi ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${op.courts}" data-change="plan-op" data-k="courts"></label>`}<label class="field"><span>入れ替え(分)</span><input class="input" type="number" min="0" max="30" value="${op.gap}" data-change="plan-op" data-k="gap"></label></div>
+      ${pl.rows.length ? `<p class="faint" style="margin:0">参加 ${pl.schools}校・チーム · ${hm(pl.rows[0].start)}〜${hm(pl.end)}</p>${over ? `<p class="plan-dl is-late" style="margin:0"><b>試合の開始(${esc(p0.start)})に重なっています。</b>公式練習の開始を早めるか、1枠の時間を短くしてください。</p>` : ""}<div class="table-wrap">${opTable(pl)}</div>` : `<p class="faint" style="margin:0">選手を入れると、学校・チームの順に割り当てが出ます。</p>`}</div>`;
+  }
   function planHTML(tid) {
     const sh = shellOf(tid);
     if (!sh) return "";
@@ -442,16 +503,22 @@
         ? `${dlRow}<p class="faint" style="margin:0">${re ? "残りの試合" : "試合"} ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
             .sort((a, b) => a.start - b.start || a.court - b.court)
             .map((it, i, arr) => `${lunchAt && it.start >= lunchAt[1] && (i === 0 || arr[i - 1].start < lunchAt[1]) ? `<tr class="plan-lunch"><td>${hm(lunchAt[0])}</td><td colspan="4">昼休み(${hm(lunchAt[0])}〜${hm(lunchAt[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
-            .join("")}</tbody></table></div><div class="row"><button class="btn btn-secondary btn-sm" data-action="plan-print">タイムテーブルを印刷・PDF</button></div>`
+            .join("")}</tbody></table></div>`
         : re
         ? `${dlRow}<p class="faint">残りの試合はありません。</p>`
         : `<p class="faint">組み合わせを作ると、ここに予定が出ます。</p>`;
     }
-    return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)</h2> <span class="faint">開始時刻・コート数・1試合の時間から、試合ごとの予定</span></summary>
+    return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)・公式練習</h2> <span class="faint">試合ごとの予定と、公式練習のコートの割り当て。印刷・PDFもここから</span></summary>
       <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
-      <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。昼休みを入れると、その間は新しい試合を始めません(空けておくと昼休みなし)。当日の進み具合で前後します。</p>${body}</details>`;
+      <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。昼休みを入れると、その間は新しい試合を始めません(空けておくと昼休みなし)。当日の進み具合で前後します。</p>${open ? printRow(sh) : ""}${body}${open ? `<h3 class="op-h">公式練習</h3>${opHTML(tid, sh)}` : ""}</details>`;
   }
+  // 印刷ボタン(タイムテーブルの上の目立つところ)。公式練習を作っているときは、いっしょに出す
+  const printRow = (sh) => {
+    const op = opOf(sh);
+    return `<div class="row plan-print"><button class="btn btn-primary btn-sm" data-action="plan-print">${op.on ? "タイムテーブルと公式練習を印刷・PDF" : "タイムテーブルを印刷・PDF"}</button>${op.on ? `<button class="btn btn-secondary btn-sm" data-action="plan-print" data-only="op">公式練習だけ印刷・PDF</button><button class="btn btn-ghost btn-sm" data-action="plan-print" data-only="plan">タイムテーブルだけ</button>` : ""}</div>`;
+  };
   App.tkPlanHTML = planHTML;
+  App.tkSchoolsOf = schoolsOf;
   App.tkPlanOf = planOf;
   document.addEventListener("toggle", (ev) => ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-plan") && ui.tkPlanOpen !== ev.target.open && ((ui.tkPlanOpen = ev.target.open), render()), true);
   Ch.plan = (el) => {
@@ -464,28 +531,49 @@
     ui.tkPlanOpen = true;
     render();
   };
+  Ch["plan-op"] = (el) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.plan = Object.assign({}, sh.plan || {});
+    const op = Object.assign({}, OP0, sh.plan.op || {}),
+      k = el.dataset.k,
+      lim = { slotMin: [1, 120], per: [1, 8], courts: [1, 40], gap: [0, 30] };
+    if (k === "on") op.on = el.checked;
+    else if (k === "start") op.start = el.value || "08:30";
+    else if (lim[k]) op[k] = Math.max(lim[k][0], Math.min(lim[k][1], parseInt(el.value, 10) || lim[k][0]));
+    sh.plan.op = op;
+    App.Store.save(sh);
+    ui.tkPlanOpen = true;
+    render();
+  };
   Ch["plan-now"] = (el) => {
     ui.tkPlanNow = el.checked;
     ui.tkPlanOpen = true;
     render();
   };
-  A["plan-print"] = () => {
+  A["plan-print"] = (btn) => {
     const t = App.tkInfo(ui.taikaiId),
-      sh = shellOf(ui.taikaiId);
+      sh = shellOf(ui.taikaiId),
+      only = (btn && btn.dataset && btn.dataset.only) || "";
     const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, (sh && sh.plan) || {});
+    const op = opOf(sh),
+      opl = op.on && only !== "plan" ? opPlan(ui.taikaiId, op) : null;
     const re = !!ui.tkPlanNow && delayOf(ui.taikaiId, o) != null;
-    const pl = planOf(ui.taikaiId, re ? Object.assign({}, o, { now: Date.now() }) : o).sort((a, b) => a.start - b.start || a.court - b.court);
+    const pl = only === "op" ? [] : planOf(ui.taikaiId, re ? Object.assign({}, o, { now: Date.now() }) : o).sort((a, b) => a.start - b.start || a.court - b.court);
+    if (!pl.length && !(opl && opl.rows.length)) return toast(only === "op" ? "公式練習の割り当てがまだありません" : "まだ試合の予定がありません");
     const nm = (it, side) => {
       const p = side ? it.B : it.A;
       if (p) return `${esc(p.name)}${sch(p) ? `(${esc(sch(p))})` : ""}`;
       const d = side ? it.dr : it.dl;
       return d ? `${esc(no(d))}の勝者` : "未定";
     };
-    App.printHTML(
-      `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${re ? `残りの試合(${hm(Date.now())}に組み直し)` : `開始 ${esc(o.start)}`} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
-        .map((it, i, arr) => `${pl.lunch && it.start >= pl.lunch[1] && (i === 0 || arr[i - 1].start < pl.lunch[1]) ? `<tr class="plan-lunch"><td>${hm(pl.lunch[0])}</td><td colspan="4">昼休み(${hm(pl.lunch[0])}〜${hm(pl.lunch[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
-        .join("")}</tbody></table></div>`
-    );
+    const opPart = opl && opl.rows.length ? `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} 公式練習</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${hm(opl.rows[0].start)}〜${hm(opl.end)} · 1枠 ${op.slotMin}分 · 1コート ${op.per}校</p>${opTable(opl, true)}</div>` : "";
+    const planPart = pl.length
+      ? `<div class="pp tk-print${opPart ? " pp-break-before" : ""}"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${re ? `残りの試合(${hm(Date.now())}に組み直し)` : `開始 ${esc(o.start)}`} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
+          .map((it, i, arr) => `${pl.lunch && it.start >= pl.lunch[1] && (i === 0 || arr[i - 1].start < pl.lunch[1]) ? `<tr class="plan-lunch"><td>${hm(pl.lunch[0])}</td><td colspan="4">昼休み(${hm(pl.lunch[0])}〜${hm(pl.lunch[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+          .join("")}</tbody></table></div>`
+      : "";
+    App.printHTML(opPart + planPart);
   };
 
   /* ---------- 大会の複製(来年用) ---------- */

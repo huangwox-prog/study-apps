@@ -93,7 +93,7 @@
         const frag = document.createDocumentFragment();
         pages.forEach((list, i) => {
           const pg = document.createElement("div");
-          pg.className = "pp pp-page" + (i < pages.length - 1 ? " pp-break" : "");
+          pg.className = "pp pp-page" + (i < pages.length - 1 ? " pp-break" : "") + (i === 0 && pp.classList.contains("pp-break-before") ? " pp-break-before" : "");
           let tb = null,
             src = null;
           list.forEach((u) => {
@@ -131,14 +131,86 @@
   }
   window.ppPaginate = paginate;
   // 印刷の画面を開く前(ボタンから)と、ブラウザのメニューから印刷したとき(beforeprint)の両方
-  const orig = window.print && window.print.bind(window);
-  if (orig)
-    window.print = () => {
+  /* LINE などのアプリの中のブラウザ(Android の WebView・iPhone のアプリ内ブラウザ)は、印刷・PDF の画面を開けない
+     (ボタンを押しても何も起きない)。そのときは、Chrome・Safari で開き直す案内を出す。招待URLを LINE で送ると、ここで開かれる */
+  const inApp = () => {
+    const u = navigator.userAgent || "";
+    if (/\bLine\//i.test(u)) return "line";
+    if (/FBAN|FBAV|FB_IAB|Instagram|; wv\)/i.test(u)) return "app";
+    return "";
+  };
+  if (window.App) window.App.inAppBrowser = inApp;
+  // LINE から外のブラウザに移ったときに付く印は、アドレスから消しておく(コピーしたときに残らないように)
+  try {
+    if (/[?&]openExternalBrowser=1/.test(location.search)) history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]openExternalBrowser=1/, "").replace(/^&/, "?") + location.hash);
+  } catch (x) {}
+  const outUrl = (kind) => {
+    const href = location.href.replace(/#.*$/, ""),
+      hash = location.hash;
+    if (kind === "line") return href + (href.includes("?") ? "&" : "?") + "openExternalBrowser=1" + hash;
+    if (/Android/i.test(navigator.userAgent || "")) return "intent://" + location.host + location.pathname + location.search + hash + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(location.href) + ";end";
+    return "";
+  };
+  function inAppNotice(kind) {
+    const old = document.getElementById("inapp-print");
+    if (old) old.remove();
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const br = ios ? "Safari" : "Chrome",
+      where = kind === "line" ? "LINEの中" : "アプリの中",
+      go = outUrl(kind);
+    const bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.id = "inapp-print";
+    bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="印刷・PDFができません"><h3 style="margin:0">${where}のブラウザでは、印刷・PDFが使えません</h3><p style="margin:0">${go ? `「${br}で開く」を押して開き直してから、もう一度PDFのボタンを押してください。` : `右上(または右下)のメニューの「ブラウザで開く」「${br}で開く」で開き直してから、もう一度PDFのボタンを押してください。`}</p><p class="faint" style="margin:0;font-size:.85rem">ログインせずに使っている場合、ブラウザを替えると、この端末で作った試合は見えません(ログインしていれば同じものが出ます)。</p><div class="row">${go ? `<a class="btn btn-primary" href="${go.replace(/"/g, "&quot;")}" ${kind === "line" ? "" : 'target="_blank" rel="noopener"'}>${br}で開く</a>` : ""}<button type="button" class="btn btn-secondary" data-ia="copy">アドレスをコピー</button><button type="button" class="btn btn-ghost" data-ia="close">閉じる</button></div></div>`;
+    bg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-ia]");
+      if (ev.target === bg || (b && b.dataset.ia === "close")) return bg.remove();
+      if (b && b.dataset.ia === "copy") {
+        const url = location.href.replace(/[?&]openExternalBrowser=1/, "");
+        const done = () => (b.textContent = "コピーしました");
+        try {
+          navigator.clipboard.writeText(url).then(done, () => prompt("このアドレスをコピーしてください", url));
+        } catch (x) {
+          prompt("このアドレスをコピーしてください", url);
+        }
+      }
+    });
+    document.body.appendChild(bg);
+  }
+  /* 印刷のあとの片づけ(印刷用の中身を消す)は、afterprint ではなく、次に画面を触ったときにする。
+     iPhone・iPad の Safari は、印刷の画面を出すまえに afterprint が来ることがあり、そこで消すと
+     PDF が白紙や、ふだんの画面のままになる(「PDFが見られないときがある」12/21)。印刷の画面は前に出るので、
+     次に画面を触るのは、印刷の画面を閉じたあと */
+  const later = [];
+  let armT = 0;
+  const runLater = () => {
+    removeEventListener("pointerdown", runLater, true);
+    removeEventListener("keydown", runLater, true);
+    later.splice(0).forEach((f) => {
       try {
-        paginate();
+        f();
       } catch (x) {}
-      orig();
-    };
+    });
+  };
+  window.ppCleanup = (fn) => {
+    if (typeof fn === "function" && !later.includes(fn)) later.push(fn);
+    clearTimeout(armT);
+    removeEventListener("pointerdown", runLater, true);
+    removeEventListener("keydown", runLater, true);
+    armT = setTimeout(() => {
+      addEventListener("pointerdown", runLater, true);
+      addEventListener("keydown", runLater, true);
+    }, 600);
+  };
+  const orig = window.print && window.print.bind(window);
+  window.print = () => {
+    const k = inApp();
+    if (k || !orig) return inAppNotice(k || "app");
+    try {
+      paginate();
+    } catch (x) {}
+    orig();
+  };
   addEventListener("beforeprint", () => {
     try {
       paginate();
