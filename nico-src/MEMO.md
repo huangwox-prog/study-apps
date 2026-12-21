@@ -469,3 +469,8 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 印刷のあとの片づけ(`#print-area` を消す・`printOverride`・`printRoundId`)は afterprint ではなく、次に画面を触ったとき(`window.ppCleanup`、print-pages.js)。iPhone・iPad の Safari は紙を作る前に afterprint が来ることがあり、白紙やふだんの画面のPDFになっていた。審判用紙(app-scoresheet.js)はまだ afterprint のまま。
 - LINE などアプリの中のブラウザ(UA の `Line/`・`FBAN`・`Instagram`・`; wv)`)では印刷の画面が出ないので、`window.print` の代わりに「Chrome/Safariで開く」の案内(LINE は `?openExternalBrowser=1`、Android は `intent://` で Chrome)。`openExternalBrowser=1` は開いたときにアドレスから消す。
 - 大会運営のタイムテーブル(目安)の欄に「公式練習」: 開始・1枠(分)・1コートの学校数・コート数(会場が2つ以上なら会場ごと)・入れ替え(分)。参加している学校・チームを種目の順に、1枠目のコート1から入れる。`sh.plan.op`。試合の開始に重なると注意。印刷はタイムテーブルの上のボタン(いっしょに/公式練習だけ/タイムテーブルだけ)。大会の「印刷・PDF」の欄からも、この欄へ動くボタン。
+
+## Web申込の見た目・学校ごとの県・地区(2026-12-21)
+
+- Web申込(`src/entry.js`)をほかの画面とそろえた: 上にロゴ、入力→確認→完了の流れ、大会名のカード、「申し込む学校」と種目ごとのカード(種目名の右に種類と入った人数)。送る中身・サーバー(entry_get / entry_submit)は変えていない。前の CSS は無い変数(--muted・--line)を使っていて、線や薄い文字が出ていなかった。
+- 学校ごとの県・地区: 大会の「名簿・県と地区」の欄(前の「名簿の一括入力」)と、大会の種目の選手の画面の下に `App.tkSchoolsHTML`(src/app-taikai-entry.js)。学校ごとに県・地区を入れると、その大会の全部の種目の、その学校の選手全員の pref・block に入る(共同開催のほかの先生の種目は変えない)。学校の中で値がちがうときは「ばらばら」。県・地区のリストは `App.PREFS`・`App.BLOCKS`(base/60-players.js)。

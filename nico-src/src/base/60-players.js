@@ -5,6 +5,8 @@
       " "
     );
   const BLOCKS = ["北海道", "東北", "関東", "北信越", "東海", "近畿", "中国", "四国", "九州"];
+  App.PREFS = PREFS;
+  App.BLOCKS = BLOCKS;
   const detailLists = () =>
     `<datalist id="prefs">${PREFS.map((s) => `<option value="${s}">`).join("")}</datalist><datalist id="blocks">${BLOCKS.map((s) => `<option value="${s}">`).join("")}</datalist>`;
   const gradeOptions = (v) => gradeOpts(v);

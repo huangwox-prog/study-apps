@@ -6,7 +6,8 @@
 (() => {
   "use strict";
   const App = window.App,
-    { A, F, ui, esc } = App;
+    { A, F, ui, esc } = App,
+    Ch = App.Ch;
   const render = () => App.render(),
     toast = (m, ms) => App.toast(m, ms);
   const cloud = () => (window.Cloud && window.Cloud.client && window.Cloud.user ? window.Cloud : null);
@@ -287,7 +288,80 @@
       App.printHTML ? App.printHTML(`<div class="or-cards">${cards}</div>`) : null;
     },
   });
-  // 団体戦の選手の画面の下に出す
+  /* ================= 学校ごとの県・地区(主催者) =================
+     選手を入れたあと(Web申込・名簿の一括入力・1人ずつ のどれでも)、学校ごとに県・地区をまとめて入れる・直す。
+     入れると、その大会の全部の種目の、その学校の選手全員の「県」「地区」(選手の詳細と同じ欄 pref・block)に入る */
+  const own = (x) => !(App.Store.foreign && App.Store.foreign(x.id));
+  const schKey = (s) => String(s || "").trim();
+  const most = (vals) => {
+    const n = {};
+    vals.filter(Boolean).forEach((v) => (n[v] = (n[v] || 0) + 1));
+    const ks = Object.keys(n).sort((a, b) => n[b] - n[a]);
+    return { v: ks[0] || "", mixed: ks.length > 1 };
+  };
+  function schoolRows(t, only) {
+    const m = new Map();
+    (t.kids || []).filter(own).forEach((e) =>
+      (e.players || []).forEach((p) => {
+        const k = schKey(p.school);
+        if (!k) return;
+        const r = m.get(k) || { school: k, names: new Set(), pref: [], block: [], inKid: false };
+        r.names.add(String(p.name || "").trim());
+        r.pref.push(String(p.pref || "").trim());
+        r.block.push(String(p.block || "").trim());
+        if (only && e.id === only.id) r.inKid = true;
+        m.set(k, r);
+      })
+    );
+    return [...m.values()].filter((r) => !only || r.inKid).sort((a, b) => a.school.localeCompare(b.school, "ja"));
+  }
+  App.tkSchoolsHTML = (t, only) => {
+    if (!t || !t.kids || !t.kids.length) return "";
+    const rows = schoolRows(t, only);
+    const lists = `<datalist id="tks-prefs">${(App.PREFS || []).map((s) => `<option value="${esc(s)}">`).join("")}</datalist><datalist id="tks-blocks">${(App.BLOCKS || []).map((s) => `<option value="${esc(s)}">`).join("")}</datalist>`;
+    const fld = (r, k, label, ph) => {
+      const x = most(r[k]);
+      return `<label class="tks-f"><span>${label}${x.mixed ? ` <span class="chip chip-warn">ばらばら</span>` : ""}</span><input class="input" list="tks-${k}s" maxlength="12" autocomplete="off" placeholder="${ph}" value="${esc(x.v)}" data-change="tk-sch" data-k="${k}" data-school="${esc(r.school)}" aria-label="${esc(r.school)}の${label}"></label>`;
+    };
+    const body = rows.length
+      ? `<div class="tks-list">${rows.map((r) => `<div class="tks-row"><div class="tks-name"><b>${esc(r.school)}</b><span class="faint">全種目で${r.names.size}人</span></div>${fld(r, "pref", "県", "例: 山形県")}${fld(r, "block", "地区", "例: 最上地区")}</div>`).join("")}</div>`
+      : `<p class="faint" style="margin:0">選手を入れると、ここに学校が出ます。</p>`;
+    return `<section class="card tks"><div class="card-head"><div><h2 style="margin:0">学校ごとの県・地区</h2><p class="faint" style="margin:4px 0 0">選手を入れたあとに、学校ごとにまとめて入れたり直したりできます。入れると、この大会の全部の種目の、その学校の選手全員に入ります。組み合わせの「同じ県・地区を早く当てない」に使います。空のままでもかまいません。</p></div>${rows.length ? `<span class="chip">${rows.length}校</span>` : ""}</div>${body}${lists}</section>`;
+  };
+  Ch["tk-sch"] = (el) => {
+    const cur = App.ev ? App.ev() : null,
+      t = App.tkInfo && App.tkInfo((cur && cur.taikai && cur.taikai.id) || ui.taikaiId);
+    const k = el.dataset.k === "block" ? "block" : "pref",
+      school = el.dataset.school || "",
+      v = String(el.value || "").trim().slice(0, 12);
+    if (!t || !school) return;
+    let n = 0;
+    const who = new Set();
+    t.kids.filter(own).forEach((e) => {
+      let ch = false;
+      (e.players || []).forEach((p) => {
+        if (schKey(p.school) !== school) return;
+        who.add(String(p.name || "").trim());
+        if ((p[k] || "") !== v) {
+          p[k] = v;
+          ch = true;
+        }
+      });
+      if (ch) {
+        n++;
+        App.Store.save(e);
+      }
+    });
+    if (n) toast(`${school}の${who.size}人の${k === "pref" ? "県" : "地区"}を${v ? `「${v}」にしました` : "消しました"}`);
+    const lab = el.closest(".tks-f"),
+      w = lab && lab.querySelector(".chip-warn");
+    if (w) w.remove();
+  };
+
+  // 団体戦の選手の画面の下に出す。大会の種目の選手の画面には、学校ごとの県・地区も出す
   const prevPlayers = App.views.players;
-  App.views.players = (e) => prevPlayers(e) + (e && e.type === "team" && e.taikai ? App.teamOrderHTML(e) : "");
+  App.views.players = (e) =>
+    prevPlayers(e) +
+    (e && e.type === "team" && e.taikai ? App.teamOrderHTML(e) : "") +
+    (e && e.taikai && !e.tkShell && own(e) && App.tkInfo ? App.tkSchoolsHTML(App.tkInfo(e.taikai.id), e) : "");
 })();

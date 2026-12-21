@@ -5,27 +5,60 @@
 (() => {
   "use strict";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  /* 見た目はほかのにこシステム(選手の画面 sh-)とそろえる: ロゴ・カード・青いボタン・チップ。色は style.css の変数だけ使う(ダークでも同じ) */
   const CSS = `
-.en-wrap{max-width:640px;margin:0 auto;padding:20px 14px 60px;display:flex;flex-direction:column;gap:14px}
-.en-top{font-weight:800;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.en-h{font-size:.9rem;color:var(--muted)}
-.en-f{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.en-wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 64px max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+.en-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.en-top .nico-logo{flex:none}
+.en-tag{margin-left:auto;font-size:.82rem;padding:5px 12px}
+.en-steps{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+.en-steps li{flex:1;display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:650;color:var(--text-tertiary);padding:6px 8px;border-radius:12px;background:var(--surface-soft);min-width:0}
+.en-steps li i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--hairline);font-size:.72rem;flex:none}
+.en-steps li.on{color:var(--accent);background:var(--accent-soft)}
+.en-steps li.on i{background:var(--accent);color:var(--accent-text)}
+.en-steps li.ok i{background:var(--success);color:#fff}
+.en-hero{overflow:hidden;padding-top:22px}
+.en-hero::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--aurora)}
+.en-eye{font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--accent);margin:0 0 4px}
+.en-hero h1{font-size:1.35rem;line-height:1.35;margin:0;letter-spacing:-.01em}
+.en-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.en-meta .chip{white-space:normal}
+.en-card h2{font-size:1.08rem;margin:0}
+.en-card .card-head{margin-bottom:6px;align-items:center}
+.en-sub{font-size:.85rem;color:var(--text-tertiary);margin:4px 0 0;line-height:1.55}
+.en-f{display:flex;flex-direction:column;gap:5px;margin-top:12px}
 .en-f span{font-weight:650;font-size:.9rem}
-.en-f input,.en-f textarea{width:100%;font-size:1rem}
-.en-kid{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
-.en-row{display:grid;grid-template-columns:2em 1fr auto;gap:6px;align-items:start}
-.en-ps{display:flex;flex-direction:column;gap:6px;min-width:0}
+.en-f em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--error);margin-left:6px}
+.en-f input,.en-f textarea{width:100%;font-size:16px;min-height:46px}
+.en-f textarea{resize:vertical}
+.en-rows{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.en-row{display:grid;grid-template-columns:28px 1fr 36px;gap:8px;align-items:start;padding:10px;border:1px solid var(--border-soft);border-radius:14px;background:var(--surface-soft)}
+.en-no{display:inline-grid;place-items:center;width:26px;height:26px;margin-top:10px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.8rem}
+.en-ps{display:flex;flex-direction:column;gap:8px;min-width:0}
 .en-p{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
 .en-p>input{grid-column:1/-1}
-@media (min-width:560px){.en-p{grid-template-columns:minmax(0,1fr) 5.4em 6.2em}.en-p>input{grid-column:auto}}
-.en-ps+.en-ps,.en-p+.en-p{padding-top:6px;border-top:1px dashed var(--line)}
-.en-row input{width:100%;font-size:1rem}
-.en-p select{width:100%;font-size:.95rem;padding-left:6px;padding-right:4px}
-.en-row>.faint{padding-top:.6em}
-.en-need{font-size:.85rem;font-weight:650}
-.en-err{color:var(--error);font-weight:650;margin:8px 0 0}
-.en-sum li{margin:2px 0}
-.en-btn{width:100%;height:3.2rem;font-size:1.05rem;margin-top:12px}
+@media (min-width:560px){.en-p{grid-template-columns:minmax(0,1fr) 5.6em 6.6em}.en-p>input{grid-column:auto}}
+.en-p+.en-p{padding-top:8px;border-top:1px dashed var(--hairline)}
+.en-p input{width:100%;font-size:16px;min-height:44px}
+.en-p select{width:100%;font-size:15px;min-height:40px;padding-left:10px;padding-right:6px;color:var(--text)}
+.en-del{width:36px;height:36px;margin-top:4px;border-radius:50%;display:grid;place-items:center;color:var(--text-tertiary);font-size:1.1rem}
+.en-del:hover{background:var(--error-soft);color:var(--error)}
+.en-add{align-self:flex-start;margin-top:10px;border:1px dashed var(--accent);color:var(--accent);background:transparent}
+.en-add:hover{background:var(--accent-soft)}
+.en-need{display:block;margin-top:8px;font-size:.85rem;font-weight:650;color:var(--warn);background:var(--warn-soft);padding:8px 12px;border-radius:12px}
+.en-err{color:var(--error);background:var(--error-soft);font-weight:650;margin:0;padding:10px 14px;border-radius:12px}
+.en-who{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-soft);font-size:.92rem;line-height:1.6}
+.en-sum{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.en-sum li{padding:10px 12px;border:1px solid var(--border-soft);border-radius:12px;line-height:1.65}
+.en-sum li b{display:flex;justify-content:space-between;gap:8px}
+.en-sum li b .chip{font-weight:700}
+.en-btn{width:100%;height:3.3rem;font-size:1.05rem}
+.en-act{display:flex;flex-direction:column;gap:10px}
+.en-note{font-size:.8rem;color:var(--text-tertiary);text-align:center;margin:0}
+.en-done{text-align:center}
+.en-done .en-ok{width:64px;height:64px;margin:6px auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--success-soft);color:var(--success)}
+.en-done h2{font-size:1.25rem}
+.en-foot{text-align:center;font-size:.75rem;color:var(--text-tertiary);margin:6px 0 0}
 `;
   const S = { code: "", data: null, err: "", busy: false, step: "form", f: { school: "", person: "", email: "", note: "" }, rows: {}, info: {}, msg: "" };
   const app = () => document.getElementById("app");
@@ -126,51 +159,66 @@
     if (long) return "名前は30文字までにしてください。";
     return "";
   }
+  const KIND_TXT = { one: "シングルス", dbl: "ダブルス", team: "団体戦" };
+  const CHECK = `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+  /* 種目の見出しの右: 種類と、名前が入った人数(入力のたびに、ここだけ書きかえる) */
+  const filledOf = (k) => (S.rows[k.id] || []).filter((r) => (kindOf(k) === "dbl" ? String(r[0] || "").trim() && String(r[1] || "").trim() : String(r[0] || "").trim())).length;
+  const kidChip = (k) => {
+    const n = filledOf(k);
+    return `<span class="chip ${n ? "chip-live" : ""}" id="en-c-${esc(k.id)}">${KIND_TXT[kindOf(k)]}${n ? ` ・ ${n}${unit(k)}` : ""}</span>`;
+  };
   function drawNow() {
     const d = S.data;
-    const head = `<div class="en-top"><span>Web申込</span><span class="en-h">にこシステム</span></div>`;
+    const logo = window.App && App.LOGO ? App.LOGO(52) : `<b>にこシステム</b>`;
+    const head = `<div class="en-top">${logo}<span class="chip chip-live en-tag">Web申込</span></div>`;
+    const steps = () => {
+      const at = { form: 0, confirm: 1, done: 2 }[S.step] || 0;
+      return `<ol class="en-steps" aria-label="申込の流れ">${["入力", "確認", "完了"].map((t, i) => `<li class="${i === at ? "on" : i < at ? "ok" : ""}" ${i === at ? 'aria-current="step"' : ""}><i>${i < at ? "✓" : i + 1}</i>${t}</li>`).join("")}</ol>`;
+    };
+    const foot = `<p class="en-foot">にこシステム ・ バドミントンの大会・練習試合の運営</p>`;
     let body_ = "";
-    if (S.busy && !d) body_ = `<section class="card"><p>読み込んでいます…</p></section>`;
+    if (S.busy && !d) body_ = `<section class="card"><p class="en-sub" style="margin:0">読み込んでいます…</p></section>`;
     else if (!d) body_ = `<section class="card"><p class="en-err">${esc(S.err)}</p></section>`;
     else {
-      const info = `<h1 style="font-size:1.3rem;margin:0">${esc(d.name || "大会")}</h1><p class="en-h" style="margin:4px 0 0">${esc([d.date, d.venue].filter(Boolean).join(" ・ "))}${d.deadline ? ` ・ 締め切り ${fmtAt(d.deadline)}` : ""}</p>`;
-      if (!d.open) body_ = `<section class="card">${info}<p class="en-err">申込の受け付けは終わっています。主催者に連絡してください。</p></section>`;
+      const meta = [d.date ? `<span class="chip">日程 ${esc(d.date)}</span>` : "", d.venue ? `<span class="chip">会場 ${esc(d.venue)}</span>` : "", d.deadline ? `<span class="chip chip-warn">締め切り ${esc(fmtAt(d.deadline))}</span>` : ""].join("");
+      const hero = `<section class="card en-hero"><p class="en-eye">大会の参加申込</p><h1>${esc(d.name || "大会")}</h1>${meta ? `<div class="en-meta">${meta}</div>` : ""}</section>`;
+      if (!d.open) body_ = `${hero}<section class="card"><p class="en-err">申込の受け付けは終わっています。主催者に連絡してください。</p></section>`;
       else if (S.step === "done")
-        body_ = `<section class="card">${info}<p style="font-weight:700;font-size:1.1rem">申込を受け付けました。</p><p class="faint">${esc(S.f.school)} ・ ${esc(S.f.person)} さん。直したいときは、直した内容でもう一度送ってください(主催者は新しい方を使います)。</p><button class="btn btn-secondary en-btn" data-e="again">直して送る</button></section>`;
+        body_ = `${steps()}${hero}<section class="card en-done"><div class="en-ok">${CHECK}</div><h2>申込を受け付けました</h2><p class="en-sub">${esc(S.f.school)} ・ ${esc(S.f.person)} さん<br>直したいときは、直した内容でもう一度送ってください(主催者は新しい方を使います)。</p><div class="en-act" style="margin-top:16px"><button class="btn btn-secondary en-btn" data-e="again">直して送る</button></div></section>`;
       else if (S.step === "confirm") {
         const b = body();
         const list = b
           .map((x) => {
             const k = d.kids.find((y) => y.id === x.kid);
             const one = (n, p) => esc(n) + (p && (p[0] || p[1]) ? `<span class="faint">(${[p[0], p[1] ? "ランク" + p[1] : ""].filter(Boolean).map(esc).join("・")})</span>` : "");
-            return `<li><b>${esc(k.cat)}</b>(${x.rows.length}${unit(k)}): ${x.rows.map((r, i) => r.map((n, j) => one(n, x.info && x.info[i] && x.info[i][j])).join("・")).join("、")}</li>`;
+            return `<li><b><span>${esc(k.cat)}</span><span class="chip">${x.rows.length}${unit(k)}</span></b>${x.rows.map((r, i) => r.map((n, j) => one(n, x.info && x.info[i] && x.info[i][j])).join("・")).join("、")}</li>`;
           })
           .join("");
-        body_ = `<section class="card">${info}<p style="font-weight:700;margin:12px 0 4px">この内容で送ります</p><p class="faint" style="margin:0">${esc(S.f.school)} ・ ${esc(S.f.person)} ・ ${esc(S.f.email)}</p>${S.f.note ? `<p class="faint" style="margin:4px 0 0">連絡: ${esc(S.f.note)}</p>` : ""}<ul class="en-sum">${list}</ul>${S.err ? `<p class="en-err">${esc(S.err)}</p>` : ""}<button class="btn btn-primary en-btn" data-e="send" ${S.busy ? "disabled" : ""}>${S.busy ? "送っています…" : "送る"}</button><button class="btn btn-secondary en-btn" data-e="back">直す</button></section>`;
+        body_ = `${steps()}${hero}<section class="card en-card"><h2>この内容で送ります</h2><p class="en-sub">まちがいがないか確かめてから「送る」を押してください。</p><div class="en-who"><b>${esc(S.f.school)}</b><br>${esc(S.f.person)} ・ ${esc(S.f.email)}${S.f.note ? `<br><span class="faint">連絡: ${esc(S.f.note)}</span>` : ""}</div><ul class="en-sum">${list}</ul></section>${S.err ? `<p class="en-err">${esc(S.err)}</p>` : ""}<div class="en-act"><button class="btn btn-primary en-btn" data-e="send" ${S.busy ? "disabled" : ""}>${S.busy ? "送っています…" : "送る"}</button><button class="btn btn-secondary en-btn" data-e="back">直す</button></div>`;
       } else {
-        const fld = (k, label, type, ph) => `<label class="en-f"><span>${label}</span><input class="input" id="en-${k}" data-f="${k}" type="${type}" value="${esc(S.f[k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+        const fld = (k, label, type, ph, req) => `<label class="en-f"><span>${label}${req ? "<em>必須</em>" : ""}</span><input class="input" id="en-${k}" data-f="${k}" type="${type}" value="${esc(S.f[k])}" placeholder="${esc(ph)}" autocomplete="off"${type === "email" ? ' inputmode="email"' : ""}></label>`;
         const kids = (d.kids || [])
           .map((k) => {
             const person = (i, j, val, ph, inf) => {
               const ids = `data-k="${esc(k.id)}" data-i="${i}" data-j="${j}"`;
-              return `<div class="en-p"><input class="input" id="en-${k.id}-${i}-${j}" ${ids} value="${esc(val)}" placeholder="${ph}" aria-label="${ph}"><select class="select" id="en-${k.id}-${i}-${j}-g" ${ids} data-x="0" aria-label="学年"><option value="">学年</option>${GRADES.map((g) => `<option ${inf[0] === g ? "selected" : ""}>${g}</option>`).join("")}</select><select class="select" id="en-${k.id}-${i}-${j}-l" ${ids} data-x="1" aria-label="ランク(5がいちばん強い)"><option value="">ランク</option>${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${inf[1] === String(n) ? "selected" : ""}>ランク${n}</option>`).join("")}</select></div>`;
+              return `<div class="en-p"><input class="input" id="en-${k.id}-${i}-${j}" ${ids} value="${esc(val)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><select class="select" id="en-${k.id}-${i}-${j}-g" ${ids} data-x="0" aria-label="学年"><option value="">学年</option>${GRADES.map((g) => `<option ${inf[0] === g ? "selected" : ""}>${g}</option>`).join("")}</select><select class="select" id="en-${k.id}-${i}-${j}-l" ${ids} data-x="1" aria-label="ランク(5がいちばん強い)"><option value="">ランク</option>${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${inf[1] === String(n) ? "selected" : ""}>ランク${n}</option>`).join("")}</select></div>`;
             };
             const rows = (S.rows[k.id] || [])
               .map((r, i) => {
                 const inf = infoOf(k, i);
-                return `<div class="en-row"><span class="faint">${i + 1}</span><div class="en-ps">${person(i, 0, r[0], "選手の名前", inf[0])}${kindOf(k) === "dbl" ? person(i, 1, r[1], "ペアの名前", inf[1]) : ""}</div><button class="btn btn-ghost btn-sm" data-e="del" data-k="${esc(k.id)}" data-i="${i}" aria-label="この行を消す">×</button></div>`;
+                return `<div class="en-row"><span class="en-no">${i + 1}</span><div class="en-ps">${person(i, 0, r[0], "選手の名前", inf[0])}${kindOf(k) === "dbl" ? person(i, 1, r[1], "ペアの名前", inf[1]) : ""}</div><button class="btn btn-ghost en-del" data-e="del" data-k="${esc(k.id)}" data-i="${i}" aria-label="この行を消す">×</button></div>`;
               })
               .join("");
             const need = kindOf(k) === "team" ? `<span class="en-need">${esc(TEAM_LABEL[k.teamFmt] || "団体戦")}なので、${teamMin(k)}人以上入れてください。</span>` : "";
-            return `<div class="en-kid"><b>${esc(k.cat)}</b><span class="faint" style="font-size:.85rem">${kindOf(k) === "dbl" ? "1行に1組(2人)。" : kindOf(k) === "team" ? "団体戦のメンバーを1行に1人。" : "1行に1人。"}学年とランク(5がいちばん強い)は、わかれば選んでください。出ない種目は空のままでかまいません。</span>${need}${rows}<button class="btn btn-ghost btn-sm" data-e="add" data-k="${esc(k.id)}" style="align-self:flex-start">＋ ${kindOf(k) === "dbl" ? "組" : "人"}を足す</button></div>`;
+            return `<section class="card en-card en-kid"><div class="card-head"><h2>${esc(k.cat)}</h2>${kidChip(k)}</div><p class="en-sub">${kindOf(k) === "dbl" ? "1行に1組(2人)。" : kindOf(k) === "team" ? "団体戦のメンバーを1行に1人。" : "1行に1人。"}学年とランク(5がいちばん強い)は、わかれば選んでください。出ない種目は空のままでかまいません。</p>${need}<div class="en-rows">${rows}</div><button class="btn btn-sm en-add" data-e="add" data-k="${esc(k.id)}">＋ ${kindOf(k) === "dbl" ? "組" : "人"}を足す</button></section>`;
           })
           .join("");
         const msg = S.err;
-        body_ = `<section class="card">${info}${fld("school", "学校名・チーム名", "text", "例: 青葉台中学校")}${fld("person", "申込の責任者(顧問・監督)", "text", "例: 山田 太郎")}${fld("email", "連絡先のメールアドレス", "email", "例: yamada@example.jp")}<label class="en-f"><span>主催者への連絡(なくてもかまいません)</span><textarea class="input" id="en-note" data-f="note" rows="2" maxlength="500">${esc(S.f.note)}</textarea></label>
-          ${kids}${msg ? `<p class="en-err">${esc(msg)}</p>` : ""}<button class="btn btn-primary en-btn" data-e="next">確かめる</button><p class="faint" style="font-size:.8rem">入れた内容はこの端末に残るので、途中でページを閉じてもまた続けられます。</p></section>`;
+        body_ = `${steps()}${hero}<section class="card en-card"><h2>申し込む学校</h2>${fld("school", "学校名・チーム名", "text", "例: 青葉台中学校", 1)}${fld("person", "申込の責任者(顧問・監督)", "text", "例: 山田 太郎", 1)}${fld("email", "連絡先のメールアドレス", "email", "例: yamada@example.jp", 1)}<label class="en-f"><span>主催者への連絡(なくてもかまいません)</span><textarea class="input" id="en-note" data-f="note" rows="2" maxlength="500">${esc(S.f.note)}</textarea></label></section>
+          ${kids}${msg ? `<p class="en-err">${esc(msg)}</p>` : ""}<div class="en-act"><button class="btn btn-primary en-btn" data-e="next">内容を確かめる</button><p class="en-note">入れた内容はこの端末に残るので、途中でページを閉じてもまた続けられます。</p></div>`;
       }
     }
-    app().innerHTML = `<main class="en-wrap">${head}${body_}</main>`;
+    app().innerHTML = `<main class="en-wrap">${head}${body_}${foot}</main>`;
   }
   function draw() {
     const ae = document.activeElement,
@@ -204,8 +252,12 @@
       const t = ev.target;
       if (t.dataset.x != null) return;
       if (t.dataset.f) S.f[t.dataset.f] = t.value;
-      else if (t.dataset.k != null && t.dataset.j != null) S.rows[t.dataset.k][+t.dataset.i][+t.dataset.j] = t.value;
-      else return;
+      else if (t.dataset.k != null && t.dataset.j != null) {
+        S.rows[t.dataset.k][+t.dataset.i][+t.dataset.j] = t.value;
+        const kid = S.data.kids.find((x) => x.id === t.dataset.k),
+          c = kid && document.getElementById("en-c-" + kid.id);
+        if (c) c.outerHTML = kidChip(kid);
+      } else return;
       S.err = "";
       keep();
     });

@@ -21,7 +21,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(/\?entry=/.test(url) && (await T.$(".tk-entry .en-qr svg")), "主催: 申込のURLとQRができた " + url.replace(/^.*\?/, "?"));
   const A = await ctx.newPage(); A.on("pageerror", (e) => errs.push("申込: " + e.message));
   await A.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8785")); await A.waitForSelector(".en-wrap .en-kid", { timeout: 8000 }).catch(() => {});
-  const kids = await A.$$eval(".en-kid > b", (x) => x.map((y) => y.textContent));
+  const kids = await A.$$eval(".en-kid h2", (x) => x.map((y) => y.textContent));
   ok(kids.join("/") === "男子シングルス/女子ダブルス/男子団体" && !(await A.$("#auth-form")), "申込: ログインなしで種目が出る " + kids.join("/"));
   await A.click('[data-e="next"]'); await A.waitForTimeout(100);
   ok(/学校名・チーム名を入れてください/.test(await A.textContent(".en-wrap")), "申込: 空では進めない");
@@ -41,7 +41,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await A.selectOption(`#en-${ids[0]}-0-0-g`, "中2"); await A.selectOption(`#en-${ids[0]}-0-0-l`, "4");
   await A.click('[data-e="next"]'); await A.waitForTimeout(100);
   const conf = await A.textContent(".en-wrap");
-  ok(/この内容で送ります/.test(conf) && /男子シングルス\(2人\)/.test(conf) && /上田 花子・江口 春子/.test(conf), "申込: 確かめる画面");
+  ok(/この内容で送ります/.test(conf) && /男子シングルス\s*2人/.test(conf) && /上田 花子・江口 春子/.test(conf), "申込: 確かめる画面");
   await A.click('[data-e="send"]'); await A.waitForTimeout(400);
   ok(/申込を受け付けました/.test(await A.textContent(".en-wrap")), "申込: 送れた");
   await A.screenshot({ path: `/tmp/entry-${W}.png` });

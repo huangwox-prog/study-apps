@@ -7409,3 +7409,17 @@ html body .tkp-row {
 .tkd .tkd-sub-row td { font-size: 8pt; }
 .tkd col.c-kind { width: 9%; }
 .tkd col.c-nm { width: 27%; }
+/* 学校ごとの県・地区(大会: 名簿の欄と、種目の選手の画面) */
+.tks-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tks-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 14px; background: var(--surface-soft); }
+.tks-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; align-self: center; }
+.tks-name b { overflow-wrap: anywhere; }
+.tks-name .faint { font-size: 0.8rem; }
+.tks-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tks-f > span { font-size: 0.78rem; font-weight: 650; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.tks-f .chip { font-size: 0.68rem; padding: 1px 7px; }
+.tks-f .input { width: 100%; font-size: 16px; }
+@media (max-width: 560px) {
+  .tks-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tks-name { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; }
+}
