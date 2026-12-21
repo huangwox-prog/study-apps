@@ -120,6 +120,7 @@
     if (done) t.value = m.ct;
     document.querySelectorAll(`input.court-in[data-m="${m.id}"]`).forEach((n) => {
       if (n !== t) n.value = m.ct;
+      n.classList.toggle("ct-long", !!Core.ctCls(m.ct)); // 長い名前は欄を広げる(対戦表と試合カードの両方)
     }); // 対戦表と試合カードの欄をそろえる
     commit();
     if (r) markDup(r);
