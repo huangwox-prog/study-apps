@@ -652,7 +652,14 @@
           const p = pm[i];
           if (p) {
             const sc = (p.school || "").trim() || "(学校なし)";
-            (sch[sc] = sch[sc] || { per: {}, people: new Set() }).people.add(pkey(p));
+            const r = (sch[sc] = sch[sc] || { per: {}, people: new Set() });
+            const k = pkey(p);
+            r.people.add(k);
+            // 名前の一覧: 選手ごとに、どの種目に出るか(ダブルスはペアの相手の名前)
+            const who = ((r.who = r.who || {})[k] = r.who[k] || { name: p.name || "", kana: p.kana || "", grade: p.grade || 0, ev: {} });
+            if (!who.grade && p.grade) who.grade = p.grade;
+            const mate = x.kind === "pair" ? pm[(x.ids || []).find((j) => j !== i)] : null;
+            who.ev[ki] = mate ? { name: mate.name || "", school: (mate.school || "").trim() !== (p.school || "").trim() ? (mate.school || "").trim() : "" } : true;
           }
         });
       });
@@ -662,7 +669,17 @@
     const tot = t.kids.map((e, ki) => names.reduce((s, n) => s + (sch[n].per[ki] || 0), 0));
     return `<div class="pp tk-print">${head(t, "学校ごとの参加者一覧")}<table class="tk-pt tks"><thead><tr><th>学校・チーム</th>${t.kids.map((e) => `<th>${esc(e.cat || e.name)}<small>(${unit(e)})</small></th>`).join("")}<th>選手の数</th></tr></thead><tbody>${names
       .map((n) => `<tr><th>${esc(n)}</th>${t.kids.map((e, ki) => `<td>${sch[n].per[ki] || ""}</td>`).join("")}<td><b>${sch[n].people.size}</b></td></tr>`)
-      .join("")}</tbody><tfoot><tr><th>合計</th>${tot.map((v) => `<td><b>${v}</b></td>`).join("")}<td><b>${names.reduce((s, n) => s + sch[n].people.size, 0)}</b></td></tr></tfoot></table><p class="rs-note">数は、その学校の出場数(シングルス=人、ダブルス=組、団体=チーム)。ダブルスで2校の組は両方の学校に数えます。「選手の数」は、その学校の選手の実人数(かけもちは1人)。</p></div>`;
+      .join("")}</tbody><tfoot><tr><th>合計</th>${tot.map((v) => `<td><b>${v}</b></td>`).join("")}<td><b>${names.reduce((s, n) => s + sch[n].people.size, 0)}</b></td></tr></tfoot></table><p class="rs-note">数は、その学校の出場数(シングルス=人、ダブルス=組、団体=チーム)。ダブルスで2校の組は両方の学校に数えます。「選手の数」は、その学校の選手の実人数(かけもちは1人)。</p>${names.map((n) => whoHTML(t, n, sch[n])).join("")}</div>`;
+  }
+  /* 学校ごとの選手の名前(出る種目に ○、ダブルスはペアの相手の名前) */
+  function whoHTML(t, n, r) {
+    const ps = Object.values(r.who || {}).sort((a, b) => (b.grade || 0) - (a.grade || 0) || (a.kana || a.name).localeCompare(b.kana || b.name, "ja")); // 学年の上から、名前順
+    if (!ps.length) return "";
+    const g = ps.some((p) => p.grade);
+    const cell = (v) => (!v ? "" : v === true ? "○" : `${esc(v.name)}${v.school ? `<small>${esc(v.school)}</small>` : ""}`);
+    return `<div class="tk-who"><h3 class="tk-ph">${esc(n)} <small>${ps.length}人</small></h3><table class="tk-pt tk-pw"><thead><tr><th>名前</th>${g ? "<th>学年</th>" : ""}${t.kids.map((e) => `<th>${esc(e.cat || e.name)}${e.type === "doubles" ? "<small>(ペア)</small>" : ""}</th>`).join("")}</tr></thead><tbody>${ps
+      .map((p) => `<tr><th>${esc(p.name)}</th>${g ? `<td>${esc(Core.gradeLabel(p.grade))}</td>` : ""}${t.kids.map((e, ki) => `<td>${cell(p.ev[ki])}</td>`).join("")}</tr>`)
+      .join("")}</tbody></table></div>`;
   }
   /* リーグ戦の順位表(この実施種目) */
   function leagueHTML(e, t) {

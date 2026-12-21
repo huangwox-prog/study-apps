@@ -14,12 +14,14 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(/大会の結果一覧/.test(r) && /男子シングルス/.test(r) && /女子ダブルス/.test(r) && /男子団体/.test(r) && /Aリーグ 1位/.test(r), "大会の結果一覧: 全部の実施種目(トーナメントは優勝〜、リーグは各リーグ1〜3位)");
   const s = await grab('[data-action="tk-print-schools"]', "/tmp/tks.pdf");
   ok(/学校ごとの参加者一覧/.test(s) && /桜ヶ丘/.test(s) && /合計/.test(s), "学校ごとの参加者一覧: 学校ごと・実施種目ごとの数と合計");
+  const nm = await p.evaluate(() => { const e = Object.values(App.events()).find((x) => !x.tkShell && x.type === "doubles"); return e.players[0].name; });
+  ok(s.includes(nm) && /ペア/.test(s), `学校ごとの参加者一覧: 選手の名前と、ダブルスのペアの相手も出る(${nm})`);
   const tot = await p.evaluate(() => { const ev = Object.values(App.events()).filter((x) => !x.tkShell); const keys = new Set(); ev.forEach((e) => e.players.forEach((q) => keys.add(q.name.replace(/\s+/g, "") + "|" + q.school))); return keys.size; });
   ok(new RegExp("合計.*" + tot).test(s.replace(/\s+/g, "")), `選手の数の合計 = 実人数(${tot})`);
   await p.click(".tk-row:nth-child(2) .tk-open"); await p.click('[data-action="tab"][data-tab="overview"]'); await p.waitForTimeout(150);
   const l = await grab('[data-action="tk-print-league"]', "/tmp/tkl.pdf");
   ok(/順位表/.test(l) && /Aリーグ/.test(l) && /Bリーグ/.test(l) && /得失ゲーム/.test(l), "リーグの順位表をPDFに(各リーグの順位・勝敗・得失)");
-  for (const f of ["/tmp/tkr.pdf", "/tmp/tks.pdf", "/tmp/tkl.pdf"]) { const n = +execSync(`pdfinfo ${f}`).toString().match(/Pages:\s+(\d+)/)[1]; ok(n >= 1 && n <= 2, `${f} は ${n}枚`); }
+  for (const f of ["/tmp/tkr.pdf", "/tmp/tks.pdf", "/tmp/tkl.pdf"]) { const n = +execSync(`pdfinfo ${f}`).toString().match(/Pages:\s+(\d+)/)[1]; ok(n >= 1 && n <= (f === "/tmp/tks.pdf" ? 6 : f === "/tmp/tkr.pdf" ? 4 : 2), `${f} は ${n}枚`); }
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
 })();

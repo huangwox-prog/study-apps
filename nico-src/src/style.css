@@ -6926,6 +6926,11 @@ ruby.nm rt {
 .tkr-p b { min-width: 22mm; }
 .tkr-p small { display: inline; margin-left: 2mm; }
 .tk-ph { font-size: 11pt; margin: 4mm 0 1mm; }
+.tk-who { break-inside: avoid; }
+.tk-pw { margin-top: 1mm; }
+.tk-pw th, .tk-pw td { padding: 1mm 2mm; }
+.tk-pw td { text-align: center; }
+.tk-pw tbody th { font-weight: 700; white-space: nowrap; }
 /* かけもち・試合の進行・受付・まとめて取り込み */
 .busy-chip { display: inline-block; margin: 2px 0 4px; padding: 3px 10px; border-radius: 18px; background: rgba(255, 138, 0, 0.14); color: #b45309; font-size: 0.8rem; font-weight: 700; }
 /* かけもちの知らせは、コート番号の右・試合の上に(コート番号は2段ぶん)。スマホは1列なので横いっぱい */
