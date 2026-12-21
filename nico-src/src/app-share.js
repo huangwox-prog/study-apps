@@ -10,7 +10,9 @@
   const S = { open: false, loading: false, code: null, enabled: true, err: "", big: false, coach: null, coachErr: "" };
   const spaced = (c) => (c ? c.slice(0, 4) + " " + c.slice(4) : "");
   const joinUrl = (c) => location.origin + location.pathname + "?code=" + c;
-  const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c;
+  // 顧問・コーチ用のURLは、LINEで送られて開かれることが多い。LINEの中のブラウザでは印刷・PDFが使えず、ログインも残らないので、
+  // LINEで押したときは Safari・Chrome で開くようにする(openExternalBrowser=1。LINE以外では何もしない。開いたらアドレスから消える)
+  const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c + "&openExternalBrowser=1";
   /* 顧問・コーチ用コードのURL(?coach=)で開いたら覚えておき、ログインしたあとのはじめの画面で、参加の画面を出す */
   try {
     const qc = new URLSearchParams(location.search).get("coach");
