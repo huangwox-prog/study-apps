@@ -18,7 +18,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(await p.evaluate((m) => App.ev().ct["b:" + m] === "3", mid), `${W}: コート番号を入れられる(全角でも)`);
   await p.click(`#bm-${mid} [data-action="llive"]`); await p.waitForTimeout(100);
   ok(await p.$(`#bm-${mid}.is-live`), `${W}: 「試合開始」で試合中になる`);
-  for (const [g, s, v] of [[0, 0, "21"], [0, 1, "15"], [1, 0, "21"], [1, 1, "10"]]) { await p.fill(`#bs-${mid}-${g}-${s}`, v); await p.press(`#bs-${mid}-${g}-${s}`, "Tab"); await p.waitForTimeout(80); }
+  for (const [g, s, v] of [[0, 0, "15"], [0, 1, "9"], [1, 0, "15"], [1, 1, "10"]]) { await p.fill(`#bs-${mid}-${g}-${s}`, v); await p.press(`#bs-${mid}-${g}-${s}`, "Tab"); await p.waitForTimeout(80); }
   const done = await p.evaluate((m) => { const st = Core.bracketState(App.ev()); const n = Core.findNode(st, m); return n.o && n.o.winner === n.a; }, mid);
   ok(done, `${W}: 点数を入れると勝ちが決まって、次の試合に上がる`);
   ok(!(await p.$(`#bm-${mid} [data-action="llive"]`)), `${W}: 終わった試合は「試合開始」が消える`);

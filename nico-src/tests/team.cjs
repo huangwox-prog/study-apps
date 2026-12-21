@@ -32,7 +32,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.selectOption(`#${id} .tm-sub:nth-of-type(1) .tm-ps:nth-of-type(1) select`, { index: 1 }).catch(() => {});
   // 点数: 単1・複1・単2 を左が2-0で勝つ
   const tie = await p.evaluate((cid) => { const n = Core.findNode(Core.bracketState(App.ev()), cid.slice(3)); return { a: n.a, b: n.b }; }, id);
-  for (const i of [0, 1, 2]) for (const [g, x, y] of [[0, 21, 10], [1, 21, 12]]) {
+  for (const i of [0, 1, 2]) for (const [g, x, y] of [[0, 15, 10], [1, 15, 12]]) {
     const k = await p.evaluate(({ a, b }) => Core.keyOf(a, b), tie);
     await p.fill(`#ts-${k}-${i}-${g}-0`, String(x)); await p.press(`#ts-${k}-${i}-${g}-0`, "Tab");
     await p.fill(`#ts-${k}-${i}-${g}-1`, String(y)); await p.press(`#ts-${k}-${i}-${g}-1`, "Tab"); await p.waitForTimeout(60);

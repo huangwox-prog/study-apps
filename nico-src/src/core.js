@@ -538,6 +538,12 @@ const Core = (() => {
       }
       pa += x;
       pb += y;
+      // 打ちかけ(11-8)や終わり方がおかしい点数(15-14)のゲームは、どちらの取ったゲームにも数えない(後ろのゲームも数えない)。
+      // 団体戦の対戦そのもの(1つ1つが中の試合の勝ち数)は点数ではないので、今までどおり
+      if (seq && !gameDone(e, x, y)) {
+        stop = true;
+        return;
+      }
       if (x > y) ga++;
       else if (y > x) gb++;
       if (seq && (ga >= need || gb >= need)) stop = true;
@@ -623,8 +629,9 @@ const Core = (() => {
       if (x == null && y == null) continue;
       if (ga >= need || gb >= need) return true;
       if (x != null && y != null) {
+        if (!gameDone(e, x, y)) return false;
         if (x > y) ga++;
-        else if (y > x) gb++;
+        else gb++;
       }
     }
     return false;
@@ -642,6 +649,10 @@ const Core = (() => {
     if (w > t && w < cap) return w - l !== 2;
     if (w === cap) return !(l === cap - 1 || l === cap - 2);
     return true;
+  }
+  /* 大会のゲームが終わっているか: 設定の点数に届いていて、終わり方がおかしくない */
+  function gameDone(e, x, y) {
+    return x != null && y != null && x !== y && Math.max(x, y) >= e.points && !gameWarn(e, x, y);
   }
   /* 入力できる点数の上限(21点なら30) */
   const scoreCap = (e) => (e.noDeuce ? e.points : e.points === 21 ? 30 : e.points === 15 ? 21 : 15);
