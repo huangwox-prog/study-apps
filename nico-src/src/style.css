@@ -1371,6 +1371,15 @@ details summary:hover {
 details[open] > summary {
   margin-bottom: 12px;
 }
+.seed-max {
+  margin-left: 10px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+.seed-lead {
+  margin: 0.2rem 0 0.3rem;
+}
 .seed-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
