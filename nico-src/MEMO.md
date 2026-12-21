@@ -452,3 +452,8 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 課金の戻り先 APP_URL(Supabase の Secrets)はまだ前のアドレス。本番課金を始める前に https://nico-system.com/ に変える
 - 規約ページ(study-apps/loveall/)は前のアドレスのまま
 - テスト: tests/moveto.cjs(2つのアドレスを本番どおりに並べて、Chromium と WebKit で通しで確認)
+
+## 紹介ページの作り直し(2026-12-21)
+- `study-apps/loveall/index.html` を大会運営入りに作り直した。セクションのid(practice・prio・student・stats・tournament・trust・price)とリンク先(../nico/・code/・規約など)は前のまま。
+- 大会運営の画面写真は `loveall/tk-*.png`(nico-system.com の「大会運営の見本」から撮影。架空の学校名)。大会運営の画面を変えたら撮り直す。
+- 動き: スクロールで出てくる(.rv、IntersectionObserver)、大会運営の画面は4枚を自動で切り替え(押すと止まる)。prefers-reduced-motion では動かさない。JSがなくても全部見える。iPad で重くならないよう backdrop-filter と filter:blur は使わない。

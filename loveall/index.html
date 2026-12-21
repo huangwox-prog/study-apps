@@ -2,306 +2,493 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Crect width='52' height='52' rx='13' fill='%233046e8'/%3E%3Cg transform='rotate%28-12 26 46%29 translate%287 0%29'%3E%3Cpath d='M3 2h34l-9 26H12z' fill='%23fff' opacity='.45'/%3E%3Cpath d='M11 27h18' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='38' r='12' fill='%23fff'/%3E%3Ccircle cx='15.6' cy='35.5' r='2' fill='%233046e8'/%3E%3Ccircle cx='24.4' cy='35.5' r='2' fill='%233046e8'/%3E%3Cpath d='M14 40.5c2.6 3.6 9.4 3.6 12 0' stroke='%233046e8' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/svg%3E">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>にこシステム｜バドミントン対戦表メーカー - 練習試合・合同練習の組み合わせを自動作成</title>
-<meta name="description" content="バドミントン部の顧問・コーチ向けWebアプリ。名簿を入れれば、ランクが近く・他校と当たり・同じ相手が続かない練習試合の組み合わせを回転ごとに自動作成。リーグ戦・トーナメント、成績集計、Excelへのコピーと印刷にも対応。インストール不要で、PCとスマホで同じデータを使えます。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>にこシステム｜バドミントン対戦表メーカー - 練習試合の組み合わせから大会運営まで</title>
+<meta name="description" content="バドミントン部の顧問・コーチ向けWebアプリ。練習試合・合同練習の組み合わせを、ランクと学校を見て回転ごとに自動作成。大会運営では、種目ごとのリーグ戦・トーナメント、シード、団体戦、試合の進行、審判用紙の印刷、結果の集計までできます。インストール不要で、iPad・スマホ・PCで使えます。">
+<meta name="theme-color" content="#3046e8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
 <link rel="canonical" href="https://huangwox-prog.github.io/study-apps/loveall/">
 <meta property="og:title" content="にこシステム｜バドミントン対戦表メーカー">
-<meta property="og:description" content="合同練習・練習試合の組み合わせを、ランクと学校を見て自動で。顧問・コーチの段取りを減らすWebアプリ。">
+<meta property="og:description" content="練習試合の組み合わせから大会運営まで。顧問・コーチの段取りを減らすWebアプリ。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://huangwox-prog.github.io/study-apps/loveall/">
 <meta property="og:image" content="https://huangwox-prog.github.io/study-apps/loveall/shot-rounds.png">
 <meta property="og:site_name" content="にこシステム">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"にこシステム","alternateName":"にこシステム バドミントン対戦表メーカー","url":"https://huangwox-prog.github.io/study-apps/loveall/","applicationCategory":"SportsApplication","operatingSystem":"Web","inLanguage":"ja","description":"バドミントンの合同練習・練習試合・リーグ戦・トーナメントの対戦表を自動で作るWebアプリ。","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
+{"@context":"https://schema.org","@type":"WebApplication","name":"にこシステム","alternateName":"にこシステム バドミントン対戦表メーカー","url":"https://huangwox-prog.github.io/study-apps/loveall/","applicationCategory":"SportsApplication","operatingSystem":"Web","inLanguage":"ja","description":"バドミントンの合同練習・練習試合の組み合わせと、大会運営(リーグ戦・トーナメント・団体戦・審判用紙・結果の集計)を自動で行うWebアプリ。","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
 </script>
 <style>
-:root{--bg:#f1f0ec;--paper:#fbfaf7;--ink:#111216;--sub:#4a4c54;--faint:#6b6d76;--line:rgba(17,18,22,.14);--blue:#3046e8;--blue-d:#2235c4;--pad:clamp(20px,5vw,72px);--font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,sans-serif}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.8;-webkit-font-smoothing:antialiased}
+:root{--bg:#f1f0ec;--paper:#fbfaf7;--ink:#0f1014;--ink2:#17181e;--sub:#4a4c54;--faint:#6b6d76;--line:rgba(17,18,22,.12);--blue:#3046e8;--blue-d:#2235c4;--vio:#7c4dff;--teal:#0f9d8a;--pad:clamp(20px,5vw,72px);--font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,sans-serif;--round:"M PLUS Rounded 1c",var(--font);--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.8;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
 img{max-width:100%;height:auto;display:block}
-.in{max-width:1440px;margin:0 auto;padding:0 var(--pad)}
-header.top{position:sticky;top:0;z-index:10;background:rgba(241,240,236,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:clamp(72px,7vw,104px)}
-.logo{display:flex;align-items:center;text-decoration:none;flex-shrink:0}
-.logo svg{height:clamp(46px,4.6vw,72px)!important}
-.nav{display:flex;align-items:center;gap:22px;font-size:.98rem}
-.nav a.t{text-decoration:none;color:var(--sub)}
-.nav a.t:hover{color:var(--ink)}
-@media(max-width:820px){.nav a.t{display:none}}
-@media(max-width:480px){.logo svg{height:38px!important}.nav{gap:6px}.btn.sm{padding:7px 10px;font-size:.8rem}}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);white-space:nowrap;font-size:.98rem}
-.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn.main:hover{background:var(--blue-d)}
-.btn.sm{padding:8px 14px;font-size:.88rem}
+.in{max-width:1280px;margin:0 auto;padding:0 var(--pad)}
+h1,h2,h3{word-break:auto-phrase;text-wrap:balance}
+h1,h2{font-family:var(--round);font-weight:800;letter-spacing:.02em}
+h2{font-size:clamp(1.55rem,1.05rem + 1.9vw,2.6rem);line-height:1.38;margin:0 0 14px}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:800;letter-spacing:.12em;color:var(--blue);margin:0 0 12px}
+.kick::before{content:"";width:22px;height:2px;border-radius:2px;background:currentColor}
+.lead{color:var(--sub);font-size:clamp(1rem,.95rem + .3vw,1.12rem);max-width:36em;margin:0}
 
-/* hero */
-.hero{padding:clamp(28px,4vw,56px) 0 clamp(40px,5vw,72px);border-bottom:1px solid var(--line)}
-.hero .in{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,7fr);gap:clamp(28px,4vw,56px) clamp(28px,5vw,80px);align-items:center}
-@media(max-width:900px){.hero .in{grid-template-columns:1fr}}
-.tag{font-size:.85rem;font-weight:700;color:var(--blue);margin:0 0 18px}
-.hero h1{font-size:clamp(1.8rem,.4rem + 3.2vw,3.3rem);line-height:1.3;letter-spacing:.02em;margin:0 0 24px;font-weight:800}
-.hero h1{margin:0 0 22px!important;font-size:clamp(1.8rem,.6rem + 2.4vw,2.9rem)}
-.hero h1 s{text-decoration-thickness:.09em;text-decoration-color:var(--blue)}
-.hero .lead{color:var(--sub);font-size:clamp(1rem,.95rem + .3vw,1.15rem);margin:0 0 32px;max-width:34em}
-.hero .acts{display:flex;gap:12px;flex-wrap:wrap}
-.hero .made{margin:28px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:.92rem;color:var(--sub)}
-/* 横長でも高さの低い画面(ノートPC・拡大表示)でも、最初の画面に見出し〜ボタンが収まるように、高さに合わせて縮める */
-@media (min-width:901px){
-  .hero{padding-top:min(clamp(28px,4vw,56px),4vh)}
-  .hero .tag{margin-bottom:min(18px,1.6vh)}
-  .hero h1{font-size:min(clamp(1.8rem,.6rem + 2.4vw,2.9rem),6.2vh)!important;margin-bottom:min(22px,2.2vh)!important}
-  .hero .lead{font-size:min(clamp(1rem,.95rem + .3vw,1.15rem),2.3vh);line-height:1.75;margin-bottom:min(32px,3vh)}
-  .hero .acts .btn{padding:min(12px,1.4vh) 20px}
-  .hero .made{margin-top:min(28px,2.6vh);padding-top:min(18px,1.8vh)}
-}
-.stage{position:relative;padding-bottom:6%}
-.stage .pc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(0,0,0,.28)}
-.stage .ph{position:absolute;right:-2%;bottom:0;width:24%;aspect-ratio:390/844;border:6px solid #111216;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 24px 40px -18px rgba(0,0,0,.4)}
-@media(max-width:600px){.stage .ph{display:none}}
+/* 上のバー(iPad で重くならないよう、ぼかしは使わない) */
+header.top{position:sticky;top:0;z-index:20;background:rgba(241,240,236,.96);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+header.top.sc{border-bottom-color:var(--line);box-shadow:0 10px 30px -24px rgba(0,0,0,.35)}
+header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:clamp(64px,6.4vw,88px)}
+.logo{display:flex;align-items:center;text-decoration:none;flex-shrink:0;color:var(--blue)}
+.logo svg{height:clamp(40px,4vw,60px);width:auto;display:block}
+.nav{display:flex;align-items:center;gap:20px;font-size:.95rem}
+.nav a.t{text-decoration:none;color:var(--sub);position:relative}
+.nav a.t::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--blue);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.nav a.t:hover{color:var(--ink)}.nav a.t:hover::after{transform:scaleX(1)}
+@media(max-width:980px){.nav a.t{display:none}}
+@media(max-width:480px){.logo svg{height:34px}.nav{gap:6px}.btn.sm{padding:7px 10px;font-size:.8rem}}
+.bar{position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:linear-gradient(90deg,var(--blue),var(--vio),var(--teal));transform:scaleX(0);transform-origin:left}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);white-space:nowrap;font-size:.98rem;transition:transform .2s var(--ease),background .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 10px 24px -12px rgba(48,70,232,.8)}
+.btn.main:hover{background:var(--blue-d);transform:translateY(-2px)}
+.btn .ar{transition:transform .2s var(--ease)}.btn:hover .ar{transform:translateX(3px)}
+.btn.sm{padding:8px 14px;font-size:.86rem}
 
-/* before / after */
-.ba{background:var(--paper);padding:clamp(48px,7vw,96px) 0;border-bottom:1px solid var(--line)}
-h1,h2{word-break:auto-phrase;text-wrap:balance}
-h2{font-size:clamp(1.5rem,1.1rem + 1.6vw,2.4rem);line-height:1.4;letter-spacing:.02em;margin:0 0 12px;font-weight:800}
-/* 見出しは丸ゴシック(部活のプリントのようなやわらかさ)。読めないときは今までのゴシック */
-.hero h1,h2{font-family:"M PLUS Rounded 1c",var(--font)}
-.hero h1{word-break:keep-all;overflow-wrap:anywhere}
-.ba .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:32px;border-top:2px solid var(--ink)}
-.ba .row{display:contents}
-.ba .c{padding:18px 20px 18px 0;border-bottom:1px solid var(--line)}
-.ba .c+.c{padding-left:20px;border-left:1px solid var(--line)}
-.ba .h{font-size:.82rem;font-weight:800;color:var(--faint);padding-top:14px;padding-bottom:10px}
-.ba .h.n{color:var(--blue)}
-.ba .c.now{font-weight:700}
-@media(max-width:640px){.ba .c{font-size:.92rem}}
+/* はじめの画面 */
+.hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,72px) 0 clamp(56px,7vw,96px)}
+.aur{position:absolute;inset:-20% -10% auto;height:120%;pointer-events:none;z-index:0}
+.aur i{position:absolute;border-radius:50%;opacity:.55;will-change:transform}
+.aur i:nth-child(1){width:46vw;height:46vw;left:48%;top:-6%;background:radial-gradient(circle,rgba(48,70,232,.42),rgba(48,70,232,0) 68%);animation:f1 16s ease-in-out infinite alternate}
+.aur i:nth-child(2){width:38vw;height:38vw;left:70%;top:24%;background:radial-gradient(circle,rgba(124,77,255,.34),rgba(124,77,255,0) 68%);animation:f2 19s ease-in-out infinite alternate}
+.aur i:nth-child(3){width:34vw;height:34vw;left:30%;top:40%;background:radial-gradient(circle,rgba(15,157,138,.26),rgba(15,157,138,0) 68%);animation:f1 22s ease-in-out infinite alternate-reverse}
+@keyframes f1{to{transform:translate3d(-6vw,4vw,0) scale(1.12)}}
+@keyframes f2{to{transform:translate3d(5vw,-5vw,0) scale(.9)}}
+.hero .in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,4vw,64px);align-items:center}
+@media(max-width:960px){.hero .in{grid-template-columns:1fr}}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:.82rem;font-weight:700;color:var(--sub);margin:0 0 20px;text-decoration:none;box-shadow:0 6px 18px -12px rgba(0,0,0,.25)}
+.pill b{background:var(--blue);color:#fff;border-radius:999px;padding:2px 9px;font-size:.74rem;letter-spacing:.06em}
+.hero h1{font-size:clamp(2rem,.9rem + 3.4vw,3.5rem);line-height:1.28;margin:0 0 22px;word-break:keep-all;overflow-wrap:anywhere}
+.hero h1 .w{display:inline-block}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--blue),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{margin-bottom:30px}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0;padding:0;list-style:none}
+.chips li{font-size:.84rem;font-weight:700;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.7);border:1px solid var(--line);color:var(--sub)}
+.chips li::before{content:"✓";color:var(--teal);margin-right:6px}
+/* 画面写真の舞台 */
+.stage{position:relative;padding:0 6% 9% 0}
+.win{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 40px 80px -40px rgba(20,24,60,.45),0 2px 6px rgba(0,0,0,.04)}
+.win .chrome{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:#f4f3ef;border-bottom:1px solid var(--line)}
+.win .chrome i{width:9px;height:9px;border-radius:50%;background:#d9d7d0}
+.win .chrome span{margin-left:10px;flex:1;max-width:260px;height:16px;border-radius:6px;background:#fff;border:1px solid var(--line);font-size:10px;line-height:15px;color:var(--faint);padding:0 8px;overflow:hidden;white-space:nowrap}
+.stage .win{transform:perspective(1600px) rotateY(-7deg) rotateX(3deg);transform-origin:left center}
+.stage .ph{position:absolute;right:0;bottom:0;width:27%;aspect-ratio:390/844;border:6px solid #111216;border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 30px 50px -20px rgba(0,0,0,.5);animation:bob 6s ease-in-out infinite}
+.stage .ph img{width:100%;height:100%;object-fit:cover;object-position:top}
+.stage .tag2{position:absolute;left:-3%;bottom:4%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:.82rem;font-weight:700;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);animation:bob 7s ease-in-out -2s infinite}
+.stage .tag2 .dot{width:9px;height:9px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 0 rgba(53,208,127,.6);animation:ping 1.8s infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes ping{70%{box-shadow:0 0 0 10px rgba(53,208,127,0)}100%{box-shadow:0 0 0 0 rgba(53,208,127,0)}}
+@media(max-width:600px){.stage{padding:0 0 10% 0}.stage .ph{width:30%;right:-2%}.stage .win{transform:none}.stage .tag2{left:2%;font-size:.76rem}}
 
-/* features */
-.feat{padding:clamp(56px,8vw,112px) 0;border-bottom:1px solid var(--line)}
-.feat:nth-of-type(even){background:var(--paper)}
+/* 流れる帯 */
+.ticker{background:var(--ink);color:#e9e8e3;overflow:hidden;white-space:nowrap;border-block:1px solid #000}
+.ticker .tr{display:inline-flex;gap:0;animation:tick 38s linear infinite;padding:14px 0}
+.ticker span{font-weight:700;font-size:.95rem;padding:0 26px;position:relative}
+.ticker span::after{content:"";position:absolute;right:-3px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--blue)}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* 2つの使い方 */
+.modes{padding:clamp(56px,8vw,112px) 0 clamp(28px,4vw,48px)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px);margin-top:30px}
+@media(max-width:760px){.mgrid{grid-template-columns:1fr}}
+.mode{position:relative;display:flex;flex-direction:column;gap:10px;padding:clamp(22px,3vw,34px);border-radius:22px;text-decoration:none;background:#fff;border:1px solid var(--line);overflow:hidden;transition:transform .35s var(--ease),box-shadow .35s}
+.mode:hover{transform:translateY(-4px);box-shadow:0 30px 60px -36px rgba(20,24,60,.5)}
+.mode .ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:#e9ecfd;margin-bottom:6px}
+.mode.b .ic{background:#dff3ef}
+.mode h3{margin:0;font-family:var(--round);font-size:clamp(1.3rem,1rem + 1vw,1.8rem)}
+.mode p{margin:0;color:var(--sub)}
+.mode .go{margin-top:auto;padding-top:8px;font-weight:800;color:var(--blue)}
+.mode.b .go{color:var(--teal)}
+.mode .new{position:absolute;top:20px;right:20px;font-size:.72rem;font-weight:800;letter-spacing:.1em;padding:4px 10px;border-radius:999px;background:var(--teal);color:#fff}
+
+/* これまで / にこシステムなら */
+.ba{padding:clamp(40px,6vw,80px) 0 clamp(56px,8vw,104px)}
+.bag{display:grid;gap:10px;margin-top:28px}
+.bar2{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;gap:10px}
+.bar2 .o,.bar2 .n{padding:16px 20px;border-radius:14px;font-size:.96rem;line-height:1.6}
+.bar2 .o{background:rgba(255,255,255,.55);color:var(--faint);border:1px dashed rgba(17,18,22,.2)}
+.bar2 .n{background:#fff;font-weight:700;border:1px solid var(--line);box-shadow:0 14px 30px -26px rgba(0,0,0,.5)}
+.bar2 .n::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:10px;vertical-align:2px}
+.bar2 .x{display:grid;place-items:center;color:var(--blue);font-weight:800}
+.bah{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;font-size:.8rem;font-weight:800;letter-spacing:.1em;color:var(--faint)}
+.bah .n{color:var(--blue)}
+@media(max-width:700px){.bar2,.bah{grid-template-columns:1fr}.bar2 .x{transform:rotate(90deg);height:18px}.bah span:nth-child(2),.bah .n{display:none}}
+
+/* 練習試合の機能 */
+.sec-h{padding:clamp(56px,8vw,104px) 0 0}
+.feat{padding:clamp(40px,6vw,80px) 0}
 .feat .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,3vw,40px) clamp(28px,5vw,80px);align-items:center}
 .feat.rev .in{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
 .feat.rev .txt{order:2}
 @media(max-width:900px){.feat .in,.feat.rev .in{grid-template-columns:1fr}.feat.rev .txt{order:0}}
-.feat .fh{grid-column:1/-1;order:-1}
-.feat .fh h2{margin:0}
-.feat .no{font-size:.85rem;font-weight:800;color:var(--blue);margin:0 0 10px}
+.feat .no{display:inline-flex;align-items:center;gap:10px;font-size:.82rem;font-weight:800;color:var(--blue);margin:0 0 10px;letter-spacing:.08em}
+.feat .no i{font-style:normal;font-family:var(--round);font-size:1.6rem;line-height:1;color:transparent;-webkit-text-stroke:1.2px var(--blue)}
+.feat h2{font-size:clamp(1.4rem,1rem + 1.5vw,2.1rem)}
 .feat p{color:var(--sub);margin:0 0 14px;max-width:34em}
-.feat ul{margin:18px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.feat li{padding:10px 0;border-bottom:1px solid var(--line);font-size:.95rem}
-.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 24px 50px -30px rgba(0,0,0,.25);margin:0}
-.shot figcaption{font-size:.85rem;color:var(--faint);padding:10px 14px;border-top:1px solid var(--line);background:#fff}
-.phones{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,3vw,36px);max-width:620px;margin:0 auto}
+.feat ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.feat li{padding:10px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:.95rem;display:flex;gap:10px;align-items:flex-start}
+.feat li b{font-family:var(--round);color:var(--blue);min-width:1.2em}
+.shot{margin:0;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 34px 70px -40px rgba(20,24,60,.45);transition:transform .5s var(--ease)}
+.shot:hover{transform:translateY(-4px)}
+.shot figcaption{font-size:.84rem;color:var(--faint);padding:10px 16px;border-top:1px solid var(--line);background:#fff}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,3vw,36px);max-width:560px;margin:0 auto}
 .phones figure{margin:0}
-.phones figcaption{text-align:center;font-size:.85rem;color:var(--faint);margin-top:10px}
-.phone{aspect-ratio:390/844;margin:0 auto;border:7px solid #111216;border-radius:26px;overflow:hidden;background:#fff}
-.bracket{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:.82rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
-.bracket .r{display:flex;flex-direction:column;justify-content:space-around;gap:6px}
-.bracket .s{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bracket .s b{color:var(--blue);margin-right:6px}
-.bracket .s.e{opacity:.45}
-.bracket .s.w{border-color:var(--blue);background:#eef0fe;font-weight:700}
+.phones figure:nth-child(2){margin-top:12%}
+.phones figcaption{text-align:center;font-size:.84rem;color:var(--faint);margin-top:12px}
+.phone{aspect-ratio:390/844;margin:0 auto;border:7px solid #111216;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 30px 50px -28px rgba(0,0,0,.55)}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top}
 
-/* story */
-.story{background:var(--ink);color:#f1f0ec;padding:clamp(56px,8vw,112px) 0}
-.story .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px)}
+/* 大会運営(暗い面) */
+.tk{position:relative;background:var(--ink);color:#f1f0ec;padding:clamp(64px,9vw,128px) 0;overflow:hidden;border-radius:clamp(24px,4vw,48px) clamp(24px,4vw,48px) 0 0;margin-top:clamp(24px,4vw,48px)}
+.tk::before{content:"";position:absolute;left:50%;top:-30%;width:120vw;height:70%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(48,70,232,.45),rgba(124,77,255,.18) 55%,rgba(0,0,0,0) 100%);pointer-events:none}
+.tk .in{position:relative}
+.tk .kick{color:#8fa0ff}
+.tk h2{color:#fff;font-size:clamp(1.8rem,1.1rem + 2.6vw,3.2rem)}
+.tk .lead{color:rgba(241,240,236,.72)}
+.tk-top{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,60px);align-items:end}
+@media(max-width:900px){.tk-top{grid-template-columns:1fr}}
+.nums{display:flex;gap:clamp(18px,3vw,40px);flex-wrap:wrap}
+.nums div{display:flex;flex-direction:column}
+.nums b{font-family:var(--round);font-size:clamp(2.2rem,1.4rem + 2.6vw,3.6rem);line-height:1.05;background:linear-gradient(180deg,#fff,#a9b4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nums span{font-size:.82rem;color:rgba(241,240,236,.6);font-weight:700}
+.nums small{display:block;width:100%;font-size:.78rem;color:rgba(241,240,236,.45);margin-top:6px}
+/* 画面の切り替え */
+.show{margin-top:clamp(32px,5vw,56px)}
+.tabs{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 14px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{position:relative;flex:0 0 auto;font:inherit;font-weight:700;font-size:.92rem;color:rgba(241,240,236,.7);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:10px 18px;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:color .2s,background .2s,border-color .2s}
+.tabs button:hover{color:#fff}
+.tabs button[aria-selected=true]{color:var(--ink);background:#fff;border-color:#fff}
+.tabs button .pg{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--blue);transform:scaleX(0);transform-origin:left}
+.tabs button[aria-selected=true] .pg.run{animation:pg var(--dur,6s) linear forwards}
+@keyframes pg{to{transform:scaleX(1)}}
+.view{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(20px,3vw,40px);align-items:center}
+@media(max-width:900px){.view{grid-template-columns:1fr}}
+.frames{position:relative;display:grid}
+.frames .fr{grid-area:1/1;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.08);opacity:0;transform:translateY(14px) scale(.985);transition:opacity .5s var(--ease),transform .6s var(--ease);visibility:hidden;align-self:start}
+.frames .fr.on{opacity:1;transform:none;visibility:visible}
+.frames .fr img{width:100%}
+.cap h3{font-family:var(--round);font-size:clamp(1.25rem,1rem + .9vw,1.7rem);margin:0 0 10px;color:#fff;line-height:1.45}
+.cap p{margin:0 0 14px;color:rgba(241,240,236,.72)}
+.cap ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.cap li{font-size:.92rem;padding-left:22px;position:relative;color:rgba(241,240,236,.86)}
+.cap li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--blue),var(--vio))}
+.caps{display:grid}.caps .cap{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .4s}.caps .cap.on{opacity:1;visibility:visible}
+/* 大会の流れ */
+.flow{margin-top:clamp(56px,8vw,96px)}
+.flow h3,.fg-h{font-family:var(--round);font-size:clamp(1.2rem,1rem + .8vw,1.6rem);margin:0 0 6px;color:#fff}
+.flow>p,.fg-p{margin:0;color:rgba(241,240,236,.6);font-size:.92rem}
+.steps6{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:28px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps6::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:rgba(255,255,255,.12)}
+.steps6::after{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:linear-gradient(90deg,var(--blue),var(--vio),var(--teal));transform:scaleX(0);transform-origin:left;transition:transform 1.6s var(--ease) .2s}
+.steps6.in::after{transform:scaleX(1)}
+.steps6 li{position:relative;counter-increment:s}
+.steps6 li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink2);border:2px solid rgba(255,255,255,.2);font-family:var(--round);font-weight:800;color:#fff;position:relative;z-index:1;margin-bottom:14px;transition:border-color .4s,background .4s}
+.steps6.in li::before{border-color:#8fa0ff;background:#1b1f45}
+.steps6 b{display:block;color:#fff;font-size:1rem;margin-bottom:4px}
+.steps6 span{display:block;font-size:.86rem;color:rgba(241,240,236,.62);line-height:1.65}
+@media(max-width:1000px){.steps6{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}.steps6::before,.steps6::after{display:none}}
+@media(max-width:560px){.steps6{grid-template-columns:1fr}.steps6 li{display:grid;grid-template-columns:44px 1fr;column-gap:14px}.steps6 li::before{grid-row:span 2;margin:0}}
+/* 機能のタイル */
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:26px}
+@media(max-width:900px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.fgrid{grid-template-columns:1fr}}
+.tile{position:relative;padding:20px 20px 22px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden;transition:border-color .3s,background .3s,transform .3s var(--ease)}
+.tile:hover{border-color:rgba(143,160,255,.6);background:rgba(255,255,255,.07);transform:translateY(-3px)}
+.tile::after{content:"";position:absolute;inset:auto -40% -60% auto;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(48,70,232,.35),rgba(48,70,232,0) 70%);opacity:0;transition:opacity .4s}
+.tile:hover::after{opacity:1}
+.tile svg{display:block;margin-bottom:12px}
+.tile b{display:block;color:#fff;font-size:1.02rem;margin-bottom:4px}
+.tile span{font-size:.9rem;color:rgba(241,240,236,.66);line-height:1.7}
+.tk .acts{margin-top:clamp(36px,5vw,56px)}
+.tk .btn{border-color:rgba(255,255,255,.5);color:#fff}
+.tk .btn.main{border-color:var(--blue)}
+
+/* 作っている人 */
+.story{background:var(--ink2);color:#f1f0ec;padding:clamp(56px,8vw,112px) 0}
+.story .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);row-gap:8px}
 @media(max-width:900px){.story .in{grid-template-columns:1fr}}
 .story p{color:rgba(241,240,236,.78);margin:16px 0 0}
-.story h2{margin:0}
+.story h2{margin:0;color:#fff}
 .story .sh{grid-column:1/-1}
-.story .in{row-gap:8px}
 .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:560px){.notes{grid-template-columns:1fr}}
-.note{background:#fbfaf7;color:var(--ink);padding:18px 18px 22px;font-size:.95rem;line-height:1.6;transform:rotate(-.6deg);box-shadow:0 10px 20px -12px rgba(0,0,0,.6)}
-.note:nth-child(2n){transform:rotate(.7deg)}
+.note{background:#fbfaf7;color:var(--ink);padding:18px 18px 22px;font-size:.95rem;line-height:1.6;transform:rotate(-.8deg);box-shadow:0 10px 20px -12px rgba(0,0,0,.6);transition:transform .3s var(--ease)}
+.note:nth-child(2n){transform:rotate(.8deg)}
+.note:hover{transform:rotate(0) translateY(-3px)}
 .note small{display:block;color:var(--faint);font-size:.78rem;margin-bottom:6px}
 
-/* steps, price, faq */
-.blk{padding:clamp(48px,7vw,96px) 0;border-bottom:1px solid var(--line)}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px;border-top:2px solid var(--ink)}
+/* そのほか */
+.blk{padding:clamp(56px,8vw,104px) 0;border-bottom:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
 @media(max-width:760px){.steps{grid-template-columns:1fr}}
-.steps div{padding:18px 20px 18px 0;border-bottom:1px solid var(--line)}
-.steps div+div{padding-left:20px;border-left:1px solid var(--line)}
-@media(max-width:760px){.steps div+div{padding-left:0;border-left:0}}
+.steps div{padding:22px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.steps i{display:block;font-style:normal;font-family:var(--round);font-size:2.2rem;line-height:1;color:transparent;-webkit-text-stroke:1.2px var(--blue);margin-bottom:10px}
 .steps b{display:block;font-size:1.05rem;margin-bottom:4px}
 .steps span{color:var(--sub);font-size:.95rem}
+.trust{background:var(--paper)}
+.trust .tl{color:var(--sub);margin:8px 0 0}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+@media(max-width:900px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tgrid{grid-template-columns:1fr}}
+.tgrid>div{display:flex;flex-direction:column;gap:8px;padding:22px 22px 26px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.tgrid b{font-size:1.05rem}
+.tgrid span{color:var(--sub);font-size:.93rem;line-height:1.8}
 .two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px)}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
-.price b{font-size:2.2rem;letter-spacing:-.02em;display:block;line-height:1.3}
+.price{align-self:start;padding:28px;border-radius:22px;background:#fff;border:1px solid var(--line)}
+.price h2{margin-bottom:6px}
+.price b{font-family:var(--round);font-size:2.4rem;letter-spacing:-.01em;display:block;line-height:1.3;background:linear-gradient(90deg,var(--blue),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent}
 .price p{color:var(--sub);margin:8px 0 0}
 details{border-bottom:1px solid var(--line);padding:16px 0}
 details:first-of-type{border-top:2px solid var(--ink)}
-summary{font-weight:700;cursor:pointer}
+summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-weight:400;font-size:1.4rem;line-height:1;color:var(--blue);transition:transform .3s var(--ease)}
+details[open] summary::after{transform:rotate(45deg)}
 details p{margin:8px 0 0;color:var(--sub)}
-.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-top:24px}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
 @media(max-width:760px){.reads{grid-template-columns:1fr}}
-.reads a{text-decoration:none;padding:16px 20px 16px 0;border-bottom:1px solid var(--line)}
-.reads a+a{padding-left:20px;border-left:1px solid var(--line)}
-@media(max-width:760px){.reads a+a{padding-left:0;border-left:0}}
+.reads a{text-decoration:none;padding:20px;border-radius:18px;background:#fff;border:1px solid var(--line);transition:transform .3s var(--ease),box-shadow .3s}
+.reads a:hover{transform:translateY(-3px);box-shadow:0 20px 40px -30px rgba(0,0,0,.5)}
 .reads a b{display:block}
 .reads a span{color:var(--sub);font-size:.92rem}
-.trust{background:var(--paper)}
-.trust .tg{margin:0 0 10px;font-size:.85rem;font-weight:800;color:var(--blue)}
-.trust .tl{color:var(--sub);margin:8px 0 0}
-.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px;border-top:2px solid var(--ink)}
-@media(max-width:900px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.tgrid{grid-template-columns:1fr}}
-.tgrid>div{display:flex;flex-direction:column;gap:8px;padding:22px 22px 26px 0;border-bottom:1px solid var(--line)}
-.tgrid>div:not(:nth-child(3n+1)){padding-left:22px;border-left:1px solid var(--line)}
-@media(max-width:900px){.tgrid>div{padding-left:0!important;border-left:0!important}.tgrid>div:nth-child(2n){padding-left:22px!important;border-left:1px solid var(--line)!important}}
-@media(max-width:600px){.tgrid>div:nth-child(2n){padding-left:0!important;border-left:0!important}}
-.tgrid b{font-size:1.05rem}
-.tgrid span{color:var(--sub);font-size:.93rem;line-height:1.8}
-.end{background:var(--blue);color:#fff;padding:clamp(48px,7vw,88px) 0}
-.end .in{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
-.end h2{margin:0}
+.end{position:relative;overflow:hidden;background:var(--blue);color:#fff;padding:clamp(56px,8vw,104px) 0}
+.end::before{content:"";position:absolute;right:-10%;top:-60%;width:60vw;height:60vw;border-radius:50%;background:radial-gradient(circle,rgba(124,77,255,.55),rgba(124,77,255,0) 65%);animation:f1 14s ease-in-out infinite alternate}
+.end .in{position:relative;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.end h2{margin:0;color:#fff}
 .end .btn{border-color:#fff;color:#fff}
 .end .btn.w{background:#fff;color:var(--blue)}
 footer{color:var(--faint);font-size:.85rem;padding:32px 0 48px}
 footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
 footer p{margin:0}
 footer a{color:var(--faint)}
+
+/* スクロールで出てくる動き(JSがあるときだけ隠す。JSがなくても全部見える) */
+.js .rv{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.js .rv.l{transform:translateX(-32px)}.js .rv.r{transform:translateX(32px)}.js .rv.z{transform:scale(.96)}
+.js .rv.in{opacity:1;transform:none}
+.js .rv.d1{transition-delay:.08s}.js .rv.d2{transition-delay:.16s}.js .rv.d3{transition-delay:.24s}.js .rv.d4{transition-delay:.32s}.js .rv.d5{transition-delay:.4s}
+.js .hero h1 .w{opacity:0;transform:translateY(.5em);animation:up .9s var(--ease) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv,.js .hero h1 .w{opacity:1!important;transform:none!important}.ticker .tr{transform:none}}
 </style>
-<script>/* 訪問者数(GoatCounter)。公開ページのときだけ。URLの ?code= などは送らない */if(location.hostname==="huangwox-prog.github.io"){window.goatcounter={path:function(){return location.pathname}};var g=document.createElement("script");g.async=true;g.dataset.goatcounter="https://nico-system.goatcounter.com/count";g.src="https://gc.zgo.at/count.js";document.head.appendChild(g);}</script>
+<script>document.documentElement.className+=" js";/* 訪問者数(GoatCounter)。公開ページのときだけ。URLの ?code= などは送らない */if(location.hostname==="huangwox-prog.github.io"){window.goatcounter={path:function(){return location.pathname}};var g=document.createElement("script");g.async=true;g.dataset.goatcounter="https://nico-system.goatcounter.com/count";g.src="https://gc.zgo.at/count.js";document.head.appendChild(g);}</script>
 </head>
 <body>
-<header class="top"><div class="in">
-  <a class="logo" href="./" aria-label="にこシステム"><svg class="nico-logo" height="58" style="height:58px;width:auto;display:block;color:#3046e8" viewBox="-2 16 394 140" fill="none" role="img" aria-label="にこシステム"><defs><mask id="nico-face" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="52"><rect width="40" height="52" fill="#fff"/><circle cx="15.6" cy="35.5" r="2" fill="#000"/><circle cx="24.4" cy="35.5" r="2" fill="#000"/><path d="M14 40.5c2.6 3.6 9.4 3.6 12 0" stroke="#000" stroke-width="2.5" stroke-linecap="round" fill="none"/></mask></defs><path d="M23.7 122.6C23.7 116.6 26.3 113.7 30.9 113.7C35.4 113.7 38.0 116.6 38.0 121.8V150.0H57.6V117.4C57.6 105.0 51.7 97.2 40.2 97.2C32.1 97.2 26.9 101.1 23.4 107.0V98.4H4.1V150.0H23.7Z M64.5 150.0H84.0V98.4H64.5ZM74.2 95.0C80.3 95.0 84.6 91.1 84.6 85.5C84.6 80.1 80.3 76.2 74.2 76.2C68.1 76.2 63.8 80.1 63.8 85.5C63.8 91.1 68.1 95.0 74.2 95.0Z M116.5 151.1C132.0 151.1 142.8 141.7 142.8 128.4H124.2C123.9 133.1 121.0 136.0 116.9 136.0C111.7 136.0 108.7 131.5 108.7 124.2C108.7 116.7 111.7 112.4 116.9 112.4C121.0 112.4 123.9 115.2 124.2 119.8H142.8C142.4 106.4 131.6 97.2 116.5 97.2C100.0 97.2 88.9 108.1 88.9 124.2C88.9 140.3 99.9 151.1 116.5 151.1Z" fill="currentColor"/><g transform="rotate(-12 178.0 120.1) translate(126.4 22.1) scale(2.5)"><path d="M3 2h34l-9 26H12z" fill="currentColor" opacity=".35"/><path d="M11 2l3 26M20 2v26M29 2l-3 26M6 12h28" stroke="currentColor" stroke-width="2.2" opacity=".6"/><path d="M11 27h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="38" r="12" fill="currentColor" mask="url(#nico-face)"/></g><path d="M234.8 150.3C240.2 150.3 243.3 147.7 243.3 143.7C243.3 140.1 240.4 138.2 236.8 137.4L234.8 136.9C232.9 136.4 231.3 135.7 231.3 134.1C231.3 132.7 232.6 131.6 234.9 131.6C237.1 131.6 238.5 132.6 238.7 134.3H243.0C242.9 130.5 239.7 127.8 234.9 127.8C230.2 127.8 226.7 130.5 226.7 134.4C226.7 137.6 228.9 139.4 232.6 140.3L235.0 140.9C237.4 141.5 238.8 142.2 238.8 143.7C238.8 145.4 237.2 146.5 234.8 146.5C232.4 146.5 230.6 145.4 230.5 143.2H226.1C226.2 147.8 229.6 150.3 234.8 150.3Z M260.8 150.0H265.3V141.7L273.2 128.1H268.0L264.4 134.9C263.9 135.9 263.5 136.8 263.1 138.0C262.6 136.8 262.2 135.9 261.7 134.9L258.0 128.1H252.7L260.8 141.7Z M291.4 150.3C296.7 150.3 299.8 147.7 299.8 143.7C299.8 140.1 297.0 138.2 293.3 137.4L291.3 136.9C289.5 136.4 287.9 135.7 287.9 134.1C287.9 132.7 289.1 131.6 291.4 131.6C293.7 131.6 295.1 132.6 295.2 134.3H299.5C299.5 130.5 296.3 127.8 291.5 127.8C286.7 127.8 283.3 130.5 283.3 134.4C283.3 137.6 285.5 139.4 289.2 140.3L291.6 140.9C294.0 141.5 295.3 142.2 295.3 143.7C295.3 145.4 293.8 146.5 291.4 146.5C289.0 146.5 287.2 145.4 287.0 143.2H282.7C282.8 147.8 286.2 150.3 291.4 150.3Z M309.7 131.8H316.4V150.0H320.8V131.8H327.5V128.1H309.7Z M338.1 150.0H352.7V146.2H342.6V140.8H351.9V137.1H342.6V131.8H352.7V128.1H338.1Z M363.8 150.0H368.3V139.7C368.3 138.0 368.1 134.8 368.1 132.2C368.9 135.1 369.7 138.1 370.3 139.7L373.9 150.0H377.7L381.3 139.7C381.8 138.1 382.8 134.9 383.5 132.0C383.4 134.7 383.3 138.0 383.3 139.7V150.0H387.8V128.1H380.9L377.5 138.1C377.0 139.5 376.3 142.5 375.8 144.8C375.3 142.4 374.7 139.5 374.2 138.1L370.7 128.1H363.8Z" fill="currentColor"/></svg></a>
+<header class="top" id="top"><div class="in">
+  <a class="logo" href="./" aria-label="にこシステム"><svg class="nico-logo" viewBox="-2 16 394 140" fill="none" role="img" aria-label="にこシステム"><defs><mask id="nico-face" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="52"><rect width="40" height="52" fill="#fff"/><circle cx="15.6" cy="35.5" r="2" fill="#000"/><circle cx="24.4" cy="35.5" r="2" fill="#000"/><path d="M14 40.5c2.6 3.6 9.4 3.6 12 0" stroke="#000" stroke-width="2.5" stroke-linecap="round" fill="none"/></mask></defs><path d="M23.7 122.6C23.7 116.6 26.3 113.7 30.9 113.7C35.4 113.7 38.0 116.6 38.0 121.8V150.0H57.6V117.4C57.6 105.0 51.7 97.2 40.2 97.2C32.1 97.2 26.9 101.1 23.4 107.0V98.4H4.1V150.0H23.7Z M64.5 150.0H84.0V98.4H64.5ZM74.2 95.0C80.3 95.0 84.6 91.1 84.6 85.5C84.6 80.1 80.3 76.2 74.2 76.2C68.1 76.2 63.8 80.1 63.8 85.5C63.8 91.1 68.1 95.0 74.2 95.0Z M116.5 151.1C132.0 151.1 142.8 141.7 142.8 128.4H124.2C123.9 133.1 121.0 136.0 116.9 136.0C111.7 136.0 108.7 131.5 108.7 124.2C108.7 116.7 111.7 112.4 116.9 112.4C121.0 112.4 123.9 115.2 124.2 119.8H142.8C142.4 106.4 131.6 97.2 116.5 97.2C100.0 97.2 88.9 108.1 88.9 124.2C88.9 140.3 99.9 151.1 116.5 151.1Z" fill="currentColor"/><g transform="rotate(-12 178.0 120.1) translate(126.4 22.1) scale(2.5)"><path d="M3 2h34l-9 26H12z" fill="currentColor" opacity=".35"/><path d="M11 2l3 26M20 2v26M29 2l-3 26M6 12h28" stroke="currentColor" stroke-width="2.2" opacity=".6"/><path d="M11 27h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="38" r="12" fill="currentColor" mask="url(#nico-face)"/></g><path d="M234.8 150.3C240.2 150.3 243.3 147.7 243.3 143.7C243.3 140.1 240.4 138.2 236.8 137.4L234.8 136.9C232.9 136.4 231.3 135.7 231.3 134.1C231.3 132.7 232.6 131.6 234.9 131.6C237.1 131.6 238.5 132.6 238.7 134.3H243.0C242.9 130.5 239.7 127.8 234.9 127.8C230.2 127.8 226.7 130.5 226.7 134.4C226.7 137.6 228.9 139.4 232.6 140.3L235.0 140.9C237.4 141.5 238.8 142.2 238.8 143.7C238.8 145.4 237.2 146.5 234.8 146.5C232.4 146.5 230.6 145.4 230.5 143.2H226.1C226.2 147.8 229.6 150.3 234.8 150.3Z M260.8 150.0H265.3V141.7L273.2 128.1H268.0L264.4 134.9C263.9 135.9 263.5 136.8 263.1 138.0C262.6 136.8 262.2 135.9 261.7 134.9L258.0 128.1H252.7L260.8 141.7Z M291.4 150.3C296.7 150.3 299.8 147.7 299.8 143.7C299.8 140.1 297.0 138.2 293.3 137.4L291.3 136.9C289.5 136.4 287.9 135.7 287.9 134.1C287.9 132.7 289.1 131.6 291.4 131.6C293.7 131.6 295.1 132.6 295.2 134.3H299.5C299.5 130.5 296.3 127.8 291.5 127.8C286.7 127.8 283.3 130.5 283.3 134.4C283.3 137.6 285.5 139.4 289.2 140.3L291.6 140.9C294.0 141.5 295.3 142.2 295.3 143.7C295.3 145.4 293.8 146.5 291.4 146.5C289.0 146.5 287.2 145.4 287.0 143.2H282.7C282.8 147.8 286.2 150.3 291.4 150.3Z M309.7 131.8H316.4V150.0H320.8V131.8H327.5V128.1H309.7Z M338.1 150.0H352.7V146.2H342.6V140.8H351.9V137.1H342.6V131.8H352.7V128.1H338.1Z M363.8 150.0H368.3V139.7C368.3 138.0 368.1 134.8 368.1 132.2C368.9 135.1 369.7 138.1 370.3 139.7L373.9 150.0H377.7L381.3 139.7C381.8 138.1 382.8 134.9 383.5 132.0C383.4 134.7 383.3 138.0 383.3 139.7V150.0H387.8V128.1H380.9L377.5 138.1C377.0 139.5 376.3 142.5 375.8 144.8C375.3 142.4 374.7 139.5 374.2 138.1L370.7 128.1H363.8Z" fill="currentColor"/></svg></a>
   <nav class="nav">
     <a class="t" href="#practice">練習試合</a>
-    <a class="t" href="#prio">優先順位</a>
+    <a class="t" href="#taikai">大会運営</a>
     <a class="t" href="#student">選手の入力</a>
-    <a class="t" href="#tournament">リーグ・トーナメント</a>
     <a class="t" href="#trust">データの守り方</a>
     <a class="t" href="#price">料金</a>
     <a class="btn sm" href="code/">選手の方</a>
     <a class="btn sm main" href="../nico/">顧問・コーチの方</a>
   </nav>
-</div></header>
+</div><div class="bar" id="bar"></div></header>
 
-<section class="hero"><div class="in">
+<section class="hero"><div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="in">
   <div>
-    <p class="tag">バドミントン部の練習試合・合同練習に</p><h1>ホワイトボードに<wbr>組み合わせを<wbr>書くのは、<wbr>もう終わり。</h1>
-    <p class="lead">名簿を貼って、ランクを付けて、ボタンを押すだけ。ランクが近い人どうし、なるべく他校の人と、前と同じ相手にならないように、回転ごとに対戦表を作ります。点数は選手がスマホで入れられます。</p>
-    <div class="acts">
-      <a class="btn main" href="../nico/">対戦表を作る（顧問・コーチ）</a>
+    <a class="pill" href="#taikai"><b>NEW</b>大会運営ができるようになりました</a>
+    <h1><span class="w">ホワイトボードに</span><wbr><span class="w" style="animation-delay:.12s">組み合わせを</span><wbr><span class="w" style="animation-delay:.24s">書くのは、</span><wbr><em class="w" style="animation-delay:.36s">もう終わり。</em></h1>
+    <p class="lead rv d2">練習試合は、名簿を貼ってボタンを押すだけ。ランクが近い人どうし、なるべく他校と、前と同じ相手にならないように組みます。大会では、種目ごとのリーグ戦・トーナメントから審判用紙、結果の集計まで。点数は選手がスマホで入れられます。</p>
+    <div class="acts rv d3">
+      <a class="btn main" href="../nico/">対戦表を作る（顧問・コーチ）<span class="ar">→</span></a>
       <a class="btn" href="code/">試合コードを入れる（選手）</a>
     </div>
-    <p class="made">インストールは要りません。PCでもスマホでも、ブラウザで開くだけです。</p>
+    <ul class="chips rv d4"><li>インストール不要</li><li>iPad・スマホ・PC</li><li>いまは無料</li></ul>
   </div>
-  <div class="stage">
-    <div class="pc"><img src="shot-rounds.png" alt="1回転目の対戦表。ダブルス7試合とシングルス1試合が、番号・種目・対戦カード・学校名の列で並んでいる" width="1602" height="1160"></div>
+  <div class="stage rv r d2">
+    <div class="win"><div class="chrome"><i></i><i></i><i></i><span>nico-system.com</span></div><img src="shot-rounds.png" alt="1回転目の対戦表。ダブルス7試合とシングルス1試合が、番号・種目・対戦カード・学校名の列で並んでいる" width="1602" height="1160"></div>
     <div class="ph"><img src="shot-student.png" alt="選手のスマホの画面。試合ごとに点数を入れる欄が並んでいる" width="390" height="844"></div>
+    <div class="tag2"><span class="dot"></span>選手の点数がその場で届く</div>
+  </div>
+</div></section>
+
+<div class="ticker" aria-hidden="true"><div class="tr" id="tr"><span>練習試合の自動組み合わせ</span><span>リーグ戦・星取表</span><span>トーナメント・シード</span><span>団体戦 1複2単・2複3単</span><span>審判用紙の印刷</span><span>QRで選手が点数入力</span><span>会場用の大きな表示</span><span>Excelにそのまま貼り付け</span><span>出欠確認・タイムテーブル</span></div></div>
+
+<section class="modes"><div class="in">
+  <p class="kick rv">2つの使い方</p>
+  <h2 class="rv d1">ふだんの練習試合も、大会の本部も。</h2>
+  <div class="mgrid">
+    <a class="mode rv d1" href="#practice"><span class="ic"><svg width="40" height="28" viewBox="0 0 40 28" fill="none" aria-hidden="true"><rect x="0" y="0" width="15" height="6" rx="3" fill="#3046e8"/><rect x="25" y="0" width="15" height="6" rx="3" fill="#9aa6f3"/><rect x="0" y="11" width="15" height="6" rx="3" fill="#9aa6f3"/><rect x="25" y="11" width="15" height="6" rx="3" fill="#3046e8"/><rect x="0" y="22" width="15" height="6" rx="3" fill="#3046e8"/><rect x="25" y="22" width="15" height="6" rx="3" fill="#9aa6f3"/><path d="M17 3h6M17 14h6M17 25h6" stroke="#9aa6f3" stroke-width="2"/></svg></span><h3>練習試合・合同練習</h3><p>来た人だけで、回転ごとに組み合わせを自動で作ります。ランク・学校・前に当たった相手を見て組みます。</p><span class="go">練習試合の機能を見る ↓</span></a>
+    <a class="mode b rv d2" href="#taikai"><span class="new">NEW</span><span class="ic"><svg width="44" height="30" viewBox="0 0 44 30" fill="none" aria-hidden="true"><g stroke="#0f9d8a" stroke-width="1.6"><rect x="1" y="1" width="18" height="18" rx="2"/><path d="M7 1v18M13 1v18M1 7h18M1 13h18"/></g><rect x="1" y="1" width="6" height="6" fill="#0f9d8a"/><rect x="7" y="7" width="6" height="6" fill="#0f9d8a"/><rect x="13" y="13" width="6" height="6" fill="#0f9d8a"/><path d="M25 3h6v6h-6M25 15h6V9M31 9h6" stroke="#0f9d8a" stroke-width="1.8" fill="none"/><circle cx="39" cy="9" r="2.6" fill="#0f9d8a"/><path d="M1 26h40" stroke="#0f9d8a" stroke-width="1.6" opacity=".5"/></svg></span><h3>大会運営</h3><p>種目ごとにリーグ戦かトーナメント。組み合わせ表・審判用紙・試合の進行・結果まで、本部の仕事をまとめて。</p><span class="go">大会運営の機能を見る ↓</span></a>
   </div>
 </div></section>
 
 <section class="ba"><div class="in">
-  <h2>合同練習の前の晩にやっていたこと</h2>
-  <div class="grid">
-    <div class="c h">これまで</div><div class="c h n">にこシステムなら</div>
-    <div class="c">32人・64人の名簿から、強さが近い相手を手で探す</div><div class="c now">ランク（1〜5）の差が前後1までの相手を自動で選ぶ</div>
-    <div class="c">気づいたら同じ学校どうし、同じ相手ばかり当たっている</div><div class="c now">別の学校を優先し、前に当たった組み合わせは避ける</div>
-    <div class="c">休みや途中で抜ける人が出るたびに、ボードを書き直す</div><div class="c now">抜く人をドラッグするだけで、その回転を組み直す</div>
-    <div class="c">紙の結果を集めて、あとで勝率を手で数える</div><div class="c now">点数を入れた時点で、個人・ペアの成績がたまっていく</div>
+  <h2 class="rv">合同練習の前の晩にやっていたこと</h2>
+  <div class="bag">
+    <div class="bah rv"><span>これまで</span><span></span><span class="n">にこシステムなら</span></div>
+    <div class="bar2 rv d1"><div class="o">32人・64人の名簿から、強さが近い相手を手で探す</div><div class="x">→</div><div class="n">ランク（1〜5）の差が前後1までの相手を自動で選ぶ</div></div>
+    <div class="bar2 rv d2"><div class="o">気づいたら同じ学校どうし、同じ相手ばかり当たっている</div><div class="x">→</div><div class="n">別の学校を優先し、前に当たった組み合わせは避ける</div></div>
+    <div class="bar2 rv d3"><div class="o">休みや途中で抜ける人が出るたびに、ボードを書き直す</div><div class="x">→</div><div class="n">抜く人をドラッグするだけで、その回転を組み直す</div></div>
+    <div class="bar2 rv d4"><div class="o">紙の結果を集めて、あとで勝率を手で数える</div><div class="x">→</div><div class="n">点数を入れた時点で、個人・ペアの成績がたまっていく</div></div>
   </div>
 </div></section>
 
 <section class="feat" id="practice"><div class="in">
-  <div class="fh"><p class="no">練習試合</p>
-    <h2>1回転ずつ、その場で組む</h2></div>
-  <div class="txt">
+  <div class="txt rv l">
+    <p class="no"><i>01</i>練習試合</p>
+    <h2>1回転ずつ、その場で組む</h2>
     <p>来た人だけで回転を作り、終わったら次の回転へ。組み方は、先生の方針に合わせて大事な順に並べ替えられます。</p>
     <ul>
-      <li>前に当たった組み合わせを避ける</li>
-      <li>別の学校の人と当てる</li>
-      <li>ランクが近い人と当てる（差は前後1まで）</li>
-      <li>休みの回数がかたよらないようにする</li>
+      <li><b>1</b>前に当たった組み合わせを避ける</li>
+      <li><b>2</b>別の学校の人と当てる</li>
+      <li><b>3</b>ランクが近い人と当てる（差は前後1まで）</li>
+      <li><b>4</b>休みの回数がかたよらないようにする</li>
     </ul>
   </div>
-  <figure class="shot"><img src="shot-rounds.png" alt="回転ごとの対戦表" width="1602" height="1160" loading="lazy"><figcaption>見本（架空の3校・32人）の1回転目。休みの組も下に出ます。</figcaption></figure>
+  <figure class="shot rv r"><img src="shot-rounds.png" alt="回転ごとの対戦表" width="1602" height="1160" loading="lazy"><figcaption>見本（架空の3校・32人）の1回転目。休みの組も下に出ます。</figcaption></figure>
 </div></section>
 
 <section class="feat rev" id="prio"><div class="in">
-  <div class="fh"><p class="no">組み方の優先順位</p><h2>何を優先して組むかを、先生が並べて決める</h2></div>
-  <div class="txt">
+  <div class="txt rv r">
+    <p class="no"><i>02</i>組み方の優先順位</p>
+    <h2>何を優先して組むかを、先生が並べて決める</h2>
     <p>「前と同じ相手にしない」「別の学校と当てる」「ランクが近い人と当てる」など、組むときに大事にしたいことを、上から順に並べるだけ。上にあるものほど優先して組みます。</p>
     <p>つかんで動かすか ▲▼ で入れ替えられて、使わない項目はチェックを外せば外れます。学年・県・ブロックで分けることもできます。</p>
   </div>
-  <figure class="shot"><img src="shot-prio.png" alt="組むときの優先順位の画面。1番目が前に当たった組み合わせを避ける、2番目が別の学校の人と当てる、3番目がランクが近い人と当てる。その下に使わない項目が並んでいる" width="1360" height="1084" loading="lazy"><figcaption>上ほど優先。左の矢印が「優先の高さ」です。</figcaption></figure>
+  <figure class="shot rv l"><img src="shot-prio.png" alt="組むときの優先順位の画面。1番目が前に当たった組み合わせを避ける、2番目が別の学校の人と当てる、3番目がランクが近い人と当てる。その下に使わない項目が並んでいる" width="1360" height="1084" loading="lazy"><figcaption>上ほど優先。左の矢印が「優先の高さ」です。</figcaption></figure>
 </div></section>
 
 <section class="feat" id="student"><div class="in">
-  <div class="fh"><p class="no">選手の入力</p>
-    <h2>QRコードを読み取れば、選手が自分のスマホで点数を入れられる</h2></div>
-  <div class="txt">
+  <div class="txt rv l">
+    <p class="no"><i>03</i>選手の入力</p>
+    <h2>QRコードを読み取れば、選手が自分のスマホで点数を入れられる</h2>
     <p>先生が画面に出したQRコードを、選手がスマホのカメラで読み取るだけで入れます。8桁の試合コードを打ち込んで入ることもできます。</p>
     <p>入ると対戦表が見られて、自分の試合の点数を入れられます。ほかの人が入れた点数も自動で出てきます。ランクは選手には見えません。</p>
   </div>
-  <div class="phones"><figure><div class="phone"><img src="shot-qr2.png" alt="先生の画面に出る試合コードのQRコードと8桁の番号" width="390" height="844" loading="lazy"></div><figcaption>先生がQRコードを見せる</figcaption></figure><figure><div class="phone"><img src="shot-student.png" alt="選手の画面。1回転目の試合と、点数を入れるボタンが並んでいる" width="390" height="844" loading="lazy"></div><figcaption>選手のスマホで点数を入れる</figcaption></figure></div>
+  <div class="phones"><figure class="rv d1"><div class="phone"><img src="shot-qr2.png" alt="先生の画面に出る試合コードのQRコードと8桁の番号" width="390" height="844" loading="lazy"></div><figcaption>先生がQRコードを見せる</figcaption></figure><figure class="rv d3"><div class="phone"><img src="shot-student.png" alt="選手の画面。1回転目の試合と、点数を入れるボタンが並んでいる" width="390" height="844" loading="lazy"></div><figcaption>選手のスマホで点数を入れる</figcaption></figure></div>
 </div></section>
 
 <section class="feat rev" id="stats"><div class="in">
-  <div class="fh"><p class="no">成績</p>
-    <h2>入れた点数が、そのまま成績になる</h2></div>
-  <div class="txt">
+  <div class="txt rv r">
+    <p class="no"><i>04</i>成績</p>
+    <h2>入れた点数が、そのまま成績になる</h2>
     <p>個人ごと・ペアごとの試合数と勝率、日ごとの出場、対戦結果表を学校ごとに出します。Excelにそのまま貼れて、印刷やPDF保存もできます。</p>
   </div>
-  <figure class="shot"><img src="shot-stats.png" alt="成績の画面。学校ごとに選手の試合数・勝敗・勝率が並んでいる" width="1572" height="1218" loading="lazy"><figcaption>学校ごとの成績。勝率の棒と、回転ごとの出場（●）が並びます。</figcaption></figure>
+  <figure class="shot rv l"><img src="shot-stats.png" alt="成績の画面。学校ごとに選手の試合数・勝敗・勝率が並んでいる" width="1572" height="1218" loading="lazy"><figcaption>学校ごとの成績。勝率の棒と、回転ごとの出場（●）が並びます。</figcaption></figure>
 </div></section>
 
-<section class="feat" id="tournament"><div class="in">
-  <div class="fh"><p class="no">リーグ戦・トーナメント</p>
-    <h2>順位の決め方とシードで、もう迷わない</h2></div>
-  <div class="txt">
-    <p>リーグ戦の順位は、BWF（世界バドミントン連盟）の規程どおりに勝ち数・直接対決・得失点で自動で決めます。</p>
-    <p>トーナメントは日本の組み合わせ表の形でシードを置き、強い人ほど山の端に、決勝まで当たらないように並べます。同じ学校が早い回戦で当たらないようにも入れ替えます。3位決定戦も作れます。</p>
+<section class="tk" id="taikai"><span id="tournament"></span><div class="in">
+  <div class="tk-top">
+    <div>
+      <p class="kick rv">大会運営 ― NEW</p>
+      <h2 class="rv d1">大会の本部も、1つの画面で。</h2>
+      <p class="lead rv d2">「大会」を1つ作って、その中に男子シングルス・女子ダブルス・団体戦…と種目を足していきます。種目ごとにリーグ戦かトーナメントを選んで、組み合わせ・当日の進行・結果の入力・印刷まで、ここで終わります。</p>
+    </div>
+    <div class="nums rv d2" id="nums"><div><b data-n="3">3</b><span>種目</span></div><div><b data-n="88">88</b><span>人・組（のべ）</span></div><div><b data-n="63">63</b><span>試合</span></div><small>下の画面は見本の大会（架空の学校）です</small></div>
   </div>
-  <figure class="shot"><img src="shot-bracket.png" alt="12人のトーナメント表。Aブロック・Bブロックに分かれ、決勝と3位決定戦がある。1回戦は別の学校どうしが当たっている" width="2068" height="766" loading="lazy"><figcaption>見本(架空の12人)。強い人を山の端に置き、1回戦で同じ学校が当たらないように並べます。</figcaption></figure>
+
+  <div class="show rv z" id="show">
+    <div class="tabs" role="tablist" aria-label="大会運営の画面">
+      <button role="tab" aria-selected="true" aria-controls="v0" id="t0">大会と種目<span class="pg"></span></button>
+      <button role="tab" aria-selected="false" aria-controls="v1" id="t1">トーナメント表<span class="pg"></span></button>
+      <button role="tab" aria-selected="false" aria-controls="v2" id="t2">リーグ戦の星取表<span class="pg"></span></button>
+      <button role="tab" aria-selected="false" aria-controls="v3" id="t3">試合と点数<span class="pg"></span></button>
+    </div>
+    <div class="view">
+      <div class="frames">
+        <div class="fr on" id="v0" role="tabpanel" aria-labelledby="t0"><img src="tk-overview.png" alt="大会の画面。左に試合の進行・出欠確認・会場・タイムテーブル・Web申込・印刷などのメニュー。右に大会名と、男子シングルス(トーナメント)・女子ダブルス(リーグ戦)・男子団体(トーナメント)の3種目" width="1067" height="642"></div>
+        <div class="fr" id="v1" role="tabpanel" aria-labelledby="t1"><img src="tk-bracket.png" alt="32人のトーナメント表。シードの選手に番号が付き、勝ち上がった線が青く太くなっている。決勝と3位決定戦がある" width="850" height="552" loading="lazy"></div>
+        <div class="fr" id="v2" role="tabpanel" aria-labelledby="t2"><img src="tk-league.png" alt="Aリーグの星取表。4ペアの対戦結果が○●とゲーム数で並び、勝ち・負け・得失ゲーム・得失点・順位の列がある" width="816" height="514" loading="lazy"></div>
+        <div class="fr" id="v3" role="tabpanel" aria-labelledby="t3"><img src="tk-score.png" alt="試合ごとのカード。コート番号の欄、第1〜第3ゲームの点数、勝ったほうに緑の勝ちの印、スコアシートを印刷のボタン" width="807" height="508" loading="lazy"></div>
+      </div>
+      <div class="caps" aria-live="polite">
+        <div class="cap on"><h3>種目ごとに、リーグ戦かトーナメント</h3><p>男子はトーナメント、女子はリーグ戦のように、種目ごとに選べます。名簿の入れ方は練習試合と同じです。</p><ul><li>シングルス・ダブルス・団体戦</li><li>名簿はExcelからまとめて貼り付け</li><li>Web申込で各校から受け付けて、そのまま名簿へ</li></ul></div>
+        <div class="cap"><h3>シードと学校のばらけを、自動で</h3><p>日本の組み合わせ表の形でシードを置き、同じ学校・地区・県がなるべく早く当たらないように並べます。</p><ul><li>シードは手で指定できる</li><li>3位決定戦・5〜8位決定戦</li><li>A4で印刷（結果入り・結果なし）</li></ul></div>
+        <div class="cap"><h3>順位は規程どおりに自動で</h3><p>リーグの順位は、BWF（世界バドミントン連盟）の一般競技規程どおり、勝ち数・直接対決・得失ゲーム・得失点で決めます。</p><ul><li>リーグ分けは強さ別・均等の両方</li><li>順位一覧から決勝トーナメントへ</li><li>棄権の扱いは大会ごとに選べる</li></ul></div>
+        <div class="cap"><h3>点数を入れるだけで、表が進む</h3><p>コート番号と点数を入れるか「勝ち」を押すだけ。勝ち上がりも星取表も、その場で書き換わります。</p><ul><li>21点・15点のどちらの試合形式も</li><li>審判用紙（スコアシート）を印刷</li><li>選手がスマホから点数を送れる</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow">
+    <h3 class="rv">大会の日までと、当日の流れ</h3>
+    <p class="rv d1">いつもの大会の段取りの順に、画面が並んでいます。</p>
+    <ol class="steps6" id="steps6">
+      <li class="rv d1"><b>大会と種目</b><span>大会名・日付・会場を入れて、種目を足す</span></li>
+      <li class="rv d2"><b>参加者</b><span>名簿の貼り付けか、Web申込で受け付け</span></li>
+      <li class="rv d3"><b>組み合わせ</b><span>シード・所属・ペアを見て自動で作る</span></li>
+      <li class="rv d4"><b>印刷</b><span>組み合わせ表・タイムテーブル・審判用紙</span></li>
+      <li class="rv d5"><b>当日の進行</b><span>出欠確認、空いたコートに次の試合を呼ぶ</span></li>
+      <li class="rv d5"><b>結果</b><span>点数を入れると勝ち上がりと順位が決まる</span></li>
+    </ol>
+  </div>
+
+  <div class="flow">
+    <h3 class="fg-h rv">本部の「あったらいいな」も</h3>
+    <p class="fg-p rv d1">大会の画面の左のメニューから使えます。</p>
+    <div class="fgrid">
+      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="#8fa0ff"/></svg><b>試合の進行</b><span>全部の種目の「試合中」と「次に呼べる試合」を1か所に。別の種目で試合中の選手や、休み中の選手がいる試合には印が出ます。</span></div>
+      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><b>会場用の大きな表示</b><span>試合中のコートと次に呼ぶ試合を、体育館のテレビやプロジェクターに大きく映せます。</span></div>
+      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><b>出欠確認</b><span>来ていない選手のチェックを外すと、その人の試合をまとめて棄権にします。</span></div>
+      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>タイムテーブル（目安）</b><span>開始時刻・コート数・1試合の目安の時間から、試合ごとの予定時刻とコートを出します。</span></div>
+      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><b>Web申込</b><span>申込のURLを各校に送ると、届いた申込を確かめてから名簿に取り込めます（ログインして使います）。</span></div>
+      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><b>審判用紙・PDF</b><span>試合ごと・リーグごとの審判用紙（スコアシート）や組み合わせ表を、印刷やPDFで出せます。</span></div>
+      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 14.3c.6-.2 1.3-.3 2-.3 3.3 0 6 2.7 6 6"/></svg><b>団体戦</b><span>1複2単・2複3単・2複1単・3単2複などから形を選べます。勝ちが決まったら残りを打ち切るかも選べます。</span></div>
+      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>監督用コードでオーダー</b><span>団体戦は、チームごとの監督用コードからオーダーを出してもらえます。中身は両チームそろうまで見えません。</span></div>
+      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg><b>試合のあとの休み</b><span>同じ選手が次の試合に出るまで空ける時間を、大会の要項に合わせて決められます。</span></div>
+    </div>
+  </div>
+
+  <div class="acts rv"><a class="btn main" href="../nico/">大会を作ってみる<span class="ar">→</span></a><span style="color:rgba(241,240,236,.6);font-size:.9rem;align-self:center">アプリのはじめの画面の「大会運営の見本」で、結果入りの見本を開けます。</span></div>
 </div></section>
 
 <section class="story"><div class="in">
-  <h2 class="sh">山形の高校生が、顧問の先生と一緒に作っています</h2>
-  <div>
+  <h2 class="sh rv">山形の高校生が、顧問の先生と一緒に作っています</h2>
+  <div class="rv d1">
     <p>「こういう機能がほしい」「こういう不具合があった」という報告があれば、なるべく反映します。ぜひお問い合わせください。</p>
     <p><a class="btn" style="border-color:#f1f0ec;color:#f1f0ec" href="mailto:sumatchi408@gmail.com">お問い合わせ（メール）</a></p>
   </div>
   <div class="notes">
-    <div class="note"><small>これまでにもらった要望</small>自分の学校の結果だけをPDFにしたい</div>
-    <div class="note"><small>これまでにもらった要望</small>遠征全体での順位を見たい</div>
-    <div class="note"><small>これまでにもらった要望</small>シングルスとダブルスで勝率を分けて出したい</div>
-    <div class="note"><small>これまでにもらった要望</small>試合中のコートが分かるようにしたい</div>
+    <div class="note rv d1"><small>これまでにもらった要望</small>自分の学校の結果だけをPDFにしたい</div>
+    <div class="note rv d2"><small>これまでにもらった要望</small>遠征全体での順位を見たい</div>
+    <div class="note rv d3"><small>これまでにもらった要望</small>シングルスとダブルスで勝率を分けて出したい</div>
+    <div class="note rv d4"><small>これまでにもらった要望</small>試合中のコートが分かるようにしたい</div>
+    <div class="note rv d1"><small>これまでにもらった要望</small>審判用紙（スコアシート）を印刷したい</div>
+    <div class="note rv d2"><small>これまでにもらった要望</small>団体戦も組めるようにしたい</div>
   </div>
 </div></section>
 
 <section class="blk trust" id="trust"><div class="in">
-  <p class="tg">データの守り方</p>
-  <h2>このシステムのセキュリティ対策</h2>
-  <p class="tl">にこシステムに入れた名簿や点数は、次のように扱っています。</p>
-  <div class="tgrid"><div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>見られるのは、作った先生だけ</b><span>データベースの決まりで、ログインした本人しか読み書きできません。共同開催も、主催が許可した先生だけです。</span></div><div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><b>ランクは選手に見えない</b><span>試合コードで入る選手の画面には、対戦表と点数だけが出ます。先生が付けたランクやメモは出ません。</span></div><div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><b>毎週、暗号化してバックアップ</b><span>データは東京のサーバーに置いています。毎週1回、暗号化したバックアップを取っています。</span></div><div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><b>広告なし。データを売らない</b><span>広告は入れていません。入れた名前や点数を、ほかの会社に渡したり売ったりしません。</span></div><div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><b>やめるときは、全部消せる</b><span>アカウントを削除すると、作った練習試合や名簿もいっしょに消えます。</span></div><div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>報告には、作った本人が返事をします</b><span>アプリの「報告」から送ってもらえれば、作った本人が読みます。</span></div></div>
+  <p class="kick rv">データの守り方</p>
+  <h2 class="rv d1">このシステムのセキュリティ対策</h2>
+  <p class="tl rv d2">にこシステムに入れた名簿や点数は、次のように扱っています。</p>
+  <div class="tgrid"><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>見られるのは、作った先生だけ</b><span>データベースの決まりで、ログインした本人しか読み書きできません。共同開催も、主催が許可した先生だけです。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><b>ランクは選手に見えない</b><span>試合コードで入る選手の画面には、対戦表と点数だけが出ます。先生が付けたランクやメモは出ません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><b>毎週、暗号化してバックアップ</b><span>データは東京のサーバーに置いています。毎週1回、暗号化したバックアップを取っています。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><b>広告なし。データを売らない</b><span>広告は入れていません。入れた名前や点数を、ほかの会社に渡したり売ったりしません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><b>やめるときは、全部消せる</b><span>アカウントを削除すると、作った練習試合や名簿もいっしょに消えます。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>報告には、作った本人が返事をします</b><span>アプリの「報告」から送ってもらえれば、作った本人が読みます。</span></div></div>
   <p class="tl">くわしくは <a href="privacy.html">プライバシーポリシー</a> をご覧ください。</p>
 </div></section>
 
 <section class="blk"><div class="in">
-  <h2>使い方</h2>
+  <h2 class="rv">使い方（練習試合）</h2>
   <div class="steps">
-    <div><b>名簿を貼る</b><span>Excelの名簿（名前・学校）をコピーして貼るだけ。1行に1人でも、1行に1ペアでも読めます。</span></div>
-    <div><b>ランクを付ける</b><span>1〜5のボタンを押すだけ。ペアは自動でも、手でも組めます。</span></div>
-    <div><b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></div>
+    <div class="rv d1"><i>1</i><b>名簿を貼る</b><span>Excelの名簿（名前・学校）をコピーして貼るだけ。1行に1人でも、1行に1ペアでも読めます。</span></div>
+    <div class="rv d2"><i>2</i><b>ランクを付ける</b><span>1〜5のボタンを押すだけ。ペアは自動でも、手でも組めます。</span></div>
+    <div class="rv d3"><i>3</i><b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></div>
   </div>
 </div></section>
 
 <section class="blk" id="price"><div class="in two">
-  <div class="price">
+  <div class="price rv">
     <h2>料金</h2>
     <b>いまは無料</b>
     <p>メールアドレスで登録すると、PCとスマホで同じデータを使えます。登録しなくても、この端末だけに保存する形で使えます。</p>
   </div>
-  <div>
+  <div class="rv d1">
     <h2>よくある質問</h2>
     <details><summary>スマホ・タブレットでも使えますか？</summary><p>使えます。iPhone・iPad・Androidのスマホやタブレットのブラウザで、そのまま動きます。ログインすれば、PCで作った対戦表をスマホやタブレットで見たり、点数を入れたりできます。アプリのインストールは要りません。</p></details>
+    <details><summary>大会でも使えますか？</summary><p>使えます。アプリのはじめの画面で「大会運営」を選ぶと、種目ごとにリーグ戦かトーナメントを作れます。組み合わせ表・審判用紙の印刷、試合の進行、結果の入力までできます。はじめの画面の「大会運営の見本」で、結果入りの見本を見られます。</p></details>
     <details><summary>生徒の名前を入れても大丈夫ですか？</summary><p>データは、ログインした本人だけが読み書きできるように守られています。気になる場合は、名字だけやニックネームでも使えます。</p></details>
     <details><summary>選手が点数を入れられますか？</summary><p>入れられます。顧問・コーチが練習試合の「選手用コード」で8桁の番号を作り、選手に伝えます。選手は<a href="code/">試合コードのページ</a>で番号を入れると、対戦表を見て点数を入れられます。ランクは選手には見えません。</p></details>
     <details><summary>バドミントン以外でも使えますか？</summary><p>いまはバドミントン専用です（点数のルールや順位の決め方をバドミントンに合わせています）。</p></details>
@@ -309,25 +496,53 @@ footer a{color:var(--faint)}
 </div></section>
 
 <section class="blk"><div class="in">
-  <h2>読みもの</h2>
+  <h2 class="rv">読みもの</h2>
   <div class="reads">
-    <a href="guide/kumiawase.html"><b>練習試合の組み合わせの作り方</b><span>ランク・学校・かぶりを考えて組む手順</span></a>
-    <a href="guide/goudou.html"><b>合同練習で同じ学校どうしを当てないコツ</b><span>他校の選手と打てる対戦表にする</span></a>
-    <a href="guide/league-juni.html"><b>リーグ戦の順位の決め方</b><span>勝ち数が並んだときはどうする？</span></a>
+    <a class="rv d1" href="guide/kumiawase.html"><b>練習試合の組み合わせの作り方</b><span>ランク・学校・かぶりを考えて組む手順</span></a>
+    <a class="rv d2" href="guide/goudou.html"><b>合同練習で同じ学校どうしを当てないコツ</b><span>他校の選手と打てる対戦表にする</span></a>
+    <a class="rv d3" href="guide/league-juni.html"><b>リーグ戦の順位の決め方</b><span>勝ち数が並んだときはどうする？</span></a>
   </div>
 </div></section>
 
 <section class="end"><div class="in">
-  <h2>次の練習から、ボードの代わりに。</h2>
-  <div style="display:flex;gap:12px;flex-wrap:wrap">
+  <h2 class="rv">次の練習から、ボードの代わりに。</h2>
+  <div class="rv d1" style="display:flex;gap:12px;flex-wrap:wrap">
     <a class="btn w" href="../nico/">顧問・コーチの方はこちら</a>
     <a class="btn" href="code/">選手の方はこちら</a>
   </div>
 </div></section>
 
 <footer><div class="in">
-  <p>にこシステム ― バドミントンの練習試合・合同練習の対戦表を自動で作るWebアプリ</p>
+  <p>にこシステム ― バドミントンの練習試合の組み合わせと大会運営のWebアプリ</p>
   <p>お問い合わせ：<a href="mailto:sumatchi408@gmail.com">sumatchi408@gmail.com</a>　<a href="terms.html">利用規約</a>　<a href="privacy.html">プライバシーポリシー</a>　<a href="tokushoho.html">特定商取引法に基づく表記</a></p>
 </div></footer>
+
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* 流れる帯: 同じ中身をもう1つ並べて、つなぎ目なく回す */
+  var tr=document.getElementById("tr");if(tr)tr.innerHTML+=tr.innerHTML;
+  /* 上のバー: 影と、読んだところまでの線 */
+  var top=document.getElementById("top"),bar=document.getElementById("bar"),tick=false;
+  function onScroll(){if(tick)return;tick=true;requestAnimationFrame(function(){var y=window.pageYOffset||0,h=document.documentElement.scrollHeight-innerHeight;top.classList.toggle("sc",y>8);bar.style.transform="scaleX("+(h>0?Math.min(1,y/h):0)+")";tick=false;});}
+  addEventListener("scroll",onScroll,{passive:true});onScroll();
+  /* スクロールで出す */
+  var els=[].slice.call(document.querySelectorAll(".rv,#steps6,#nums"));
+  function show(el){el.classList.add("in");if(el.id==="nums")count(el);}
+  if(!("IntersectionObserver" in window)||reduce){els.forEach(show);}
+  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){show(e.target);io.unobserve(e.target);}});},{rootMargin:"0px 0px -8% 0px",threshold:.08});els.forEach(function(el){io.observe(el);});}
+  /* 数字を数え上げる */
+  function count(box){if(reduce)return;[].forEach.call(box.querySelectorAll("b[data-n]"),function(b){var n=+b.getAttribute("data-n"),t0=null;function st(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/1100);b.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(st);}b.textContent="0";requestAnimationFrame(st);});}
+  /* 大会運営の画面の切り替え(見えている間だけ自動で進む。押したら止まる) */
+  var tabs=[].slice.call(document.querySelectorAll("#show [role=tab]")),frs=[].slice.call(document.querySelectorAll("#show .fr")),caps=[].slice.call(document.querySelectorAll("#show .cap"));
+  var cur=0,timer=null,auto=!reduce,vis=false,DUR=6000;
+  function go(i){cur=(i+tabs.length)%tabs.length;tabs.forEach(function(t,k){t.setAttribute("aria-selected",k===cur?"true":"false");t.tabIndex=k===cur?0:-1;var pg=t.querySelector(".pg");pg.classList.remove("run");});frs.forEach(function(f,k){f.classList.toggle("on",k===cur);});caps.forEach(function(c,k){c.classList.toggle("on",k===cur);});if(auto&&vis){var pg=tabs[cur].querySelector(".pg");void pg.offsetWidth;pg.style.setProperty("--dur",DUR+"ms");pg.classList.add("run");}}
+  function loop(){clearTimeout(timer);if(auto&&vis)timer=setTimeout(function(){go(cur+1);loop();},DUR);}
+  tabs.forEach(function(t,k){t.addEventListener("click",function(){auto=false;clearTimeout(timer);go(k);});t.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();auto=false;clearTimeout(timer);go(cur+(e.key==="ArrowRight"?1:-1));tabs[cur].focus();}});});
+  var show2=document.getElementById("show");
+  if(show2&&"IntersectionObserver" in window){new IntersectionObserver(function(es){vis=es[0].isIntersecting;if(vis){go(cur);loop();}else{clearTimeout(timer);}},{threshold:.35}).observe(show2);}
+  go(0);
+})();
+</script>
 </body>
 </html>
