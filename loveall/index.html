@@ -155,11 +155,11 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .tk .lead{color:rgba(241,240,236,.72)}
 .tk-top{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,60px);align-items:end}
 @media(max-width:900px){.tk-top{grid-template-columns:1fr}}
-.nums{display:flex;gap:clamp(18px,3vw,40px);flex-wrap:wrap}
+.nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 clamp(18px,3vw,40px)}
 .nums div{display:flex;flex-direction:column}
 .nums b{font-family:var(--round);font-size:clamp(2.2rem,1.4rem + 2.6vw,3.6rem);line-height:1.05;background:linear-gradient(180deg,#fff,#a9b4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .nums span{font-size:.82rem;color:rgba(241,240,236,.6);font-weight:700}
-.nums small{display:block;width:100%;font-size:.78rem;color:rgba(241,240,236,.45);margin-top:6px}
+.nums small{display:block;grid-column:1/-1;font-size:.78rem;color:rgba(241,240,236,.45);margin-top:6px}
 /* 画面の切り替え */
 .show{margin-top:clamp(32px,5vw,56px)}
 .tabs{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 14px}
@@ -388,7 +388,7 @@ footer a{color:var(--faint)}
       <h2 class="rv d1">大会の本部も、1つの画面で。</h2>
       <p class="lead rv d2">「大会」を1つ作って、その中に男子シングルス・女子ダブルス・団体戦…と種目を足していきます。種目ごとにリーグ戦かトーナメントを選んで、組み合わせ・当日の進行・結果の入力・印刷まで、ここで終わります。</p>
     </div>
-    <div class="nums rv d2" id="nums"><div><b data-n="3">3</b><span>種目</span></div><div><b data-n="88">88</b><span>人・組（のべ）</span></div><div><b data-n="63">63</b><span>試合</span></div><small>下の画面は見本の大会（架空の学校）です</small></div>
+    <div class="nums rv d2" id="nums"><div><b data-n="128">128</b><span>人・組まで<br>（1種目）</span></div><div><b data-n="40">40</b><span>コートまで<br>（1会場）</span></div><div><b data-n="16">16</b><span>シードまで<br>（1種目）</span></div><small>下の画面は見本の大会（架空の学校）です</small></div>
   </div>
 
   <div class="show rv z" id="show">
