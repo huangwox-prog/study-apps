@@ -24,7 +24,7 @@
     const cont = `<table class="ss-grid ss-cont"><colgroup>${cols}</colgroup><tbody>${sides.map(() => `<tr>${cells}</tr>`).join("")}</tbody></table>`;
     return `<div class="ss-game">${top}${cont}</div>`;
   }
-  /* 審判用のQR: 大会の個人戦で、主催者がログインしていて審判コードがあるとき。読むと、その試合の点数を入れるページが開く */
+  /* 審判用ページのアドレス(大会の個人戦で、主催者がログインしていて審判コードがあるとき)。審判用紙にはQRを入れない(しだ 12/21) */
   const all = () => Object.values(App.events ? App.events() : {});
   const refShell = (e) => {
     if (!e || !e.taikai || e.tkShell) return null;
@@ -34,35 +34,6 @@
     return sh && !(App.Store.foreign && App.Store.foreign(sh.id)) ? sh : null;
   };
   const refUrl = (code, e, key) => `${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}&e=${encodeURIComponent(e.id)}&k=${encodeURIComponent(key)}`;
-  function refQR(e, m) {
-    const sh = refShell(e);
-    if (!sh || !sh.refCode || !m.key || typeof window.qrcode !== "function") return "";
-    try {
-      const q = window.qrcode(0, "M");
-      q.addData(refUrl(sh.refCode, e, m.key));
-      q.make();
-      return `<span class="ss-qr">${q.createSvgTag({ cellSize: 3, margin: 0, scalable: true, alt: "審判用のQRコード" })}<small>審判はここから<br>点数を入れられます</small></span>`;
-    } catch (x) {
-      return "";
-    }
-  }
-  /* 印刷の前に、審判コードがなければ作る(大会ごとに1つ。作れなかったらQRなしで印刷) */
-  async function ensureRef(e) {
-    const sh = refShell(e);
-    if (!sh || sh.refCode) return;
-    try {
-      // 作ったばかりの大会は、まだサーバーに届いていないことがある。先に保存してから作る
-      const St = App.Store;
-      if (St.pending && St.pending.has(sh.id) && St.flush) {
-        clearTimeout(St.timers && St.timers.get(sh.id));
-        await St.flush(sh.id);
-      }
-      const { data, error } = await window.Cloud.client.rpc("ref_create", { p_shell: sh.id });
-      if (error || !data) return;
-      sh.refCode = data;
-      App.Store.save(sh);
-    } catch (x) {}
-  }
   App.tkRefUrl = (e, key) => {
     const sh = refShell(e);
     return sh && sh.refCode ? refUrl(sh.refCode, e, key) : "";
@@ -97,7 +68,7 @@
     const no = [m.round || "", m.no ? `第${m.no}試合` : ""].filter(Boolean).join(" ");
     const sides = [A_, B_].map((n, i) => (n.some((x) => x) ? n : [(i ? m.B : m.A).school || ""]));
     return `<section class="ss-page">
-      <div class="ss-title">審判用紙(スコアシート)${refQR(e, m)}</div>
+      <div class="ss-title">審判用紙(スコアシート)</div>
       <div class="ss-top">
         <div class="ss-fields">${field("期日", jpDate(e.date))}${field("大会名", t ? t.name : e.name)}${field("場所", t ? t.venue || "" : "")}</div>
         <table class="ss-vs"><colgroup><col class="ss-clr"><col class="ss-cname"><col class="ss-cscore"><col class="ss-cname"><col class="ss-clr"></colgroup><tbody>
@@ -206,7 +177,6 @@
         }
       } catch (x) {}
     }
-    await ensureRef(e);
     const list = expandTeam(e, matchesFor(e, onlyKey), onlyKey);
     if (!list.length && e.mode === "practice") return toast("今、審判用紙を出せる試合はありません。まだ終わっていない試合の用紙を出します");
     if (!list.length) return toast(onlyKey ? "この試合は、まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます" : "今、審判用紙を出せる試合はありません。相手が決まっていて、まだ終わっていない試合の用紙をまとめて出します");

@@ -463,7 +463,7 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - `src/app-scoresheet.js` と `style.css` の ss- の部分。にこ先生の見本に近い並びで、協会の用紙の写しではなく自前のデザイン。
 - 上: 左に期日・大会名・場所、まん中に選手名・所属(L・R、2行)とスコア(ゲーム数ぶん)、右に種目・試合番号・コート番号。
 - ゲームごと: 「第○ゲーム・名前の枠2つ・小さい欄・43マス」の段と、マス目だけの続きの段(どちらも2行。ダブルスもペアで1行)。下に勝者署名・主審署名・コール時間。サービスジャッジ欄・勝者欄・記号の説明はなくした。
-- QR(審判のスマホ入力)はタイトルの右はしに小さく残している。消すかはしださんに確認中。
+- 審判用紙のQR(審判のスマホ入力)は消した(しだ 12/21)。大会の画面の「審判用QRを作り直す」の欄も出さない(App.tkRefHTML は空)。審判用のページ(ref.js)と前に印刷したQRはそのまま使える。
 ## 印刷・PDFの直し(2026-12-21、にこ先生の要望)
 - 成績 →「対戦結果」のPDFは日で選ぶ(全日程・1日目・2日目…、`ui.sheetDay`)。1回転だけは「対戦」の各回転の「印刷・PDF」から。tests/printround.cjs
 - 印刷のあとの片づけ(`#print-area` を消す・`printOverride`・`printRoundId`)は afterprint ではなく、次に画面を触ったとき(`window.ppCleanup`、print-pages.js)。iPhone・iPad の Safari は紙を作る前に afterprint が来ることがあり、白紙やふだんの画面のPDFになっていた。審判用紙(app-scoresheet.js)はまだ afterprint のまま。

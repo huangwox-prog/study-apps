@@ -31,8 +31,10 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await T.waitForTimeout(300);
   await T.evaluate((k) => App.A["print-scoresheet"]({ dataset: { k } }), "b:" + ids.mid);
   await T.waitForTimeout(600);
-  const pr = await T.evaluate(() => ({ qr: !!document.querySelector("#print-area .ss-qr svg"), code: (Object.values(App.events()).find((x) => x.tkShell) || {}).refCode }));
-  ok(pr.qr && /^Ref/.test(pr.code || ""), "主催者: 審判用紙にQRが出る・審判コードを作る " + pr.code);
+  ok(!(await T.evaluate(() => !!document.querySelector("#print-area .ss-qr"))), "主催者: 審判用紙にQRは付かない(しだ 12/21)");
+  // 審判用のページそのものは残っている(前に印刷したQR用)。ここではコードを直接作って確かめる
+  const pr = await T.evaluate(async () => { const sh = Object.values(App.events()).find((x) => x.tkShell); if (sh && !sh.refCode) { const { data } = await window.Cloud.client.rpc("ref_create", { p_shell: sh.id }); sh.refCode = data; App.Store.save(sh); } return { code: sh && sh.refCode }; });
+  ok(/^Ref/.test(pr.code || ""), "審判コードを作れる " + pr.code);
   await T.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   const url = await T.evaluate(([id, k]) => App.tkRefUrl(App.events()[id], k), [ids.s, "b:" + ids.mid]);
   ok(/\?ref=Ref.+&e=.+&k=b%3A/.test(url), "QRのURL " + url.replace(/^.*\?/, "?"));
@@ -53,7 +55,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     App.A["open-event"]({ dataset: { id } });
     return { a, b, k, P, mode: e.mode, tk: Core.keyOf(a, b), html: App.scoreSheetHTML(e, k) };
   }, ids.team));
-  if (ids.team) ok(tm && /ss-qr/.test(tm.html), "主催者: 団体戦の審判用紙にもQRが出る");
+  if (ids.team) ok(tm && !/ss-qr/.test(tm.html), "主催者: 団体戦の審判用紙にもQRは付かない");
   const tu = tm && (await T.evaluate(([id, k]) => App.tkRefUrl(App.events()[id], k), [ids.team, tm.k + "#0"]));
   await T.waitForTimeout(1500); // 保存を待つ
   // 審判(ログインなし・別のブラウザ)
@@ -108,7 +110,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   // 主催者: 審判用QRを作り直すと、前のQRは使えない
   await T.evaluate(() => { const sh = Object.values(App.events()).find((x) => x.tkShell); Object.assign(App.ui, { view: "taikai", taikaiId: sh.taikai.id }); App.render(); });
   await T.waitForTimeout(200);
-  await T.click('[data-action="ref-ask"]'); await T.click('[data-action="ref-new"]'); await T.waitForTimeout(500);
+  ok(!(await T.$('[data-action="ref-ask"]')), "主催者: 大会の画面に「審判用QRを作り直す」は出ない(用紙にQRを付けなくなったため)");
+  await T.evaluate(() => App.A["ref-new"]()); await T.waitForTimeout(500);
   const nc = await T.evaluate(() => Object.values(App.events()).find((x) => x.tkShell).refCode);
   ok(nc && nc !== pr.code, "主催者: 審判用QRを作り直した " + nc);
   const O = await ctx.newPage(); O.on("pageerror", (e) => errs.push(e.message));
