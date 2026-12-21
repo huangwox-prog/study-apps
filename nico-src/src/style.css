@@ -6842,7 +6842,9 @@ ruby.nm rt {
 @media (max-width: 960px) {
   .tm-sub { grid-template-columns: 1fr 1fr; }
   .tm-lab { grid-column: 1 / -1; }
-  .tm-sc { grid-column: 1 / -1; order: 3; }
+  .tm-sc { grid-column: 1 / -1; order: 3; min-width: 0; max-width: 100%; }
+  /* iPad縦など: 3ゲーム分の点数欄がカードからはみ出さないように、入らなければ折り返す */
+  .tm-games { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 }
 
 /* iPhone・iPad(指で触る端末): 入力欄の文字を16px以上に(16px未満だと、押したときに画面が勝手に拡大される)。押す所も小さすぎないように */
