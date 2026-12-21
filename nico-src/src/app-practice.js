@@ -102,16 +102,8 @@
     return [null, null];
   };
 
-  /* コート番号(2文字まで。例 A3)。全角は半角に、英字は大文字にそろえる。打っている途中で画面は作り直さない(入力が切れないように) */
-  const courtText = (v) =>
-    Array.from(
-      String(v || "")
-        .normalize("NFKC")
-        .replace(/\s+/g, "")
-        .toUpperCase()
-    )
-      .slice(0, 2)
-      .join("");
+  /* コート名(8文字まで。例 A3・1コート・第2コート)。全角英数は半角に、英字は大文字にそろえる。打っている途中で画面は作り直さない(入力が切れないように) */
+  const courtText = (v) => Core.courtName(v);
   /* 同じ回転で、同じコート番号を使っている試合の番号(1から) */
   const courtDup = (r, m) =>
     m.ct ? r.matches.map((x, i) => (x !== m && x.ct === m.ct ? i + 1 : 0)).filter(Boolean) : [];
@@ -132,7 +124,7 @@
     commit();
     if (r) markDup(r);
     if (done && r && courtDup(r, m).length)
-      toast(`コート${m.ct}は重複しています(この回転の${courtDup(r, m).join("・")}番の試合でも使っています)`);
+      toast(`${Core.courtLabel(m.ct)}は重複しています(この回転の${courtDup(r, m).join("・")}番の試合でも使っています)`);
   }
   /* 組み直しても、コートは番号の位置に残す */
   const keepCourts = (before, after) =>
@@ -574,7 +566,7 @@
         }).join("")}
       <div class="row"><button class="btn btn-ghost btn-sm" data-action="print-scoresheet" data-k="m:${m.id}">審判用紙</button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
       : "";
-    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${mi + 1}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
+    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in${Core.ctCls(m.ct)} ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${mi + 1}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
     ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${notes}</div>` : ""}${delAsk}${inputs}</div>`;
   }
@@ -819,7 +811,7 @@
     const rows = r.matches
       .map((m, i) => {
         const dbl = m.a.length === 2;
-        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in" id="ctt-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="2" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${i + 1}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
+        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in${Core.ctCls(m.ct)}" id="ctt-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${i + 1}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
       })
       .join("");
     const info = (r.restInfo || [])

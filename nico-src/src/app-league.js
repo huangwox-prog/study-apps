@@ -174,7 +174,7 @@
   function courtLiveHTML(e, k, o, started, num) {
     const lv = liveOf(e, k, o, started),
       id = "ct-" + k.replace(/[^\w-]/g, "_");
-    return `<span class="pm-num lm-num">${num != null ? `<span class="lm-no">${num}</span>` : ""}<input class="court-in" id="${id}" data-input="lcourt" data-change="lcourt" data-k="${esc(k)}" value="${esc(ctOf(e, k))}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="コート番号"><label class="court-lb" for="${id}">コート</label>${o && o.winner ? "" : `<button class="live-btn ${lv ? "on" : ""}" data-action="llive" data-k="${esc(k)}" data-on="${lv ? 1 : 0}" aria-pressed="${lv}">${lv ? "試合中" : "試合開始"}</button>`}</span>`;
+    return `<span class="pm-num lm-num">${num != null ? `<span class="lm-no">${num}</span>` : ""}<input class="court-in${Core.ctCls(ctOf(e, k))}" id="${id}" data-input="lcourt" data-change="lcourt" data-k="${esc(k)}" value="${esc(ctOf(e, k))}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="コート番号"><label class="court-lb" for="${id}">コート</label>${o && o.winner ? "" : `<button class="live-btn ${lv ? "on" : ""}" data-action="llive" data-k="${esc(k)}" data-on="${lv ? 1 : 0}" aria-pressed="${lv}">${lv ? "試合中" : "試合開始"}</button>`}</span>`;
   }
   function matchRowHTML(e, a, b) {
     const em = entryMap(e),
@@ -1020,7 +1020,7 @@
       if (e.lv[k]) {
         const chip = chipTx ? { textContent: chipTx } : null;
         const clash = App.tkCourtClash ? App.tkCourtClash(e, k) : "";
-        if (clash) toast(`${(e.ct || {})[k]}コートは、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
+        if (clash) toast(`${Core.courtLabel((e.ct || {})[k])}は、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
         else if (chip) toast(chip.textContent + "。この試合は待たせたほうがいいかもしれません", 6000);
       }
     },
@@ -1158,11 +1158,7 @@
   const setLCourt = (t) => {
     const e = ev(),
       k = t.dataset.k,
-      v = String(t.value || "")
-        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
-        .toUpperCase()
-        .replace(/[^0-9A-Z]/g, "")
-        .slice(0, 2);
+      v = Core.courtName(t.value);
     e.ct = e.ct || {};
     if (v) e.ct[k] = v;
     else delete e.ct[k];

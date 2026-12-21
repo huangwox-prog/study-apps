@@ -16,6 +16,35 @@ const Core = (() => {
   let _uidN = 0;
   const uid = () => Math.random().toString(36).slice(2, 9) + (Date.now() + _uidN++).toString(36).slice(-4);
   const to5 = (v) => clamp(Math.ceil(v / 2), 1, RANK_MAX);
+  /* コート名: 先生・選手が自由に付ける名前(「1」「A1」「1コート」「第2コート」「メイン」など)。8文字まで。
+     全角の英数字は半角に、英字は大文字に、空白はつめる */
+  const COURT_MAX = 8;
+  const courtName = (v) =>
+    Array.from(
+      String(v == null ? "" : v)
+        .normalize("NFKC")
+        .replace(/[\u0000-\u001f\u007f<>]/g, "")
+        .replace(/\s+/g, "")
+        .replace(/[a-z]/g, (c) => c.toUpperCase())
+    )
+      .slice(0, COURT_MAX)
+      .join("");
+  /* 画面に出すとき: 「3」「A1」は「3コート」「A1コート」、もう「コート」と付いている名前はそのまま */
+  const courtLabel = (ct) => (!ct ? "" : /(コート|COURT)$/.test(ct) ? ct : ct + "コート");
+  /* 放送で読むとき: 数字だけなら「第3コート」 */
+  const courtCall = (ct) => (!ct ? "" : /^\d+$/.test(ct) ? `第${ct}コート` : courtLabel(ct));
+  /* 4文字以上の名前は、欄を広げて字を小さくする印 */
+  const ctCls = (ct) => (Array.from(String(ct || "")).length > 3 ? " ct-long" : "");
+  if (typeof document !== "undefined" && document.addEventListener)
+    document.addEventListener("input", (ev) => {
+      const t = ev.target;
+      if (t && t.classList && t.classList.contains("court-in")) t.classList.toggle("ct-long", Array.from(t.value || "").length > 3);
+    });
+  /* 名前の中の数字(タイムテーブルで何番目のコートか)。なければ 0 */
+  const courtNo = (ct) => {
+    const m = String(ct || "").match(/\d+/);
+    return m ? parseInt(m[0], 10) : 0;
+  };
   const today = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -1302,6 +1331,62 @@ const Core = (() => {
     }
     return o;
   }
+  /* ---------- 呼び出しの目安(練習試合) ----------
+     1試合の時間: 先生が決めた分(e.matchMin)。なければ点数とゲーム数から(試合の入れ替えも入れた目安)
+     21点1ゲーム13分・15点1ゲーム10分・11点1ゲーム7分、3ゲームはその1.9倍 */
+  const matchMinOf = (e) =>
+    e && e.matchMin > 0 ? e.matchMin : Math.round((e && e.points === 21 ? 13 : e && e.points === 15 ? 10 : 7) * (e && e.games === 3 ? 1.9 : 1));
+  /* 今日(終わっていない試合がいちばん前にある日)の、試合中の試合と、待っている試合ごとの
+     { ahead: 前に待っている試合の数, at: 始まりの目安の時刻, min: 何分後 }。
+     回転・番号の順に、空いたコートへ入ると見る。試合中の試合は残り半分。同じ人の試合は、前の試合が終わってから。
+     コートの数 = 試合中の数と、今の回転で付けたコート名の数の多いほう(どちらもなければ、分は出さない) */
+  function etaPractice(e, now) {
+    const rs = (e && e.practice && e.practice.rounds) || [];
+    const M = matchMinOf(e) * 60000;
+    const all = [];
+    rs.forEach((r, ri) =>
+      (r.matches || []).forEach((m, mi) => {
+        const o = pOutcome(e, m);
+        all.push({ r, ri, m, mi, o, done: !!o.winner, live: !o.winner && (m.live === true || (m.live !== false && !!o.started)) });
+      })
+    );
+    const res = { live: [], wait: new Map(), courts: 0, min: matchMinOf(e), day: null };
+    const cur = all.find((x) => !x.done);
+    if (!cur) return res;
+    res.day = cur.r.day;
+    const day = all.filter((x) => x.r.day === cur.r.day);
+    res.live = day.filter((x) => x.live);
+    const wait = day.filter((x) => !x.done && !x.live);
+    const names = new Set((cur.r.matches || []).map((m) => m.ct).filter(Boolean));
+    res.live.forEach((x) => x.m.ct && names.add(x.m.ct));
+    res.courts = Math.max(res.live.length, names.size);
+    const ids = (m) => (m.a || []).concat(m.b || []).filter(Boolean);
+    if (!res.courts) {
+      wait.forEach((x, i) => res.wait.set(x.m.id, { ahead: i }));
+      return res;
+    }
+    const free = res.live.map(() => now + M / 2);
+    while (free.length < res.courts) free.push(now);
+    const busy = new Map();
+    res.live.forEach((x) => ids(x.m).forEach((id) => busy.set(id, now + M / 2)));
+    wait.forEach((x, i) => {
+      free.sort((a, b) => a - b);
+      const at = Math.max(free[0], ...ids(x.m).map((id) => busy.get(id) || 0));
+      free[0] = at + M;
+      ids(x.m).forEach((id) => busy.set(id, at + M));
+      res.wait.set(x.m.id, { ahead: i, at, min: Math.max(0, Math.round((at - now) / 60000)) });
+    });
+    return res;
+  }
+  /* 「約25分後(10:40ごろ)」。5分以内は「もうすぐ」 */
+  const etaText = (min, at) => {
+    if (min == null) return "";
+    if (min <= 5) return "もうすぐ呼ばれます";
+    const d = new Date(at),
+      hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const t = min < 60 ? `約${min}分後` : `約${Math.floor(min / 60)}時間${min % 60 ? (min % 60) + "分" : ""}後`;
+    return `${t}(${hm}ごろ)`;
+  };
   function pPlaced(r) {
     const out = [];
     r.matches.forEach((m) => m.a.concat(m.b).forEach((x) => x && out.push(x)));
@@ -2337,12 +2422,14 @@ const Core = (() => {
     if (e.taikai) e.cat = String(e.cat || "").slice(0, 30);
     else delete e.cat;
     e.tFifth = !!e.tFifth;
+    // 練習試合の1試合の目安(分)。選手の画面の「何分後に呼ばれるか」に使う。なければ点数・ゲーム数から
+    if (!(Number.isInteger(e.matchMin) && e.matchMin >= 3 && e.matchMin <= 90)) delete e.matchMin;
     if (e.drawPri) e.drawPri = drawPriOf(e);
     // コート番号(e.ct)と試合中(e.lv)。リーグ戦・トーナメント
     const ctIn = e.ct && typeof e.ct === "object" ? e.ct : {};
     e.ct = {};
     Object.keys(ctIn).slice(0, 4000).forEach((k) => {
-      const v = String(ctIn[k] || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 2).toUpperCase();
+      const v = courtName(ctIn[k]);
       if (v) e.ct[k] = v;
     });
     const lvIn = e.lv && typeof e.lv === "object" ? e.lv : {};
@@ -2579,6 +2666,15 @@ const Core = (() => {
     pairStats,
     totals,
     SCHEMA,
+    COURT_MAX,
+    courtName,
+    courtLabel,
+    courtCall,
+    courtNo,
+    ctCls,
+    matchMinOf,
+    etaPractice,
+    etaText,
     blankEvent,
     migrate,
     normalize2,

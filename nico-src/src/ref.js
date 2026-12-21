@@ -140,7 +140,7 @@
       const pts = Number(d.points) || 21,
         games = m.games;
       const side = (x) => (x ? `<div><b>${esc(x.name)}</b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}</div>` : `<div><i class="faint">(まだ決まっていない)</i></div>`);
-      const info = `<div class="rf-h">${esc(d.taikai || "")} ・ ${esc(d.cat || d.name || "")}</div><div style="font-weight:750;margin:4px 0 12px">${typeof m.num === "number" ? `第${m.num}試合` : esc(m.num || "")} ・ ${esc(m.label || "")}${m.court ? ` ・ ${esc(m.court)}コート` : ""}</div>`;
+      const info = `<div class="rf-h">${esc(d.taikai || "")} ・ ${esc(d.cat || d.name || "")}</div><div style="font-weight:750;margin:4px 0 12px">${typeof m.num === "number" ? `第${m.num}試合` : esc(m.num || "")} ・ ${esc(m.label || "")}${m.court ? ` ・ ${esc(Core.courtLabel(m.court))}` : ""}</div>`;
       const vs = `<div class="rf-vs">${side(m.A)}<span class="faint">対</span>${side(m.B)}</div>`;
       const gs = (g) => g.filter((x) => x && (x[0] != null || x[1] != null)).map((x) => `${x[0] ?? ""}-${x[1] ?? ""}`).join("、");
       if (!m.A || !m.B) body = `<section class="card">${info}${vs}<p>まだ相手が決まっていません。前の試合が終わってから開き直してください。</p></section>`;

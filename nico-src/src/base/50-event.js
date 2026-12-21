@@ -124,6 +124,7 @@
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
     <label>点数 <select class="select" data-change="ev-points">${[["21", "21点"], ["15", "15点"], ["15n", "15点(延長なし)"], ["11", "11点"]].map(([v, l]) => `<option value="${v}" ${(e.noDeuce ? e.points + "n" : String(e.points)) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    ${e.mode === "practice" ? `<label title="選手の画面の「何分後に呼ばれるか」の目安に使います">1試合の目安 <select class="select" data-change="ev-matchmin"><option value="" ${e.matchMin ? "" : "selected"}>おまかせ(${Core.matchMinOf(Object.assign({}, e, { matchMin: 0 }))}分)</option>${[5, 8, 10, 12, 15, 18, 20, 25, 30, 40].map((v) => `<option value="${v}" ${e.matchMin === v ? "selected" : ""}>${v}分</option>`).join("")}</select></label>` : ""}
     ${
       Store.foreign(e.id)
         ? ui.confirm === "del-event"

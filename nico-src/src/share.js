@@ -95,6 +95,7 @@
     return {
       games: d.games === 3 ? 3 : 1,
       points: Number(d.points) || 21,
+      matchMin: d.matchMin, // 1試合の目安(分)。呼び出しの目安に使う
       players: d.players || [],
       // 回転の種類は届かないので、中身から決める(見出しの「シングルス」「ダブルス」を正しく)
       practice: { rounds: (d.rounds || []).map((r) => (r.kind ? r : Object.assign({}, r, { kind: "mixed" }))) },
@@ -254,16 +255,48 @@
   function tkRow(m, q) {
     const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button></b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
     const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
-    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(m.court)}コート` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(m.court)}コート</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
+    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(Core.courtLabel(m.court))}` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(Core.courtLabel(m.court))}</span>` : ""}</div>${m.eta ? `<div class="eta-chip">${esc(m.eta)}</div>` : ""}<div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
+  }
+  /* ---------- 呼び出しの目安(選手の画面) ----------
+     今日の大会・練習試合だけ(日付がちがう日は出さない。日付の書き方が読めないときは出す) */
+  const isToday = (date) => !/^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) || date === Core.today();
+  /* 大会: 先生のタイムテーブル(目安)と同じ計算で、残りの試合を今の時刻から組み直す */
+  function tkEtaOf(d, ms) {
+    if (!isToday(d.date) || !(window.App && App.tkPlanShare)) return;
+    try {
+      const now = Date.now();
+      const kids = [...new Set(ms.map((m) => m.e))];
+      const plan = App.tkPlanShare(d, kids, ms.map((m) => ({ e: m.e, k: m.key, done: !!m.o.winner, live: !!m.live, court: m.court })), now);
+      ms.forEach((m) => {
+        const p = !m.o.winner && !m.live && plan.get(m.e.id + "|" + m.key);
+        if (p && p.start != null) (m.etaAt = p.start), (m.eta = Core.etaText(Math.max(0, Math.round((p.start - now) / 60000)), p.start));
+      });
+    } catch (x) {}
+  }
+  /* いま試合中の試合(コートの名前順) */
+  const byCourt = (a, b) => String(a.court || "~").localeCompare(String(b.court || "~"), "ja", { numeric: true });
+  function tkLiveHTML(ms) {
+    const lv = ms.filter((m) => m.live).sort(byCourt);
+    if (!lv.length) return "";
+    const nm = (x) => (x ? `${esc(x.name)}${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : "?");
+    return `<div class="now-box"><h3>いま試合中</h3><ul>${lv
+      .map((m) => `<li><b class="now-ct${Core.ctCls(m.court)}">${m.court ? esc(m.court) : "−"}</b><span><span class="now-cat">${esc(m.cat)} · ${esc(tkNo(m.num))}</span><span class="now-vs">${nm(m.A)}<i>対</i>${nm(m.B)}</span></span></li>`)
+      .join("")}</ul></div>`;
   }
   function taikaiHTML(d) {
     const ms = tkMatches(d),
       q = (S.tkQ || "").replace(/\s+/g, ""),
       cur = S.tkCat == null ? (q ? "me" : 0) : S.tkCat;
+    tkEtaOf(d, ms);
     const tabs = `<div class="tabs tk-tabs" role="tablist">${q ? `<button class="tab ${cur === "me" ? "is-active" : ""}" data-tk="me">見つかった試合</button>` : ""}${(d.kids || []).map((k, i) => `<button class="tab ${cur === i ? "is-active" : ""}" data-tk="${i}">${esc(k.cat || k.name)}</button>`).join("")}</div>`;
     let body = "";
     if (cur === "me") {
       const mine = ms.filter((m) => [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q)));
+      // 次の試合(まだ終わっていない試合のいちばん早いもの)を上に大きく
+      const nx = mine.find((m) => m.live) || mine.filter((m) => !m.o.winner && m.eta).sort((a, b) => (a.etaAt || 0) - (b.etaAt || 0))[0];
+      const next = nx
+        ? `<div class="next-box"><span class="kicker">次の試合</span><b>${esc(nx.cat)} · ${esc(tkNo(nx.num))} · ${esc(nx.label)}</b><span class="next-eta">${nx.live ? `いま試合中${nx.court ? `(${esc(Core.courtLabel(nx.court))})` : ""}` : esc(nx.eta)}</span>${nx.live ? "" : `<small class="faint">目安です。前の試合の進み方で前後します。早めにコートの近くで待ってください。</small>`}</div>`
+        : "";
       // 勝ち負けの数(見つかった人の側が勝ったか)
       let nw = 0,
         nl = 0;
@@ -274,7 +307,7 @@
         else nl++;
       });
       body = mine.length
-        ? (nw + nl ? `<p class="tks-wl"><b>${esc(S.tkQ.trim())}</b> の結果: ${nw}勝${nl}敗</p>` : "") + mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("")
+        ? next + (nw + nl ? `<p class="tks-wl"><b>${esc(S.tkQ.trim())}</b> の結果: ${nw}勝${nl}敗</p>` : "") + mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("")
         : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
     } else {
       const k = (d.kids || [])[cur];
@@ -300,7 +333,7 @@
     }
     return `<section class="card stack tks"><div><span class="kicker">大会</span><h2 style="margin:2px 0 0">${esc(d.name || "")}</h2><span class="faint">${esc(d.date || "")}${d.venue ? ` · ${esc(d.venue)}` : ""}</span></div>
       <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>
-      ${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
+      ${tkLiveHTML(ms)}${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
   }
   function bindTaikai(root) {
     root.querySelectorAll("[data-tk]").forEach((b) =>
@@ -399,6 +432,45 @@
         : skOn
           ? `${esc(S.sk)}の試合はまだありません。`
           : "見つかりませんでした";
+    /* 呼び出しの目安: 回転・番号の順に、空いたコートへ入ると見る(Core.etaPractice) */
+    const eta = isToday(d.date) ? Core.etaPractice(e, Date.now()) : null;
+    const etaOf = (m) => {
+      const w = eta && eta.wait.get(m.id);
+      if (!w) return "";
+      if (w.min != null) return `${w.ahead ? `前にあと${w.ahead}試合 · ` : ""}${Core.etaText(w.min, w.at)}`;
+      return w.ahead ? `前にあと${w.ahead}試合` : "次に呼ばれます";
+    };
+    const names = (ids) =>
+      (ids || [])
+        .filter(Boolean)
+        .map((id) => (pm[id] ? esc(pm[id].name) : "?"))
+        .join("・");
+    const liveBox = () => {
+      const lv = eta ? eta.live.slice().sort((a, b) => String(a.m.ct || "~").localeCompare(String(b.m.ct || "~"), "ja", { numeric: true })) : [];
+      if (!lv.length) return "";
+      return `<section class="card now-box"><h3>いま試合中</h3><ul>${lv
+        .map((x) => {
+          const no = rs.slice(0, x.ri + 1).filter((y) => y.day === x.r.day).length;
+          return `<li><b class="now-ct${Core.ctCls(x.m.ct)}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${no}回転目 ${x.mi + 1}番</span><span class="now-vs">${names(x.m.a)}<i>対</i>${names(x.m.b)}</span></span></li>`;
+        })
+        .join("")}</ul></section>`;
+    };
+    /* 名前で探したとき: その人の次の試合を上に大きく */
+    const nextBox = () => {
+      if (!eta || !qn) return "";
+      const lv = eta.live.find((x) => hit(x.m));
+      let nx = null;
+      if (!lv)
+        rs.forEach((r, ri) =>
+          r.matches.forEach((m, mi) => {
+            if (!nx && eta.wait.has(m.id) && hit(m)) nx = { r, ri, m, mi };
+          })
+        );
+      const x = lv || nx;
+      if (!x) return "";
+      const no = rs.slice(0, x.ri + 1).filter((y) => y.day === x.r.day).length;
+      return `<section class="card next-box"><span class="kicker">次の試合</span><b>${multi ? `${x.r.day}日目 ` : ""}${no}回転目 ${x.mi + 1}番 · ${names(x.m.a)} 対 ${names(x.m.b)}</b><span class="next-eta">${lv ? `いま試合中${x.m.ct ? `(${esc(Core.courtLabel(x.m.ct))})` : ""}` : esc(etaOf(x.m))}</span>${lv ? "" : `<small class="faint">${eta.courts ? `目安です(コート${eta.courts}面・1試合${eta.min}分で計算)。前の試合の進み方で前後します。` : "コートの名前が入ると、何分後かも出ます。"}</small>`}</section>`;
+    };
     const card = (r, m, mi) => {
       const o = Core.pOutcome(e, m),
         open = S.edit && S.edit.m === m.id && S.edit.r === r.id,
@@ -426,7 +498,7 @@
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
-      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="2" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a")}
+      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${Core.ctCls(m.ct)} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a")}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b")}${inputs}</div>`;
     };
@@ -466,7 +538,9 @@
           ? rs.length
             ? sheet()
             : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
-          : rounds || `<section class="card"><p class="sh-none">${rs.length && (q || skOn) ? notFound() : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
+          : rounds
+          ? nextBox() + liveBox() + rounds
+          : `<section class="card"><p class="sh-none">${rs.length && (q || skOn) ? notFound() : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
       }</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}
       <footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></main>`;
@@ -765,17 +839,10 @@
   }
   function bind(root) {
     root.querySelectorAll("[data-sh]").forEach((b) => b.addEventListener("click", () => act(b.dataset.sh, b)));
-    /* コート番号:全角は半角に、英字は大文字に。2文字まで。決まったら(欄を離れたら)すぐ記録する */
+    /* コート名:「1」「A1」「1コート」「第2コート」など8文字まで。全角英数は半角に、英字は大文字に。決まったら(欄を離れたら)すぐ記録する
+       (打っている途中は日本語の変換を切らないよう、そろえるのは欄を離れたときだけ) */
     root.querySelectorAll(".sh-court").forEach((inp) => {
-      const norm = () =>
-        inp.value
-          .normalize("NFKC")
-          .toUpperCase()
-          .replace(/[^0-9A-Z]/g, "")
-          .slice(0, 2);
-      inp.addEventListener("input", (ev) => {
-        if (!ev.isComposing) inp.value = norm();
-      });
+      const norm = () => Core.courtName(inp.value);
       inp.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter") inp.blur();
       });
@@ -1034,9 +1101,9 @@
       dup = v && r ? r.matches.map((x, i) => (x.id !== inp.dataset.m && x.ct === v ? i + 1 : 0)).filter(Boolean) : [];
     toast(
       dup.length
-        ? `コート${v}は重複しています(この回転の${dup.join("・")}番の試合でも使っています)`
+        ? `${Core.courtLabel(v)}は重複しています(この回転の${dup.join("・")}番の試合でも使っています)`
         : v
-          ? `コート ${v} にしました`
+          ? `${Core.courtLabel(v)}にしました`
           : "コート番号を消しました"
     );
     if (!S.edit) draw();

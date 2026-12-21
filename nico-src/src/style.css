@@ -2128,6 +2128,23 @@ details[open] > summary {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+/* コート名は8文字まで自由(「1コート」「第2コート」など)。4文字以上は欄を広げて字を小さく(.ct-long は打つたびに付け外し) */
+.court-in.ct-long,
+.run-go .court-in.ct-long {
+  width: 6.6em;
+  font-size: 0.72rem;
+  padding: 0 0.3em;
+}
+.run-ct.ct-long,
+.tk-board .bd-no.ct-long {
+  font-size: 0.95rem;
+  max-width: 6em;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.tk-board .bd-no.ct-long {
+  font-size: 1.2em;
+}
 .mt-ct {
   font-weight: 800;
   font-size: 1.15rem;
@@ -2141,7 +2158,7 @@ details[open] > summary {
 }
 .pmatch {
   display: grid;
-  grid-template-columns: 3.4em minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(3.4em, max-content) minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 8px 12px;
   align-items: center;
   padding: 10px 12px;
@@ -6956,6 +6973,22 @@ ruby.nm rt {
 .tks-st td { padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
 .tks-st small { margin-left: 6px; color: var(--text-secondary); }
 .tks-st tr.is-hit td { background: var(--accent-soft); }
+/* 選手の画面: いま試合中・次の試合・呼ばれる目安 */
+.now-box h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.now-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.now-box li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 10px; border-radius: 14px; background: var(--surface-strong); box-shadow: inset 4px 0 0 rgb(255, 138, 0); }
+.now-ct { min-width: 2.4em; text-align: center; font-size: 1.15rem; font-weight: 900; color: var(--accent); }
+.now-ct.ct-long { font-size: 0.8rem; max-width: 6em; overflow-wrap: anywhere; line-height: 1.2; }
+.now-cat { display: block; font-size: 0.72rem; color: var(--text-secondary); font-weight: 700; }
+.now-vs { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.now-vs i, .now-vs small { font-style: normal; font-size: 0.78em; color: var(--text-secondary); margin: 0 0.4em; }
+.tks .now-box { padding: 10px 12px; border-radius: 18px; border: 1px solid var(--hairline); }
+.next-box { display: grid; gap: 4px; padding: 12px 14px; border-radius: 18px; border: 2px solid var(--accent); background: var(--accent-soft); }
+.next-box b { overflow-wrap: anywhere; }
+.next-eta { font-size: 1.25rem; font-weight: 900; color: var(--accent); }
+.next-box small { font-size: 0.75rem; }
+.eta-chip { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; color: var(--accent); background: var(--accent-soft); white-space: nowrap; }
+.sh-page .pm-num .eta-chip { margin-top: 0; }
 /* PC(マウス・広い画面)は表示を110%に。印刷・スマホ・タブレットは変えない */
 @media screen and (min-width: 1100px) and (pointer: fine) {
   html { zoom: 1.1; }

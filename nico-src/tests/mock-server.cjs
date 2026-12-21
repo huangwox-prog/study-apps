@@ -71,7 +71,7 @@ function rpc(fn, a, uid, ip) {
   }
   if (fn === "share_court") {
     const s = find(a.p_code, ip); if (!s) return null;
-    if (!/^[0-9A-Z]{0,2}$/.test(a.p_ct == null ? "x" : a.p_ct)) throw new Error("bad court");
+    if (a.p_ct == null || [...a.p_ct].length > 8 || /[\u0000-\u001f\u007f<>]/.test(a.p_ct)) throw new Error("bad court");
     const { ev, m } = locate(s, a.p_round, a.p_mid);
     m.ct = a.p_ct; touch(ev); log(`court ${a.p_mid} ${a.p_ct}`);
     return shareView(s);

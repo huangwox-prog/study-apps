@@ -169,7 +169,7 @@
       hits = [];
     mine.forEach((pk) => {
       const x = bm.get(pk);
-      if (x && !(x.e.id === e.id && x.k === k)) hits.push(`${nameOfKey(pk)}は ${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}${x.court ? `(${x.court}コート)` : ""}で試合中`);
+      if (x && !(x.e.id === e.id && x.k === k)) hits.push(`${nameOfKey(pk)}は ${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}${x.court ? `(${Core.courtLabel(x.court)})` : ""}で試合中`);
     });
     const all = matchesOf(e.taikai.id),
       me = all.find((x) => x.e.id === e.id && x.k === k);
@@ -291,7 +291,7 @@
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
     const liveRows = live
       .map(
-        (x) => `<div class="run-row is-live"><span class="run-ct">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span></span><span class="row"><button class="btn btn-ghost btn-sm" data-action="call-show" data-id="${x.e.id}" data-k="${esc(x.k)}">呼び出し</button><button class="btn btn-secondary btn-sm" data-action="run-open" data-id="${x.e.id}" data-k="${esc(x.k)}">点数を入れる</button></span></div>`
+        (x) => `<div class="run-row is-live"><span class="run-ct${Core.ctCls(x.court)}">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span></span><span class="row"><button class="btn btn-ghost btn-sm" data-action="call-show" data-id="${x.e.id}" data-k="${esc(x.k)}">呼び出し</button><button class="btn btn-secondary btn-sm" data-action="run-open" data-id="${x.e.id}" data-k="${esc(x.k)}">点数を入れる</button></span></div>`
       )
       .join("");
     // 呼べる試合と、休みが終わるのを待っている試合を分けて出す(休み待ちが後ろに隠れないように)
@@ -305,7 +305,7 @@
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="2" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${Core.ctCls(x.court)}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
@@ -352,7 +352,7 @@
         k = b.dataset.k;
       if (!e) return;
       const inp = document.querySelector(`[data-run-ct="${CSS.escape(e.id + "|" + k)}"]`),
-        v = inp ? inp.value.replace(/[０-９Ａ-Ｚａ-ｚ]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0)).toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 2) : "";
+        v = inp ? Core.courtName(inp.value) : "";
       e.ct = e.ct || {};
       e.lv = e.lv || {};
       if (v) e.ct[k] = v;
@@ -365,9 +365,9 @@
       render();
       const clash = App.tkCourtClash(e, k),
         warn = [...((b.closest(".run-row") || document.createElement("i")).querySelectorAll(".busy-chip"))].map((c) => c.textContent.trim()).filter(Boolean);
-      if (!clash && warn.length) toast(`${v ? v + "コートで" : ""}試合開始にしました。ただし ${warn.join(" / ")}`, 8000);
-      else if (clash) toast(`${v}コートは、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
-      else toast(v ? `${v}コートで試合開始にしました` : "試合開始にしました(コート番号はあとからでも入れられます)");
+      if (!clash && warn.length) toast(`${v ? Core.courtLabel(v) + "で" : ""}試合開始にしました。ただし ${warn.join(" / ")}`, 8000);
+      else if (clash) toast(`${Core.courtLabel(v)}は、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
+      else toast(v ? `${Core.courtLabel(v)}で試合開始にしました` : "試合開始にしました(コート番号はあとからでも入れられます)");
     },
     "run-open": (b) => {
       const e = evById(b.dataset.id);

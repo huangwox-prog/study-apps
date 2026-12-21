@@ -35,7 +35,7 @@
   function callText(x) {
     const e = x.e,
       ref = (e.refBy && e.refBy[x.k]) || "";
-    return `${x.court ? `第${x.court}コート、` : ""}${e.cat || ""}、${no(x)}、${x.label}。${sideText(e, x.A)}。対、${sideText(e, x.B)}。${ref ? `審判は、${ref}。` : ""}${x.court ? `第${x.court}コートに入ってください。` : "コートに入ってください。"}`;
+    return `${x.court ? `${Core.courtCall(x.court)}、` : ""}${e.cat || ""}、${no(x)}、${x.label}。${sideText(e, x.A)}。対、${sideText(e, x.B)}。${ref ? `審判は、${ref}。` : ""}${x.court ? `${Core.courtCall(x.court)}に入ってください。` : "コートに入ってください。"}`;
   }
   App.tkCallText = callText;
 
@@ -230,7 +230,7 @@
       <div class="bd-courts">${
         live
           .map(
-            (x) => `<div class="bd-court"><div class="bd-no">${esc(x.court || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))} · ${esc(x.label)}</span><div class="bd-vs">${who(x, 0)}<i>対</i>${who(x, 1)}</div></div>${scoreOf(x)}</div>`
+            (x) => `<div class="bd-court"><div class="bd-no${Core.ctCls(x.court)}">${esc(x.court || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))} · ${esc(x.label)}</span><div class="bd-vs">${who(x, 0)}<i>対</i>${who(x, 1)}</div></div>${scoreOf(x)}</div>`
           )
           .join("") || `<p class="bd-empty">いま試合中のコートはありません</p>`
       }</div>
@@ -278,8 +278,17 @@
   }
 
   /* ---------- タイムテーブル(目安) ---------- */
-  function planOf(tid, opt) {
-    const kids = kidsOf(tid);
+  /* 組むときに使うもの(大会の画面ではこの端末の大会。選手の画面では、選手用コードで届いた大会を App.tkPlanShare から渡す) */
+  const cxOf = (tid) => ({
+    kids: kidsOf(tid),
+    restMin: App.tkRestMin ? App.tkRestMin(tid) : 15,
+    venues: App.tkVenues ? App.tkVenues(tid) : [],
+    venueOf: (e, k) => (App.tkVenueIdOf && App.tkVenueIdOf(e, k)) || "",
+    states: () => (App.tkMatchesOf ? App.tkMatchesOf(tid) : []),
+  });
+  function planOf(tid, opt, cx) {
+    cx = cx || cxOf(tid);
+    const kids = cx.kids;
     const t0 = (() => {
       const [h, m] = String(opt.start || "09:00").split(":").map((x) => parseInt(x, 10) || 0);
       const d = new Date();
@@ -296,7 +305,7 @@
         pm = Core.playerMap(e);
       const ppl = (id) => (id && id !== "?" && em[id] ? (em[id].ids || []).map((i) => pm[i]).filter(Boolean).map((p) => p.name.replace(/\s+/g, "") + "|" + p.school) : []);
       const dur = (e.type === "team" ? opt.teamMin : opt.matchMin) * 60000;
-      const rest = (e.restMin != null ? e.restMin : App.tkRestMin ? App.tkRestMin(tid) : 15) * 60000;
+      const rest = (e.restMin != null ? e.restMin : cx.restMin) * 60000;
       if (e.mode === "tournament" && e.bracket) {
         const st = Core.bracketState(e),
           byMid = new Map();
@@ -327,10 +336,10 @@
       items.filter((it) => it.e === e && !it.deps.length).forEach((it) => (it.deps = src.slice()));
     });
     // 会場が2つ以上: 会場ごとのコートで組む(試合は、その試合の会場のコートにだけ入る。会場が未定の試合は最初の会場)
-    const vs = App.tkVenues ? App.tkVenues(tid) : [],
+    const vs = cx.venues || [],
       multi = vs.length >= 2;
     const fv = multi ? vs.flatMap((v) => Array.from({ length: Math.max(1, Math.min(40, v.courts || 1)) }, (_, i) => ({ v: v.id, n: i + 1, name: v.name }))) : null;
-    if (multi) items.forEach((it) => (it.v = (App.tkVenueIdOf && App.tkVenueIdOf(it.e, it.key)) || vs[0].id));
+    if (multi) items.forEach((it) => (it.v = cx.venueOf(it.e, it.key) || vs[0].id));
     // 早く空いたコートに、呼べる試合を順に入れていく(同じ選手は休みを空ける・同じ試合の前の回が終わってから)
     const free = Array.from({ length: multi ? fv.length : courts }, () => t0);
     const busy = new Map(); // 人 → 出られる時刻
@@ -338,7 +347,7 @@
     const out = [];
     /* 今の時刻から組み直す: 終わった試合は外し(終わった時刻を使う)、試合中の試合はそのコートを半分の時間ふさぐ。残りを今から入れる */
     if (opt.now) {
-      const st = new Map((App.tkMatchesOf ? App.tkMatchesOf(tid) : []).map((m) => [m.e.id + "|" + m.k, m]));
+      const st = new Map(cx.states().map((m) => [m.e.id + "|" + m.k, m]));
       free.fill(opt.now);
       left = left.filter((it) => {
         const m = st.get(it.e.id + "|" + it.key);
@@ -349,8 +358,12 @@
         } else {
           it.end = opt.now + it.dur / 2;
           it.state = "live";
-          it.court = parseInt(m.court, 10) || 0;
-          if (!multi && it.court >= 1 && it.court <= courts) free[it.court - 1] = Math.max(free[it.court - 1], it.end);
+          it.court = Core.courtNo(m.court);
+          // 試合中の試合は、空いているコートを1つふさぐ(コート名は「メイン」「A1」など自由なので、名前の番号には合わせない)
+          if (!multi) {
+            const j = free.indexOf(Math.min(...free));
+            free[j] = Math.max(free[j], it.end);
+          }
         }
         it.people.forEach((p) => busy.set(p, Math.max(busy.get(p) || 0, it.end + it.rest)));
         return false;
@@ -409,6 +422,42 @@
     if (!d.length) return null;
     return Math.round(d.reduce((s, x) => s + (x.fin - x.end), 0) / d.length / 60000);
   }
+  /* 選手の画面(選手用コード)の呼び出しの目安: 届いた大会(share_get)から、今の時刻で残りの試合を組み直す。
+     先生のタイムテーブル(目安)の「残りの試合を今の時刻から組み直す」と同じ計算。
+     返すもの: Map(種目id|試合の鍵 → { start, end, court }) */
+  App.tkPlanShare = (d, kids, states, now) => {
+    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, (d && d.plan) || {});
+    // タイムテーブルを開いていない大会は、コートの数を「今使っているコート名の数」から(なければ4)
+    if (!(d && d.plan && d.plan.courts)) {
+      const names = new Set(states.filter((m) => m.court).map((m) => m.court));
+      o.courts = Math.max(names.size, states.filter((m) => m.live).length) || 4;
+    }
+    // 開始時刻より前なら、開始時刻から
+    const [h, mi] = String(o.start || "09:00").split(":").map((x) => parseInt(x, 10) || 0);
+    const t0 = new Date(now);
+    t0.setHours(h, mi, 0, 0);
+    o.now = Math.max(now, t0.getTime());
+    const vs = (d && Array.isArray(d.venues) ? d.venues : []).filter((v) => v && v.id);
+    const cx = {
+      kids,
+      restMin: d && d.restMin != null ? d.restMin : 15,
+      venues: vs,
+      venueOf: (e, key) => {
+        if (vs.length < 2) return "";
+        let vid = "";
+        if (e.mode === "league") {
+          const m = /^l:(.+)__(.+)$/.exec(key || "");
+          const l = m && (e.leagues || []).find((x) => x.ids.includes(m[1]) && x.ids.includes(m[2]));
+          vid = l && e.lgVenue ? e.lgVenue[l.id] || "" : "";
+        } else vid = e.venue || "";
+        return vs.some((v) => v.id === vid) ? vid : "";
+      },
+      states: () => states,
+    };
+    const out = new Map();
+    planOf("", o, cx).forEach((it) => out.set(it.e.id + "|" + it.key, { start: it.start, end: it.end, court: it.cl || it.court }));
+    return out;
+  };
   App.tkDelay = (tid) => {
     const sh = shellOf(tid);
     return sh ? delayOf(tid, Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, sh.plan || {})) : null;

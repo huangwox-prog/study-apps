@@ -24,6 +24,14 @@
       commit();
       render();
     },
+    // 練習試合の1試合の目安(分)。空 = 点数とゲーム数から
+    "ev-matchmin": (t) => {
+      const v = parseInt(t.value, 10);
+      if (v >= 3 && v <= 90) ev().matchMin = v;
+      else delete ev().matchMin;
+      commit();
+      render();
+    },
     "ev-maxday": (t) => {
       ev().maxPerDay = clamp(Number(t.value), 1, 12);
       commit();
