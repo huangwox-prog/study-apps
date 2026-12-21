@@ -38,7 +38,7 @@
 .auth-links{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}
 .auth-msg{font-size:.86rem;padding:8px 12px;border-radius:18px;background:var(--surface-soft);color:var(--text-secondary)}
 .auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}
-.auth-guest{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:22px;background:var(--accent-soft);text-align:center}.auth-guest .btn{min-height:56px;font-size:1.08rem;white-space:normal}.auth-guest-note{font-size:.84rem;line-height:1.6;color:var(--text-secondary)}.auth-or{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:.8rem;color:var(--text-tertiary)}.auth-or::before,.auth-or::after{content:"";flex:1;border-top:1px solid var(--hairline)}
+.auth-guest{display:flex;flex-direction:column;gap:6px;text-align:center}.auth-guest .btn{min-height:48px;font-size:1rem;white-space:normal;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}.auth-guest .btn:hover{background:var(--accent);color:var(--accent-text)}.auth-card .input{border-width:1.5px;border-color:var(--text-tertiary);border-color:color-mix(in srgb,var(--text-tertiary) 55%,transparent)}.auth-card .input:hover{border-color:var(--text-tertiary)}.auth-card .input:focus{border-color:var(--accent)}.auth-guest-note{font-size:.84rem;line-height:1.6;color:var(--text-secondary)}.auth-or{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:.8rem;color:var(--text-tertiary)}.auth-or::before,.auth-or::after{content:"";flex:1;border-top:1px solid var(--hairline)}
 .auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}
 .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 0;font-size:.78rem}.auth-legal a{color:var(--text-tertiary)}
 .account-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
@@ -524,7 +524,7 @@
   const LEGAL = "https://huangwox-prog.github.io/study-apps/loveall/";
   const legalLinks = `<p class="auth-legal"><a href="${LEGAL}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${LEGAL}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${LEGAL}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
   /* ログインせずに使う入口は、ログイン画面のいちばん上に大きく出す(はじめての先生が、登録の手間で離れないように) */
-  const GUEST_TOP = `<div class="auth-guest"><button type="button" class="btn btn-primary" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div><div class="auth-or">または ログイン</div>`;
+  const GUEST_TOP = `<div class="auth-guest"><button type="button" class="btn" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div><div class="auth-or">または ログイン</div>`;
   const COACH_MSG =
     "顧問・コーチ用コードで参加するには、ログインしてください。はじめての方は「新規登録」から。ログインすると、コードを入れる画面が出ます。";
   const UI = {
