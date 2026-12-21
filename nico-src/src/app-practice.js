@@ -1763,7 +1763,7 @@
   };
 
   /* ============ イベントのつなぎ ============ */
-  /* 時間がかかる操作は、先に「作っています」を出してから動かす(出さないと、押しても止まって見える) */
+  /* 時間がかかる操作は、先に「作っています」を出してから動かす(出さないと、押しても止まって見える)。真ん中はロゴのにこマーク(App.LOGO のシャトルと同じ図形) */
   const BUSY = {
     sample: (b) => (b.dataset.type === "demo" ? "見本を作っています\n64人・試合の結果入り" : "見本を作っています"),
     "sample-taikai": () => "見本の大会を作っています",
@@ -1777,7 +1777,7 @@
       el.id = "busy";
       el.setAttribute("role", "status");
       el.setAttribute("aria-live", "polite");
-      el.innerHTML = `<div class="busy-card"><div class="busy-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="busy-sk" d="M13 9h14l-3 14h-8z"/><path class="busy-ln" d="M16 9l2 14M20 9v14M24 9l-2 14M14 15h12"/><circle class="busy-cork" cx="20" cy="27.5" r="5.5"/></svg></div><b class="busy-msg"></b><small class="busy-sub"></small><span class="busy-bar"><i></i></span></div>`;
+      el.innerHTML = `<div class="busy-card"><div class="busy-ring"><svg viewBox="0 0 40 52" aria-hidden="true"><defs><mask id="busy-face" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="52"><rect width="40" height="52" fill="#fff"/><circle cx="15.6" cy="35.5" r="2" fill="#000"/><circle cx="24.4" cy="35.5" r="2" fill="#000"/><path d="M14 40.5c2.6 3.6 9.4 3.6 12 0" stroke="#000" stroke-width="2.5" stroke-linecap="round" fill="none"/></mask></defs><path d="M3 2h34l-9 26H12z" fill="currentColor" opacity=".35"/><path d="M11 2l3 26M20 2v26M29 2l-3 26M6 12h28" stroke="currentColor" stroke-width="2.2" opacity=".6"/><path d="M11 27h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="38" r="12" fill="currentColor" mask="url(#busy-face)"/></svg></div><b class="busy-msg"></b><small class="busy-sub"></small><span class="busy-bar"><i></i></span></div>`;
       document.body.appendChild(el);
     }
     const [m1, m2] = String(msg).split("\n");
