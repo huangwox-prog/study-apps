@@ -6741,44 +6741,54 @@ ruby.nm rt {
 .m-side.a { align-items: flex-start; }
 
 /* ===== 審判用紙(スコアシート) app-scoresheet.js ===== */
-@page ss { size: A4 portrait; margin: 8mm; @bottom-right { content: none; } }
+@page ss { size: A4 landscape; margin: 8mm 9mm; @bottom-right { content: none; } }
 #print-area .ss-wrap { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; color: #000; }
-.ss-page { page: ss; break-after: page; page-break-after: always; width: 194mm; min-height: 270mm; position: relative; font-size: 9.5pt; color: #000; background: #fff; }
+.ss-page { page: ss; break-after: page; page-break-after: always; width: 279mm; height: 192mm; overflow: hidden; position: relative; font-size: 10pt; color: #000; background: #fff; box-sizing: border-box; }
 .ss-page:last-child { break-after: auto; page-break-after: auto; }
-.ss-title { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 2mm; margin-bottom: 2mm; }
-.ss-title b { font-size: 16pt; letter-spacing: 0.2em; }
-.ss-title span { font-size: 11pt; font-weight: 700; }
-.ss-page table { border-collapse: collapse; width: 100%; }
-.ss-head td, .ss-sign td { border: 1px solid #000; padding: 1.2mm 2mm; height: 7mm; }
-.ss-k { width: 18mm; background: #eee; font-size: 8pt; font-weight: 700; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.ss-v { font-size: 10pt; font-weight: 700; }
-.ss-v.ss-big { font-size: 13pt; }
-.ss-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 3mm; align-items: center; margin: 3mm 0; }
-.ss-side { border: 1.5px solid #000; padding: 2mm 3mm; min-height: 16mm; }
-.ss-side:last-child { text-align: right; }
-.ss-names b { display: block; font-size: 12pt; }
-.ss-sch { font-size: 9pt; }
-.ss-mid { text-align: center; }
-.ss-res { width: auto !important; margin: 0 auto; }
-.ss-res th, .ss-res td { border: 1px solid #000; padding: 1mm 2mm; font-size: 8.5pt; min-width: 13mm; height: 6mm; }
-.ss-ruleline { display: block; font-size: 7.5pt; margin-top: 1mm; }
-.ss-game { margin-top: 2.5mm; break-inside: avoid; }
-.ss-ghead { display: flex; gap: 4mm; align-items: baseline; font-size: 9pt; margin-bottom: 1mm; }
-.ss-ghead span { font-size: 7.5pt; }
-.ss-gscore { margin-left: auto; font-size: 9pt !important; }
-.ss-gscore i { display: inline-block; width: 10mm; border-bottom: 1px solid #000; }
-.ss-grid { table-layout: fixed; margin-bottom: 1mm; }
-.ss-grid col { width: auto; }
-.ss-grid col.ss-gname { width: 26mm; }
-.ss-grid col.ss-gsr { width: 6mm; }
-.ss-grid th, .ss-grid td { border: 0.6px solid #000; height: 5.2mm; padding: 0; }
-.ss-grid th { font-size: 7.5pt; text-align: left; padding: 0 1mm; overflow: hidden; white-space: nowrap; font-weight: 700; }
-.ss-grid td.ss-sr { background: #f2f2f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.ss-grid tr.ss-sep th, .ss-grid tr.ss-sep td { border-top: 1.6px solid #000; }
-.ss-sign { margin-top: 3mm; }
-.ss-sign td.ss-v { width: 40mm; }
-.ss-legend { font-size: 6.8pt; margin: 2mm 0 0; line-height: 1.5; }
+.ss-page table { border-collapse: collapse; }
+.ss-title { position: relative; text-align: center; font-size: 15pt; font-weight: 700; letter-spacing: 0.2em; margin: 1mm 0 3mm; }
+/* 上の段: 左右の記入欄 + まん中の選手名・スコア */
+.ss-top { display: grid; grid-template-columns: 1fr 166mm 1fr; gap: 6mm; align-items: start; margin-bottom: 3.5mm; }
+.ss-fields { display: flex; flex-direction: column; gap: 2.4mm; padding-top: 1mm; }
+.ss-f { display: flex; align-items: baseline; gap: 1.5mm; border-bottom: 1px solid #000; padding: 0 1mm 0.6mm; min-height: 6.5mm; box-sizing: border-box; }
+.ss-f span { white-space: nowrap; font-size: 9.5pt; }
+.ss-f b { flex: 1; font-weight: 700; font-size: 9.5pt; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ss-f.ss-big b { font-size: 12pt; }
+.ss-vs { width: 166mm; table-layout: fixed; border: 2px solid #000; }
+.ss-vs col.ss-clr { width: 6mm; }
+.ss-vs col.ss-cname { width: 55mm; }
+.ss-vs col.ss-cscore { width: 44mm; }
+.ss-vs th, .ss-vs td { border: 1px solid #000; padding: 0 1.5mm; }
+.ss-vs tr.ss-vh th { height: 5.5mm; font-size: 9pt; font-weight: 400; letter-spacing: 0.6em; text-align: center; }
+.ss-vs td.ss-lr { text-align: center; padding: 0; font-size: 10pt; line-height: 1.25; }
+.ss-vs td.ss-pn { font-weight: 700; font-size: 11.5pt; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ss-vs tr.ss-v1 td.ss-pn { height: 12mm; }
+.ss-vs tr.ss-v2 td.ss-pn { height: 6mm; font-size: 9.5pt; }
+.ss-vs td.ss-score { padding: 0; }
+.ss-scs { display: grid; grid-template-columns: 1fr 9mm 1fr; height: 18mm; margin: 0 6mm; border-left: 1.2px dotted #000; border-right: 1.2px dotted #000; align-content: space-evenly; }
+.ss-scs b { text-align: center; font-weight: 400; }
+/* ゲームのマス目: 上の段(第○ゲーム・名前・小さい欄・マス目)と、続きの段(マス目だけ) */
+.ss-game { margin-top: 2mm; break-inside: avoid; }
+.ss-grid { table-layout: fixed; width: 279mm; border: 2px solid #000; }
+.ss-grid col.ss-glab { width: 6mm; }
+.ss-grid col.ss-gname { width: 34mm; }
+.ss-grid col.ss-gsr { width: 5mm; }
+.ss-grid th, .ss-grid td { border: 0.5px solid #888; height: 9.4mm; padding: 0; }
+.ss-grid th.ss-glab, .ss-grid th.ss-gn, .ss-grid td.ss-sr { border: 1px solid #000; }
+.ss-grid tr + tr th, .ss-grid tr + tr td { border-top: 1px solid #000; }
+.ss-grid th.ss-glab { font-size: 7.5pt; font-weight: 400; }
+.ss-grid th.ss-glab span { display: inline-block; line-height: 1.05; }
+.ss-grid th.ss-gn { font-size: 8.5pt; text-align: left; padding: 0 1mm; overflow: hidden; white-space: nowrap; font-weight: 700; line-height: 1.15; }
+.ss-grid th.ss-gn span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.ss-grid.ss-cont { width: 234mm; margin-left: 45mm; border-top-width: 2px; }
+/* 下の署名欄 */
+.ss-sign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14mm; margin: 6mm 4mm 0; }
+.ss-sign .ss-f b.ss-time { text-align: left; padding-left: 8mm; font-weight: 400; }
 .ss-made { position: absolute; right: 0; bottom: 0; font-size: 7pt; color: #666; }
+/* 審判用のQR(タイトルの右はし) */
+.ss-title .ss-qr { position: absolute; right: 0; top: -1mm; display: flex; align-items: center; gap: 1.5mm; letter-spacing: 0; font-weight: 400; }
+#print-area .ss-qr svg, .ss-qr svg { width: 14mm !important; height: 14mm !important; max-width: 14mm !important; max-height: 14mm !important; display: block; flex: none; }
+.ss-title .ss-qr small { font-size: 6.5pt; font-weight: 400; line-height: 1.3; white-space: nowrap; text-align: left; }
 .tk-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.88rem; margin: 0 0 10px; color: var(--text-secondary); }
 .tk-crumb .link-btn { font-weight: 650; }
 .tk-crumb b { color: var(--text); }
@@ -7018,10 +7028,6 @@ body.board-on { overflow: hidden; }
 .plan .plan-in { gap: 10px; margin-top: 10px; }
 .plan .plan-in .field { flex: 1 1 120px; }
 .plan-t td:first-child { font-variant-numeric: tabular-nums; font-weight: 700; }
-/* 審判用のQR(スコアシートの右上) */
-.ss-title .ss-qr { margin-left: auto; display: flex; align-items: center; gap: 2mm; font-weight: 400; }
-#print-area .ss-qr svg, .ss-qr svg { width: 20mm !important; height: 20mm !important; max-width: 20mm !important; max-height: 20mm !important; display: block; flex: none; }
-.ss-title .ss-qr small { font-size: 7pt; font-weight: 400; line-height: 1.3; white-space: nowrap; }
 /* 届いた点数 */
 .inlog-n { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 18px; background: var(--error, #d33); color: #fff; font-size: .78rem; line-height: 1.4em; text-align: center; }
 .inlog { border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-soft); }
@@ -7135,12 +7141,6 @@ body.board-on { overflow: hidden; }
 
 /* リーグで途中棄権した人(BWFどおり成績を消す設定のとき) */
 .hoshi tr.is-out td { opacity: 0.5; }
-/* スコアシート: 結果の欄は、ゲームごとに縦に並べる(協会のスコアシートと同じ) */
-.ss-res th { font-size: 8pt; white-space: nowrap; background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.ss-res td.ss-sc { width: 13mm; min-width: 13mm; height: 7mm; }
-.ss-res td.ss-dash { min-width: 0; width: 5mm; padding: 0; border-left: 0; border-right: 0; text-align: center; }
-.ss-res tr.ss-tot th, .ss-res tr.ss-tot td { border-top: 1.6px solid #000; }
-.ss-nsch { font-size: 8.5pt; font-weight: 700; margin-left: 1.5mm; }
 /* 時間がかかる操作の「作っています」 */
 #busy { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s; }
 #busy.on { opacity: 1; visibility: visible; transition-delay: .12s; }

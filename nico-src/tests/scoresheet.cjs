@@ -1,4 +1,4 @@
-// 審判用紙(スコアシート)の印刷: 協会のスコアシートと同じ並び。1試合 A4 1枚。終わっていない・相手が決まっている試合だけ
+// 審判用紙(スコアシート)の印刷: にこ先生の見本と同じ並び。1試合 A4横 1枚。終わっていない・相手が決まっている試合だけ
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const { execSync } = require("child_process");
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
@@ -15,7 +15,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="print-scoresheets"]'); await p.waitForTimeout(200);
   const info = await p.evaluate(() => { const a = document.getElementById("print-area"); return { n: a.querySelectorAll(".ss-page").length, txt: a.textContent }; });
   ok(info.n === 4, `ダブルス8組: 1回戦の4試合ぶん、4枚 (${info.n})`);
-  ok(/新人戦 地区予選/.test(info.txt) && /男子ダブルス/.test(info.txt) && /第1試合/.test(info.txt) && /市民体育館/.test(info.txt) && /主審/.test(info.txt) && /サービスジャッジ/.test(info.txt) && /勝者署名/.test(info.txt), "大会名・種目・試合番号・会場・主審・サービスジャッジ・勝者署名が入る");
+  ok(/新人戦 地区予選/.test(info.txt) && /男子ダブルス/.test(info.txt) && /第1試合/.test(info.txt) && /市民体育館/.test(info.txt) && /主審署名/.test(info.txt) && /コール時間/.test(info.txt) && /勝者署名/.test(info.txt), "大会名・種目・試合番号・会場・勝者署名・主審署名・コール時間が入る");
+  ok(!/サービスジャッジ/.test(info.txt) && (info.txt.match(/勝者/g) || []).length === 4, "見本どおり: サービスジャッジ欄はなく、勝者の欄は勝者署名の1つだけ");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#print-area .ss-page:first-child .ss-game")].every((g) => g.querySelectorAll("table.ss-grid").length === 2 && g.querySelectorAll("table.ss-cont tr").length === 2 && g.querySelectorAll("table.ss-cont th").length === 0 && g.querySelectorAll("th.ss-gn").length === 2)), "1ゲームは、名前の枠2つ+マス目の段と、マス目だけの続きの段(どちらも2行。名前の空の枠はない)");
   ok(/コート3/.test(info.txt.replace(/\s/g, "")), "入れたコート番号が入る");
   ok(await p.evaluate(() => document.querySelectorAll("#print-area .ss-page:first-child .ss-game").length === 3), "3ゲームマッチは、ゲームのマス目が3つ");
   await p.emulateMedia({ media: "print" }); await p.pdf({ path: "/tmp/ss.pdf", preferCSSPageSize: true });

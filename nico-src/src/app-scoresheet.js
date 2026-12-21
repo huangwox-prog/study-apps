@@ -1,8 +1,8 @@
 /* ============================================================
    にこシステム 画面 (app-scoresheet) — 審判用紙(スコアシート)の印刷
-   - 日本バドミントン協会のスコアシートと同じ並び: 上に大会名・種目・試合番号・コート・主審・サービスジャッジ・開始/終了時刻、
-     選手名とゲームの得点、ゲームごとの得点を書くマス目(サーバーS・レシーバーRの欄つき)、下に勝者署名・主審署名と記号の説明
-   - 1試合で A4 1枚。リーグ戦・トーナメントの「審判用紙を印刷」から(まだ終わっていない、相手が決まっている試合)
+   - A4横で1試合1枚。にこ先生の見本に近い並び(協会の用紙の写しではなく、にこシステムの自前のデザイン): 上の左に期日・大会名・場所、まん中に選手名・所属とスコア、
+     右に種目・試合番号・コート番号。ゲームごとに「名前の枠2つ+マス目」の段と、続きのマス目だけの段。下に勝者署名・主審署名・コール時間
+   - リーグ戦・トーナメントの「審判用紙を印刷」から(まだ終わっていない、相手が決まっている試合)
    ============================================================ */
 (() => {
   "use strict";
@@ -11,13 +11,18 @@
   const ev = App.ev,
     toast = (m) => App.toast(m);
 
-  /* 1ゲーム分のマス目: 2段 × 30列(21点制。15点制も同じ) */
-  const COLS = 30;
-  function gameGrid(rows, g, pts) {
-    const band = (bi) => `<table class="ss-grid"><colgroup><col class="ss-gname"><col class="ss-gsr">${"<col>".repeat(COLS)}</colgroup><tbody>${rows
-      .map((r, ri) => `<tr class="${ri === rows.length / 2 ? "ss-sep" : ""}"><th>${bi === 0 ? esc(r) : ""}</th><td class="ss-sr"></td>${"<td></td>".repeat(COLS)}</tr>`)
+  /* 1ゲーム分のマス目(A4横): 上の段は「第○ゲーム・名前の枠2つ・小さい欄・マス目」、
+     下の段(続き)はマス目だけ。どちらも2行(1行に1人。ダブルスはペアで1行) */
+  const COLS = 43,
+    KANJI = ["一", "二", "三"];
+  function gameGrid(sides, g) {
+    const cells = "<td></td>".repeat(COLS),
+      cols = "<col>".repeat(COLS);
+    const top = `<table class="ss-grid"><colgroup><col class="ss-glab"><col class="ss-gname"><col class="ss-gsr">${cols}</colgroup><tbody>${sides
+      .map((names, i) => `<tr>${i === 0 ? `<th class="ss-glab" rowspan="${sides.length}"><span>第<br>${KANJI[g]}<br>ゲ<br>｜<br>ム</span></th>` : ""}<th class="ss-gn">${names.filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</th><td class="ss-sr"></td>${cells}</tr>`)
       .join("")}</tbody></table>`;
-    return `<div class="ss-game"><div class="ss-ghead"><b>第${g + 1}ゲーム</b><span>${pts}点${g === 2 ? "(ファイナルゲーム: どちらかが" + Math.ceil(pts / 2) + "点でチェンジエンズ)" : ""}</span><span class="ss-gscore">得点 <i></i> − <i></i></span></div>${band(0)}${band(1)}</div>`;
+    const cont = `<table class="ss-grid ss-cont"><colgroup>${cols}</colgroup><tbody>${sides.map(() => `<tr>${cells}</tr>`).join("")}</tbody></table>`;
+    return `<div class="ss-game">${top}${cont}</div>`;
   }
   /* 審判用のQR: 大会の個人戦で、主催者がログインしていて審判コードがあるとき。読むと、その試合の点数を入れるページが開く */
   const all = () => Object.values(App.events ? App.events() : {});
@@ -62,33 +67,48 @@
     const sh = refShell(e);
     return sh && sh.refCode ? refUrl(sh.refCode, e, key) : "";
   };
-  /* 1試合分 */
+  const jpDate = (d) => {
+    const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
+    return x ? `${+x[1]}年${+x[2]}月${+x[3]}日` : d || "";
+  };
+  /* 1試合分(A4横・見本のスコアシートの並び) */
   function sheetHTML(e, m) {
     const t = e.taikai || null,
       dbl = m.sub ? m.sub === "doubles" : e.type === "doubles";
     const nm = (s) => (dbl ? s.names || [s.name, ""] : [s.name || ""]),
       A_ = nm(m.A),
       B_ = nm(m.B);
-    const rows = dbl ? [A_[0], A_[1], B_[0], B_[1]] : [A_[0], B_[0]];
     const games = e.type === "team" ? (e.subGames === 1 ? 1 : 3) : e.games === 3 ? 3 : 1;
-    // 名前のすぐ横に学校・チーム名。名前がまだ空(団体戦のオーダー前など)なら、学校・チーム名だけ
-    const side = (s, names) => {
+    // 上の選手名・所属の枠: 2行。シングルスは「名前 / 所属」、ダブルスは「1人目(所属) / 2人目(所属)」。名前がまだ空なら所属だけ
+    const lines = (s, names) => {
       const sch = s.school || "",
         has = names.some((x) => x);
-      return `<div class="ss-side"><div class="ss-names">${names.map((x) => `<b>${esc(x || "")}${x && sch ? `<small class="ss-nsch">(${esc(sch)})</small>` : ""}</b>`).join("")}</div>${has ? "" : `<div class="ss-sch">${esc(sch)}</div>`}</div>`;
+      if (!has) return [sch, ""];
+      if (!dbl) return [names[0], sch];
+      return names.map((x) => (x && sch ? `${x}(${sch})` : x || ""));
     };
-    const box = (l, v, cls = "") => `<td class="ss-k">${l}</td><td class="ss-v ${cls}">${v ? esc(v) : ""}</td>`;
+    const LA = lines(m.A, A_),
+      LB = lines(m.B, B_);
+    const lr = (rs) => `<td class="ss-lr" rowspan="${rs}">L<br>・<br>R</td>`;
+    const scores = `<td class="ss-score" rowspan="2"><div class="ss-scs">${Array.from({ length: games }, () => `<i></i><b>—</b><i></i>`).join("")}</div></td>`;
+    const field = (l, v, cls = "") => `<div class="ss-f ${cls}"><span>${l}:</span><b>${v ? esc(v) : ""}</b></div>`;
+    const ev_ = (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス");
+    const rule = `${e.points}点${e.noDeuce ? "・延長なし" : ""}${games === 3 ? "・3ゲーム" : "・1ゲーム"}`;
+    const no = [m.round || "", m.no ? `第${m.no}試合` : ""].filter(Boolean).join(" ");
+    const sides = [A_, B_].map((n, i) => (n.some((x) => x) ? n : [(i ? m.B : m.A).school || ""]));
     return `<section class="ss-page">
-      <div class="ss-title"><b>スコアシート</b><span>${esc(t ? t.name : e.name)}</span>${refQR(e, m)}</div>
-      <table class="ss-head"><tbody>
-        <tr>${box("日付", e.date || "")}${box("会場", t ? t.venue || "" : "")}${box("種目", (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス"))}</tr>
-        <tr>${box(e.mode === "practice" ? "回転" : "回戦", m.round || "")}${box("試合番号", m.no ? `第${m.no}試合` : "", "ss-big")}${box("コート", m.court || "", "ss-big")}</tr>
-        <tr>${box("主審", "")}${box("サービスジャッジ", "")}${box("開始 / 終了", "　　：　　 ／ 　　：　　")}</tr>
-      </tbody></table>
-      <div class="ss-vs">${side(m.A, A_)}<div class="ss-mid"><table class="ss-res"><tbody>${Array.from({ length: games }, (_, g) => `<tr><th>第${g + 1}ゲーム</th><td class="ss-sc"></td><td class="ss-dash">−</td><td class="ss-sc"></td></tr>`).join("")}${games > 1 ? `<tr class="ss-tot"><th>ゲーム数</th><td class="ss-sc"></td><td class="ss-dash">−</td><td class="ss-sc"></td></tr>` : ""}</tbody></table><span class="ss-ruleline">${e.points}点${e.noDeuce ? "(延長なし)" : ""}${games === 3 ? "・3ゲームマッチ(2ゲーム先取)" : "・1ゲーム"}</span></div>${side(m.B, B_)}</div>
-      ${Array.from({ length: games }, (_, g) => gameGrid(rows, g, e.points)).join("")}
-      <table class="ss-sign"><tbody><tr><td class="ss-k">勝者</td><td class="ss-v"></td><td class="ss-k">勝者署名</td><td class="ss-v"></td><td class="ss-k">主審署名</td><td class="ss-v"></td></tr></tbody></table>
-      <p class="ss-legend">S:サーバー R:レシーバー L:左 R:右 ／ W:警告 F:不品行によるフォルト D:失格 I:負傷 S:中断 キケン:棄権 レ:レフェリー C:サービスコートの訂正 O:オーバールール ／ 20点オール(15点制は14点オール)になったら次のマスに斜線、ゲームが終わったら二重の斜線</p>
+      <div class="ss-title">審判用紙(スコアシート)${refQR(e, m)}</div>
+      <div class="ss-top">
+        <div class="ss-fields">${field("期日", jpDate(e.date))}${field("大会名", t ? t.name : e.name)}${field("場所", t ? t.venue || "" : "")}</div>
+        <table class="ss-vs"><colgroup><col class="ss-clr"><col class="ss-cname"><col class="ss-cscore"><col class="ss-cname"><col class="ss-clr"></colgroup><tbody>
+          <tr class="ss-vh"><th colspan="2">選手名・所属</th><th>スコア</th><th colspan="2">選手名・所属</th></tr>
+          <tr class="ss-v1">${lr(2)}<td class="ss-pn">${esc(LA[0])}</td>${scores}<td class="ss-pn">${esc(LB[0])}</td>${lr(2)}</tr>
+          <tr class="ss-v2"><td class="ss-pn">${esc(LA[1])}</td><td class="ss-pn">${esc(LB[1])}</td></tr>
+        </tbody></table>
+        <div class="ss-fields">${field("種目", `${ev_}(${rule})`)}${field("試合番号", no, "ss-big")}${field("コート番号", m.court || "", "ss-big")}</div>
+      </div>
+      ${Array.from({ length: games }, (_, g) => gameGrid(sides, g)).join("")}
+      <div class="ss-sign">${field("勝者署名", "")}${field("主審署名", "")}<div class="ss-f"><span>コール時間</span><b class="ss-time">:</b></div></div>
       <div class="ss-made">にこシステムで作成</div>
     </section>`;
   }

@@ -457,3 +457,10 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - `study-apps/loveall/index.html` を大会運営入りに作り直した。セクションのid(practice・prio・student・stats・tournament・trust・price)とリンク先(../nico/・code/・規約など)は前のまま。
 - 大会運営の画面写真は `loveall/tk-*.png`(nico-system.com の「大会運営の見本」から撮影。架空の学校名)。大会運営の画面を変えたら撮り直す。
 - 動き: スクロールで出てくる(.rv、IntersectionObserver)、大会運営の画面は4枚を自動で切り替え(押すと止まる)。prefers-reduced-motion では動かさない。JSがなくても全部見える。iPad で重くならないよう backdrop-filter と filter:blur は使わない。
+
+## 審判用紙をA4横に(2026-12-21)
+
+- `src/app-scoresheet.js` と `style.css` の ss- の部分。にこ先生の見本に近い並びで、協会の用紙の写しではなく自前のデザイン。
+- 上: 左に期日・大会名・場所、まん中に選手名・所属(L・R、2行)とスコア(ゲーム数ぶん)、右に種目・試合番号・コート番号。
+- ゲームごと: 「第○ゲーム・名前の枠2つ・小さい欄・43マス」の段と、マス目だけの続きの段(どちらも2行。ダブルスもペアで1行)。下に勝者署名・主審署名・コール時間。サービスジャッジ欄・勝者欄・記号の説明はなくした。
+- QR(審判のスマホ入力)はタイトルの右はしに小さく残している。消すかはしださんに確認中。
