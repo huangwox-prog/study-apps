@@ -3461,7 +3461,7 @@ button.empty-slot small {
 }
 .st-row {
   display: grid;
-  grid-template-columns: 3.2em 7.5em minmax(0, 1fr) 6.5em minmax(0, 1fr);
+  grid-template-columns: 3.2em 7.5em minmax(0, 1fr) minmax(6.5em, max-content) minmax(0, 1fr);
   align-items: center;
   gap: 6px 12px;
   padding: 12px 4px;
@@ -3545,37 +3545,26 @@ button.empty-slot small {
   gap: 2px;
   text-align: center;
 }
-.st-score b {
+.st-score > b {
   font-size: 1.45rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
-.st-score b i {
+.st-score > b i {
   font-style: normal;
   margin: 0 0.25em;
   color: var(--text-tertiary);
 }
-.st-score b .w {
+.st-score > b .w {
   color: var(--error);
 }
 .st-score .st-none {
   color: var(--text-tertiary);
   font-weight: 600;
 }
-.st-score small {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 8px;
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.st-score small i {
-  font-style: normal;
-  margin: 0 2px;
-  color: var(--text-tertiary);
+.st-score .glines {
+  margin-bottom: 0;
 }
 .st-score em {
   font-style: normal;
@@ -3746,12 +3735,25 @@ button.empty-slot small {
   .st-names {
     font-size: 0.92rem;
   }
-  .st-score b {
+  .st-score > b {
     font-size: 1.2rem;
   }
-  .st-score small {
-    flex-direction: column;
-    gap: 0;
+  /* スマホ: 点数の欄を少しつめて、名前の幅を残す */
+  .st-score .glines {
+    font-size: 0.92rem;
+  }
+  .st-score .glines .gl {
+    column-gap: 3px;
+  }
+  .st-score .glines small {
+    font-size: 0.6rem;
+    margin-right: 1px;
+  }
+  .st-score .gtotal {
+    padding: 2px 8px 0;
+  }
+  .st-score .gtotal .pst {
+    font-size: 1.2rem;
   }
   .st-names .plink {
     display: block;

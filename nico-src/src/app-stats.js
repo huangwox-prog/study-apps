@@ -510,17 +510,23 @@
     const one = list.length && !sideSch(e, list).includes("・") ? pm[list[0]] : null;
     return `<div class="st-side ${cls} ${one ? SC.cls(one.school) : ""}"><div class="st-names">${list.map((id) => `<button class="plink" data-action="pplayer" data-id="${id}">${rbp(pm[id])}</button>`).join(`<i>・</i>`) || `<span class="faint">(空き)</span>`}</div><span class="st-meta">${esc(sideSch(e, list))}${list.length ? `<span class="st-extra"> · No.${list.map((id) => no[id]).join("・")} · ランク${rankCell(e, list)}</span>` : ""}${meta || ""}</span></div>`;
   }
-  function stScoreHTML(ga, gb, lines, state) {
-    const big =
-      state === "none"
-        ? `<b class="st-none">—</b>`
-        : `<b><span class="${state === "a" ? "w" : ""}">${ga}</span><i>−</i><span class="${state === "b" ? "w" : ""}">${gb}</span></b>`;
+  // 「対戦」の画面の点数と同じ形: 上に1ゲームずつ(第1ゲーム 8 - 15)、線の下に取ったゲーム数を大きく(勝った方が赤)
+  function stScoreHTML(e, ga, gb, lines, state) {
+    const many = e.games > 1;
     const small = lines
-      .map(([x, y]) => {
-        return `<span>${x ?? ""}<i>-</i>${y ?? ""}</span>`;
-      })
+      .map(([x, y], g) => `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}ゲーム</small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`)
       .join("");
-    return `<div class="st-score ${state === "live" ? "is-live" : ""}">${big}${state === "live" ? `<em>試合中</em>` : ""}${small ? `<small>${small}</small>` : ""}</div>`;
+    // 1ゲーム制は点数の行だけで分かるので、下の大きい数字は出さない(点数なしで勝ち負けだけのときは「勝 − 負」)
+    const done = state === "a" || state === "b",
+      big =
+        state === "none"
+          ? `<b class="st-none">—</b>`
+          : !many && small
+            ? ""
+            : !many && done
+              ? `<span class="pst"><span class="${state === "a" ? "w" : ""}">${state === "a" ? "勝" : "負"}</span> − <span class="${state === "b" ? "w" : ""}">${state === "b" ? "勝" : "負"}</span></span>`
+              : `<span class="pst"><span class="${state === "a" ? "w" : ""}">${ga}</span> − <span class="${state === "b" ? "w" : ""}">${gb}</span></span>`;
+    return `<div class="st-score ${state === "live" ? "is-live" : ""}">${small ? `<span class="glines num">${small}</span>` : ""}${big ? (small ? `<span class="gtotal">${big}</span>` : big) : ""}${state === "live" ? `<em>試合中</em>` : ""}</div>`;
   }
   function stDayTabs(e) {
     const days = daysOf(e);
@@ -556,7 +562,7 @@
             const ga = quick ? (o.winner === "a" ? need : 0) : o.ga || 0,
               gb = quick ? (o.winner === "b" ? need : 0) : o.gb || 0;
             const state = o.winner || (live ? "live" : "none");
-            return `<div class="st-row ${o.winner ? "is-done" : live ? "is-live" : ""}"><span class="st-no">${CIRC[mi] || mi + 1}</span><span class="st-kind"><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span>${dup ? `<span class="chip" style="background:var(--arc-2-soft);color:var(--arc-2)">かぶり</span>` : ""}</span>${stSideHTML(e, A_, SC, no, `a ${o.winner === "a" ? "win" : ""}`, o.winner === "a" ? `<span class="st-win">勝ち</span>` : "")}${stScoreHTML(ga, gb, gameLines(e, m, fl), state)}${stSideHTML(e, B_, SC, no, `b ${o.winner === "b" ? "win" : ""}`, o.winner === "b" ? `<span class="st-win">勝ち</span>` : "")}</div>`;
+            return `<div class="st-row ${o.winner ? "is-done" : live ? "is-live" : ""}"><span class="st-no">${CIRC[mi] || mi + 1}</span><span class="st-kind"><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span>${dup ? `<span class="chip" style="background:var(--arc-2-soft);color:var(--arc-2)">かぶり</span>` : ""}</span>${stSideHTML(e, A_, SC, no, `a ${o.winner === "a" ? "win" : ""}`, o.winner === "a" ? `<span class="st-win">勝ち</span>` : "")}${stScoreHTML(e, ga, gb, gameLines(e, m, fl), state)}${stSideHTML(e, B_, SC, no, `b ${o.winner === "b" ? "win" : ""}`, o.winner === "b" ? `<span class="st-win">勝ち</span>` : "")}</div>`;
           })
           .join("");
         if (!rows) return "";
