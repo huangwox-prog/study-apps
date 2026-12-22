@@ -1867,5 +1867,4 @@
   document.addEventListener("focusout", (evt) => {
     /* 名前欄は textarea。変更は change で拾う */
   });
-  App.printSheetSVG = App.printSheetSVG;
 })();

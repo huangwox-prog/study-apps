@@ -730,8 +730,8 @@
           src.ct = {};
           src.lv = {};
         }
-        const st = Core.bracketState(src);
-        if (st) html = App.printSheetSVG(src, st);
+        const tk = (e.taikai && App.tkInfo && App.tkInfo(e.taikai.id)) || e;
+        html = App.bracketPageHTML(src, tk, App.printBlank);
       } else if (e.mode === "practice" && ui.tab === "pstats" && e.practice.rounds.length) {
         const box = document.createElement("div");
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す

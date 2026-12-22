@@ -17,14 +17,15 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="print-bracket-blank"]'); await p.waitForTimeout(300);
   const blank = await p.evaluate(() => document.getElementById("print-area").innerHTML);
   const cnt = (h, re) => (h.match(re) || []).length;
-  ok(cnt(full, /#d11/g) > 10, "結果入り: 勝ちの赤線・赤字がある " + cnt(full, /#d11/g));
-  ok(cnt(blank, /#d11/g) === 0, "結果なし: 赤線・赤字がない");
+  ok(cnt(full, /class="bl hl"/g) > 10, "結果入り: 勝ちの青い線がある " + cnt(full, /class="bl hl"/g));
+  ok(cnt(blank, /class="bl hl"/g) === 0, "結果なし: 青い線がない");
   ok(cnt(blank, /\d+-\d+/g) < cnt(full, /\d+-\d+/g), "結果なし: 点数がない");
+  ok(/tkb-l/.test(full) && /bnode/.test(full) && /tkb-l/.test(blank) && !/準決勝の敗者/.test(blank), "画面と同じ形・横向き(結果なしは3位決定戦の名前をあけておく)");
   ok(blank.includes("選手") || blank.length > 2000, "結果なし: 1回戦の名前は出る");
   console.log("champ", champ, cnt(blank, new RegExp(champ, "g")), cnt(full, new RegExp(champ, "g"))); ok(cnt(blank, new RegExp(champ, "g")) < cnt(full, new RegExp(champ, "g")), "結果なし: 優勝者の名前は1回だけ(1回戦の枠)");
   await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await p.click('[data-action="print-bracket"]'); await p.waitForTimeout(300);
-  ok(cnt(await p.evaluate(() => document.getElementById("print-area").innerHTML), /#d11/g) > 10, "もう一度「結果入り」を押すと元どおり");
+  ok(cnt(await p.evaluate(() => document.getElementById("print-area").innerHTML), /class="bl hl"/g) > 10, "もう一度「結果入り」を押すと元どおり");
   ok(await p.evaluate(() => App.ev().bracket && Object.keys(App.ev().bracket.results).length > 20), "画面の結果は消えていない");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
