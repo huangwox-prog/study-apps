@@ -80,8 +80,10 @@ if (isRoot) {
 }
 /* 2026-12-20 から本体は https://nico-system.com/ (リポジトリ huangwox-prog/nico-system。../../nico-system に置く)。
    前のアドレス(/study-apps/nico/)は同じ画面に「転送の入口」を足したもの:運ぶデータがない人は、すぐ新しいアドレスへ転送する。
-   データがある人は前のアドレスのまま開き、はじめの画面の「新しいアドレスへ移る」で運ぶ(src/base/40-home.js) */
-const GATE = `<script>/* 前のアドレス用: 運ぶものがなければ新しいアドレスへ(?code= や #access_token もそのまま渡す) */(function(){try{var s=localStorage;if(s.getItem("nico-moved")!=="1"){var d=JSON.parse(s.getItem("arca-league-v1")||"{}")||{};for(var k in d)if(d[k]&&!d[k].guestSample)return;var r=JSON.parse(s.getItem("arca-league-v1#roster")||"null");if(r&&r.players&&r.players.length)return;for(var i=0;i<s.length;i++)if(/^sb-[a-z0-9]+-auth-token$/.test(s.key(i)))return}}catch(e){return}location.replace("https://nico-system.com/"+location.search+location.hash)})();</script>`;
+   データがある人は前のアドレスのまま開き、はじめの画面の「新しいアドレスへ移る」で運ぶ(src/base/40-home.js)
+   学校用の入口(2026-12-22): ?school=1 を付けて開いた端末は nico-stay を覚え、新しいアドレスへ移らない。
+   学校のフィルターが新しいアドレスを止めるとき用。window.NICO_STAY が立つ */
+const GATE = `<script>/* 前のアドレス用: 運ぶものがなければ新しいアドレスへ(?code= や #access_token もそのまま渡す) */(function(){try{var s=localStorage;if(/[?&]school=1(&|$)/.test(location.search))s.setItem("nico-stay","1");if(s.getItem("nico-stay")==="1"){window.NICO_STAY=true;return}if(s.getItem("nico-moved")!=="1"){var d=JSON.parse(s.getItem("arca-league-v1")||"{}")||{};for(var k in d)if(d[k]&&!d[k].guestSample)return;var r=JSON.parse(s.getItem("arca-league-v1#roster")||"null");if(r&&r.players&&r.players.length)return;for(var i=0;i<s.length;i++)if(/^sb-[a-z0-9]+-auth-token$/.test(s.key(i)))return}}catch(e){return}location.replace("https://nico-system.com/"+location.search+location.hash)})();</script>`;
 const oldHtml = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + GATE);
 writeFileSync(target, isRoot ? oldHtml : html);
 console.log("built " + Buffer.byteLength(html) + " bytes -> " + target);

@@ -9,10 +9,12 @@
   const cloud = () => (window.Cloud && window.Cloud.client && window.Cloud.user ? window.Cloud : null);
   const S = { open: false, loading: false, code: null, enabled: true, err: "", big: false, coach: null, coachErr: "" };
   const spaced = (c) => (c ? c.slice(0, 4) + " " + c.slice(4) : "");
-  const joinUrl = (c) => location.origin + location.pathname + "?code=" + c;
+  /* 学校用の入口(?school=1)で開いているときは、選手・コーチに渡すアドレスにも付けて、相手の端末も新しいアドレスへ移らないようにする */
+  const SCH = () => (window.NICO_STAY ? "&school=1" : "");
+  const joinUrl = (c) => location.origin + location.pathname + "?code=" + c + SCH();
   // 顧問・コーチ用のURLは、LINEで送られて開かれることが多い。LINEの中のブラウザでは印刷・PDFが使えず、ログインも残らないので、
   // LINEで押したときは Safari・Chrome で開くようにする(openExternalBrowser=1。LINE以外では何もしない。開いたらアドレスから消える)
-  const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c + "&openExternalBrowser=1";
+  const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c + SCH() + "&openExternalBrowser=1";
   /* 顧問・コーチ用コードのURL(?coach=)で開いたら覚えておき、ログインしたあとのはじめの画面で、参加の画面を出す */
   try {
     const qc = new URLSearchParams(location.search).get("coach");

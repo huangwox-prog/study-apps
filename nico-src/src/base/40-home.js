@@ -146,6 +146,8 @@
   };
   function moveNoticeHTML() {
     if (!isOld()) return "";
+    if (window.NICO_STAY)
+      return `<section class="card stack move-note"><b>🏫 学校のネットワーク用の入口で開いています</b><span>この端末では新しいアドレスへ移りません。ログインすれば、いつもの試合や名簿をそのまま使えます。</span></section>`;
     const host = new URL(MOVE.to).host;
     return `<section class="card stack move-note"><b>📣 にこシステムは <span style="white-space:nowrap">${esc(host)}</span> に引っ越しました</b><span>下のボタンを押すと、この端末の試合とログインをそのまま持って、新しいアドレスへ移ります。ブックマークやホーム画面のアイコンは、移ったあとで新しいアドレスから付け直してください。</span>
       <div class="row"><button class="btn btn-primary btn-sm" data-action="move-out">新しいアドレスへ移る</button></div></section>`;
