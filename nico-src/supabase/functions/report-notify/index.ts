@@ -34,7 +34,32 @@ Deno.serve(async () => {
     }
   }
   let sent = 0;
+  // 自動のエラーは1件ずつ送らず、まとめて1通にする(claim_reports が24時間に1回だけ渡す)。だれの画面かは書かない
+  const errs = data.filter((r: any) => r.kind === "error");
+  if (errs.length) {
+    const fmt = (t: string) => new Date(t).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" });
+    try {
+      await mail.sendMail({
+        from: `にこシステム <${user}>`,
+        to,
+        subject: `【にこシステム】画面のエラーのまとめ(${errs.length}件)`,
+        text: [
+          `前回のまとめから、画面で起きたエラーが ${errs.length} 件届きました。`,
+          "",
+          ...errs.map((r: any, i: number) =>
+            [`■ ${i + 1}. ${fmt(r.created_at)}`, `画面: ${r.page || "(なし)"}`, `端末: ${r.ua || "(不明)"}`, r.body, `番号: ${r.id}`, ""].join("\n")
+          ),
+          "(Supabase の Table Editor → reports で見られます)",
+        ].join("\n"),
+      });
+      sent++;
+    } catch (e) {
+      for (const r of errs) await db.from("reports").update({ notified_at: null }).eq("id", r.id);
+      return new Response("send failed: " + String(e), { status: 500 });
+    }
+  }
   for (const r of data) {
+    if (r.kind === "error") continue;
     const kind = KIND[r.kind] || r.kind;
     const when = new Date(r.created_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" });
     try {
