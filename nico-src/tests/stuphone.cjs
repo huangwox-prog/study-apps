@@ -65,6 +65,14 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(!/ランク/.test(win.t) && win.grp === 0, "勝率: ランクは出ない(ランク別にもしない)");
   if (process.env.DBGW) { console.log(await P.evaluate(() => [...document.querySelectorAll("#sh-rounds .table-wrap")].map((w) => w.scrollWidth + "/" + w.clientWidth))); await P.screenshot({ path: "/tmp/win390.png", fullPage: false }); }
   ok(!(await over()), "勝率: 横にスライドしなくても見える");
+  // 名前を押すと、その人の試合(勝率・結果の表・対戦の一覧のどこからでも)
+  const only = (n) => P.evaluate((n) => { const m = [...document.querySelectorAll("#sh-rounds .pmatch, #sh-rounds tr.sh-m")]; return m.length > 0 && m.every((x) => x.innerText.replace(/\s/g, "").includes(n.replace(/\s/g, ""))) && document.querySelector("#sh-q").value === n; }, n);
+  for (const [v, sel] of [["win", ".wr-table .c-name [data-pq]"], ["sheet", ".sh-sheet [data-pq]"], ["list", ".pmatch .pname [data-pq]"]]) {
+    await P.fill("#sh-q", ""); await P.click(`[data-sh="sview"][data-v="${v}"]`); await T();
+    const n = await P.getAttribute(sel, "data-pq"); await P.click(sel); await T(700);
+    ok(await only(n), `名前を押すと、その人の試合だけ(${v}: ${n})`);
+  }
+  await P.fill("#sh-q", ""); await T();
   const mb = await P.evaluate(() => { const a = document.querySelector(".made-by a"); return a ? { t: a.innerText, h: a.href } : null; });
   ok(mb && mb.t.includes("にこシステムで作成") && /loveall/.test(mb.h), "選手の画面のいちばん下に「にこシステムで作成」(紹介ページへ)");
   await P.evaluate(() => document.querySelector(".made-by").scrollIntoView()); await P.screenshot({ path: "/tmp/madeby.png" });

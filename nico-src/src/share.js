@@ -278,7 +278,7 @@
   function tkLiveHTML(ms) {
     const lv = ms.filter((m) => m.live).sort(byCourt);
     if (!lv.length) return "";
-    const nm = (x) => (x ? `${esc(x.name)}${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : "?");
+    const nm = (x) => (x ? `<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : "?");
     return `<div class="now-box"><h3>いま試合中</h3><ul>${lv
       .map((m) => `<li><b class="now-ct${Core.ctCls(m.court)}">${m.court ? esc(m.court) : "−"}</b><span><span class="now-cat">${esc(m.cat)} · ${esc(tkNo(m.num))}</span><span class="now-vs">${nm(m.A)}<i>対</i>${nm(m.B)}</span></span></li>`)
       .join("")}</ul></div>`;
@@ -325,7 +325,7 @@
         stand = e.leagues
           .map((l, li) => {
             const st = Core.standings(e, l);
-            return `<h3 class="tks-lh">${Core.letter(li)}リーグ</h3><table class="tks-st"><tbody>${st.sorted.map((r) => `<tr class="${q && r.p.name.replace(/\s+/g, "").includes(q) ? "is-hit" : ""}"><td>${st.finished ? r.rank : "−"}</td><td><b>${esc(r.p.name)}</b><small>${esc(r.p.school || "")}</small></td><td>${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>`;
+            return `<h3 class="tks-lh">${Core.letter(li)}リーグ</h3><table class="tks-st"><tbody>${st.sorted.map((r) => `<tr class="${q && r.p.name.replace(/\s+/g, "").includes(q) ? "is-hit" : ""}"><td>${st.finished ? r.rank : "−"}</td><td><b><button class="tks-nb" data-tkq="${esc(r.p.name)}">${esc(r.p.name)}</button></b><small>${esc(r.p.school || "")}</small></td><td>${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>`;
           })
           .join("");
       }
@@ -414,7 +414,7 @@
         .filter(Boolean)
         .map((id) => {
           const p = pm[id];
-          return `<div class="member ${p ? SC.cls(p.school) : ""}"><span class="pname">${rbn(p)}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`;
+          return `<div class="member ${p ? SC.cls(p.school) : ""}"><span class="pname">${p ? `<button class="tks-nb" data-pq="${esc(p.name)}">${rbn(p)}</button>` : "?"}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`;
         })
         .join("")}</div>`;
     /* 探す: 空白・全角半角・カタカナひらがなの違いは気にしない(「結城心春」でも「結城 心春」が出る) */
@@ -443,7 +443,7 @@
     const names = (ids) =>
       (ids || [])
         .filter(Boolean)
-        .map((id) => (pm[id] ? esc(pm[id].name) : "?"))
+        .map((id) => (pm[id] ? `<button class="tks-nb" data-pq="${esc(pm[id].name)}">${esc(pm[id].name)}</button>` : "?"))
         .join("・");
     const liveBox = () => {
       const lv = eta ? eta.live.slice().sort((a, b) => String(a.m.ct || "~").localeCompare(String(b.m.ct || "~"), "ja", { numeric: true })) : [];
@@ -838,6 +838,25 @@
     }
   }
   function bind(root) {
+    // 練習試合: 名前を押すと、その人で探したとき(次の試合・その人の試合と点数)と同じ画面。もう一度押すと全部に戻る
+    // 「結果の表」「勝率」の名前も同じ(勝率の表からは、試合が並ぶ「対戦・点数」へ動く)
+    if (!S.coach)
+      root.querySelectorAll(".sh-sheet .plink, .wr-table .c-name [data-pid], .wr-table .c-name > b").forEach((n) => {
+        if (n.querySelector("[data-pid]")) return; // ペアは1人ずつ
+        const c = n.cloneNode(true);
+        c.querySelectorAll("rt").forEach((x) => x.replaceWith(""));
+        n.dataset.pq = c.textContent.trim();
+        n.classList.add("tks-nb");
+      });
+    root.querySelectorAll("[data-pq]").forEach((b) =>
+      b.addEventListener("click", () => {
+        S.q = S.q === b.dataset.pq && S.sview !== "win" ? "" : b.dataset.pq;
+        if (S.sview === "win") S.sview = "list";
+        drawNow();
+        const box = document.querySelector(".sh-search");
+        if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+      })
+    );
     root.querySelectorAll("[data-sh]").forEach((b) => b.addEventListener("click", () => act(b.dataset.sh, b)));
     /* コート名:「1」「A1」「1コート」「第2コート」など8文字まで。全角英数は半角に、英字は大文字に。決まったら(欄を離れたら)すぐ記録する
        (打っている途中は日本語の変換を切らないよう、そろえるのは欄を離れたときだけ) */

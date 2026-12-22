@@ -766,7 +766,7 @@
         const gap = `<tr class="pair-gap"><td colspan="5"></td></tr>`;
         return `${head}${first ? gap : ""}<tr class="${mode === "out" ? "row-out" : ""} ${pr ? `row-pair ${first ? "pair-first" : "pair-second"}` : ""}" ${pr ? `style="--pc:var(--lg-${"abcdefgh"[idx % 8]})"` : ""}>
       <td class="c-chk"><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>
-      <td class="c-name ${SC.cls(p.school)}"><b>${rbp(p)}</b>${pr ? ` <span class="pairlabel">ペア${Core.LETTERS[idx % 26]}</span>` : ""}${mode === "out" ? ` <span class="outlabel">出場しない</span>` : ""}</td>
+      <td class="c-name ${SC.cls(p.school)}"><b><button type="button" class="plink nmt" data-action="pplayer" data-id="${p.id}">${rbp(p)}</button></b>${pr ? ` <span class="pairlabel">ペア${Core.LETTERS[idx % 26]}</span>` : ""}${mode === "out" ? ` <span class="outlabel">出場しない</span>` : ""}</td>
       <td class="c-sch">${esc(p.school)}</td>
       ${pr ? (first ? `<td rowspan="2" class="pair-rank-cell c-lv"><div class="faint" style="margin-bottom:4px">ペアのランク</div>${App.levelPicker(`data-action="pair-level-set" data-pair="${pr.id}"`, Math.round(Core.pairLevel(e, pr)))}</td>` : "") : `<td class="c-lv">${App.levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>`}
       <td class="c-rd"><div class="rds">${rd("pair", "ダブルス")}${rd("single", "シングルス")}${rd("out", "出場しない")}</div></td></tr>${pr && !first ? gap : ""}`;
@@ -807,7 +807,7 @@
     const nm = (ids) =>
       ids
         .filter(Boolean)
-        .map((id) => `<span data-pid="${id}">${pnr(e, id)}</span>`)
+        .map((id) => `<button type="button" class="plink nmt" data-action="pplayer" data-id="${id}"><span data-pid="${id}">${pnr(e, id)}</span></button>`)
         .join("・");
     const rows = r.matches
       .map((m, i) => {

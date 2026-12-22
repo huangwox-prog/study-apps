@@ -287,7 +287,7 @@
     const waitOf = (x) => Math.max(0, ...rmx(x).values());
     const next = list.filter((x) => x.ready && !x.done && !x.live && vp(x)).sort((x, y) => (waitOf(x) > 0) - (waitOf(y) > 0) || waitOf(x) - waitOf(y) || x.order - y.order || String(x.e.catOrder).localeCompare(String(y.e.catOrder)));
     const sch = (q) => (q && q.school && q.school !== q.name ? q.school : ""); // 団体戦はチーム名=学校名なので出さない
-    const vs = (x) => `<b>${esc(x.A ? x.A.name : "")}</b><small>${esc(sch(x.A))}</small> 対 <b>${esc(x.B ? x.B.name : "")}</b><small>${esc(sch(x.B))}</small>`;
+    const vs = (x) => `<b>${x.A ? App.tapNm(x.e, x.a, esc(x.A.name)) : ""}</b><small>${esc(sch(x.A))}</small> 対 <b>${x.B ? App.tapNm(x.e, x.b, esc(x.B.name)) : ""}</b><small>${esc(sch(x.B))}</small>`;
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
     const liveRows = live
       .map(

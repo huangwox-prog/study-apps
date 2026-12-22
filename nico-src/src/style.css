@@ -7424,6 +7424,11 @@ html body .tkp-row {
   .tkx-sub { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .tkx-sub > :first-child { grid-column: 1 / -1; }
 }
+/* 名前を押すと試合の一覧(大会・リーグ戦・トーナメント・練習試合の表)。見た目は元の名前のまま、下線だけ */
+.nmt { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.bracket-svg .btap { cursor: pointer; }
+.bracket-svg .btap:hover .bhit { fill: var(--surface-soft); }
+.tkx-sub .tkx-n { min-height: 28px; font-weight: 600; color: inherit; }
 /* 閲覧用ページ: 名前を押せる / 勝ち負けの数 */
 .tks-nb { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tks-wl { margin: 0; padding: 8px 12px; border-radius: 14px; background: var(--accent-soft); font-weight: 700; }

@@ -280,7 +280,7 @@
       e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
     }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
-  App.taikaiBackHTML = (e) => modeBarHTML(e) + App.tkPlayerHTML(e);
+  App.taikaiBackHTML = (e) => modeBarHTML(e);
 
   const setAll = (fn) => {
     const t = info(ui.taikaiId);
@@ -439,17 +439,18 @@
     return out;
   }
   App.tkPlayerHTML = (e0) => {
-    if (!ui.tkP) return "";
+    if (!ui.tkP || (e0 && ui.tkPE && ui.tkPE !== e0.id)) return ""; // 開いたまま別の種目へ移ったときは出さない
     const e = (ui.tkPE && (App.events() || {})[ui.tkPE]) || e0;
-    if (!e || !e.taikai) return "";
+    if (!e || e.mode === "practice") return "";
     const p = Core.playerMap(e)[ui.tkP] || Core.entryMap(e)[ui.tkP];
     if (!p) return "";
     const one = !Core.playerMap(e)[ui.tkP]; // ペア・チームは、その実施種目の試合だけ
-    const list = one ? entryMatches(e, ui.tkP) : personMatches(e.taikai.id, pkey(p));
+    // 大会に入っていないリーグ戦・トーナメントは、その中の試合だけ
+    const list = one || !e.taikai ? entryMatches(e, ui.tkP) : personMatches(e.taikai.id, pkey(p));
     const nw = list.filter((m) => m.won === true).length,
       nl = list.filter((m) => m.won === false).length;
     const row = (m) => `<div class="tkp-row ${m.won === true ? "win" : m.won === false ? "lose" : ""}"><span class="tkp-cat">${esc(m.cat)}</span><span class="tkp-lab">${m.num ? `第${m.num}試合 ` : ""}${esc(m.label)}${m.court ? ` · ${esc(Core.courtLabel(m.court))}` : ""}</span><span class="tkp-op">対 ${m.op ? esc(m.op.name) + `<small> ${esc(m.op.school || "")}</small>` : "(まだ決まっていません)"}</span><span class="tkp-res">${m.o && m.o.winner ? `${m.won ? "○ 勝ち" : "● 負け"} ${esc(m.sc)}` : "まだ"}</span></div>`;
-    return `<div class="bmenu-bg" data-action="tk-player-close"></div><div class="bmenu tkp" role="dialog" aria-label="${esc(p.name)} の試合"><div class="bmenu-h"><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")}</span><button class="bmenu-x" data-action="tk-player-close" aria-label="閉じる">×</button></div><p class="faint" style="margin:0">${one ? `${esc(e.cat || e.name)}の試合` : "この大会の全部の実施種目の試合"}(${list.length})${nw + nl ? ` · <b class="tkp-wl">${nw}勝${nl}敗</b>` : ""}</p><div class="tkp-list">${list.map(row).join("") || `<p class="faint">まだ試合がありません(組み合わせを作ると出ます)。</p>`}</div></div>`;
+    return `<div class="bmenu-bg" data-action="tk-player-close"></div><div class="bmenu tkp" role="dialog" aria-label="${esc(p.name)} の試合"><div class="bmenu-h"><b>${esc(p.name)}</b><span class="faint">${esc(p.school || "")}</span><button class="bmenu-x" data-action="tk-player-close" aria-label="閉じる">×</button></div><p class="faint" style="margin:0">${one || !e.taikai ? `${esc(e.cat || e.name)}の試合` : "この大会の全部の実施種目の試合"}(${list.length})${nw + nl ? ` · <b class="tkp-wl">${nw}勝${nl}敗</b>` : ""}</p><div class="tkp-list">${list.map(row).join("") || `<p class="faint">まだ試合がありません(組み合わせを作ると出ます)。</p>`}</div></div>`;
   };
   App.personMatches = personMatches;
 
@@ -609,11 +610,13 @@
       const row = (r) => {
         const w = r.o.winner,
           ts = App.gameTexts ? App.gameTexts(e, r.o, r.g) : [];
+        // 団体戦の中の試合の選手: 学校(チーム)と名前から選手をさがして押せるようにする
+        const mem = (x, ns) => (ns || []).filter(Boolean).map((n) => { const i = (x.members || []).indexOf(n); return i < 0 ? esc(n) : btn(e, x.ids[i], n); }).join("・");
         const subs =
           e.type === "team" && r.A && r.B
             ? Core.tieOf(e, r.aId, r.bId)
                 .filter((x) => x.o.started)
-                .map((x) => `<div class="tkx-sub"><span>${esc(x.label)}</span><span class="${x.o.winner === "a" ? "w" : ""}">${esc((x.pa || []).filter(Boolean).join("・"))}</span><b>${esc((x.g || []).filter((y) => y && (y[0] != null || y[1] != null)).map(([a, b]) => `${a ?? ""}-${b ?? ""}`).join(" ")) || (x.o.wo ? "不戦" : "")}</b><span class="${x.o.winner === "b" ? "w" : ""}">${esc((x.pb || []).filter(Boolean).join("・"))}</span></div>`)
+                .map((x) => `<div class="tkx-sub"><span>${esc(x.label)}</span><span class="${x.o.winner === "a" ? "w" : ""}">${mem(r.A, x.pa)}</span><b>${esc((x.g || []).filter((y) => y && (y[0] != null || y[1] != null)).map(([a, b]) => `${a ?? ""}-${b ?? ""}`).join(" ")) || (x.o.wo ? "不戦" : "")}</b><span class="${x.o.winner === "b" ? "w" : ""}">${mem(r.B, x.pb)}</span></div>`)
                 .join("")
             : "";
         return `<div class="tkx-m${w ? " is-done" : ""}"><span class="tkx-no">${typeof r.num === "number" ? `第${r.num}試合 ` : ""}${esc(r.label || "")}</span><div class="tkx-vs"><span class="tkx-a${w && w === r.aId ? " w" : ""}">${w && w === r.aId ? "<em>○</em>" : ""}${who(e, r.A)}</span><span class="tkx-sc">${ts.length ? ts.map((x) => `<b>${esc(x)}</b>`).join("") : `<i class="faint">${w ? "勝ち" : "まだ"}</i>`}</span><span class="tkx-b${w && w === r.bId ? " w" : ""}">${w && w === r.bId ? "<em>○</em>" : ""}${who(e, r.B)}</span></div>${subs}</div>`;
@@ -722,6 +725,7 @@
     "tk-player": (b) => {
       ui.tkP = b.dataset.id;
       ui.tkPE = b.dataset.eid || null;
+      ui.bmenu = null; // 試合のメニューから名前を押したときは、メニューを閉じて選手の一覧だけにする
       render();
     },
     "tk-player-close": () => {

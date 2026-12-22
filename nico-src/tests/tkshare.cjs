@@ -28,6 +28,12 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.fill("#tks-q", ""); await p.waitForTimeout(150);
     await p.click(".tk-tabs .tab >> nth=1"); await p.waitForTimeout(150);
     ok((await p.$$(".tks-st tr")).length === 16, `${W}: 女子ダブルスのリーグ順位`);
+    const ln = await p.textContent(".tks-st .tks-nb"); await p.click(".tks-st .tks-nb"); await p.waitForTimeout(150);
+    ok((await p.$$eval(".tks-row", (r) => r.map((x) => x.textContent))).every((x) => x.includes(ln)) && (await p.textContent(".tks-wl")).includes(ln), `${W}: リーグ順位の名前を押すと、その組の試合と勝ち負け(${ln})`);
+    await p.fill("#tks-q", ""); await p.waitForTimeout(150); await p.click(".tk-tabs .tab >> nth=0"); await p.waitForTimeout(150);
+    const cn = await p.evaluate(() => { const g = document.querySelector(".tks-bk .btap"); g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return g.dataset.nm; }); await p.waitForTimeout(150);
+    ok((await p.textContent(".tks-wl")).includes(cn), `${W}: トーナメント表の優勝の名前を押すと、その人の試合(${cn})`);
+    await p.fill("#tks-q", ""); await p.waitForTimeout(150);
     await p.click(".tk-tabs .tab >> nth=2"); await p.waitForTimeout(150);
     ok((await p.$$(".tks-row")).length >= 1, `${W}: 団体戦の試合`);
     if (W === 390) await p.screenshot({ path: "/tmp/tkshare.png" });
