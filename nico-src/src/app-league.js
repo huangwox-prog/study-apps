@@ -387,11 +387,10 @@
       .join("")}</div>`;
   }
   /* ---------- トーナメント ---------- */
-  function bracketSVG(e, st) {
+  function bracketSVG(e, st, colW = 58) {
     const em = entryMap(e),
       { N, K, rounds, slots } = st,
       rowH = 30,
-      colW = 58,
       gap = 150,
       top = 62,
       nameW = isDbl(e) ? 260 : 210,
@@ -760,14 +759,36 @@
     }</div>`;
   }
   /* 見るだけのトーナメント表(閲覧用ページ)。押す・動かすための印は外す */
-  App.bracketViewSVG = (e) => {
+  App.bracketViewSVG = (e, colW) => {
     const st = e && e.bracket && Core.bracketState(e);
     if (!st) return "";
     const keep = ui.bmatch;
     ui.bmatch = null;
-    const svg = bracketSVG(e, st);
+    const svg = bracketSVG(e, st, colW);
     ui.bmatch = keep;
     return svg.replace(/ (data-action|data-mid|data-drag|data-drag-id|data-drop|data-drop-id|data-drag-label|role)="[^"]*"/g, "").replace(/<rect class="bhit"[^>]*\/>/g, "");
+  };
+  /* 印刷用: 画面と同じトーナメント表を紙1枚に。紙の向きは、大きく入るほう(横・縦)。
+     列は画面より少し広げて、点数が次の試合の番号に重ならないようにする。名前の外側の空きは、いちばん長い名前に合わせて詰める(足りなければ広げる) */
+  App.bracketPrint = (e) => {
+    const svg = App.bracketViewSVG(e, 70);
+    if (!svg) return null;
+    const [, w, h] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).map(Number);
+    const wide = (s, px) => [...(s || "")].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 0.62 : 1) * px, 0);
+    const em = entryMap(e),
+      seeds = e.bracket.seeds || {},
+      nameW = isDbl(e) ? 260 : 210;
+    const need = Math.max(
+      0,
+      ...e.bracket.slots.filter((id) => id && em[id]).map((id) => (seeds[id] ? 26 : 0) + wide(nameFlat(em[id]), 13) + (em[id].school && em[id].school !== em[id].name ? 5 + wide(em[id].school, 11) : 0))
+    );
+    const cut = Math.max(-200, Math.min(nameW * 0.4, nameW - 8 - need - 8)),
+      W = w - 2 * cut;
+    const land = Math.min(281 / W, 172 / h) >= Math.min(194 / W, 236 / h);
+    return {
+      land,
+      svg: svg.replace(/<svg [^>]*>/, `<svg class="bracket-svg" viewBox="${cut} 0 ${W} ${h}" style="max-width:${Math.round(W * 0.42)}mm" role="img" aria-label="トーナメント表">`),
+    };
   };
   function bracketHTML(e) {
     const st = Core.bracketState(e),

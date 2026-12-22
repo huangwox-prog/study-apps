@@ -584,9 +584,10 @@
   function bracketsHTML(t) {
     const pages = t.kids
       .map((e) => {
-        if (e.mode === "tournament" && e.bracket && App.printSheetSVG) {
-          const st = Core.bracketState(e);
-          return st ? `<div class="pp tk-print tkb-page">${App.printSheetSVG(e, st)}</div>` : "";
+        if (e.mode === "tournament" && e.bracket) {
+          // 画面のトーナメント表と同じ形(しだ 12/22)
+          const b = App.bracketPrint(e);
+          return b ? `<div class="tkb-page ${b.land ? "tkb-l" : "tkb-p"}"><div class="pp tk-print">${head(t, `${e.cat || e.name} トーナメント表`)}${b.svg}</div></div>` : "";
         }
         if (e.mode === "league" && e.leagues && e.leagues.length) return `<div class="tkb-page">${leagueHTML(e, t)}</div>`;
         return "";

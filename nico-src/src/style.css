@@ -7430,6 +7430,14 @@ html body .tkp-row {
 .tks-bk .bslot { cursor: pointer; }
 /* PDF: トーナメント版は種目ごとに1枚。詳細版の団体戦は対戦ごとの枠(2列) */
 .tkb-page { break-before: page; page-break-before: always; }
+/* トーナメント表は画面と同じ形で紙1枚に。横長の表は横向きの紙(横向きにできない Safari では、縦の紙の幅に合わせて入る)。
+   ダークの画面から出しても白い紙の色にするので、色はここで決める */
+@page tkbl { size: A4 landscape; margin: 8mm; }
+.tkb-l { page: tkbl; }
+#print-area .tkb-page .bracket-svg { width: 100%; height: auto; overflow: visible; --accent: #2f4df0; --text: #000; --text-secondary: #333; --text-tertiary: #555; --text-faint: #555; --surface-strong: #fff; --border: #777; }
+#print-area .tkb-l .bracket-svg { max-height: 172mm; }
+#print-area .tkb-p .bracket-svg { max-height: 236mm; }
+#print-area .tkb-page .bracket-svg .bnode rect.bbg { fill: #fff; }
 .tkd-pl { display: flex; flex-wrap: wrap; gap: 1mm 6mm; font-size: 9pt; margin: 0 0 2mm; }
 .tkd-pl b { margin-right: 1.5mm; }
 .tkd-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
