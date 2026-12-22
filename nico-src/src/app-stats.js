@@ -514,7 +514,7 @@
   function stScoreHTML(e, ga, gb, lines, state) {
     const many = e.games > 1;
     const small = lines
-      .map(([x, y], g) => `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}ゲーム</small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`)
+      .map(([x, y], g) => `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}<span class="st-gw">ゲーム</span></small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`)
       .join("");
     // 1ゲーム制は点数の行だけで分かるので、下の大きい数字は出さない(点数なしで勝ち負けだけのときは「勝 − 負」)
     const done = state === "a" || state === "b",

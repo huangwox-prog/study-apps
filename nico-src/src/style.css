@@ -7482,3 +7482,9 @@ html body .tkp-row {
   .tks-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .tks-name { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; }
 }
+/* 細いスマホでは「第1ゲーム」を「第1」にして、名前の幅を残す(成績の対戦結果) */
+@media (max-width: 560px) {
+  .st-score .st-gw {
+    display: none;
+  }
+}
