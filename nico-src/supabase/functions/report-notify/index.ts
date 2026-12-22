@@ -7,7 +7,7 @@
 //   NOTIFY_TO           知らせを受け取るアドレス
 // 「Verify JWT」はオフにして置く(データベースから鍵なしで呼ぶため)。
 import { createClient } from "npm:@supabase/supabase-js@2";
-import nodemailer from "npm:nodemailer@6";
+import nodemailer from "npm:nodemailer@10.6.10"; // 6系の既知の弱点を避けるため最新に(2026-12-22)
 
 const KIND: Record<string, string> = { bug: "不具合", idea: "要望・アイデア", other: "その他", error: "自動のエラー" };
 
