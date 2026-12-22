@@ -268,14 +268,14 @@
   function accountHTML() {
     if (window.Cloud && window.Cloud.guest) return ""; // 案内は、はじめの画面の上(guest-bar)に出している
     if (!Store.cloud || !window.Cloud || !window.Cloud.user) return "";
-    const loc = Store.localOnly();
+    const loc = window.Cloud.importWanted && window.Cloud.importWanted() ? Store.localOnly() : [];
     const imp = loc.length
       ? `<div class="card stack"><b>この端末に、ログイン前のデータが ${loc.length} 件あります</b><span class="faint">${loc
           .slice(0, 5)
           .map((x) => esc(x.name || "(名前なし)"))
           .join(
             "、"
-          )}${loc.length > 5 ? " ほか" : ""}</span><div class="row"><button class="btn btn-primary btn-sm" data-action="import-local">アカウントに取り込む</button></div><span class="faint">取り込むと、ほかの端末(スマホなど)からも見られます。この端末の元のデータは消えません。</span></div>`
+          )}${loc.length > 5 ? " ほか" : ""}</span><div class="row"><button class="btn btn-primary btn-sm" data-action="import-local">アカウントに取り込む</button><button class="btn btn-ghost btn-sm" data-action="import-skip">自分のデータではない</button></div><span class="faint">取り込むと、ほかの端末(スマホなど)からも見られます。この端末の元のデータは消えません。</span></div>`
       : "";
     return `<section class="stack">${imp}<div class="account-box faint"><span>ログイン中:${esc(window.Cloud.user.email || "")}</span><button class="link-btn" data-action="logout">ログアウト</button></div></section>`;
   }

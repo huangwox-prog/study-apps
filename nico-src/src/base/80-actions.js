@@ -230,7 +230,7 @@
     },
     logout: () => {
       ui.acctOpen = false;
-      if (Store.pending.size && !askOk("まだ保存が終わっていない変更があります。ログアウトしますか？")) return;
+      if ((Store.pending.size || Store.dirtyRead().length) && !askOk("まだ保存が終わっていない変更があります。ログアウトすると、この端末からも消えます。ログアウトしますか？")) return;
       window.Cloud && window.Cloud.signOut();
     },
     "go-login": () => {
@@ -243,8 +243,14 @@
         events[x.id] = x;
         Store.save(x);
       });
+      window.Cloud && window.Cloud.importDone && window.Cloud.importDone();
       render();
       toast(`${loc.length} 件を取り込みました`);
+    },
+    "import-skip": () => {
+      window.Cloud && window.Cloud.importDone && window.Cloud.importDone();
+      render();
+      toast("取り込みの案内を閉じました。この端末の元のデータは消えていません");
     },
     "del-home-yes": (b) => {
       const id = b.dataset.id;

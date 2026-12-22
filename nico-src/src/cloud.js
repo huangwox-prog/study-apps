@@ -20,6 +20,40 @@
    空のあいだは出さない。貼ったら Supabase の Authentication → Attack Protection でも Turnstile をオンにして、秘密キーを入れる */
   const TURNSTILE_SITE_KEY = "0x4AAAAAAGfm-bXrFXTM5b0i";
   const GUEST_KEY = "clear-guest";
+  /* ログインせずに作ったデータを「アカウントに取り込む」案内は、ログインせずに使っていた人が
+     自分で「ログイン・新規登録」を押したときだけ出す(共用の iPad で、次にログインした別の先生に出さないため)。
+     押した時刻を入れておき、1日たったら出さない */
+  const IMPORT_WANT_KEY = "nico-import-want";
+  const IMPORT_WANT_MS = 24 * 60 * 60 * 1000;
+  /* この端末に残している、そのアカウントの控え(試合・名簿・まだ送っていない変更・チャットの既読など)を消す。
+     ログアウトとアカウント削除のとき。キーには必ずアカウント番号(uuid)が入っている */
+  function wipeLocal(id) {
+    if (!id) return;
+    try {
+      const evIds = new Set();
+      const LS = "arca-league-v1";
+      [LS + ":" + id, LS + ":" + id + ":co"].forEach((k) => {
+        try {
+          const m = JSON.parse(localStorage.getItem(k) || "{}") || {};
+          Object.keys(m).forEach((x) => evIds.add(x.split("/").pop()));
+        } catch (e) {}
+      });
+      const tids = new Set();
+      [LS + ":" + id].forEach((k) => {
+        try {
+          const m = JSON.parse(localStorage.getItem(k) || "{}") || {};
+          Object.values(m).forEach((v) => v && v.taikai && v.taikai.id && tids.add(String(v.taikai.id)));
+        } catch (e) {}
+      });
+      Object.keys(localStorage)
+        .filter((k) => {
+          if (k.includes(":" + id)) return true;
+          const m = /^nico-in(?:log|mine)(?:-p)?:(.+)$/.exec(k);
+          return !!(m && (evIds.has(m[1]) || tids.has(m[1])));
+        })
+        .forEach((k) => localStorage.removeItem(k));
+    } catch (e) {}
+  }
 
   const esc = (s) =>
     String(s ?? "").replace(
@@ -235,8 +269,23 @@
     goLogin() {
       try {
         localStorage.removeItem(GUEST_KEY);
+        localStorage.setItem(IMPORT_WANT_KEY, String(Date.now()));
       } catch (e) {}
       location.reload();
+    },
+    /* ログイン前のデータの取り込みを案内してよいか(ログインせずに使っていた人が、自分でログインに切り替えたときだけ) */
+    importWanted() {
+      try {
+        const t = parseInt(localStorage.getItem(IMPORT_WANT_KEY), 10) || 0;
+        return t > 0 && Date.now() - t < IMPORT_WANT_MS;
+      } catch (e) {
+        return false;
+      }
+    },
+    importDone() {
+      try {
+        localStorage.removeItem(IMPORT_WANT_KEY);
+      } catch (e) {}
     },
 
     /* ログインが済むまで待って、Store 用の db を返す。使えないときは null(この端末に保存) */
@@ -381,8 +430,21 @@
 
     async signOut() {
       if (!this.client) return;
+      const id = this.user && this.user.id;
       try {
         await this.client.auth.signOut();
+      } catch (e) {}
+      // 電波がなくて上が失敗しても、この端末のログインは必ず消す(前の人のまま開かないように)
+      try {
+        await this.client.auth.signOut({ scope: "local" });
+      } catch (e) {}
+      try {
+        const ref = new URL(SUPABASE_URL).hostname.split(".")[0];
+        localStorage.removeItem("sb-" + ref + "-auth-token");
+      } catch (e) {}
+      wipeLocal(id); // 共用の iPad で、前の人の試合・名簿の控えが残らないように
+      try {
+        localStorage.removeItem(IMPORT_WANT_KEY);
       } catch (e) {}
       location.reload();
     },
@@ -459,10 +521,8 @@
         } catch (e) {}
         throw new Error(m || error.message || "error");
       }
+      wipeLocal(id);
       try {
-        Object.keys(localStorage)
-          .filter((k) => k.endsWith(":" + id) || k.includes(":" + id + ":"))
-          .forEach((k) => localStorage.removeItem(k));
         sessionStorage.setItem("nico-deleted", "1");
       } catch (e) {}
       try {
