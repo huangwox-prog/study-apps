@@ -187,15 +187,19 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .flow h3,.fg-h{font-family:var(--round);font-size:clamp(1.2rem,1rem + .8vw,1.6rem);margin:0 0 6px;color:#fff}
 .flow>p,.fg-p{margin:0;color:rgba(241,240,236,.6);font-size:.92rem}
 .steps6{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:28px 0 0;padding:0;list-style:none;counter-reset:s}
-.steps6::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:rgba(255,255,255,.12)}
-.steps6::after{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:linear-gradient(90deg,var(--blue),var(--vio),var(--teal));transform:scaleX(0);transform-origin:left;transition:transform 1.6s var(--ease) .2s}
-.steps6.vis::after{transform:scaleX(1)}
-.steps6 li{position:relative;counter-increment:s}
-.steps6 li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink2);border:2px solid rgba(255,255,255,.2);font-family:var(--round);font-weight:800;color:#fff;position:relative;z-index:1;margin-bottom:14px;transition:border-color .4s,background .4s}
-.steps6.vis li::before{border-color:#8fa0ff;background:#1b1f45}
+/* 線は丸と丸の間だけ。丸は動かさず、線が届いた順に光る */
+.steps6 li{position:relative;counter-increment:s;--t:.15s}
+.steps6 li:nth-child(2){--t:.4s}.steps6 li:nth-child(3){--t:.65s}.steps6 li:nth-child(4){--t:.9s}.steps6 li:nth-child(5){--t:1.15s}.steps6 li:nth-child(6){--t:1.4s}
+.steps6 li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#1b1f45;border:2px solid #8fa0ff;font-family:var(--round);font-weight:800;color:#fff;position:relative;z-index:1;margin-bottom:14px;transition:border-color .3s var(--t),background .3s var(--t),color .3s var(--t)}
+.steps6 li:not(:last-child)::after{content:"";position:absolute;left:44px;right:-14px;top:21px;height:2px;background:linear-gradient(90deg,var(--c1),var(--c2));transform-origin:left;transition:transform .25s linear var(--t)}
+.steps6 li:nth-child(1){--c1:#2f46e0;--c2:#4a45e6}.steps6 li:nth-child(2){--c1:#4a45e6;--c2:#6345ea}.steps6 li:nth-child(3){--c1:#6345ea;--c2:#7a4cf0}.steps6 li:nth-child(4){--c1:#7a4cf0;--c2:#4f74c8}.steps6 li:nth-child(5){--c1:#4f74c8;--c2:#14a08a}
+.steps6 b,.steps6 span{transition:opacity .5s ease var(--t)}
+.js .steps6:not(.vis) li::before{background:var(--ink2);border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.45)}
+.js .steps6:not(.vis) li::after{transform:scaleX(0)}
+.js .steps6:not(.vis) b,.js .steps6:not(.vis) span{opacity:0}
 .steps6 b{display:block;color:#fff;font-size:1rem;margin-bottom:4px}
 .steps6 span{display:block;font-size:.86rem;color:rgba(241,240,236,.62);line-height:1.65}
-@media(max-width:1000px){.steps6{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}.steps6::before,.steps6::after{display:none}}
+@media(max-width:1000px){.steps6{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}.steps6 li:not(:last-child)::after{display:none}}
 @media(max-width:560px){.steps6{grid-template-columns:1fr}.steps6 li{display:grid;grid-template-columns:44px 1fr;column-gap:14px}.steps6 li::before{grid-row:span 2;margin:0}}
 /* 機能のタイル */
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:26px}
@@ -418,12 +422,12 @@ footer a{color:var(--faint)}
     <h3 class="rv">大会の日までと、当日の流れ</h3>
     <p class="rv d1">いつもの大会の段取りの順に、画面が並んでいます。</p>
     <ol class="steps6" id="steps6">
-      <li class="rv d1"><b>大会と種目</b><span>大会名・日付・会場を入れて、種目を足す</span></li>
-      <li class="rv d2"><b>参加者</b><span>名簿の貼り付けか、Web申込で受け付け</span></li>
-      <li class="rv d3"><b>組み合わせ</b><span>シード・所属・ペアを見て自動で作る</span></li>
-      <li class="rv d4"><b>印刷</b><span>組み合わせ表・タイムテーブル・審判用紙</span></li>
-      <li class="rv d5"><b>当日の進行</b><span>出欠確認、空いたコートに次の試合を呼ぶ</span></li>
-      <li class="rv d5"><b>結果</b><span>点数を入れると勝ち上がりと順位が決まる</span></li>
+      <li><b>大会と種目</b><span>大会名・日付・会場を入れて、種目を足す</span></li>
+      <li><b>参加者</b><span>名簿の貼り付けか、Web申込で受け付け</span></li>
+      <li><b>組み合わせ</b><span>シード・所属・ペアを見て自動で作る</span></li>
+      <li><b>印刷</b><span>組み合わせ表・タイムテーブル・審判用紙</span></li>
+      <li><b>当日の進行</b><span>出欠確認、空いたコートに次の試合を呼ぶ</span></li>
+      <li><b>結果</b><span>点数を入れると勝ち上がりと順位が決まる</span></li>
     </ol>
   </div>
 
