@@ -3,7 +3,8 @@
    - 見本の32人で、光っているところを順に押していく: ランク → 対戦を開く → シングルス → 回転を作る → 点数 → 成績
    - 押す場所だけを明るくして、まわりを暗くする。ほかの場所は押せない(「あとで」でいつでもやめられる)
    - 終わるまでは、開くたびに(ログイン後に)出る。終わったら出ない
-   - いまは試しの段階: App.TOUR_ON が true のときだけ動く(本番ではまだ動かさない)
+   - アプリを開いたらすぐ出す(ログインの画面より前)。体験を終えた端末には出さない
+   - 「はじめる」で、ログインの画面が出ていれば「ログインせずに使う」で中に入ってから見本を開く
    ============================================================ */
 (() => {
   "use strict";
@@ -231,7 +232,7 @@
   /* ---------- 押したとき ---------- */
   // 光っている場所と吹き出しのほかは押せない(案内のとおりに進むように)
   const guard = (evt) => {
-    if (!S) return;
+    if (!S || S.pass) return;
     const s = STEPS[S.i],
       t = evt.target;
     if (t.closest && t.closest(".tour-bubble")) return;
@@ -248,9 +249,26 @@
     if (!b || !S) return;
     const a = b.dataset.tour;
     if (a === "tour-go") {
-      // 見本の32人を作って開く(いつもの道しるべは、体験のあいだ隠す)
-      A.sample({ dataset: { type: "practice" } });
-      return go(S.i + 1);
+      // ログインの画面が出ていれば、まず「ログインせずに使う」で中に入る
+      const gb = document.querySelector("[data-auth-guest]");
+      if (gb && gb.offsetParent) {
+        S.pass = true;
+        gb.click();
+        S.pass = false;
+      }
+      // 中に入れたら、見本の32人を作って開く(いつもの道しるべは、体験のあいだ隠す)
+      let n = 0;
+      const open = () => {
+        if (!S) return;
+        if (document.querySelector("#auth-form") || !App.isReady || !App.isReady()) {
+          if (++n < 100) return setTimeout(open, 100);
+          return end(false);
+        }
+        ui.view = "home";
+        A.sample({ dataset: { type: "practice" } });
+        go(S.i + 1);
+      };
+      return open();
     }
     if (a === "tour-next") return go(S.i + 1);
     if (a === "tour-later") return end(false);
@@ -282,11 +300,25 @@
     S = { i: 0 };
     show();
   };
-  // はじめの画面を開いたとき: まだ体験を終えていなければ出す(試しの段階は App.TOUR_ON のときだけ)
+  // 開いたらすぐ(はじめの動き[スプラッシュ]が終わったら)出す。体験を終えた端末には出さない。
+  // 選手用コード・審判・監督・申込のページ(URLに ?join= ?ref= ?order= ?entry= など)では出さない
+  App.TOUR_ON = true;
+  const skipPage = () => /[?&](join|code|ref|order|entry)=/.test(location.search) || location.hash === "#join";
   App.tourMaybe = () => {
-    if (!App.TOUR_ON || S || lsGet(KEY)) return;
-    if (ui.view !== "home") return;
-    setTimeout(() => !S && ui.view === "home" && App.tourStart(), 400);
+    if (!App.TOUR_ON || S || lsGet(KEY) || skipPage()) return;
+    if (document.getElementById("nico-splash")) return; // はじめの動きが終わってから
+    if (App.isReady && App.isReady() && ui.view !== "home") return; // 中に入っていて、ほかの画面を見ているときは出さない
+    App.tourStart();
   };
+  let tries = 0;
+  const boot = () => {
+    if (S || lsGet(KEY)) return;
+    if (document.getElementById("nico-splash") || !document.body) {
+      if (++tries < 80) setTimeout(boot, 150);
+      return;
+    }
+    App.tourMaybe();
+  };
+  setTimeout(boot, 300);
   A["tour-again"] = () => App.tourStart();
 })();

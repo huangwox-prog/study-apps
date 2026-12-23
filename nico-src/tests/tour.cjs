@@ -9,10 +9,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   for (const [W, H] of [[820, 1180], [390, 844], [1280, 860]]) {
     const ctx = await br.newContext({ viewport: { width: W, height: H }, hasTouch: W < 900 && BR === "webkit" });
     const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("http://localhost:8788/clear/plain.html"); await p.waitForTimeout(3000);
-    // 試しの段階: TOUR_ON を入れると、はじめの画面で自動で始まる
-    await p.evaluate(() => { App.TOUR_ON = true; App.render(); });
-    await p.waitForSelector("#tour .tour-bubble", { timeout: 3000 }).catch(() => {});
+    await p.goto("http://localhost:8788/clear/plain.html?tour=1"); await p.waitForTimeout(3000);
+    // 開いたらすぐ自動で始まる
+    await p.waitForSelector("#tour .tour-bubble", { timeout: 4000 }).catch(() => {});
     ok(await p.isVisible("#tour.is-modal .tour-bubble"), `${W}: はじめの画面で「ようこそ」が自動で出る`);
     // ほかの場所は押せない
     await p.mouse.click(10, H - 10); await p.waitForTimeout(150);
@@ -63,6 +62,23 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(await p.evaluate(() => !localStorage.getItem("nico-tour-done")), `${W}: 「あとで」は覚えない(次に開くとまた出る)`);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${W}: 横にはみ出さない`);
     ok(!errs.length, `${W}: エラーなし ${errs.join(" / ")}`);
+    await ctx.close();
+  }
+  // ログインの画面(本番)でも開いてすぐ出て、「はじめる」でログインせずに中へ入って見本が開く
+  for (const W of [390, 820]) {
+    const ctx = await br.newContext({ viewport: { width: W, height: 900 } }); const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+    await p.goto("http://localhost:8788/clear/cloud.html?tour=1");
+    await p.waitForSelector("#tour .tour-bubble", { timeout: 6000 }).catch(() => {});
+    ok(await p.isVisible("#tour.is-modal") && (await p.$("#auth-form")), `ログインの画面 ${W}: 開いてすぐ「ようこそ」(ログインの画面の上)`);
+    await p.click('[data-tour="tour-go"]');
+    let t = ""; for (let i = 0; i < 40 && !t.includes("強さ"); i++) { await p.waitForTimeout(150); t = await p.evaluate(() => (document.querySelector(".tour-title") || {}).textContent || ""); }
+    ok(t.includes("強さ") && !(await p.$("#auth-form")) && (await p.evaluate(() => App.ev() && App.ev().players.length === 32)), `ログインの画面 ${W}: 「はじめる」で、ログインせずに中に入って見本が開く`);
+    ok(await p.evaluate(() => localStorage.getItem("clear-guest") === "1"), `ログインの画面 ${W}: 「ログインせずに使う」と同じ扱い`);
+    ok(!errs.length, `ログインの画面 ${W}: エラーなし ${errs.join(" / ")}`);
+    // 選手用コードのページなどでは出さない
+    const p2 = await ctx.newPage(); await p2.evaluate(() => {}).catch(() => {});
+    await p2.goto("http://localhost:8788/clear/cloud.html?ref=ABCDEFGHJKLM&e=x&k=l:a__b"); await p2.waitForTimeout(4000);
+    ok(!(await p2.$("#tour")), `審判のページ ${W}: 体験は出さない`);
     await ctx.close();
   }
   await br.close(); srv.close();

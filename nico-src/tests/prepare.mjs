@@ -21,6 +21,13 @@ try {
   writeFileSync(cloudPath, real.replace(/const SUPABASE_URL = "[^"]*";/, 'const SUPABASE_URL = "";'));
   const plain = build();
   for (const n of ["plain", "new", "xss"]) writeFileSync(join(out, n + ".html"), plain);
+  // テストでは「1分で体験」を最初から終えた扱いにする(案内が画面をふさいで、ほかのテストが押せなくなるため)。
+  // tour.cjs は URL に ?tour=1 をつけて、体験を出す
+  const TOUR_OFF = `<script>try{if(!/[?&]tour=1/.test(location.search))localStorage.setItem("nico-tour-done","1")}catch(e){}</script>`;
+  for (const n of ["plain", "new", "xss", "cloud", "remote", "cloud-cap"]) {
+    const f = join(out, n + ".html");
+    try { writeFileSync(f, readFileSync(f, "utf8").replace(/<head>/i, "<head>" + TOUR_OFF)); } catch (e) {}
+  }
 } finally { writeFileSync(cloudPath, real); execSync("node build.mjs", { cwd: root }); }
 copyFileSync(join(here, "mock-supabase.js"), join(out, "..", "mock-supabase.js"));
 copyFileSync(join(here, "mock-supabase-remote.js"), join(out, "..", "mock-supabase-remote.js"));
