@@ -14,7 +14,7 @@ const src = join(root, "src"), out = join(root, "nico-new");
 mkdirSync(out, { recursive: true });
 const rd = (n) => readFileSync(join(src, n), "utf8");
 // 画面の土台(前の app-base.js)は src/base/ に機能ごとに分けてある。名前の順につなげて1つの (() => { ... })() にもどす
-const css = rd("style.css"), core = rd("core.js"), a = readdirSync(join(src, "base")).filter((n) => n.endsWith(".js")).sort().map((n) => rd("base/" + n)).join(""), b = rd("app-league.js"), c = rd("app-practice.js"), cx = rd("app-practice-extra.js"), st = rd("app-stats.js"), tk = rd("app-taikai.js"), ss = rd("app-scoresheet.js"), tm = rd("app-team.js"), tr = rd("app-taikai-run.js"), tx = rd("app-taikai-extra.js"), tx2 = rd("app-taikai-entry.js"), tv = rd("app-taikai-venue.js"), d = rd("app-roster.js"), cloud = rd("cloud.js"), share = rd("share.js"), refp = rd("ref.js"), enp = rd("entry.js"), odp = rd("order.js"), qr = rd("vendor-qrcode.js"), ash = rd("app-share.js"), ppg = rd("print-pages.js"), head = rd("head.html").trim(), splash = rd("splash.html").trim();
+const css = rd("style.css"), core = rd("core.js"), a = readdirSync(join(src, "base")).filter((n) => n.endsWith(".js")).sort().map((n) => rd("base/" + n)).join(""), b = rd("app-league.js"), c = rd("app-practice.js"), cx = rd("app-practice-extra.js"), st = rd("app-stats.js"), tk = rd("app-taikai.js"), ss = rd("app-scoresheet.js"), tm = rd("app-team.js"), tr = rd("app-taikai-run.js"), tx = rd("app-taikai-extra.js"), tx2 = rd("app-taikai-entry.js"), tv = rd("app-taikai-venue.js"), tour = rd("app-tour.js"), d = rd("app-roster.js"), cloud = rd("cloud.js"), share = rd("share.js"), refp = rd("ref.js"), enp = rd("entry.js"), odp = rd("order.js"), qr = rd("vendor-qrcode.js"), ash = rd("app-share.js"), ppg = rd("print-pages.js"), head = rd("head.html").trim(), splash = rd("splash.html").trim();
 
 /* 軽くする: esbuild があれば、JS と CSS の説明(コメント)・空白を取り、中の名前を短くする(画面に出る文字・動きは同じ)
    esbuild はこのフォルダか ESBUILD_DIR、/home/claude/tools の node_modules から探す。なければそのまま(--no-min でも、そのまま) */
@@ -33,7 +33,7 @@ const CSS = mini(css, "css"),
   CORE = mini(core, "js"),
   CLOUD = mini(J(cloud, share, refp, enp, odp), "js"),
   QR = mini(qr, "js"),
-  APP = mini(J(a, b, c, cx, st, tk, ss, tm, tr, tx, tx2, tv, d, ash, ppg, "App.boot();"), "js");
+  APP = mini(J(a, b, c, cx, st, tk, ss, tm, tr, tx, tx2, tv, tour, d, ash, ppg, process.argv.includes("--tour") ? "App.TOUR_ON = true;" : "", "App.boot();"), "js");
 
 // 公開ページ用:ログイン(Supabase)の部品を入れる。claude.ai 版には入れない
 const page = (withCloud) => `<!doctype html>
