@@ -108,7 +108,6 @@
     const cm = document.querySelector(".chat-msgs");
     if (cm) cm.scrollTop = cm.scrollHeight;
     syncHistory();
-    if (App.tourMaybe) App.tourMaybe(); // はじめての人の「1分で体験」(試しの段階は App.TOUR_ON のときだけ)
   }
   /* スマホの「戻る」(左から右へのスワイプ・戻るボタン)で前の画面にもどれるように、画面が変わるたびに履歴に残す。
      残さないと、QRコードやURLで開いた人が「戻る」を押すと、にこシステムから出てしまう */
@@ -221,7 +220,6 @@
   App.render = render;
   App.renderPart = renderPart;
   let ready = false;
-  App.isReady = () => ready;
   /* 切り替えの一覧: 同じ名前が2つ以上あるとき(見本を何回も開いたときなど)は、作った日時を付けて見分けられるように */
   function swOptions() {
     const list = sortedEvents(),
