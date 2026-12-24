@@ -24,6 +24,12 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(await P.evaluate((s) => document.activeElement === document.querySelector(s), sel), "選手の名前: カーソルも残る(iPadでキーボードが閉じない)");
   await P.keyboard.press("Tab"); await P.waitForTimeout(200);
   ok(await P.evaluate(([id, v]) => App.ev().players.find((p) => p.id === id).name === v, [pid, typed]), "選手の名前: 離れると、その人の名前として保存される(ほかの人に入らない)");
+  // 選手を追加する欄の「ふりがな」: 描き直しても字もカーソルも残る
+  const kn = 'form[data-form="add-player"] [name="kana"]';
+  await P.click(kn); await P.keyboard.type("てすと");
+  await P.evaluate(() => App.render()); await P.waitForTimeout(100);
+  ok((await P.inputValue(kn)) === "てすと" && (await P.evaluate((s) => document.activeElement === document.querySelector(s), kn)), "追加の欄のふりがな: 描き直しても字とカーソルが残る");
+  await P.fill(kn, "");
   // 試合の名前
   await P.click("#ev-name"); await P.keyboard.press("End"); await P.keyboard.type("追記");
   const nm = await P.inputValue("#ev-name");

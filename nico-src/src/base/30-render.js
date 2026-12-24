@@ -55,9 +55,14 @@
     );
   const typingSnap = (ae) => {
     try {
-      if (typingSkip || !ae || !/^(INPUT|TEXTAREA)$/.test(ae.tagName) || !ae.dataset || !ae.dataset.change || ae.dataset.input) return null;
+      if (typingSkip || !ae || !/^(INPUT|TEXTAREA)$/.test(ae.tagName) || !ae.dataset || ae.dataset.input) return null;
       if (/^(checkbox|radio|file|button|submit)$/.test(ae.type || "")) return null;
       if (ae.value === ae.defaultValue) return null; // まだ何も打っていない(または保存ずみ)
+      // 追加の欄(フォーム)の中の欄: フォームの名前と欄の名前で見分ける(id のある欄は今までどおり id で)
+      const f = ae.closest && ae.closest("form[data-form]");
+      if (!ae.dataset.change && f && ae.name)
+        return { sel: `form[data-form="${CSS.escape(f.dataset.form)}"] [name="${CSS.escape(ae.name)}"]`, v: ae.value, s: ae.selectionStart, en: ae.selectionEnd };
+      if (!ae.dataset.change) return null;
       const sel = TYPING_KEYS.filter((k) => ae.hasAttribute(k)).map((k) => `[${k}="${CSS.escape(ae.getAttribute(k))}"]`).join("");
       return { sel: ae.tagName.toLowerCase() + sel, v: ae.value, s: ae.selectionStart, en: ae.selectionEnd };
     } catch (x) {
