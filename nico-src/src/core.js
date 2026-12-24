@@ -738,10 +738,10 @@ const Core = (() => {
    取り込んだら true */
   /* 大会(リーグ戦・トーナメント)で、試合ごとに入れるもの。顧問・コーチが別々の試合を同時に入れても、両方残す */
   const SHARED_MAPS = ["results", "ct", "lv", "tie", "fin", "absWo"];
-  function mergeMaps(local, server, base) {
+  function mergeMaps(local, server, base, clashes) {
     const J = (v) => JSON.stringify(v === undefined ? null : v);
     let changed = false;
-    const one = (L, S, B, set) => {
+    const one = (L, S, B, where) => {
       S = S || {};
       B = B || {};
       new Set([...Object.keys(S), ...Object.keys(B)]).forEach((k) => {
@@ -749,6 +749,11 @@ const Core = (() => {
         if (J(S[k]) !== J(B[k]) && J(L[k]) === J(B[k])) {
           if (S[k] === undefined) delete L[k];
           else L[k] = JSON.parse(J(S[k]));
+          changed = true;
+        } else if (clashes && where && S[k] !== undefined && J(S[k]) !== J(B[k]) && J(L[k]) !== J(B[k]) && J(L[k]) !== J(S[k])) {
+          // 同じ試合の点数を、ほかの人も先に入れていた(12/24): 黙って上書きしないで、先に入れた方を残して知らせる
+          clashes.push({ where, k, mine: L[k] === undefined ? null : JSON.parse(J(L[k])), theirs: JSON.parse(J(S[k])) });
+          L[k] = JSON.parse(J(S[k]));
           changed = true;
         }
       });
@@ -798,9 +803,9 @@ const Core = (() => {
       if (f === "tie" && isTeam(local)) return;
       if (!server[f] && !base[f]) return;
       local[f] = local[f] || {};
-      one(local[f], server[f], base[f]);
+      one(local[f], server[f], base[f], f === "results" ? "l" : null);
     });
-    if (local.bracket && server.bracket && base.bracket && J(local.bracket.slots) === J(server.bracket.slots)) one((local.bracket.results = local.bracket.results || {}), server.bracket.results, base.bracket.results);
+    if (local.bracket && server.bracket && base.bracket && J(local.bracket.slots) === J(server.bracket.slots)) one((local.bracket.results = local.bracket.results || {}), server.bracket.results, base.bracket.results, "b");
     // 合わせた団体戦の対戦は、対戦の結果(リーグの results / トーナメントの結果)も中の試合からそろえ直す
     tieTouched.forEach((k) => {
       const [a, b] = k.split("__");
@@ -813,9 +818,10 @@ const Core = (() => {
     }
     return changed;
   }
-  function mergeShared(local, server, base) {
+  /* clashes(配列)を渡すと、同じ試合の点数を両方が変えていたとき、先に保存された方(server)を残して、その試合を clashes に入れる */
+  function mergeShared(local, server, base, clashes) {
     if (!local || !server || !base) return false;
-    if (local.mode !== "practice") return mergeMaps(local, server, base);
+    if (local.mode !== "practice") return mergeMaps(local, server, base, clashes);
     const idx = (d) => {
       const m = {};
       ((d.practice && d.practice.rounds) || []).forEach((r) =>
@@ -833,6 +839,14 @@ const Core = (() => {
           sm = S[k],
           bm = B[k];
         if (!sm || !bm) return;
+        // 同じ試合の点数(g・win)を両方が変えていた: 先に保存された方を残して知らせる(12/24)
+        const sc = (x) => J({ g: x.g || [], win: x.win || null });
+        if (clashes && sc(sm) !== sc(bm) && sc(m) !== sc(bm) && sc(m) !== sc(sm)) {
+          clashes.push({ where: "p", k, a: m.a, b: m.b, mine: { g: m.g || [], win: m.win || null }, theirs: { g: sm.g || [], win: sm.win || null } });
+          m.g = sm.g === undefined ? undefined : JSON.parse(J(sm.g));
+          m.win = sm.win === undefined ? undefined : JSON.parse(J(sm.win));
+          changed = true;
+        }
         ["g", "win", "ct", "live"].forEach((f) => {
           if (J(sm[f]) !== J(bm[f]) && J(m[f]) === J(bm[f])) {
             m[f] = sm[f] === undefined ? undefined : JSON.parse(J(sm[f]));

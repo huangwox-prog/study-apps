@@ -10,6 +10,28 @@
     e && (e.taikai || e.tkShell)
       ? `大会「${(e.taikai && e.taikai.name) || e.name || ""}」は、主催の顧問・コーチが消したか、参加が外されました`
       : "この練習試合は、主催の顧問・コーチが消したか、参加が外されました";
+  /* 同じ試合の点数を、ほかの人(顧問・コーチ・審判)が先に入れていたとき(12/24)。先に入れた方を残したので、何が残ったかを知らせる */
+  const clashToast = (e, clashes) => {
+    try {
+      const em = Core.entryMap(e),
+        nm = (id) => (em[id] && em[id].name) || "?";
+      const st = e.bracket ? Core.bracketState(e) : null;
+      const pm = Core.playerMap(e);
+      const pn = (ids) => (ids || []).map((i) => (pm[i] && pm[i].name) || "?").join("・");
+      const label = (c) => {
+        if (c.where === "p") return `${pn(c.a)} 対 ${pn(c.b)}`;
+        if (c.where === "b" && st) {
+          const n = Core.findNode(st, c.k);
+          return n ? `第${n.num}試合${em[n.a] && em[n.b] ? `(${nm(n.a)} 対 ${nm(n.b)})` : ""}` : "トーナメントの試合";
+        }
+        const [a, b] = String(c.k).split("__");
+        return `${nm(a)} 対 ${nm(b)}`;
+      };
+      const sc = (r) => (r && r.wo ? "棄権" : r && (r.g || []).length ? r.g.filter((x) => x && x[0] != null).map((x) => x.join("-")).join(" ") : r && r.win ? "勝ちだけ" : "なし");
+      const c = clashes[0];
+      toast(`${label(c)}の点数は、ほかの人が先に「${sc(c.theirs)}」と入れていたので、そちらを残しました(こちらで入れた「${sc(c.mine)}」は入っていません)。違っていたら入れ直してください${clashes.length > 1 ? `。ほかに${clashes.length - 1}試合も同じです` : ""}`, 9000);
+    } catch (x) {}
+  };
   let goneLast = { msg: "", at: 0 };
   const goneToast = (msg) => {
     if (goneLast.msg === msg && Date.now() - goneLast.at < 5000) return;
@@ -270,6 +292,7 @@
            後から保存した方(こちら)をやめて最新にし、「やり直してください」と出す */
         let conflict = false,
           wrote = false;
+        const clashes = []; // 同じ試合の点数を、ほかの人が先に入れていた(知らせは「点数が届きました」より後に出す)
         for (let tries = 0; tries < 5; tries++) {
           let cur = events[id];
           if (!cur) break;
@@ -287,7 +310,7 @@
                 const snap0 = App.tkScoreSnap && cur.taikai && !cur.tkShell ? App.tkScoreSnap(cur) : null;
                 const psnap0 = App.pScoreSnap && cur.mode === "practice" ? App.pScoreSnap(cur) : null;
                 if (K(S) === K(B)) {
-                  if (Core.mergeShared(cur, S, B)) this.lsWrite();
+                  if (Core.mergeShared(cur, S, B, clashes)) this.lsWrite();
                 } else {
                   const mineChanged = K(cur) !== K(B);
                   const R = clone(S);
@@ -302,6 +325,7 @@
                 this.base.set(id, clone(S));
                 if (snap0 && App.tkScoreArrived) App.tkScoreArrived(id, snap0);
                 if (psnap0 && App.pScoreArrived) App.pScoreArrived(id, psnap0);
+                if (clashes.length) clashToast(cur, clashes.splice(0));
                 render();
               } else if (!snap.exists && owner) {
                 // 主催が消したか、外された
