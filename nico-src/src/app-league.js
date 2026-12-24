@@ -106,7 +106,7 @@
         return `<tr class="${r.rank === 1 && anyDone ? "top" : ""}${r.out ? " is-out" : ""}"><td class="name-cell">${tapNm(e, r.id, nameStack(r.p))}<span class="pschool">${esc(r.p.school)}</span></td>${cells}<td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.gw - r.gl}</td><td class="num">${r.pf - r.pa}</td><td class="rank ${r.rank === 1 ? "rank-1" : ""}">${anyDone ? r.rank : "—"}</td></tr>`;
       })
       .join("");
-    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th><th>得失<br>ゲーム</th><th>得失<br>点</th><th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${s.lots ? `<p class="tie-note">同じ順位の人は、決め方の順(勝ったマッチの率 → 2人なら直接対戦 → 取ったゲームの率 → 取った点の率)でも決まらなかったので、抽選で決めます。</p>` : ""}`;
+    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th><th>得失<br>ゲーム</th><th>得失<br>点</th><th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${s.lots ? `<p class="tie-note">同じ順位の人は、決め方の順(勝ったマッチの数 → 2人なら直接対戦 → 得失ゲームの差 → 得失点の差)でも決まらなかったので、抽選で決めます。</p>` : ""}`;
   }
   function scoreInputs(e, a, b, pa, pb, cur, wo, ids) {
     const games = Core.gamesOf(e, a, b);
@@ -247,7 +247,9 @@
       return st.total && st.finished >= st.total;
     });
     return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で「決勝トーナメント」、残りの人で「下位トーナメント」を、同じ大会の実施種目として作ります(ボタン1つで)。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
-      !done && ui.finAsk != null
+      ui.finAsk != null && done && lotLeagues(e, n).length
+        ? `<div class="confirm"><b>${lotLeagues(e, n).map((x) => x + "リーグ").join("・")}に、同じ順位(抽選で決める)の${isDbl(e) ? "組" : "人"}がいます。いまの並びのまま${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">このまま作ると、抽選をしないで表の並び順で決まります。抽選をしたら、作ったあとトーナメント表で${isDbl(e) ? "組" : "人"}を入れ替えてください。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの並びで作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
+        : !done && ui.finAsk != null
         ? `<div class="confirm"><b>リーグの試合が ${e.leagues.reduce((t, l) => { const st = Core.standings(e, l); return t + Math.max(0, (st.total || 0) - (st.finished || 0)); }, 0)}試合 残っています。いまの順位で${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">あとで順位が変わったら、作り直しが要ります。タイムテーブルでは、リーグが終わってからの試合になります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの順位で作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
         : ""
     }
@@ -260,7 +262,9 @@
       dbl = isDbl(e),
       team = e.type === "team";
     const ranks = e.leagues.map((l) => {
-      const ids = Core.standings(e, l).sorted.map((r) => r.id);
+      const ids = Core.standings(e, l)
+        .sorted.filter((r) => !r.out) // 途中で棄権した人(組)は、決勝にも下位にも入れない(12/24)
+        .map((r) => r.id);
       return lower ? ids.slice(n) : ids.slice(0, n);
     });
     const ids = ranks.flat();
@@ -323,9 +327,19 @@
   }
   // リーグがまだ終わっていないときは、いちど聞いてから作る
   const leagueDone = (e) => e.leagues.every((l) => { const st = Core.standings(e, l); return st.total && st.finished >= st.total; });
+  /* 同じ順位(抽選)が、上位に入るかどうかの境目か、シード(各リーグのいちばん上)にかかっているリーグの名前(12/24)。
+     そのまま作ると、抽選をしないで並びの順で決まってしまうので、作る前に知らせる */
+  const lotLeagues = (e, n) =>
+    e.leagues
+      .map((l, li) => {
+        const rows = Core.standings(e, l).sorted.filter((r) => !r.out);
+        const same = (i) => rows[i] && rows[i + 1] && rows[i].rank === rows[i + 1].rank && rows[i].lots;
+        return same(0) || same(n - 1) || same(n) ? letter(li) : null;
+      })
+      .filter(Boolean);
   const askFin = (lower) => {
     const e = ev();
-    if (e && e.leagues && !leagueDone(e)) {
+    if (e && e.leagues && (!leagueDone(e) || lotLeagues(e, ui.finTop || 2).length)) {
       ui.finAsk = lower;
       return render();
     }

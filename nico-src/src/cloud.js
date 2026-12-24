@@ -440,8 +440,10 @@
     async signOut() {
       if (!this.client) return;
       const id = this.user && this.user.id;
+      // この端末だけログアウトする(12/24)。前は「全部の端末」からログアウトしていて、スマホや共用のiPadでログアウトすると、
+      // 先生のPCなど ほかの端末も1時間ほどあとに勝手にログアウトされていた
       try {
-        await this.client.auth.signOut();
+        await this.client.auth.signOut({ scope: "local" });
       } catch (e) {}
       // 電波がなくて上が失敗しても、この端末のログインは必ず消す(前の人のまま開かないように)
       try {

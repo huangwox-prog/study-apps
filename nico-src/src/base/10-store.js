@@ -5,6 +5,17 @@
   const netErr = (e) =>
     (typeof navigator !== "undefined" && navigator.onLine === false) ||
     /failed to fetch|networkerror|network request failed|load failed|fetch failed|err_internet|timeout|offline/i.test(String((e && (e.message || e)) || ""));
+  /* 主催が消したか、参加が外されたときの知らせ。大会の種目は「大会」と言う(12/24)。大会は種目の数だけ同時に来るので1回だけ出す */
+  const goneMsg = (e) =>
+    e && (e.taikai || e.tkShell)
+      ? `大会「${(e.taikai && e.taikai.name) || e.name || ""}」は、主催の顧問・コーチが消したか、参加が外されました`
+      : "この練習試合は、主催の顧問・コーチが消したか、参加が外されました";
+  let goneLast = { msg: "", at: 0 };
+  const goneToast = (msg) => {
+    if (goneLast.msg === msg && Date.now() - goneLast.at < 5000) return;
+    goneLast = { msg, at: Date.now() };
+    toast(msg, 5000);
+  };
   const Store = {
     db: null,
     offline: false, // 電波がないまま開いた(この端末の控えで動いている)。つながったら読み直して送る
@@ -294,11 +305,16 @@
                 render();
               } else if (!snap.exists && owner) {
                 // 主催が消したか、外された
+                const msg = goneMsg(events[id]);
                 delete events[id];
                 this.owner.delete(id);
                 this.pending.delete(id);
+                if (currentId === id) {
+                  currentId = null;
+                  ui.view = "home";
+                }
                 render();
-                toast("この練習試合は、主催の顧問・コーチが消したか、参加が外されました");
+                goneToast(msg);
                 return;
               }
             } catch (x) {}
@@ -451,13 +467,14 @@
           try {
             const snap = await this.db.collection("events").doc(id, this.owner.get(id)).get();
             if (!snap.exists && this.owner.has(id) && !this.pending.has(id) && !this.writing.has(id)) {
+              const msg = goneMsg(events[id]);
               delete events[id];
               this.owner.delete(id);
               if (currentId === id) {
                 currentId = null;
                 ui.view = "home";
               }
-              toast("この練習試合は、主催の顧問・コーチが消したか、参加が外されました");
+              goneToast(msg);
               render();
               return;
             }

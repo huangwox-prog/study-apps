@@ -131,6 +131,7 @@
       names[j] = t.value;
       Core.tieSetPlayers(e, a, b, i, side, names);
       commit();
+      render(); // オーダーの注意(兼ねられない など)を、選んだその場で出す・消す(12/24)
     },
     "tm-wo": (t) => {
       const e = ev(),
