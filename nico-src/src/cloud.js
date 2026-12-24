@@ -62,6 +62,11 @@
     );
   const inClaude = !!(window.claude && typeof window.claude.use === "function");
   const here = () => location.origin + location.pathname;
+  /* 顧問・コーチ用コードのQRから来て新規登録したとき: 確認メールのリンクにもコードを付けて、開いたあと参加の画面を出す */
+  const coachQ = () => {
+    const c = (window.App && window.App.coachPend && window.App.coachPend()) || "";
+    return /^\d{8}$/.test(c) ? "?coach=" + c + (window.NICO_STAY ? "&school=1" : "") : "";
+  };
 
   const CSS = `
 .auth-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
@@ -418,7 +423,7 @@
             else {
               let want = false;
               try {
-                want = !!(sessionStorage.getItem("coach-want") || sessionStorage.getItem("coach-code"));
+                want = !!(sessionStorage.getItem("coach-want") || (window.App && window.App.coachPend && window.App.coachPend()));
               } catch (e) {}
               if (want) UI.show("login", COACH_MSG, "ok");
               else UI.show("login");
@@ -723,7 +728,7 @@
           const { data, error } = await c.auth.signUp({
             email: this.email,
             password: pw.value,
-            options: Object.assign({ emailRedirectTo: here(), data: { nickname: this.nick } }, this.capOpts()),
+            options: Object.assign({ emailRedirectTo: here() + coachQ(), data: { nickname: this.nick } }, this.capOpts()),
           });
           if (error) throw error;
           // メールの確認がいる設定なら、session は空で返る

@@ -16,10 +16,37 @@
   // LINEで押したときは Safari・Chrome で開くようにする(openExternalBrowser=1。LINE以外では何もしない。開いたらアドレスから消える)
   const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c + SCH() + "&openExternalBrowser=1";
   /* 顧問・コーチ用コードのURL(?coach=)で開いたら覚えておき、ログインしたあとのはじめの画面で、参加の画面を出す */
+  /* 新規登録の確認メールのリンクは、別のタブ(別のブラウザのことも)で開く。sessionStorage はタブごとなので、
+     この端末の localStorage にも2日だけ控えておく(確認メールのリンク自体にも ?coach= を付ける: cloud.js の coachQ) */
+  const PEND = "nico-coach-pend";
+  const pendGet = () => {
+    let c = "";
+    try {
+      c = sessionStorage.getItem("coach-code") || "";
+    } catch (x) {}
+    if (c) return c;
+    try {
+      const o = JSON.parse(localStorage.getItem(PEND) || "null");
+      if (o && /^\d{8}$/.test(o.c || "") && Date.now() - (o.at || 0) < 2 * 86400e3) return o.c;
+    } catch (x) {}
+    return "";
+  };
+  const pendClear = () => {
+    try {
+      sessionStorage.removeItem("coach-code");
+      sessionStorage.removeItem("coach-want");
+      localStorage.removeItem(PEND);
+    } catch (x) {}
+  };
+  App.coachPend = pendGet;
   try {
     const qc = new URLSearchParams(location.search).get("coach");
     if (qc) {
-      sessionStorage.setItem("coach-code", qc.replace(/\D/g, "").slice(0, 8));
+      const c = qc.replace(/\D/g, "").slice(0, 8);
+      sessionStorage.setItem("coach-code", c);
+      try {
+        if (c.length === 8) localStorage.setItem(PEND, JSON.stringify({ c, at: Date.now() }));
+      } catch (x) {}
       history.replaceState(null, "", location.pathname + location.hash);
     }
   } catch (x) {}
@@ -195,19 +222,14 @@
     if (!cloud()) {
       // ログインしていない(この端末だけに保存)ときも出す。押すとログインへ
       if (!(window.Cloud && window.Cloud.configured)) return "";
-      let pend = "";
-      try {
-        pend = sessionStorage.getItem("coach-code") || "";
-      } catch (x) {}
+      const pend = pendGet();
       return `${coachCard("coach-join-guest")}${pend ? `<p class="faint" style="margin:-4px 0 0;font-size:.85rem">顧問・コーチ用コードを読み取りました。上を押してログインすると、参加できます。</p>` : ""}`;
     }
-    let pend = "";
     try {
-      pend = sessionStorage.getItem("coach-code") || "";
+      const pend = pendGet();
       const want = sessionStorage.getItem("coach-want");
       if (pend || want) {
-        sessionStorage.removeItem("coach-code");
-        sessionStorage.removeItem("coach-want");
+        pendClear();
         C.open = true;
         C.err = "";
         C.pend = pend;
@@ -256,7 +278,7 @@
       if (data.pending) {
         // approve.sql を流したあと: 主催が許可するまで待つ
         await loadRequests();
-        App.toast("参加を申請しました。主催の顧問・コーチが許可すると、練習試合が開けるようになります");
+        App.toast(`参加を申請しました。主催の顧問・コーチが許可すると、「${data.name || "試合"}」が開けるようになります`);
         return App.render();
       }
       C.list = null;
@@ -293,7 +315,7 @@
   }
   App.membersHTML = (e) => {
     const c = cloud();
-    if (!c || !e || e.mode !== "practice") return "";
+    if (!c || !e || (e.mode !== "practice" && !e.tkShell)) return ""; // 練習試合と、大会(入れ物)
     const m = M[e.id];
     if (!m || (!m.loading && Date.now() - (m.at || 0) > 60000)) setTimeout(() => loadMembers(e), 0);
     const list = (m && m.list) || [];
@@ -301,7 +323,7 @@
     const me = c.user.id,
       mine = m.owner === me;
     const chip = (x) =>
-      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.team ? `<small>${esc(x.team)}</small>` : ""}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
+      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.team ? `<small>${esc(x.team)}</small>` : ""}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-ev="${esc(e.id)}" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
     return `<div class="members"><span class="faint">参加している顧問・コーチ ${list.length}人</span>${list.map(chip).join("")}</div>`;
   };
 
@@ -560,10 +582,10 @@
     },
     "member-remove": async (b) => {
       const c = cloud(),
-        e = App.ev();
+        e = (b.dataset.ev && App.events()[b.dataset.ev]) || App.ev(); // 大会の画面では、大会の入れ物
       if (!c || !e) return;
       const x = ((M[e.id] && M[e.id].list) || []).find((y) => y.id === b.dataset.uid);
-      if (!App.askOk(`${(x && x.name) || "この顧問・コーチ"} を、この練習試合から外しますか？(入れた選手や点数は残ります)`)) return;
+      if (!App.askOk(`${(x && x.name) || "この顧問・コーチ"} を、この${e.tkShell ? "大会(全部の実施種目)" : "練習試合"}から外しますか？(入れた選手や点数は残ります)`)) return;
       const { error } = await c.client.from("event_coaches").delete().eq("owner", c.user.id).eq("event_id", e.id).eq("coach", b.dataset.uid);
       if (error) return App.toast("外せませんでした。電波の状態を確かめてください");
       App.toast("外しました");
@@ -756,6 +778,7 @@
       return App.render();
     }
     R.inc = R.inc.filter((y) => !(y.event === ev && y.coach === co));
+    if (okv && data) delete M[ev]; // 参加している人の一覧(練習試合・大会)を、次に描くときに読み直す
     App.toast(!data ? "この申請は、もう取り消されていました" : okv ? `${(x && x.who) || "その人"} の参加を許可しました` : "断りました");
     App.render();
     loadRequests();

@@ -127,6 +127,13 @@
       App.Store.remove(x.id);
     });
   }
+  /* 一覧のカードの「共同開催」の印(練習試合と同じ)。招待された側は主催の名前、主催の側は参加している人数 */
+  const cohostChip = (t, fo) => {
+    if (!t.shell) return "";
+    if (fo) return `<span class="chip chip-cohost">共同開催・主催 ${esc((App.ownerName && App.ownerName(t.shell.id)) || "ほかの先生")}</span>`;
+    const n = App.cohostCount ? App.cohostCount(t.shell.id) : 0;
+    return n ? `<span class="chip chip-cohost">共同開催・顧問・コーチ ${n}人が参加</span>` : "";
+  };
   App.taikaiCardHTML = (tid) => {
     const t = info(tid);
     if (!t) return "";
@@ -140,7 +147,7 @@
     const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id));
     if (ui.tkDelHome === tid)
       return `<div class="card event-card tk-card is-confirm"><b>大会「${esc(t.name)}」を${t.kids.length ? `、種目(${t.kids.length}つ)ごと` : ""}削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="tk-del-home-yes" data-id="${esc(tid)}">削除する</button><button class="btn btn-ghost btn-sm" data-action="tk-del-home-no">やめる</button></div></div>`;
-    return `<div class="card event-card tk-card"><button class="event-open" data-action="open-taikai" data-id="${esc(tid)}"><span class="chip chip-live">大会運営</span><b class="event-name">${esc(t.name)}</b><span class="faint">${esc(t.date)}${t.venue ? ` · ${esc(t.venue)}` : ""} · ${t.kids.length}種目 · 試合 ${tot[0]}/${tot[1]}</span><span class="tk-chips">${t.kids.map((x) => `<span class="tk-chip">${esc(x.cat || "")}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></span>`).join("")}</span></button>${fo ? "" : `<button class="event-del" data-action="tk-del-home" data-id="${esc(tid)}">${TRASH_TK} 削除</button>`}</div>`;
+    return `<div class="card event-card tk-card"><button class="event-open" data-action="open-taikai" data-id="${esc(tid)}"><span class="chip chip-live">大会運営</span>${cohostChip(t, fo)}<b class="event-name">${esc(t.name)}</b><span class="faint">${esc(t.date)}${t.venue ? ` · ${esc(t.venue)}` : ""} · ${t.kids.length}種目 · 試合 ${tot[0]}/${tot[1]}</span><span class="tk-chips">${t.kids.map((x) => `<span class="tk-chip">${esc(x.cat || "")}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></span>`).join("")}</span></button>${fo ? "" : `<button class="event-del" data-action="tk-del-home" data-id="${esc(tid)}">${TRASH_TK} 削除</button>`}</div>`;
   };
 
   /* 大会の画面: 種目の一覧と、種目を足す */
@@ -170,7 +177,7 @@
     const parts = [
       ["kids", `<section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd || fo ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
-      <div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
+      ${t.shell && App.membersHTML ? App.membersHTML(t.shell) : ""}<div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
       ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>`],
       ["run", `${App.tkRunHTML ? App.tkRunHTML(t) : ""}`],
       ["reception", `${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}`],
@@ -196,7 +203,7 @@
       t,
       cur,
       null,
-      `<section class="hero tk-hero${live ? " tk-live" : ""}">${fo ? `<span class="chip chip-cohost">共同開催(ほかの先生の大会)</span>` : ""}<span class="kicker">大会運営</span>
+      `<section class="hero tk-hero${live ? " tk-live" : ""}">${fo ? `<span class="chip chip-cohost">共同開催・主催 ${esc((App.ownerName && App.ownerName(t.shell.id)) || "ほかの先生")}</span>` : ""}<span class="kicker">大会運営</span>
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
       <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>${t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length)) ? `<button class="btn btn-secondary btn-sm tk-jump" data-action="tk-jump-run">試合の進行へ ↓</button>` : ""}${t.shell && !fo && App.tkInviteHTML ? App.tkInviteHTML(t.shell) : ""}
