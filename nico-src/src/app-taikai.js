@@ -577,7 +577,10 @@
     const gs = (x) => {
       const g = (x.g || []).slice(0, e.subGames === 1 ? 1 : 3).filter((y) => y && (y[0] != null || y[1] != null));
       if (x.o.wo) return g.map(([a, b]) => `<div>${a ?? ""}-${b ?? ""}</div>`).join("") + `<div>${x.o.ret ? "途中棄権" : "不戦"}</div>`;
-      return g.map(([a, b]) => `<div>${a ?? ""}-${b ?? ""}</div>`).join("") || (x.o.winner ? "<div>勝敗のみ</div>" : "");
+      const sc = g.map(([a, b]) => `<div>${a ?? ""}-${b ?? ""}</div>`).join("");
+      // 打ち切り: 本部が途中で止めた試合と、勝ちが決まって行わなかった残りの試合。空欄だと「まだ」に見えるので書く
+      if (x.cut || (!g.length && !x.o.winner && w && e.tieCut !== false)) return sc + "<div>打ち切り</div>";
+      return sc || (x.o.winner ? "<div>勝敗のみ</div>" : "");
     };
     const rows = subs
       .map((x) => {
