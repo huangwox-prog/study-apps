@@ -863,6 +863,8 @@
         w = b.dataset.w,
         cur = Core.winOf(e, a, c),
         o = Core.outcome(e, a, c);
+      /* 点数で勝ちが決まっている試合: 反対側の「勝ち」は、点数を消してよいか聞いてから(押しまちがいで点数が消えないように) */
+      if (o.winner && !o.quick && o.winner !== w && !App.askOk(`点数が入っています。点数を消して、${(entryMap(e)[w] || {}).name || "この人"} の勝ちにしますか？`)) return;
       Core.setWin(e, a, c, cur === w || (o.winner === w && !o.quick) ? null : w);
       commit();
       render();
@@ -930,7 +932,12 @@
         n = Core.findNode(st, b.dataset.mid);
       if (!n) return;
       const w = b.dataset.w,
-        r = e.bracket.results[n.mid];
+        r = e.bracket.results[n.mid],
+        o = n.o || {},
+        scored = !!(o.winner && !(r && r.win) && !(r && r.wo));
+      /* 点数で勝ちが決まっている試合: 光っている「勝ち」を押しても点数は消さない。反対側は、点数を消してよいか聞いてから */
+      if (scored && o.winner === w) return toast("点数で勝ちが決まっています。直すときは点数の欄を直してください");
+      if (scored && !App.askOk(`点数が入っています。点数を消して、${(entryMap(e)[w] || {}).name || "この人"} の勝ちにしますか？`)) return;
       Core.setBWin(e, n, r && r.win === w ? null : w);
       commit();
       render();
