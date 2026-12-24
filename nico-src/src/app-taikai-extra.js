@@ -639,7 +639,7 @@
         return d.getTime();
       })();
     const mStart = (sh.plan && sh.plan.start) || "09:00";
-    const slotSeg = opSeg("slot", op.auto ? "auto" : op.slotMin, [[5, "5分"], [10, "10分"], [15, "15分"], [20, "20分"], [25, "25分"], [30, "30分"], ["auto", "試合開始までに収める"]], "1枠の時間");
+    const slotSeg = opSeg("slot", op.auto ? "auto" : op.slotMin, [[5, "5分"], [10, "10分"], [15, "15分"], [20, "20分"], [30, "30分"], ["auto", "試合開始に合わせる"]], "1枠の時間");
     const nums = `<div class="row plan-in op-nums"><label class="field"><span>練習の開始</span><input class="input" type="time" value="${esc(op.start)}" data-change="plan-op" data-k="start"></label>${
       multi ? `<span class="field"><span>使うコート</span><span class="faint" style="padding-top:8px">${pl.courts.length}面(「会場」の欄で会場ごとに)</span></span>` : `<label class="field"><span>使うコート(面)</span><input class="input" type="number" min="1" max="40" value="${op.courts}" data-change="plan-op" data-k="courts"></label>`
     }</div>`;
@@ -653,7 +653,7 @@
       : op.auto && !au.ok
       ? `<p class="plan-dl is-late" style="margin:0"><b>試合の開始(${esc(mStart)})までに時間が足りません。</b>練習の開始を早めるか、1コートの学校数かコートを増やしてください。</p>`
       : over
-      ? `<p class="plan-dl is-late" style="margin:0"><b>試合の開始(${esc(mStart)})に重なっています。</b>練習の開始を早めるか、1枠の時間を短くしてください(「試合開始までに収める」を選ぶと自動で合わせます)。</p>`
+      ? `<p class="plan-dl is-late" style="margin:0"><b>試合の開始(${esc(mStart)})に重なっています。</b>練習の開始を早めるか、1枠の時間を短くしてください(「試合開始に合わせる」を選ぶと自動で合わせます)。</p>`
       : "";
     const viewSeg = pl.rows.length && op.order !== "manual" ? opSeg("view", op.view, [["grid", "時間 × コートの表"], ["school", "学校ごとの一覧"]], "見かた") : "";
     const table = !pl.rows.length ? "" : op.view === "school" || op.order === "manual" ? `<div class="table-wrap">${opBySchool(pl, op.order === "manual")}</div>` : `<div class="table-wrap">${opGrid(pl)}</div>`;
