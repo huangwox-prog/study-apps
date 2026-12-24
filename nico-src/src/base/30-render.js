@@ -43,19 +43,12 @@
      ほかの端末の点数が届いて描き直しても消さない。どの欄かは data-change と、その欄の選手・試合・学校の印で見分ける(並びが変わっても別の人の欄に入らない) */
   const TYPING_KEYS = ["data-change", "data-id", "data-k", "data-school", "data-m", "data-p", "data-t", "data-i", "data-j", "data-col"];
   /* その欄の保存(change)から描き直すときは、保存した中身(整えたあとの字)を出すので、打った字はもどさない */
-  let typingSkip = false;
+  let lastChange = null;
   if (typeof document !== "undefined")
-    document.addEventListener(
-      "change",
-      () => {
-        typingSkip = true;
-        setTimeout(() => (typingSkip = false), 0);
-      },
-      true
-    );
+    document.addEventListener("change", (ev) => (lastChange = { el: ev.target, v: ev.target && ev.target.value }), true);
   const typingSnap = (ae) => {
     try {
-      if (typingSkip || !ae || !/^(INPUT|TEXTAREA)$/.test(ae.tagName) || !ae.dataset || ae.dataset.input) return null;
+      if ((lastChange && lastChange.el === ae && lastChange.v === ae.value) || !ae || !/^(INPUT|TEXTAREA)$/.test(ae.tagName) || !ae.dataset || ae.dataset.input) return null;
       if (/^(checkbox|radio|file|button|submit)$/.test(ae.type || "")) return null;
       if (ae.value === ae.defaultValue) return null; // まだ何も打っていない(または保存ずみ)
       // 追加の欄(フォーム)の中の欄: フォームの名前と欄の名前で見分ける(id のある欄は今までどおり id で)
