@@ -24,6 +24,24 @@
      自分で「ログイン・新規登録」を押したときだけ出す(共用の iPad で、次にログインした別の先生に出さないため)。
      押した時刻を入れておき、1日たったら出さない */
   const IMPORT_WANT_KEY = "nico-import-want";
+  /* はじめて開いたときは、ログインの画面ではなく はじめの画面(ログインせずに使う)を出す(12/25 しださんの指示)。
+     ログインの画面を出すのは、自分で「ログイン・新規登録」を押したときとログアウトしたときだけ。
+     そのしるし。タブを閉じると消える(sessionStorage)ので、次に開いたときは またはじめの画面から */
+  const WANT_LOGIN_KEY = "nico-want-login";
+  const wantLoginOnce = () => {
+    try {
+      const v = sessionStorage.getItem(WANT_LOGIN_KEY) === "1";
+      sessionStorage.removeItem(WANT_LOGIN_KEY);
+      return v;
+    } catch (e) {
+      return false;
+    }
+  };
+  const askLoginNext = () => {
+    try {
+      sessionStorage.setItem(WANT_LOGIN_KEY, "1");
+    } catch (e) {}
+  };
   const IMPORT_WANT_MS = 24 * 60 * 60 * 1000;
   /* この端末に残している、そのアカウントの控え(試合・名簿・まだ送っていない変更・チャットの既読など)を消す。
      ログアウトとアカウント削除のとき。キーには必ずアカウント番号(uuid)が入っている */
@@ -276,6 +294,7 @@
         localStorage.removeItem(GUEST_KEY);
         localStorage.setItem(IMPORT_WANT_KEY, String(Date.now()));
       } catch (e) {}
+      askLoginNext();
       location.reload();
     },
     /* ログイン前のデータの取り込みを案内してよいか(ログインせずに使っていた人が、自分でログインに切り替えたときだけ) */
@@ -330,6 +349,9 @@
       }
       return new Promise((resolve) => {
         let done = false;
+        /* ログインしていないときに最初に出す画面: ふだんは はじめの画面(ログインせずに使う)。
+           自分で「ログイン・新規登録」を押した/ログアウトした直後だけ ログインの画面 */
+        const firstScreen = (wantLogin) => (ALLOW_GUEST && !wantLogin ? UI.guest() : UI.show("login"));
         UI.guest = () => {
           if (done) return;
           done = true;
@@ -392,6 +414,7 @@
         client.auth
           .getSession()
           .then(({ data }) => {
+            const wantLogin = wantLoginOnce();
             if (recovering) {
               UI.show("newpass");
               return;
@@ -429,11 +452,10 @@
               // 顧問・コーチ用コードの招待のリンクを開いたときは、前に「ログインせずに使う」を選んだ端末でも、先にログインの画面で案内する(12/24)。
               // 控え(2日)だけが残っているときは、いつもどおり開く(はじめの画面の上に招待の案内が出る)
               if (want && (fromLink || !guestSaved)) UI.show("login", COACH_MSG, "ok");
-              else if (guestSaved) UI.guest(); // 前に「ログインせずに使う」を選んだ端末は、そのまま開く
-              else UI.show("login");
+              else firstScreen(wantLogin); // ふだんは はじめの画面(前に「ログインせずに使う」を選んだ端末も、はじめての端末も)
             }
           })
-          .catch(() => (offlineSession() ? finish(offlineSession()) : UI.show("login")));
+          .catch(() => (offlineSession() ? finish(offlineSession()) : firstScreen(wantLoginOnce())));
       });
     },
 
@@ -457,6 +479,7 @@
       try {
         localStorage.removeItem(IMPORT_WANT_KEY);
       } catch (e) {}
+      askLoginNext(); // ログアウトした直後は、次の人がログインできるようにログインの画面を出す
       location.reload();
     },
 
