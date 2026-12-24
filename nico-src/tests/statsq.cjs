@@ -10,7 +10,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const info = await p.evaluate(() => { const e = App.ev(); return { r: e.practice.rounds.length, fin: e.practice.rounds.every((r) => r.matches.every((m) => Core.pOutcome(e, m).winner)), days: [...new Set(e.practice.rounds.map((r) => r.day))].join(",") }; });
   ok(info.r === 10 && info.fin && info.days === "1,2", "見本(結果入り): 2日・5回転ずつ・全部結果あり " + JSON.stringify(info));
   const tabs = await p.$$eval('[data-action="pview"]', (a) => a.map((b) => b.dataset.view + ":" + b.innerText.trim()));
-  ok(tabs.join("|") === "sheet:対戦結果|singles:シングルスの勝率|doubles:ダブルスの勝率", "成績: タブは「対戦結果」「シングルス」「ダブルス」の順 " + tabs.join("|"));
+  ok(tabs.join("|") === "sheet:対戦結果|singles:シングルスの勝率|doubles:ダブルス(ペア)|dindiv:ダブルス(個人)", "成績: タブは「対戦結果」「シングルス」「ダブルス(ペア)」「ダブルス(個人)」の順 " + tabs.join("|"));
   // シングルス
   const S = await p.evaluate(() => { const e = App.ev(); const sing = new Set(); e.practice.rounds.forEach((r) => r.matches.forEach((m) => { const a = m.a.filter(Boolean), b = m.b.filter(Boolean); if (a.length === 1 && b.length === 1) (sing.add(a[0]), sing.add(b[0])); }));
     const ths = [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, ""));

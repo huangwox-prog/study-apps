@@ -16,7 +16,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const per = []; for (let i = 1; i <= n; i++) per.push((execSync(`pdftotext -f ${i} -l ${i} ${f} -`).toString().match(/にこシステムで作成/g) || []).length);
     return { n, per };
   };
-  for (const [view, label] of [["sheet", "対戦結果"], ["singles", "シングルスの勝率"], ["doubles", "ダブルスの勝率"]]) {
+  for (const [view, label] of [["sheet", "対戦結果"], ["singles", "シングルスの勝率"], ["doubles", "ダブルスの勝率(ペア)"], ["dindiv", "ダブルスの個人の勝率"]]) {
     await p.evaluate((v) => { App.ui.tab = "pstats"; App.ui.pView = v; App.render(); }, view);
     const a = await pdfCheck(view + "-chrome", false);
     ok(a.n >= 2 && a.per.every((x) => x === 1), `${label}(Chrome): ${a.n}枚の全部に1回ずつ ${a.per}`);

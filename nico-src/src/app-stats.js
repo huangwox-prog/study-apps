@@ -696,7 +696,8 @@
       views = [
         ["sheet", "対戦結果"],
         ["singles", "シングルス<wbr>の勝率"],
-        ["doubles", "ダブルス<wbr>の勝率"],
+        ["doubles", "ダブルス<wbr>(ペア)"],
+        ["dindiv", "ダブルス<wbr>(個人)"],
       ];
     if (ui.pView === "players") ui.pView = "sheet";
     if (!views.some(([k]) => k === ui.pView)) ui.pView = "sheet";
@@ -704,9 +705,10 @@
     const body =
       ui.pView === "sheet"
         ? sheetViewHTML(e)
-        : ui.pView === "doubles"
+        : ui.pView === "dindiv"
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの個人の勝率</h2><p class="faint">ペアを組み替えても、1人ずつの勝ち負けをまとめます(「ダブルス(ペア)」の表の数を、その人の分だけ足したもの)。「組んだ人」は、組んだ相手の人数です。名前を押すと、その人の試合の一覧が出ます。${wrM() === "rate" ? "全員を勝率の高い順に並べます。" : "ランクの高いグループから順に並びます。"}${App.hideRk ? "" : "(ランク別はこの画面とPDFだけ。選手やほかの先生には見えません)。"}</p></div></div>${wrModeSeg()}${doublesIndivTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
+          : ui.pView === "doubles"
           ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">ペアごとに何勝したか。勝敗がついた試合だけ数えます。ペアの名前を押すと、そのペアの試合の一覧が出ます。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じペアは同じ順位です。${wrM() === "rate" ? "全部のペアを勝率の高い順に並べます。" : "ペアのランクの高いグループから順に並びます。"}${App.hideRk ? "" : "(ランク別はこの画面とPDFだけ。選手やほかの先生には見えません)。"}</p></div></div>${wrModeSeg()}${pairsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
-            + `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの個人の勝率</h2><p class="faint">ペアを組み替えても、1人ずつの勝ち負けをまとめます(上のペアごとの数を、その人の分だけ足したもの)。「組んだ人」は、組んだ相手の人数です。名前を押すと、その人の試合の一覧が出ます。並べ方は上と同じです。</p></div></div>${doublesIndivTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
           : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけ。見出しを押すと、その勝率の高い順(同じなら勝ち数の多い順)。勝率も勝ち数も同じ人は同じ順位です。名前を押すと、その人の試合の一覧が出ます。${wrM() === "rate" ? "全員を勝率の高い順に並べます。" : "ランクの高いグループから順に並びます。"}${App.hideRk ? "" : "(ランク別はこの画面とPDFだけ。選手やほかの先生には見えません)。"}</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: wrM() !== "rate" })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
@@ -793,7 +795,7 @@
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
         App.printing = true;
         try {
-          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: wrM() !== "rate" }) + `<h3 class="pp-sub">個人の勝率(ペアを組み替えても1人ずつまとめる)</h3>` + doublesIndivTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : singlesTableHTML(e, { print: true, byRank: wrM() !== "rate" })}</div>`;
+          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : ui.pView === "dindiv" ? doublesIndivTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : singlesTableHTML(e, { print: true, byRank: wrM() !== "rate" })}</div>`;
         } finally {
           App.printing = false;
         }
@@ -807,7 +809,7 @@
           return;
         }
         const sk = schOf(e),
-          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? (wrM() === "rate" ? "(勝率の順)" : "(ランク別)") : "");
+          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率(ペア)" : ui.pView === "dindiv" ? "ダブルスの個人の勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? (wrM() === "rate" ? "(勝率の順)" : "(ランク別)") : "");
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.firstElementChild.innerHTML}</div>`; // 包み(#x)は外す: ダブルスは表が2つ(ペア・個人)あり、Safari で紙ごとに区切るときに中の表を行ごとに分けられるように
       }
     }
