@@ -330,6 +330,9 @@
       const ten = ci.level >= 0 && body.some((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX),
         n = body.length;
       imp.tenScaled = ten;
+      // 6以上の人数と、ランクの欄に何か書いてあるのに数として読めない人数(読めないときは3にする)を数えて、知らせに出す(12/24)
+      imp.tenCount = ci.level >= 0 ? body.filter((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX).length : 0;
+      imp.badLv = ci.level >= 0 ? body.filter((r) => (r[ci.name] || "").trim() && String(r[ci.level] || "").trim() && !(parseInt(toHalf(r[ci.level]), 10) >= 1)).length : 0;
       rows = body.map((r) => {
         let names = [(r[ci.name] || "").trim()];
         const n2 = ci.name2 >= 0 ? (r[ci.name2] || "").trim() : "";
@@ -387,8 +390,9 @@
     const notes = [
       res.dup ? `同じ名前・学校の人がもう入っている(または2回書いてある)ので、${res.dup}行はまとめて1人にします` : "",
       !imp.free && imp.tenScaled
-        ? "ランクに6以上があるので、10段階とみなして5段階に直しています(ちがうときは、ランクの列を1〜5にしてください)"
+        ? `ランクに6以上が${imp.tenCount || 1}人いるので、10段階とみなして全員のランクを5段階に直しています。1〜5で付けているなら、6以上の人のランクを直してください`
         : "",
+      !imp.free && imp.badLv ? `ランクが数で書かれていない人が${imp.badLv}人いるので、その人はランク3にします` : "",
       res.empty ? `名前が空の ${res.empty}行はとばします` : "",
     ]
       .filter(Boolean)
