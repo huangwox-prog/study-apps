@@ -39,6 +39,42 @@
       }
     });
   };
+  /* 打っている途中の欄(名前・学校・大会名・県や地区・タイムテーブルなど、離れたときに保存する欄)は、
+     ほかの端末の点数が届いて描き直しても消さない。どの欄かは data-change と、その欄の選手・試合・学校の印で見分ける(並びが変わっても別の人の欄に入らない) */
+  const TYPING_KEYS = ["data-change", "data-id", "data-k", "data-school", "data-m", "data-p", "data-t", "data-i", "data-j", "data-col"];
+  /* その欄の保存(change)から描き直すときは、保存した中身(整えたあとの字)を出すので、打った字はもどさない */
+  let typingSkip = false;
+  if (typeof document !== "undefined")
+    document.addEventListener(
+      "change",
+      () => {
+        typingSkip = true;
+        setTimeout(() => (typingSkip = false), 0);
+      },
+      true
+    );
+  const typingSnap = (ae) => {
+    try {
+      if (typingSkip || !ae || !/^(INPUT|TEXTAREA)$/.test(ae.tagName) || !ae.dataset || !ae.dataset.change || ae.dataset.input) return null;
+      if (/^(checkbox|radio|file|button|submit)$/.test(ae.type || "")) return null;
+      if (ae.value === ae.defaultValue) return null; // まだ何も打っていない(または保存ずみ)
+      const sel = TYPING_KEYS.filter((k) => ae.hasAttribute(k)).map((k) => `[${k}="${CSS.escape(ae.getAttribute(k))}"]`).join("");
+      return { sel: ae.tagName.toLowerCase() + sel, v: ae.value, s: ae.selectionStart, en: ae.selectionEnd };
+    } catch (x) {
+      return null;
+    }
+  };
+  const typingRestore = (t) => {
+    if (!t) return;
+    try {
+      const l = document.querySelectorAll(t.sel);
+      if (l.length !== 1) return; // 同じ印の欄が1つに決まらないときは触らない
+      const n = l[0];
+      if (n.value !== t.v) n.value = t.v;
+      if (document.activeElement !== n) n.focus({ preventScroll: true });
+      if (t.s != null) n.setSelectionRange(t.s, t.en);
+    } catch (x) {}
+  };
   // 生徒用ページ(試合コードで参加)を出している間は描かない(ログイン中だと、お知らせの読み込みのあとで元の画面に戻ってしまっていた)
   const shareOn = () => !!(window.Share && window.Share.isOn && window.Share.isOn());
   function render() {
@@ -82,6 +118,7 @@
       .filter(([k]) => k.endsWith(":" + (ui.view === "event" ? currentId : ui.view)))
       .map(([k, v]) => [k.split(":")[0], v]);
     const kept = keepSnap();
+    const typing = typingSnap(ae);
     app.innerHTML = pageHTML(e);
     drafts.forEach(([k, vals]) => {
       const f = document.querySelector(`form[data-form="${k}"]`);
@@ -103,6 +140,7 @@
       }
     }
     keepRestore(kept, selS, selE);
+    typingRestore(typing);
     scrollTo(0, keepY);
     markMine();
     const cm = document.querySelector(".chat-msgs");
