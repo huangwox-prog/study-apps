@@ -195,7 +195,7 @@
       const opts = (cur) => `<option value="">未定</option>${vs.map((v) => `<option value="${v.id}" ${v.id === cur ? "selected" : ""}>${esc(v.name)}</option>`).join("")}`;
       assign = units.length
         ? `<div class="stack venue-assign"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">どこの会場でするか</h3><button class="btn btn-primary btn-sm" data-action="venue-auto">同じ学校は同じ会場に(自動で割り振る)</button></div>
-      <p class="faint" style="margin:0">リーグ戦はリーグごと、トーナメントは種目ごとに決めます。「自動で割り振る」は、同じ学校が出ているリーグ(男子と女子など)をなるべく同じ会場に集めて、引率の先生が1人で見られるようにします。試合の数も、コートの数に合わせてならします。手で直すこともできます。</p>
+      <p class="faint" style="margin:0">リーグ戦はリーグごと、トーナメントは種目ごとに会場を決めます。「自動で割り振る」は、同じ学校が出ているリーグをなるべく同じ会場に集め、試合の数もコートの数に合わせてならします。手でも直せます。</p>
       <div class="venue-load">${r.loads.map((x) => `<span class="venue-chip">${esc(x.v.name)}: ${x.load}試合 / ${x.v.courts || 1}コート</span>`).join("")}</div>
       ${r.split.length ? `<p class="venue-warn">会場が分かれている学校: ${r.split.map(esc).join("・")}</p>` : r.none ? "" : `<p class="venue-ok">どの学校も、全部の試合が同じ会場です。</p>`}
       ${r.none ? `<p class="venue-warn">会場が決まっていないものが${r.none}つあります。</p>` : ""}

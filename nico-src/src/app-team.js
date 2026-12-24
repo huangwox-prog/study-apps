@@ -24,7 +24,7 @@
         (t) => `<div class="tm-row"><div class="tm-top"><b class="tm-name">${esc(t.name)}</b><span class="faint">${t.ids.length}人</span>${t.ids.length < App.teamMinMembers(e.teamFmt) ? `<span class="busy-chip">${esc(fmt.label || "")}には${App.teamMinMembers(e.teamFmt)}人以上いります</span>` : ""}${App.hideRk ? "" : schoolRankHTML(e, t, used(t.id))}</div><div class="tm-mems">${t.members.map((m) => `<span>${esc(m)}</span>`).join("")}</div></div>`
       )
       .join("");
-    return `<section class="card stack" id="tm-teams"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map((k) => Core.subName(k, Core.teamOrder(e), e.teamFmt)).join("→")})。上の「選手を入れる」で、ふつうの試合と同じように1人ずつ・Excelの貼り付け・マイ選手から入れると、<b>同じ「学校・チーム」の選手が1チーム</b>になります。オーダーはこのメンバーから選びます。${App.hideRk ? "" : "団体戦では選手1人ずつのランクは使いません。<b>学校ランク</b>(1〜5、5がいちばん強い)を学校ごとに選ぶと、リーグ分け・トーナメントの組み合わせとシードに使います。"}</p></div></div>
+    return `<section class="card stack" id="tm-teams"><div class="card-head" style="margin:0"><div><h2>チーム(${ts.length})</h2><p class="faint" style="margin:4px 0 0">団体戦(${esc(fmt.label || "")}: ${Core.teamOrder(e).map((k) => Core.subName(k, Core.teamOrder(e), e.teamFmt)).join("→")})。<b>同じ学校・チームの選手が1チーム</b>になり、オーダーはこのメンバーから選びます。${App.hideRk ? "" : "団体戦は選手のランクでなく<b>学校ランク</b>を使います。1〜5で5がいちばん強く、組み合わせとシードに使います。"}</p></div></div>
       <div class="tm-list">${rows || `<p class="faint">まだチームがありません。選手を入れると、学校・チームごとにここに出ます。</p>`}</div></section>`;
   }
   /* 学校ランク(1〜5)。未設定なら3(前に選手のランクを入れていた大会は、その上位の平均) */

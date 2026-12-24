@@ -225,7 +225,7 @@
   }
   function pasteHTML() {
     if (!ui.rsPasteOpen) return `<button class="btn btn-secondary" data-action="rs-paste-open" style="align-self:flex-start">Excelから貼り付けて、まとめて登録</button>`;
-    return `<div class="rs-paste stack"><p class="faint" style="margin:0">Excelやスプレッドシートの名簿を、見出しの行ごとコピーして貼り付けてください。「名前・ふりがな・学校・学年・男女・ランク」の列を見分けます(名前だけを1行に1人ずつでもOK)。学校の列がなければ「${esc(roster.school || "学校・チーム")}」になります。</p>
+    return `<div class="rs-paste stack"><p class="faint" style="margin:0">Excelの名簿を、見出しの行ごとコピーして貼り付けてください。名前・ふりがな・学校・学年・男女・ランクの列を見分けます。名前だけを1行に1人でも入ります。学校の列がなければ「${esc(roster.school || "学校・チーム")}」になります。</p>
       <textarea class="input" id="rs-paste" data-input="rs-paste" rows="6" placeholder="名前	ふりがな	学年	男女
 山田 太郎	やまだ たろう	高2	男
 鈴木 花子	すずき はなこ	高1	女">${esc(ui.rsPaste || "")}</textarea>
