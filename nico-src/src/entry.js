@@ -284,6 +284,18 @@
       } else if (k === "next") {
         S.err = check();
         if (!S.err) S.step = "confirm";
+        else {
+          // 入れ忘れがあるとき: 前は画面のいちばん上へ戻ってしまい、下に出た案内が見えず「押しても何も起きない」ように見えた(12/24)。
+          // 足りない欄(なければ案内の文)のところへ動かして、欄にカーソルを置く
+          draw();
+          const id = /^学校名/.test(S.err) ? "en-school" : /^申込の責任者/.test(S.err) ? "en-person" : /^連絡先/.test(S.err) ? "en-email" : "";
+          const el = (id && document.getElementById(id)) || document.querySelector(".en-err");
+          if (el) {
+            if (el.scrollIntoView) el.scrollIntoView({ block: "center" });
+            if (id && el.focus) el.focus({ preventScroll: true });
+          }
+          return;
+        }
       } else if (k === "back") S.step = "form";
       else if (k === "again") S.step = "form";
       else if (k === "send") return send();
