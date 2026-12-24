@@ -1140,8 +1140,6 @@ const Core = (() => {
         if (bk && bk2 === bk) c += w * W.block;
         if (pf && pf2 === pf) c += w * W.pref;
         if (me && partner[me] && partner[me] === slots[j] && meet(i, j) < K) c += 4096 * W.pair;
-        // リーグから作った決勝トーナメント: 同じ学校どうしを1回戦で当てないことを、1位と2位を反対の山に入れることより先に(しだ 12/24)
-        if (e.r1School && sc && school(j) === sc && meet(i, j) === 1) c += 1e17;
         if (prev.size && meet(i, j) === 1 && prev.has([pkeyOf(i), pkeyOf(j)].sort().join("~"))) c += 1e18;
       }
       if (me) c += Math.abs(tier[me] - tier0[i]) * 4096 * W.rank;

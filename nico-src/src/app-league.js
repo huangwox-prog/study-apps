@@ -318,8 +318,6 @@
       }
     });
     ne.partnerOf = partnerOf;
-    // 同じ学校どうしを1回戦で当てないことを、同じリーグの1位と2位を反対の山に入れることより先に(しだ 12/24)
-    ne.r1School = true;
     try {
       Core.buildBracket(ne);
     } finally {
