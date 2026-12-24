@@ -1245,6 +1245,7 @@ tr:last-child td {
 .mini .rank {
   font-weight: 800;
   width: 2em;
+  white-space: nowrap; /* 「棄権」が2行に折れないように(12/24) */
 }
 /* トーナメント */
 .bracket-wrap {
