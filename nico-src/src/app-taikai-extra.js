@@ -97,7 +97,7 @@
   };
   App.tkRefRuleHTML = (tid) => {
     const v = refRuleOf(tid);
-    return `<label class="run-rest">呼び出しに審判 <select class="input" data-change="ref-rule"><option value="" ${v ? "" : "selected"}>入れない</option><option value="court" ${v === "court" ? "selected" : ""}>前の試合で負けた人(同じコート)</option></select><span class="faint">試合開始のとき、同じコートの前の試合で負けた人(いなければ、いちばん最近負けた人)を審判にして、呼び出しの文に入れます。呼び出しの帯で直せます</span></label>`;
+    return `<label class="run-rest">呼び出しに審判 <select class="input" data-change="ref-rule"><option value="" ${v ? "" : "selected"}>入れない</option><option value="court" ${v === "court" ? "selected" : ""}>前の試合で負けた人(同じコート)</option></select><span class="faint">試合開始のとき、同じコートの前の試合で負けた人(いなければ、いちばん最近負けた人)を審判にして、呼び出しの文に入れます。呼び出しの帯で直せます。</span></label>`;
   };
   Ch["ref-rule"] = (b) => {
     const sh = shellOf(ui.taikaiId);
@@ -559,7 +559,7 @@
     }
     return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)・公式練習</h2> <span class="faint">試合ごとの予定と、公式練習のコートの割り当て。印刷・PDFもここから</span></summary>
       <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
-      <p class="faint" style="margin:0">目安です。同じ選手は「試合のあとの休み」を空けて、トーナメントは前の回が終わってから入れています。昼休みを入れると、その間は新しい試合を始めません(空けておくと昼休みなし)。当日の進み具合で前後します。</p>${open ? `${printRow(sh)}<h3 class="op-h">公式練習</h3>${opHTML(tid, sh)}<h3 class="op-h">試合の予定</h3>` : ""}${body}</details>`;
+      <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けて、トーナメントは前の回が終わってから入れています。昼休みの時間を入れると、その間は新しい試合を始めません。</p>${open ? `${printRow(sh)}<h3 class="op-h">公式練習</h3>${opHTML(tid, sh)}<h3 class="op-h">試合の予定</h3>` : ""}${body}</details>`;
   }
   // 印刷ボタン(タイムテーブルの上の目立つところ)。公式練習を作っているときは、いっしょに出す
   const printRow = (sh) => {
