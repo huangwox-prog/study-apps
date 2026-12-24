@@ -418,14 +418,18 @@
               }
             })())
               UI.show("login", "アカウントを削除しました。これまでありがとうございました。", "ok");
-            else if (ALLOW_GUEST && this.isGuestSaved())
-              UI.guest(); // 前に「ログインせずに使う」を選んだ端末は、そのまま開く
             else {
-              let want = false;
+              let want = false,
+                fromLink = false;
               try {
                 want = !!(sessionStorage.getItem("coach-want") || (window.App && window.App.coachPend && window.App.coachPend()));
+                fromLink = !!(sessionStorage.getItem("coach-want") || sessionStorage.getItem("coach-code"));
               } catch (e) {}
-              if (want) UI.show("login", COACH_MSG, "ok");
+              const guestSaved = ALLOW_GUEST && this.isGuestSaved();
+              // 顧問・コーチ用コードの招待のリンクを開いたときは、前に「ログインせずに使う」を選んだ端末でも、先にログインの画面で案内する(12/24)。
+              // 控え(2日)だけが残っているときは、いつもどおり開く(はじめの画面の上に招待の案内が出る)
+              if (want && (fromLink || !guestSaved)) UI.show("login", COACH_MSG, "ok");
+              else if (guestSaved) UI.guest(); // 前に「ログインせずに使う」を選んだ端末は、そのまま開く
               else UI.show("login");
             }
           })

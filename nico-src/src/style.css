@@ -7521,3 +7521,9 @@ html body .tkp-row {
   /* トーナメントの「相手が決まると入れられます」が1文字ずつ縦に並ぶのを防ぐ */
   .bm-row.bwait > .faint { grid-column: 2; font-size: 0.78rem; }
 }
+/* 招待のリンクをログインしていない端末で開いたとき、はじめの画面のいちばん上に出す案内(12/24) */
+.coach-invite-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; padding: 16px 18px; margin: 0 0 18px; border: 2px solid var(--accent); border-radius: 18px; background: var(--surface-strong); }
+.coach-invite-top > div:first-child { flex: 1 1 280px; min-width: 0; }
+.coach-invite-top b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+.coach-invite-top span { display: block; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.55; }
+.coach-invite-top .cit-acts { display: flex; flex-direction: column; align-items: center; gap: 6px; }

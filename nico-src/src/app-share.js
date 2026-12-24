@@ -225,12 +225,20 @@
   };
   const coachCard = (act) =>
     `<button class="card rs-home rs-home-btn" data-action="${act}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
+  /* 招待のリンク(?coach=)をログインしていない端末で開いたとき: はじめの画面のいちばん上に、何をすればいいかを大きく出す。
+     前は「顧問・コーチ用コードで参加」の下に小さな字で出ていて、iPad では画面の外だった(12/24 初めての人の流れの確認) */
+  App.coachInviteTop = () => {
+    if (cloud() || !(window.Cloud && window.Cloud.configured)) return "";
+    const pend = pendGet();
+    if (!pend) return "";
+    return `<section class="coach-invite-top" aria-label="顧問・コーチ用コードの招待"><div><b>🤝 共同開催に招待されています</b><span>コード ${pend.slice(0, 4)} ${pend.slice(4)} を読み取りました。参加するには、ログインしてください。アカウントがない方は、次の画面の「新規登録」から無料で作れます。ログインすると、招待された試合に参加する画面が開きます。</span></div><div class="cit-acts"><button class="btn btn-primary" data-action="coach-join-guest">ログインして参加する</button><button class="link-btn" data-action="coach-pend-drop">この案内を消す</button></div></section>`;
+  };
   App.coachHomeHTML = () => {
     if (!cloud()) {
       // ログインしていない(この端末だけに保存)ときも出す。押すとログインへ
       if (!(window.Cloud && window.Cloud.configured)) return "";
       const pend = pendGet();
-      return `${coachCard("coach-join-guest")}${pend ? `<p class="faint" style="margin:-4px 0 0;font-size:.85rem">顧問・コーチ用コードを読み取りました。上を押してログインすると、参加できます。</p>` : ""}`;
+      return coachCard("coach-join-guest"); // 招待のリンクから来たときは、画面のいちばん上(App.coachInviteTop)で案内する
     }
     try {
       const pend = pendGet();
@@ -542,6 +550,10 @@
 
 
   Object.assign(A, {
+    "coach-pend-drop": () => {
+      pendClear();
+      App.render();
+    },
     "coach-join-guest": () => {
       window.Cloud.wantCoach();
       window.Cloud.goLogin();

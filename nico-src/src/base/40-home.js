@@ -24,7 +24,7 @@
       const left = guestMakeLeft(),
         mine = list.filter((x) => x.guestMade || x.guestSample),
         old = list.filter((x) => !x.guestMade && !x.guestSample);
-      return `<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
+      return `${App.coachInviteTop ? App.coachInviteTop() : ""}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${moveNoticeHTML()}
     <section class="guest-bar"><div><b>ログインせずに使っています</b><span>${
       !GUEST_LIMITS
@@ -34,6 +34,7 @@
           : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
     }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
     ${left ? makeGrid : ""}
+    ${left ? welcomeHTML() : ""}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button></div>${GUEST_LIMITS ? `<span>(見本は人の追加${GUEST_ADDS}人まで)</span>` : ""}</div>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(mine)}</div></section>` : ""}
@@ -43,19 +44,21 @@
       <p class="faint" style="margin:0"><b>引き継ぎ方:</b>前に使った端末で ①「ログイン・新規登録」でアカウントを作る ②ログインする ③ホームの下の「アカウントに取り込む」を押す。これで、ほかの端末からも見られて、制限なく使えます。元のデータは消えません。</p></section>`
         : ""
     }
-    ${left ? welcomeHTML() : ""}${accountHTML()}${legalFooter()}`;
+    ${accountHTML()}${legalFooter()}`;
     }
     const old = list.filter(isLegacy),
       cur = old.length ? list.filter((x) => !isLegacy(x)) : list;
     return `${moveNoticeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
+    ${welcomeHTML()}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button></div></div>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}
-    ${welcomeHTML()}${accountHTML()}${legalFooter()}`;
+    ${accountHTML()}${legalFooter()}`;
   }
-  /* はじめての人だけ: 最初の対戦表までの3ステップ。見本以外を1つでも作ったら、または「閉じる」で出なくなる */
+  /* はじめての人だけ: 最初の対戦表までの3ステップ。見本以外を1つでも作ったら、または「閉じる」で出なくなる。
+     12/24: いちばん下だと iPad でも画面の外だったので、「練習試合・大会運営」のすぐ下に出す */
   const lsGet = (k) => {
     try {
       return localStorage.getItem(k);
