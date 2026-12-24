@@ -12,15 +12,11 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     // 男子Sの準決勝・決勝・3位決定戦の結果を消して、呼べる試合を作る
     await p.evaluate(() => { const e = Object.values(App.events()).find((x) => x.cat === "男子シングルス"); const st = Core.bracketState(e); Core.bracketMatches(st).filter((n) => n.r >= st.rounds.length - 1 || n.isThird).forEach((n) => delete e.bracket.results[n.mid]); App.Store.save(e); App.render(); });
     await p.waitForTimeout(200);
-    // 1) 呼び出しの文
+    // 1) 試合開始(呼び出しの文は12/24にやめた。試合中の行は 試合中止・試合終了・点数を入れる・スコアシート)
     const row = await p.$(".run .run-list >> nth=1 >> .run-row");
     await (await row.$("input.court-in")).fill("3"); await (await row.$('[data-action="run-start"]')).click(); await p.waitForTimeout(250);
-    const call = await p.$eval(".call-bar .call-tx", (x) => x.textContent).catch(() => "");
-    ok(/第3コート、男子シングルス、第\d+試合、準決勝。.+さん。対、.+さん。第3コートに入ってください。/.test(call), `${W}: 試合開始で呼び出しの文 ${call}`);
-    ok(await p.$('.call-bar [data-action="call-say"]'), `${W}: 読み上げボタン`);
-    await p.click('[data-action="call-close"]'); await p.waitForTimeout(100);
-    await p.click('.run .run-row.is-live [data-action="call-show"]'); await p.waitForTimeout(100);
-    ok(/第3コート/.test(await p.$eval(".call-bar .call-tx", (x) => x.textContent)), `${W}: 試合中の「呼び出し」でもう一度出せる`);
+    ok(!(await p.$(".call-bar")), `${W}: 試合開始しても呼び出しの帯は出ない`);
+    ok(await p.$('.run .run-row.is-live [data-action="run-stop"]') && await p.$('.run .run-row.is-live [data-action="run-end"]'), `${W}: 試合中の行に試合中止・試合終了`);
     // 2) 会場用の大きな表示
     await p.click('[data-action="board-open"]'); await p.waitForTimeout(200);
     const bd = await p.evaluate(() => ({ courts: document.querySelectorAll("#tk-board .bd-court").length, no: document.querySelector("#tk-board .bd-no")?.firstChild.textContent, next: document.querySelectorAll("#tk-board .bd-next li").length }));

@@ -1,7 +1,6 @@
 /* ============================================================
    にこシステム 画面 (app-taikai-extra) — 大会運営の便利な機能
    - 会場用の大きな表示: 試合中のコートと、次に呼ぶ試合を体育館のテレビ・プロジェクターに
-   - 呼び出しの文: 試合を始めたら、放送でそのまま読める文(読み上げ・コピー)
    - タイムテーブル(目安): 開始時刻・コート数・1試合の目安から、試合ごとの予定時刻とコート
    - 大会の複製: 種目・設定をそのまま写して、来年の大会をすぐ作る(選手と結果は写さない)
    - 大会全体の結果をExcelに: 全種目の全試合を1つの表に
@@ -25,23 +24,17 @@
   };
   const sch = (q) => (q && q.school && q.school !== q.name ? q.school : "");
 
-  /* ---------- 呼び出しの文 ---------- */
+  /* ---------- 選手の名前の言い方(審判の案に使う) ---------- */
   function sideText(e, ent) {
     if (!ent) return "";
     if (e.type === "team") return ent.name;
     const names = (ent.names || [ent.name]).map((n) => `${n}さん`).join("、");
     return `${sch(ent) ? sch(ent) + "、" : ""}${names}`;
   }
-  function callText(x) {
-    const e = x.e,
-      ref = (e.refBy && e.refBy[x.k]) || "";
-    return `${x.court ? `${Core.courtCall(x.court)}、` : ""}${e.cat || ""}、${no(x)}、${x.label}。${sideText(e, x.A)}。対、${sideText(e, x.B)}。${ref ? `審判は、${ref}。` : ""}${x.court ? `${Core.courtCall(x.court)}に入ってください。` : "コートに入ってください。"}`;
-  }
-  App.tkCallText = callText;
 
   /* ---------- 審判(負け審): 前の試合で負けた人が、次の試合の審判をする(地区大会でよくあるやり方) ----------
      shell.refRule: "" = 入れない / "court" = 同じコートの前の試合で負けた人(コートが未定なら、いちばん最近負けた人)
-     e.refBy[k] = 審判の名前(試合開始のときに決めて残す。呼び出しの帯で直せる) */
+     e.refBy[k] = 審判の名前(試合開始のときに決めて残す。試合中の行に出す) */
   const refRuleOf = (tid) => {
     const sh = shellOf(tid);
     return (sh && sh.refRule) || "";
@@ -97,7 +90,7 @@
   };
   App.tkRefRuleHTML = (tid) => {
     const v = refRuleOf(tid);
-    return `<label class="run-rest">呼び出しに審判 <select class="input" data-change="ref-rule"><option value="" ${v ? "" : "selected"}>入れない</option><option value="court" ${v === "court" ? "selected" : ""}>前の試合で負けた人(同じコート)</option></select><span class="faint">試合開始のとき、同じコートの前の試合で負けた人(いなければ、いちばん最近負けた人)を審判にして、呼び出しの文に入れます。呼び出しの帯で直せます。</span></label>`;
+    return `<label class="run-rest">審判の案 <select class="input" data-change="ref-rule"><option value="" ${v ? "" : "selected"}>出さない</option><option value="court" ${v === "court" ? "selected" : ""}>前の試合で負けた人(同じコート)</option></select><span class="faint">同じコートの前の試合で負けた人(いなければ、いちばん最近負けた人)を、試合ごとに審判の案として出します。</span></label>`;
   };
   Ch["ref-rule"] = (b) => {
     const sh = shellOf(ui.taikaiId);
@@ -106,98 +99,6 @@
     App.Store.save(sh);
     render();
   };
-  Ch["call-ref"] = (b) => {
-    const [id, ...rest] = (ui.tkCallKey || "").split("|"),
-      k = rest.join("|"),
-      e = App.events()[id];
-    if (!e) return;
-    const v = String(b.value || "").replace(/\s+/g, " ").trim().slice(0, 60);
-    e.refBy = Object.assign({}, e.refBy);
-    if (v) e.refBy[k] = v;
-    else delete e.refBy[k];
-    App.Store.save(e);
-    const x = (App.tkMatchesOf(ui.taikaiId) || []).find((m) => m.e.id === id && m.k === k);
-    if (x) {
-      ui.tkCall = callText(x);
-      callSeen = ui.tkCall; // 審判を直しても、呼び出しからの時間は0にしない
-    }
-    render();
-  };
-  /* 試合の進行の上に出す、呼び出しの帯 */
-  /* コールタイマー: 呼び出してからの時間。要項の「コールを受けてから5分以内にコートに入ること」の目安(5分で赤く) */
-  let callSeen = "";
-  const mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
-  const tmText = () => {
-    const ms = Date.now() - (ui.tkCallAt || Date.now());
-    return ms >= 300000 ? `呼び出しから ${mmss(ms)}。5分たちました(要項によっては棄権)` : `呼び出しから ${mmss(ms)}`;
-  };
-  setInterval(() => {
-    const el = document.querySelector(".call-tm");
-    if (!el || !ui.tkCall) return;
-    el.textContent = tmText();
-    el.classList.toggle("is-over", Date.now() - (ui.tkCallAt || 0) >= 300000);
-  }, 1000);
-  const refBarHTML = () => {
-    const [id, ...rest] = (ui.tkCallKey || "").split("|"),
-      e = id && App.events()[id];
-    if (!e || !e.taikai || (!refRuleOf(e.taikai.id) && !(e.refBy && e.refBy[rest.join("|")]))) return "";
-    const v = (e.refBy && e.refBy[rest.join("|")]) || "";
-    return `<label class="call-ref">審判 <input class="input" data-change="call-ref" value="${esc(v)}" maxlength="60" placeholder="審判の名前(空なら呼ばない)" aria-label="審判"></label>`;
-  };
-  App.tkCallBarHTML = () => {
-    // 呼び出した試合が終わったら、呼び出しの帯は消す(「5分たちました」が残り続けないように)
-    if (ui.tkCall && ui.tkCallKey && App.tkMatchesOf) {
-      const x = App.tkMatchesOf(ui.taikaiId).find((m) => m.e.id + "|" + m.k === ui.tkCallKey);
-      if (x && x.done) ui.tkCall = ui.tkCallKey = "";
-    }
-    if (ui.tkCall && ui.tkCall !== callSeen) ui.tkCallAt = Date.now();
-    callSeen = ui.tkCall || "";
-    return ui.tkCall
-      ? `<div class="call-bar" role="status"><span class="call-tx">📣 ${esc(ui.tkCall)}<span class="call-tm ${Date.now() - (ui.tkCallAt || 0) >= 300000 ? "is-over" : ""}">${esc(tmText())}</span></span>${refBarHTML()}<span class="row"><button class="btn btn-primary btn-sm" data-action="call-say">読み上げ</button><button class="btn btn-secondary btn-sm" data-action="call-copy">コピー</button><button class="btn btn-ghost btn-sm" data-action="call-again">もう一度呼ぶ(時間を0に)</button><button class="btn btn-ghost btn-sm" data-action="call-close">閉じる</button></span></div>`
-      : "";
-  };
-  const say = (t) => {
-    try {
-      const u = new SpeechSynthesisUtterance(t);
-      u.lang = "ja-JP";
-      u.rate = 0.95;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  };
-  Object.assign(A, {
-    "call-say": () => {
-      if (!ui.tkCall || !say(ui.tkCall)) toast("この端末では読み上げられません。文をコピーして読んでください");
-    },
-    "call-copy": async () => {
-      try {
-        await navigator.clipboard.writeText(ui.tkCall || "");
-        toast("呼び出しの文をコピーしました");
-      } catch (_) {
-        toast("コピーできませんでした");
-      }
-    },
-    "call-again": () => {
-      ui.tkCallAt = Date.now();
-      if (ui.tkCall) say(ui.tkCall);
-      render();
-    },
-    "call-close": () => {
-      ui.tkCall = "";
-      render();
-    },
-    "call-show": (b) => {
-      const x = (App.tkMatchesOf(ui.taikaiId) || []).find((m) => m.e.id === b.dataset.id && m.k === b.dataset.k);
-      if (!x) return;
-      ui.tkCall = callText(x);
-      ui.tkCallKey = x.e.id + "|" + x.k;
-      render();
-    },
-  });
-
   /* ---------- 会場用の大きな表示 ---------- */
   let boardTimer = null;
   function boardHTML(tid) {

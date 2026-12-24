@@ -47,14 +47,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(await p.evaluate(() => !/別の種目で棄権/.test(document.querySelector(".run").innerText)), `${W}: 進行の試合に「別の種目で棄権」の印は出さない`);
     const wo1 = await p.evaluate(({ eid, id }) => { const e = App.events()[eid]; const l = e.leagues[0]; return l.ids.filter((x) => x !== id).filter((o) => Core.outcome(e, id, o).wo === id).length; }, pr);
     ok(wo1 === 1, `${W}: 残りの試合は勝手に棄権にならない (${wo1})`);
-    // 5) コールタイマー
-    await p.evaluate(() => { const x = App.tkMatchesOf(App.ui.taikaiId).find((m) => m.ready && !m.done); App.ui.tkCall = App.tkCallText(x); App.render(); });
-    await p.waitForTimeout(2200);
-    ok(/呼び出しから 0:0[1-3]/.test(await p.textContent(".call-tm")), `${W}: 呼び出してからの時間 ${await p.textContent(".call-tm")}`);
-    await p.evaluate(() => { App.ui.tkCallAt = Date.now() - 301000; }); await p.waitForTimeout(1100);
-    ok((await p.getAttribute(".call-tm", "class")).includes("is-over") && /5分たちました/.test(await p.textContent(".call-tm")), `${W}: 5分で赤く`);
-    await p.click('[data-action="call-again"]'); await p.waitForTimeout(1100);
-    ok(/呼び出しから 0:0/.test(await p.textContent(".call-tm")), `${W}: もう一度呼ぶと0から`);
+    // 5) コールタイマーは、呼び出しの帯といっしょに12/24にやめた
     await p.screenshot({ path: `/tmp/rules-${W}.png` });
     // 6) 前の年の1回戦: 男子Sを複製すると1回戦の組が写り、作り直しても同じ組は1回戦で当たらない
     const pv = await p.evaluate(() => {

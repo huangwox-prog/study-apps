@@ -6826,7 +6826,7 @@ ruby.nm rt {
 .ss-grid th.ss-glab span { display: inline-block; line-height: 1.05; }
 .ss-grid th.ss-gn { font-size: 8.5pt; text-align: left; padding: 0 1mm; overflow: hidden; white-space: nowrap; font-weight: 700; line-height: 1.15; }
 .ss-grid th.ss-gn span { display: block; overflow: hidden; text-overflow: ellipsis; }
-.ss-grid.ss-cont { width: 234mm; margin-left: 45mm; border-top-width: 2px; }
+.ss-grid.ss-cont { width: 239mm; margin-left: 40mm; border-top-width: 2px; }
 /* 下の署名欄 */
 .ss-sign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14mm; margin: 6mm 4mm 0; }
 .ss-sign .ss-f b.ss-time { text-align: left; padding-left: 8mm; font-weight: 400; }
@@ -6973,6 +6973,10 @@ ruby.nm rt {
 .run-vs small { margin: 0 6px 0 4px; color: var(--text-secondary); font-size: 0.78rem; }
 .run-go { display: flex; gap: 6px; align-items: center; }
 .run-go .court-in { width: 3.2em; }
+/* 試合中の行: 試合終了で出る「どちらの勝ち」 */
+.run-end { flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.run-end .row { flex-wrap: wrap; }
+.run-live-btns { flex-wrap: wrap; }
 .rec summary, .bulk summary { cursor: pointer; }
 .rec-sch { margin: 10px 0; }
 .rec-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -7076,9 +7080,6 @@ ruby.nm rt {
 .tk-modebar .tk-cut { font-size: 0.85rem; }
 .tks-sc { text-align: center; }
 .tks-sc .tks-g { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
-/* 呼び出しの帯 */
-.call-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 18px; background: rgba(47, 76, 240, 0.08); border: 1px solid rgba(47, 76, 240, 0.25); }
-.call-bar .call-tx { font-weight: 700; flex: 1 1 280px; line-height: 1.6; }
 /* 会場用の大きな表示 */
 .tk-board { position: fixed; inset: 0; z-index: 9000; background: #0b0d12; color: #fff; overflow: auto; padding: 2.5vh 3vw; font-size: clamp(16px, 1.6vw, 28px); }
 body.board-on { overflow: hidden; }
@@ -7122,9 +7123,6 @@ body.board-on { overflow: hidden; }
 /* タイムテーブルの遅れ */
 .plan-dl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 18px; background: var(--surface-soft); }
 .plan-dl.is-late b { color: var(--error, #d33); }
-/* コールタイマー */
-.call-tm { display: block; margin-top: 4px; font-size: .85rem; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
-.call-tm.is-over { color: var(--error, #d33); }
 /* 第19条 */
 .out19 { border: 1px solid var(--error, #d33); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .out19 ul { list-style: none; margin: 0; padding: 0; }
@@ -7296,9 +7294,7 @@ body:has(.p-scroll) #app { padding-right: 32px; }
   .tk-main .round > * { margin: 0 !important; }
 }
 
-/* 呼び出しの審判(負け審) */
-.call-ref { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; }
-.call-ref .input { flex: 1; min-width: 0; max-width: 22em; }
+/* 審判の案(負け審) */
 .run-ref { display: block; font-size: .78rem; color: var(--text-secondary); font-weight: 650; }
 .late-in .row { margin-top: 6px; }
 .tks-bk { margin-bottom: 8px; }

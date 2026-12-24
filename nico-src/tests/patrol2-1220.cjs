@@ -95,8 +95,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       await p.fill(`[data-run-ct="${rf.eid}|${rf.next}"]`, "1").catch(() => {});
       await p.click(`[data-action="run-start"][data-k="${rf.next}"]`).catch(() => {});
       await p.waitForTimeout(150);
-      const bar = await p.textContent(".call-bar").catch(() => "");
-      ok(/審判は、/.test(bar) && (await p.$(".call-ref input")), `呼び出しの文に審判が入る (${bar.slice(0, 80)})`);
+      const liveRef = await p.evaluate((rf) => { const r = [...document.querySelectorAll(".run-row.is-live")].find((x) => x.querySelector(`[data-k="${rf.next}"]`)); return r ? (r.querySelector(".run-ref") || {}).textContent || "" : ""; }, rf);
+      ok(/審判: /.test(liveRef), `試合中の行に審判が出る (${liveRef})`); // 呼び出しの文は12/24にやめた
       // 8. 試合中のカードに休み中の帯は出さない
       const chip = await p.evaluate((rf) => { const e = App.events()[rf.eid]; e.restMin = 30; const [a, b] = rf.next.slice(2).split("__"); return App.busyChipHTML(e, a, b, rf.next); }, rf);
       ok(!/休み中/.test(chip), "試合中のカードに「休み中」の帯を出さない");

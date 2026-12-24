@@ -12,7 +12,7 @@
     toast = (m) => App.toast(m);
 
   /* 1ゲーム分のマス目(A4横): 上の段は「第○ゲーム・名前の枠2つ・小さい欄・マス目」、
-     下の段(続き)はマス目だけ。どちらも2行(1行に1人。ダブルスはペアで1行) */
+     下の段(続き)はマス目だけで、上の段の「小さい欄」の下から始める。どちらも2行(1行に1人。ダブルスはペアで1行) */
   const COLS = 43,
     KANJI = ["一", "二", "三"];
   function gameGrid(sides, g) {
@@ -21,7 +21,8 @@
     const top = `<table class="ss-grid"><colgroup><col class="ss-glab"><col class="ss-gname"><col class="ss-gsr">${cols}</colgroup><tbody>${sides
       .map((names, i) => `<tr>${i === 0 ? `<th class="ss-glab" rowspan="${sides.length}"><span>第<br>${KANJI[g]}<br>ゲ<br>｜<br>ム</span></th>` : ""}<th class="ss-gn">${names.filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</th><td class="ss-sr"></td>${cells}</tr>`)
       .join("")}</tbody></table>`;
-    const cont = `<table class="ss-grid ss-cont"><colgroup>${cols}</colgroup><tbody>${sides.map(() => `<tr>${cells}</tr>`).join("")}</tbody></table>`;
+    // 続きの段は、上の段の「小さい欄」の下から始める(上の段と同じ位置からマスが並ぶように。前は1マス右から始まっていた)
+    const cont = `<table class="ss-grid ss-cont"><colgroup><col class="ss-gsr">${cols}</colgroup><tbody>${sides.map(() => `<tr><td></td>${cells}</tr>`).join("")}</tbody></table>`;
     return `<div class="ss-game">${top}${cont}</div>`;
   }
   /* 審判用ページのアドレス(大会の個人戦で、主催者がログインしていて審判コードがあるとき)。審判用紙にはQRを入れない(しだ 12/21) */

@@ -73,17 +73,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       const pw = await p.evaluate(() => document.querySelector(".page").getBoundingClientRect().width);
       ok(pw <= 1320, `${W}: ふつうの幅は今までどおり (${Math.round(pw)})`);
     }
-    // 呼び出しの帯: 呼んだ試合が終わったら消える
-    const call = await p.evaluate(() => {
-      const e = App.ev(); App.ui.taikaiId = e.taikai.id;
-      const x = App.tkMatchesOf(e.taikai.id).find((m) => m.ready && !m.done);
-      App.ui.tkCall = "第1コート、呼び出し"; App.ui.tkCallKey = x.e.id + "|" + x.k;
-      const a = !!App.tkCallBarHTML();
-      e.results[Core.keyOf(x.a, x.b)] = { g: [], win: x.a };
-      const b = !!App.tkCallBarHTML();
-      return [a, b];
-    });
-    ok(call[0] && !call[1], `${W}: 呼び出した試合が終わると、呼び出しの帯が消える ${JSON.stringify(call)}`);
+    // 呼び出しの帯は12/24にやめた(試合中は「試合中止」「試合終了」)
+    ok(await p.evaluate(() => !App.tkCallBarHTML), `${W}: 呼び出しの帯はない`);
     // はじめの画面の「続きから」: 大会のカードに削除ボタン(確認してから消す)
     await p.evaluate(() => { App.ui.view = "home"; App.render(); }); await p.waitForTimeout(150);
     const nTk = async () => (await p.$$(".tk-card")).length;
