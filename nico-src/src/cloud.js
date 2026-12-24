@@ -14,7 +14,7 @@
    前から使っている人が締め出されないようにするための一時的な入口。有料だけにするときに false にする */
   const ALLOW_GUEST = true;
   /* 有料会員の申し込み・解約の画面を出すか。特商法の表示などがそろうまでは false。
-   テストするときだけ、URL に ?billing=1 を付けて開くと出る(その端末だけ) */
+   テストするときだけ、URL に ?billing=1 を付けて開いているあいだだけ出る(端末には覚えない。2026-12-24 にしださんの指示で変更) */
   const BILLING_ON = false;
   /* ロボットによる大量登録を防ぐ確認(Cloudflare Turnstile)。Cloudflare の「サイトキー」(公開してよい方)を貼る。
    空のあいだは出さない。貼ったら Supabase の Authentication → Attack Protection でも Turnstile をオンにして、秘密キーを入れる */
@@ -473,8 +473,9 @@
     billingOn() {
       if (BILLING_ON) return true;
       try {
-        if (/[?&]billing=1\b/.test(location.search)) localStorage.setItem("nico-billing-test", "1");
-        return localStorage.getItem("nico-billing-test") === "1";
+        // 前は ?billing=1 を一度開いた端末に印を残して、ずっと申し込みのボタンを出していた。その印は消す
+        localStorage.removeItem("nico-billing-test");
+        return /[?&]billing=1\b/.test(location.search);
       } catch (e) {
         return false;
       }

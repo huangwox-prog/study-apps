@@ -54,7 +54,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.click('[data-action="bill-docs-close"]');
   // もう会員なら請求書払いのボタンは出ない
   await P.evaluate(() => { const d = JSON.parse(localStorage.getItem("__mockdb")); const id = Object.keys(d.profiles).find((k) => d.profiles[k].stripe_customer_id); Object.assign(d.profiles[id], { is_subscribed: true, subscription_status: "active" }); localStorage.setItem("__mockdb", JSON.stringify(d)); });
-  await login(); t = await menu();
+  await login("?billing=1"); t = await menu();
   ok(!t.includes("学校の経費で払う") && t.includes("領収書・請求書") && t.includes("お支払い・解約の管理"), "会員: 請求書払いのボタンは出さず、『領収書・請求書』と『お支払い・解約の管理』");
   if (W < 500) { const ov = await P.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1); ok(!ov, "スマホ幅で横にはみ出さない"); }
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));

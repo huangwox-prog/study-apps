@@ -23,15 +23,15 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(went.length === 1 && /checkout\.stripe\.com/.test(went[0]), "『有料会員になる』→ Stripe の支払い画面へ " + went[0]);
   // 支払いのあと(Webhook で会員になった)
   await P.goto(U); await P.evaluate(() => { const d = JSON.parse(localStorage.getItem("__mockdb")); const id = Object.keys(d.profiles).find((k) => d.profiles[k].stripe_customer_id); Object.assign(d.profiles[id], { is_subscribed: true, subscription_status: "active", current_period_end: "2027-01-04T00:00:00Z" }); localStorage.setItem("__mockdb", JSON.stringify(d)); });
-  await login("?billing=done"); await P.waitForTimeout(2500);
-  ok(!/billing=/.test(P.url()), "戻ってきたら、URL の ?billing=done は消す");
+  await login("?billing=done&billing=1"); await P.waitForTimeout(2500);
+  ok(!/billing=done/.test(P.url()), "戻ってきたら、URL の ?billing=done は消す");
   t = await menu();
   ok(t.includes("有料会員です") && t.includes("次の更新日") && t.includes("お支払い・解約の管理") && !t.includes("有料会員になる"), "会員は『有料会員です』『お支払い・解約の管理』");
   await P.click('.acct-pop [data-action="bill-portal"]'); await P.waitForTimeout(600);
   ok(/billing\.stripe\.com/.test(went[went.length - 1] || ""), "『お支払い・解約の管理』→ Stripe のポータル(解約・カード変更)へ");
   // 解約の予約中
   await P.goto(U); await P.evaluate(() => { const d = JSON.parse(localStorage.getItem("__mockdb")); const id = Object.keys(d.profiles).find((k) => d.profiles[k].stripe_customer_id); d.profiles[id].subscription_status = "active:canceling"; localStorage.setItem("__mockdb", JSON.stringify(d)); });
-  await login(); t = await menu();
+  await login("?billing=1"); t = await menu();
   ok(t.includes("解約済み") && t.includes("まで使えます"), "解約したあとは『解約済み(◯まで使えます)』");
   // 会員の状態は画面から書き換えられない(本物は RLS: profiles は読むだけ)
   const rls = fs.readFileSync(path.join(__dirname, "..", "supabase", "schema.sql"), "utf8");
