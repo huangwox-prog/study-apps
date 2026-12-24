@@ -490,3 +490,8 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 新規登録: 確認メールのリンク(emailRedirectTo)に ?coach=CODE を付ける(cloud.js coachQ)。?coach= で開いたら sessionStorage と localStorage(nico-coach-pend、2日)に控え、ログイン後の参加画面にコード入りで出す(app-share.js pendGet/pendClear)。
 - 大会: 実施種目の欄の上に参加している顧問・コーチの一覧(membersHTML を入れ物でも)。主催は × で外せる(入れ物から外すと種目からも外れる)。一覧のカードと大会の画面に「共同開催・主催 ○○」/「顧問・コーチ N人が参加」。
 - DB sql/coach-fix-1224.sql: coach_events が大会の入れ物も返す(大会の閲覧用コードは作らない)。coach_join のまちがい回数は 'u:'+uid 10回/10分・'c:'+IP 50回/10分(選手用・審判用の IP の回数とは別)。戻し: /mnt/project-files/nico-coach-fix/backup-rollback.sql
+
+## ダブルスの個人の勝率(2026-12-24、市立太田の先生の要望)
+- 成績 →「ダブルスの勝率」で、ペアの表(今までどおり)の下に「ダブルスの個人の勝率」(app-stats.js doublesIndivTableHTML)。ペアを組み替えても1人ずつまとめる。数えるのはペアの表と同じ試合(勝敗がついた・2人どうしの側)なので、個人の数 = その人が入ったペアの行の合計。列: 順位・選手・組んだ人(組んだ相手の人数)・試合・全日・日ごと。並べかえは ui.diSort(ペアの表の並びとは別)。ランク別/勝率の順は上の切り替えに合わせる。ランクの列は出さない。
+- PDF(ダブルスの勝率)はペアの表のあとに「個人の勝率」の見出し(.pp-sub)と表。fillPrint の包み(#x)を外した(Safari で紙ごとに区切るときに、表が2つでも行ごとに分けられるように)。
+- 選手の画面(studentWinHTML)と顧問・コーチの画面(coachStatsHTML、もともと選手ごとのダブルスの列あり)は変えていない。tests/dindiv.cjs

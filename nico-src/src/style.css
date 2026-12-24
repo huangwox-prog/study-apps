@@ -3091,6 +3091,12 @@ button.empty-slot small {
     font-size: 12pt;
     margin-bottom: 6px;
   }
+  /* ダブルスの勝率のPDF: ペアの表のあとの「個人の勝率」の見出し */
+  .pp-sub {
+    font-size: 11pt;
+    margin: 12px 0 4px;
+    break-after: avoid;
+  }
   /* 領収書(アカウントのメニュー → 領収書・請求書) */
   .rcpt {
     max-width: 170mm;

@@ -12,7 +12,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(!(await p.$('[data-action="by-rank"]')), `${view}: 切り替えボタンはなく、いつもランク別`);
     const g = await p.evaluate(() => {
       const out = []; let cur = null;
-      document.querySelectorAll("#pstats-body .wr-table tbody tr").forEach((tr) => {
+      document.querySelectorAll("#pstats-body .wr-table:not(.di-table) tbody tr").forEach((tr) => {
         if (tr.classList.contains("rk-group")) { cur = { lv: tr.textContent, rates: [], nos: [] }; out.push(cur); }
         else if (cur) { const c = tr.querySelectorAll("td")[3]; const m = c && c.textContent.match(/(\d+)%/); cur.rates.push(m ? +m[1] : -1); cur.nos.push(tr.querySelector(".rk-no").textContent); }
       });
@@ -29,7 +29,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   for (const view of ["singles", "doubles"]) {
     await p.evaluate((v) => { App.ui.tab = "pstats"; App.ui.pView = v; App.ui.wrMode = "rank"; App.render(); }, view);
     await p.click('[data-action="wr-mode"][data-m="rate"]'); await p.waitForTimeout(150);
-    const r = await p.evaluate(() => { const rates = [...document.querySelectorAll("#pstats-body .wr-table tbody tr")].map((tr) => { const m = (tr.querySelectorAll("td")[3] || {}).textContent?.match(/(\d+)%/); return m ? +m[1] : -1; }); return { grp: document.querySelectorAll("#pstats-body .rk-group").length, rates }; });
+    const r = await p.evaluate(() => { const rates = [...document.querySelectorAll("#pstats-body .wr-table:not(.di-table) tbody tr")].map((tr) => { const m = (tr.querySelectorAll("td")[3] || {}).textContent?.match(/(\d+)%/); return m ? +m[1] : -1; }); return { grp: document.querySelectorAll("#pstats-body .rk-group").length, rates }; });
     ok(r.grp === 0 && r.rates.every((x, i) => i === 0 || x <= r.rates[i - 1]), `${view}: 勝率の順にすると全体が勝率の高い順`);
     const pr = await p.evaluate(() => { window.dispatchEvent(new Event("beforeprint")); return document.getElementById("print-area").innerHTML; });
     ok(!pr.includes("rk-group") && !pr.includes("ランク") && pr.includes("勝率の順"), `${view}: PDFも勝率の順(ランクなし)`);

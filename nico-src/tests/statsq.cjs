@@ -25,7 +25,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(sorted(await grp(5)) && (await p.$('th.sorted [data-k="d2"]')), "シングルス: 2日目の見出しを押すと2日目の勝率の順");
   // ダブルス
   await p.click('[data-action="pview"][data-view="doubles"]'); await p.waitForTimeout(200);
-  const D = await p.evaluate(() => ({ names: [...document.querySelectorAll(".wr-table tbody .c-name b")].slice(0, 3).map((b) => b.innerText.trim()), ths: [...document.querySelectorAll(".wr-table thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, "")), h: document.querySelector("#pstats-body h2").innerText }));
+  const D = await p.evaluate(() => ({ names: [...document.querySelectorAll(".wr-table:not(.di-table) tbody .c-name b")].slice(0, 3).map((b) => b.innerText.trim()), ths: [...document.querySelectorAll(".wr-table:not(.di-table) thead th")].map((t) => t.innerText.replace(/[\s▼]+/g, "")), h: document.querySelector("#pstats-body h2").innerText }));
   ok(D.names.length && D.names.every((n) => /^[^・]+・[^・]+$/.test(n) && !/ペア/.test(n)), "ダブルス: 「井上 遥人・鈴木 千尋」のように2人の名前だけ(「ペア」は付けない) " + D.names[0]);
   ok(D.ths.join(",") === "順位,ペア,試合,全日,1日目,2日目" && D.h.includes("ダブルスの勝率"), "ダブルス: ペアごとの勝率(全日・日ごと)");
   ok(await p.evaluate(() => { const t = document.querySelector("#pstats-body .wr-table"); return ![...t.querySelectorAll("thead th")].some((th) => /ランク/.test(th.innerText)) && t.querySelectorAll("tr.rk-group").length > 0; }), "ダブルス: ランク別のグループ見出しはあるが、ランクの列はない");
