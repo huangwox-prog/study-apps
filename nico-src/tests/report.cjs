@@ -16,13 +16,15 @@ const reports = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockd
   const navW0 = await P.evaluate(() => { const b = document.querySelector(".report-btn"); b.style.display = "none"; const w = document.querySelector(".nav").scrollWidth; b.style.display = ""; return w; });
   console.log("参考: ボタンなしの幅", navW0);
   ok(navW[0] <= navW[1], `スマホ幅で上のバーがはみ出さない ${navW}`);
-  // ゲストは送れない: ログインの案内を出す
-  await P.click('[data-action="report-open"]'); await P.waitForSelector(".report-login");
-  ok(!(await P.$('form[data-form="report"]')), "ゲスト: 入力の欄は出ない");
-  ok((await P.textContent(".report-login")).includes("ログインしてください") && !!(await P.$('.report-login [data-action="go-login"]')), "ゲスト: 『送るには、ログインしてください』とログインのボタン");
+  // ゲストも送れる(2026-12-24 しだ): 入力の欄・お返事用のメールアドレスの欄(なくてもOK)
+  await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
+  ok(!(await P.$(".report-login")), "ゲスト: 前の『送るには、ログインしてください』は出ない");
+  ok(!!(await P.$('form[data-form="report"] input[name=contact]')) && !(await P.$('form[data-form="report"] [data-action="go-login"]')), "ゲスト: メールアドレスの欄があり、ベル・ログインの案内はない");
   ok((await P.textContent(".report-form")).includes("個人で開発中"), "ゲスト: はじめの説明は出る");
-  await P.click('[data-action="report-close"]'); ok(!(await P.$(".report-login")), "ゲスト: 閉じるで閉じる");
-  ok((await reports(P)).length === 0, "ゲスト: 何も送られない");
+  await P.fill("#report-body", "ゲストの要望"); await P.fill('input[name=contact]', "g@example.com"); await P.click('form[data-form="report"] button[type=submit]');
+  await P.waitForSelector('form[data-form="report"]', { state: "detached" });
+  { const r = await reports(P); ok(r.length === 1 && r[0].body === "ゲストの要望" && r[0].contact === "g@example.com", "ゲスト: 送れて連絡先も届く"); }
+  await P.evaluate(() => { const db = JSON.parse(localStorage.getItem("__mockdb") || "{}"); db.reports = []; localStorage.setItem("__mockdb", JSON.stringify(db)); });
   // ログイン中
   await P.evaluate(() => localStorage.removeItem("clear-guest")); await P.goto(U + "cloud.html"); await P.waitForSelector("#auth-form");
   await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]");

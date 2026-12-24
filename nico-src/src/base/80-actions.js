@@ -196,7 +196,7 @@
       printReceipt(it, name, d.seller);
     },
     "report-open": () => {
-      ui.report = { kind: "bug", body: "", contact: "", where: reportWhere(ui.view === "event" ? ev() : null) };
+      ui.report = { kind: "bug", body: "", contact: (window.Cloud && window.Cloud.user && window.Cloud.user.email) || "", where: reportWhere(ui.view === "event" ? ev() : null) };
       ui.acctOpen = false;
       render();
       const x = document.getElementById("report-body");
