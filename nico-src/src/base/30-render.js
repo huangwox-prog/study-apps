@@ -466,7 +466,7 @@
     return `<div class="modal-bg" data-action="acct-set-bg"><form class="modal stack acct-set" data-form="acct-set"><div class="card-head" style="margin:0"><div><h2>アカウントの設定</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="acct-set-close">閉じる</button></div>
     <label class="field"><span>ニックネーム(必須・20文字まで)</span><input class="input" name="nick" id="set-nick" maxlength="20" required autocomplete="nickname" placeholder="例: 山田" value="${esc(C.nickname())}"></label>
     <label class="field"><span>チーム・学校名(なくてもOK・30文字まで)</span><input class="input" name="team" id="set-team" maxlength="30" autocomplete="organization" placeholder="例: 西高校 バドミントン部" value="${esc(C.team())}"></label>
-    <p class="faint" style="margin:0;font-size:.85rem">ニックネームとチーム名は、いっしょに練習試合や大会を開くほかの顧問・コーチに見えます。選手には見えません。</p>
+    <p class="faint" style="margin:0;font-size:.85rem">一緒に練習試合や大会を開くほかの顧問・コーチに見えます。選手には見えません。</p>
     <p class="faint" style="margin:0;font-size:.85rem">メールアドレス: ${esc(C.user.email || "")}</p>
     <button class="btn btn-primary" type="submit">保存する</button>
     <details class="acct-danger"${ui.delOpen ? " open" : ""}><summary data-action="acct-del-toggle">アカウントを削除する</summary>
