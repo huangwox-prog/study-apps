@@ -4820,6 +4820,22 @@ button.empty-slot small {
 .hero .chip-cohost {
   color: #c3ccff;
   background: rgba(123, 140, 255, 0.22);
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+}
+/* 大会の画面では、参加している顧問・コーチの一覧が白いカードの中に出る(黒い帯用の白い字だと読めなかった 12/24) */
+.card .members .mem {
+  background: var(--surface-strong);
+  border-color: var(--hairline);
+  color: var(--text);
+}
+.card .members .mem small,
+.card .members .mem-x {
+  color: var(--text-secondary);
+}
+.card .members .mem-owner {
+  border-color: var(--accent);
 }
 .acct-team {
   display: block;
@@ -7259,6 +7275,7 @@ body:has(.p-scroll) #app { padding-right: 32px; }
 .m-tally { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin: 0 0 6px; font-size: 1.7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .m-tally span { font-size: 1.1rem; color: var(--text-tertiary); }
 .m-tally b.lead { color: var(--text); }
+.m-tally.is-empty { visibility: hidden; }
 .match.is-done .m-tally b.lead { color: var(--success, #1f7a4d); }
 /* 大会: 横に広い画面(パソコンの大きい画面)では、左のメニューを左に寄せて、中身を横いっぱいに。試合のカードは2列 */
 @media (min-width: 1600px) {

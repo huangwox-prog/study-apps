@@ -287,7 +287,9 @@
       const n = App.cohostCount ? App.cohostCount(x.id) : 0;
       return n ? `<span class="chip chip-cohost">共同開催・顧問・コーチ ${n}人が参加</span>` : "";
     }
-    const n = App.ownerName ? App.ownerName(x.id) : "";
+    // 大会の種目は、大会(入れ物)の主催の名前を使う(種目そのものは招待の一覧にない)
+    const sh = !x.tkShell && x.taikai ? Object.values(App.events()).find((y) => y.tkShell && y.taikai && y.taikai.id === x.taikai.id) : null;
+    const n = App.ownerName ? App.ownerName(x.id) || (sh ? App.ownerName(sh.id) : "") : "";
     return `<span class="chip chip-cohost">共同開催・主催 ${esc(n || "ほかの顧問・コーチ")}</span>`;
   };
   function eventCardHTML(x) {

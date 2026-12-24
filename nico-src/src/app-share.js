@@ -79,6 +79,13 @@
 
   App.shareHTML = (e) => {
     if (!S.open || (e.mode !== "practice" && !e.tkShell)) return "";
+    // 開いたあとに別の試合・大会に移ったら閉じる(前の試合のコードが出たままにしない)
+    if (S.ev && S.ev !== e.id) {
+      S.open = false;
+      S.ev = null;
+      return "";
+    }
+    S.ev = e.id;
     if (S.bigCoach && S.coach)
       return `<div class="share-full" data-action="coach-small"><div class="share-full-in"><b>にこシステム 顧問・コーチ用コード</b><div class="share-qr big">${qrSvg(S.coach, coachUrl(S.coach))}</div><div class="share-code num coach">${spaced(S.coach)}</div><span>ほかの学校の顧問・コーチの方: カメラで読み取ってログインすると参加できます</span><button class="btn btn-secondary" data-action="coach-small">閉じる</button></div></div>`;
     if (S.onlyCoach && cloud())
@@ -239,11 +246,11 @@
     return `${coachCard("coach-join-open")}
     ${
       C.open
-        ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close">やめる</button></div>
+        ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close" aria-label="閉じる">× 閉じる</button></div>
       <p class="faint" style="margin:0">主催の顧問・コーチからもらった、8桁の顧問・コーチ用コードを入れてください(選手用コードとは別の番号です)。</p>
       ${C.err ? `<div class="confirm perr">${esc(C.err)}</div>` : ""}
-      <input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
-      <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button></form></div>`
+      ${C.own ? `<button type="button" class="btn btn-primary" data-action="coach-join-close">閉じる</button>` : `<input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
+      <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button>`}</form></div>`
         : ""
     }`;
   };
@@ -262,8 +269,10 @@
       C.busy = false;
       if (error || !data) {
         const m = (error && error.message) || "";
-        C.err = /own event/.test(m)
-          ? "これはあなたが作った練習試合のコードです。自分の試合は、はじめの画面の「続きから」で開けます"
+        C.own = /own event/.test(m);
+        if (C.own) C.pend = "";
+        C.err = C.own
+          ? "これはあなたが作った試合(練習試合・大会)のコードなので、参加しなくても使えます。自分の試合は、はじめの画面の「続きから」で開けます"
           : /too many requests/.test(m)
             ? "許可を待っている申請が多すぎます。前の申請を取り消すか、許可されるまで待ってください"
           : /too many/.test(m)
@@ -324,7 +333,7 @@
       mine = m.owner === me;
     const chip = (x) =>
       `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.team ? `<small>${esc(x.team)}</small>` : ""}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-ev="${esc(e.id)}" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
-    return `<div class="members"><span class="faint">参加している顧問・コーチ ${list.length}人</span>${list.map(chip).join("")}</div>`;
+    return `<div class="members"><span class="faint">参加している顧問・コーチ ${list.filter((x) => x.role !== "owner").length}人</span>${list.map(chip).join("")}</div>`;
   };
 
   /* ============ 顧問・コーチどうしの連絡(チャット) ============ */
@@ -540,12 +549,15 @@
     "coach-join-open": () => {
       C.open = true;
       C.err = "";
+      C.own = false;
       App.render();
       const i = document.querySelector('form[data-form="coach-join"] input[name="code"]');
       if (i) i.focus();
     },
     "coach-join-close": () => {
       C.open = false;
+      C.own = false;
+      C.err = "";
       App.render();
     },
     "chat-open": () => {
@@ -593,6 +605,7 @@
     },
     "coach-open": () => {
       S.open = true;
+      S.ev = null;
       S.onlyCoach = true;
       S.coach = null;
       S.coachErr = "";
@@ -601,6 +614,7 @@
     },
     "share-open": () => {
       S.open = true;
+      S.ev = null;
       S.onlyCoach = false;
       S.coach = null;
       S.coachErr = "";

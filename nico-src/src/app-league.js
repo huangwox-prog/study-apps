@@ -159,7 +159,10 @@
   }
   App.gameTexts = gameTexts;
   function tallyHTML(e, o, games) {
-    if (e.games < 2 || !o || o.wo || o.quick || !o.started) return "";
+    if (e.games < 2 || !o || o.wo || o.quick) return "";
+    // まだ始まっていない試合も、同じ高さの場所をとっておく(見えない)。1つ目の点数を入れたときにカードの高さが変わって、
+    // 相手の欄をタップした指がずれ、次の数字が入らなかった(12/24 本物のChromeで確認)
+    if (!o.started) return `<div class="m-tally is-empty" aria-hidden="true"><b>0</b><span>−</span><b>0</b></div>`;
     const [ga, gb] = doneGames(e, games);
     return `<div class="m-tally" aria-label="ゲーム数 ${ga}対${gb}"><b class="${ga > gb ? "lead" : ""}">${ga}</b><span>−</span><b class="${gb > ga ? "lead" : ""}">${gb}</b></div>`;
   }
@@ -691,7 +694,7 @@
       isReady = (n) => n.a && n.a !== "?" && n.b && n.b !== "?",
       shown = matches.filter((n) => (flt === "todo" ? !(n.o && n.o.winner) : flt === "done" ? n.o && n.o.winner : true)),
       cnt = (f) => matches.filter((n) => (f === "todo" ? !(n.o && n.o.winner) : f === "done" ? n.o && n.o.winner : true)).length;
-    return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の審判用紙を出したり、点数を入れたりできます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
+    return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の審判用紙(スコアシート)を印刷できます。点数は下の「試合と点数」で入れます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
     <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">練習試合と同じように、コート番号・点数を入れるか「勝ち」を押します。棄権は右の欄で。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">審判用紙(スコアシート)を印刷</button></div>
       <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${k}">${l} ${cnt(k)}</button>`).join("")}</div>
       <div class="stack bm-cards">${shown.map((n) => (isReady(n) ? bcardHTML(e, st, n) : bwaitHTML(e, n))).join("") || `<p class="faint">ありません。</p>`}</div></section>${ranksHTML(e, st)}`;
