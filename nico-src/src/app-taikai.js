@@ -498,7 +498,8 @@
         if (t.o && t.o.winner) out.push(["3位", em[t.o.winner]]);
         else out.push(["3位", null]);
       } else
-        (st.rounds[st.K - 2] || []).forEach((n) => {
+        (st.rounds[st.K - 2] || []).filter((n) => n.real).forEach((n) => {
+          // 不戦勝(相手がいない準決勝)には負けた人がいないので、3位の欄を作らない(「3位 まだ」が残っていた 12/24)
           const l = n.o && n.o.winner ? (n.o.winner === n.a ? n.b : n.a) : null;
           out.push(["3位", em[l]]);
         });
