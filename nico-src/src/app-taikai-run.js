@@ -309,7 +309,7 @@
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
-    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">空いたコートの番号を入れて「試合開始」。別の種目で試合中の選手がいると「かけもち中」、休みが終わっていない選手がいると「休み中(何時から出られるか)」と出ます。</p></div></div>
+    return `<section class="card stack run">${App.tkCallBarHTML ? App.tkCallBarHTML() : ""}${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">空いたコートの番号を入れて、試合開始を押します。別の種目で試合中の選手がいると「かけもち中」、休みが終わっていない選手がいると「休み中」と、出られる時刻が出ます。</p></div></div>
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間(大会の要項に合わせて)。種目ごとに変えるときは、その種目の画面の上で</span></label>
       ${App.tkRefRuleHTML ? App.tkRefRuleHTML(t.id) : ""}
       ${App.tkVenueFilterHTML ? App.tkVenueFilterHTML(t.id) : ""}<h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
@@ -413,7 +413,7 @@
     ps.forEach((p) => (by[p.school || "(学校なし)"] = by[p.school || "(学校なし)"] || []).push(p));
     const open = !!ui.tkRecOpen;
     const nAbs = ps.filter((p) => abs.has(p.k)).length;
-    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">来ていない選手のチェックを外すと「欠席」になり、その人の試合を全部の種目でまとめて棄権にします(ダブルスはペアごと。団体戦はオーダーから外してください)。もう一度押すと出席に戻ります。</p>${Object.keys(by)
+    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">来ていない選手のチェックを外すと欠席になり、その人の試合を全部の種目でまとめて棄権にします。ダブルスはペアごと棄権です。団体戦は、その人をオーダーから外してください。もう一度押すと出席に戻ります。</p>${Object.keys(by)
       .sort((a, b) => a.localeCompare(b, "ja"))
       .map((sc) => {
         const l = by[sc],
