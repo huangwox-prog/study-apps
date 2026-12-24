@@ -465,66 +465,201 @@
   // 60分を超えたら「約2時間15分」のように時間で(「約837分」と出ていた)
   const durText = (m) => (m < 60 ? `${m}分` : m % 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : `${m / 60}時間`);
   const delayText = (m) => (m == null ? "" : Math.abs(m) < 5 ? "ほぼ予定どおり" : m > 0 ? `予定より約${durText(m)}遅れ` : `予定より約${durText(-m)}早い`);
-  /* ---------- 公式練習(タイムテーブルと同じ作り) ----------
-     試合の前に、学校ごとにコートと時間を割り当てる表。開始・1枠の分・1コートに入る学校数・コート数を入れると、
-     参加している学校を上から順に、1枠目のコート1・コート2…に入れていく(にこ先生 12/21)。sh.plan.op に保存 */
-  const OP0 = { on: false, start: "08:30", slotMin: 10, per: 2, gap: 0 };
+  /* ---------- 公式練習 ----------
+     試合の前に、学校ごとにコートと時間を割り当てる表(にこ先生 12/21)。sh.plan.op に保存。
+     実際の大会(12/24 しらべ): 本部が時間帯とコートを割り当てる(全中の要項)。1グループ25分で入れ替え・受付は開始15分前
+     (全日本総合の練習のご案内)。1枠60分、男子1〜8コート・女子9〜16コート、表は「時間 × コート」(北海道の高校の大会)。
+     選び方はチェックではなく、トーナメント/リーグ戦と同じ切り替え(.seg)にした(しださん 12/24) */
+  const OP0 = { on: false, start: "08:30", slotMin: 10, per: 2, gap: 0, order: "entry", sex: "all", recv: 0, view: "grid", auto: false, seed: 1, manual: [] };
   const opOf = (sh) => Object.assign({}, OP0, { courts: (sh && sh.plan && sh.plan.courts) || 8 }, (sh && sh.plan && sh.plan.op) || {});
+  const toMin = (s, d) => {
+    const [h, m] = String(s || d).split(":").map((x) => parseInt(x, 10) || 0);
+    return h * 60 + m;
+  };
   // 参加している学校・チーム(種目の並び順に、最初に出てきた順)
   function schoolsOf(tid) {
+    return opUnits(tid, "all").map((u) => u.school);
+  }
+  // 男女がある大会か(男子の種目と女子の種目の両方がある)
+  // 種目の男女は種目名(「男子シングルス」「女子団体」など)の頭から
+  const sexOfKid = (e) => (/^女子/.test(e.cat || "") ? "女子" : /^男子/.test(e.cat || "") ? "男子" : "");
+  const sexesOf = (tid) => {
+    const s = new Set(kidsOf(tid).map(sexOfKid).filter(Boolean));
+    return s.size >= 2;
+  };
+  // 割り当ての単位。sex === "split" のときは「学校(男子)」「学校(女子)」に分ける
+  function opUnits(tid, sex) {
     const seen = new Set(),
       out = [];
-    const add = (x) => {
-      const k = String(x || "").trim();
-      if (k && !seen.has(k)) seen.add(k), out.push(k);
+    const split = sex === "split" && sexesOf(tid);
+    const add = (x, e) => {
+      const school = String(x || "").trim();
+      if (!school) return;
+      const sx = split ? sexOfKid(e) : "";
+      const key = sx ? `${school}|${sx}` : school;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ key, school, sex: sx, label: sx ? `${school}(${sx})` : school });
     };
     kidsOf(tid).forEach((e) => {
-      (e.players || []).forEach((p) => add(p.school));
-      if (e.type === "team") Core.entries(e).forEach((t) => add(t.school || t.name));
+      (e.players || []).forEach((p) => add(p.school, e));
+      if (e.type === "team") Core.entries(e).forEach((t) => add(t.school || t.name, e));
     });
     return out;
   }
-  function opPlan(tid, op) {
-    const vs = App.tkVenues ? App.tkVenues(tid) : [],
-      courts = vs.length >= 2 ? vs.flatMap((v) => Array.from({ length: Math.max(1, Math.min(40, v.courts || 1)) }, (_, i) => `${v.name} ${i + 1}`)) : Array.from({ length: Math.max(1, Math.min(40, op.courts || 1)) }, (_, i) => String(i + 1));
-    const [h, m] = String(op.start || "08:30").split(":").map((x) => parseInt(x, 10) || 0),
+  // 抽選は seed で決まる並べ替え(開き直しても同じ。「引き直す」で seed を変える)
+  const shuffled = (arr, seed) => {
+    let s = (seed >>> 0) || 1;
+    const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0), s / 4294967296);
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  function opOrdered(tid, op) {
+    let list = opUnits(tid, op.sex);
+    if (op.order === "kana") list = list.slice().sort((a, b) => a.school.localeCompare(b.school, "ja") || a.sex.localeCompare(b.sex, "ja"));
+    else if (op.order === "lot") list = shuffled(list, op.seed);
+    else if (op.order === "manual") {
+      const pos = new Map((op.manual || []).map((k, i) => [k, i]));
+      list = list.map((u, i) => [u, pos.has(u.key) ? pos.get(u.key) : 1e6 + i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    }
+    // 男女に分けるときは、同じ時間に男子と女子を別のコートへ(男子が前のコート、女子が後ろのコート)
+    return list;
+  }
+  const courtsOf = (tid, op) => {
+    const vs = App.tkVenues ? App.tkVenues(tid) : [];
+    return vs.length >= 2 ? vs.flatMap((v) => Array.from({ length: Math.max(1, Math.min(40, v.courts || 1)) }, (_, i) => `${v.name} ${i + 1}`)) : Array.from({ length: Math.max(1, Math.min(40, op.courts || 1)) }, (_, i) => String(i + 1));
+  };
+  // 「試合の開始に合わせる」: 試合の開始までに全部の学校が1回ずつ入れる長さ(1分単位、切り捨て)
+  function autoSlot(tid, op, sh) {
+    const n = opOrdered(tid, op).length,
+      cap = courtsOf(tid, op).length * Math.max(1, op.per || 1);
+    if (!n) return { min: op.slotMin, ok: true };
+    const rounds = Math.ceil(n / cap),
+      avail = toMin((sh.plan || {}).start, "09:00") - toMin(op.start, "08:30"),
+      gap = Math.max(0, op.gap || 0),
+      m = Math.floor((avail - gap * (rounds - 1)) / rounds);
+    return { min: Math.max(1, Math.min(120, m)), ok: m >= 1, rounds };
+  }
+  function opPlan(tid, op, sh) {
+    const courts = courtsOf(tid, op),
       t0 = new Date();
-    t0.setHours(h, m, 0, 0);
+    t0.setHours(0, toMin(op.start, "08:30"), 0, 0);
     const per = Math.max(1, Math.min(8, op.per || 1)),
-      slot = Math.max(1, op.slotMin || 1) * 60000,
+      slotMin = op.auto && sh ? autoSlot(tid, op, sh).min : Math.max(1, op.slotMin || 1),
+      slot = slotMin * 60000,
       gap = Math.max(0, op.gap || 0) * 60000,
-      list = schoolsOf(tid),
+      list = opOrdered(tid, op),
       rows = [];
-    let i = 0,
-      k = 0;
-    while (i < list.length && k < 200) {
+    // 男女に分けるとき: コートを前半(男子)と後半(女子)に分けて、同じ時間に入れていく
+    const split = op.sex === "split" && list.some((u) => u.sex),
+      groups = split ? [list.filter((u) => u.sex !== "女子"), list.filter((u) => u.sex === "女子")] : [list];
+    const half = split ? Math.max(1, Math.ceil(courts.length / 2)) : courts.length,
+      courtSets = split && courts.length >= 2 ? [courts.slice(0, half), courts.slice(half)] : groups.map(() => courts);
+    const idx = groups.map(() => 0);
+    let k = 0;
+    // コートが1面しかなくて男女に分けるときは、男子のあとに女子
+    if (split && courts.length < 2) {
+      groups.splice(0, 2, groups[0].concat(groups[1]));
+      courtSets.splice(0, 2, courts);
+    }
+    while (groups.some((g, gi) => idx[gi] < g.length) && k < 300) {
       const st = t0.getTime() + k * (slot + gap);
-      courts.forEach((c) => {
-        if (i >= list.length) return;
-        rows.push({ start: st, end: st + slot, court: c, schools: list.slice(i, i + per) });
-        i += per;
-      });
+      groups.forEach((g, gi) =>
+        courtSets[gi].forEach((c) => {
+          if (idx[gi] >= g.length) return;
+          rows.push({ k, start: st, end: st + slot, court: c, units: g.slice(idx[gi], idx[gi] + per) });
+          idx[gi] += per;
+        })
+      );
       k++;
     }
-    return { rows, courts: courts.length, schools: list.length, end: rows.length ? Math.max(...rows.map((r) => r.end)) : t0.getTime() };
+    return { rows, courts, slots: k, slotMin, schools: list.length, list, end: rows.length ? Math.max(...rows.map((r) => r.end)) : t0.getTime(), recv: Math.max(0, op.recv || 0) };
   }
-  const opTable = (pl, print) =>
-    `<table class="tk-pt plan-t op-t"><thead><tr><th>時間</th><th>コート</th><th>学校・チーム</th></tr></thead><tbody>${pl.rows
-      .map((r, i, a) => `<tr${i && a[i - 1].start !== r.start ? ' class="op-new"' : ""}><td>${hm(r.start)}〜${hm(r.end)}</td><td>${esc(r.court)}</td><td>${r.schools.map(esc).join(print ? "・" : "<br>")}</td></tr>`)
+  const recvAt = (pl, t) => hm(t - pl.recv * 60000);
+  // 時間 × コートの表。印刷では8面ごとに表を分ける
+  function opGrid(pl, print) {
+    const used = pl.courts.filter((c) => pl.rows.some((r) => r.court === c)),
+      per = print ? 8 : used.length || 1,
+      parts = [];
+    for (let i = 0; i < used.length; i += per) parts.push(used.slice(i, i + per));
+    const slots = [...new Set(pl.rows.map((r) => r.k))];
+    return parts
+      .map(
+        (cs) =>
+          `<table class="tk-pt plan-t op-grid"><thead><tr><th>時間</th>${pl.recv ? "<th>受付</th>" : ""}${cs.map((c) => `<th>${/^\d+$/.test(c) ? `${esc(c)}コート` : esc(c)}</th>`).join("")}</tr></thead><tbody>${slots
+            .map((k) => {
+              const rs = pl.rows.filter((r) => r.k === k);
+              if (!rs.length) return "";
+              return `<tr><td>${hm(rs[0].start)}〜${hm(rs[0].end)}</td>${pl.recv ? `<td>${recvAt(pl, rs[0].start)}</td>` : ""}${cs
+                .map((c) => {
+                  const r = rs.find((x) => x.court === c);
+                  return `<td>${r ? r.units.map((u) => esc(u.label)).join("<br>") : `<span class="faint">ー</span>`}</td>`;
+                })
+                .join("")}</tr>`;
+            })
+            .join("")}</tbody></table>`
+      )
+      .join("");
+  }
+  // 学校ごとの一覧(本部が「◯◯高校は何時にどこ」と答えるとき・各校に配るとき)
+  function opBySchool(pl, manual) {
+    const at = new Map();
+    pl.rows.forEach((r) => r.units.forEach((u) => at.set(u.key, r)));
+    const list = pl.list.filter((u) => at.has(u.key));
+    return `<table class="tk-pt plan-t op-list"><thead><tr><th>学校・チーム</th><th>時間</th>${pl.recv ? "<th>受付</th>" : ""}<th>コート</th>${manual ? "<th>順番</th>" : ""}</tr></thead><tbody>${list
+      .map((u, i) => {
+        const r = at.get(u.key);
+        return `<tr><td>${esc(u.label)}</td><td>${hm(r.start)}〜${hm(r.end)}</td>${pl.recv ? `<td>${recvAt(pl, r.start)}</td>` : ""}<td>${/^\d+$/.test(r.court) ? `${esc(r.court)}コート` : esc(r.court)}</td>${
+          manual
+            ? `<td class="op-mv"><button class="btn btn-ghost btn-sm" data-action="op-move" data-key="${esc(u.key)}" data-d="-1" ${i ? "" : "disabled"} aria-label="${esc(u.label)}を前へ">↑</button><button class="btn btn-ghost btn-sm" data-action="op-move" data-key="${esc(u.key)}" data-d="1" ${i < list.length - 1 ? "" : "disabled"} aria-label="${esc(u.label)}を後ろへ">↓</button></td>`
+            : ""
+        }</tr>`;
+      })
       .join("")}</tbody></table>`;
+  }
+  // 切り替えボタン(トーナメント/リーグ戦と同じ形)。今の値が選択肢にないとき(前に入れた 12分 など)はその値も出す
+  const opSeg = (k, cur, items, label) => {
+    const list = items.some(([v]) => v === cur) ? items : items.concat([[cur, typeof cur === "number" ? `${cur}${k === "per" ? "校" : "分"}` : String(cur)]]);
+    return `<div class="op-row"><span class="op-l">${label}</span><div class="seg op-seg" role="group" aria-label="${label}">${list.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="op-set" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join("")}</div></div>`;
+  };
   function opHTML(tid, sh) {
     const op = opOf(sh),
       multi = (App.tkVenues ? App.tkVenues(tid) : []).length >= 2;
-    const head = `<label class="check"><input type="checkbox" data-change="plan-op" data-k="on" ${op.on ? "checked" : ""}> 公式練習の割り当てを作る</label>`;
-    if (!op.on) return `<div class="op-box stack">${head}</div>`;
-    const pl = opPlan(tid, op),
-      p0 = Object.assign({ start: "09:00" }, sh.plan || {}),
-      [h, m] = String(p0.start).split(":").map((x) => parseInt(x, 10) || 0),
-      ms = new Date();
-    ms.setHours(h, m, 0, 0);
-    const over = pl.rows.length && pl.end > ms.getTime();
-    return `<div class="op-box stack">${head}<div class="row plan-in"><label class="field"><span>公式練習の開始</span><input class="input" type="time" value="${esc(op.start)}" data-change="plan-op" data-k="start"></label><label class="field"><span>1枠(分)</span><input class="input" type="number" min="1" max="120" value="${op.slotMin}" data-change="plan-op" data-k="slotMin"></label><label class="field"><span>1コートの学校数</span><input class="input" type="number" min="1" max="8" value="${op.per}" data-change="plan-op" data-k="per"></label>${multi ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${op.courts}" data-change="plan-op" data-k="courts"></label>`}<label class="field"><span>入れ替え(分)</span><input class="input" type="number" min="0" max="30" value="${op.gap}" data-change="plan-op" data-k="gap"></label></div>
-      ${pl.rows.length ? `<p class="faint" style="margin:0">参加 ${pl.schools}校・チーム · ${hm(pl.rows[0].start)}〜${hm(pl.end)}</p>${over ? `<p class="plan-dl is-late" style="margin:0"><b>試合の開始(${esc(p0.start)})に重なっています。</b>公式練習の開始を早めるか、1枠の時間を短くしてください。</p>` : ""}<div class="table-wrap">${opTable(pl)}</div>` : `<p class="faint" style="margin:0">選手を入れると、学校・チームの順に割り当てが出ます。</p>`}</div>`;
+    const head = `<div class="op-row"><span class="op-l">割り当て</span><div class="seg op-seg" role="group" aria-label="公式練習の割り当て"><button class="${op.on ? "" : "on"}" data-action="op-set" data-k="on" data-v="0" aria-pressed="${!op.on}">作らない</button><button class="${op.on ? "on" : ""}" data-action="op-set" data-k="on" data-v="1" aria-pressed="${!!op.on}">割り当てを作る</button></div></div>`;
+    if (!op.on) return `<div class="op-box stack">${head}<p class="faint" style="margin:0">試合の前に、学校ごとに練習するコートと時間を決めて、表にして配れます。</p></div>`;
+    const pl = opPlan(tid, op, sh),
+      au = autoSlot(tid, op, sh),
+      over = pl.rows.length && pl.end > (() => {
+        const d = new Date();
+        d.setHours(0, toMin((sh.plan || {}).start, "09:00"), 0, 0);
+        return d.getTime();
+      })();
+    const mStart = (sh.plan && sh.plan.start) || "09:00";
+    const slotSeg = opSeg("slot", op.auto ? "auto" : op.slotMin, [[5, "5分"], [10, "10分"], [15, "15分"], [20, "20分"], [25, "25分"], [30, "30分"], ["auto", "試合開始までに収める"]], "1枠の時間");
+    const nums = `<div class="row plan-in op-nums"><label class="field"><span>練習の開始</span><input class="input" type="time" value="${esc(op.start)}" data-change="plan-op" data-k="start"></label>${
+      multi ? `<span class="field"><span>使うコート</span><span class="faint" style="padding-top:8px">${pl.courts.length}面(「会場」の欄で会場ごとに)</span></span>` : `<label class="field"><span>使うコート(面)</span><input class="input" type="number" min="1" max="40" value="${op.courts}" data-change="plan-op" data-k="courts"></label>`
+    }</div>`;
+    const orderSeg = `${opSeg("order", op.order, [["entry", "申込順"], ["kana", "学校名の順"], ["lot", "抽選"], ["manual", "手で並べる"]], "学校の順番")}${op.order === "lot" ? `<div class="op-row"><span class="op-l"></span><button class="btn btn-secondary btn-sm" data-action="op-relot">抽選をやり直す</button></div>` : ""}`;
+    const sexSeg = sexesOf(tid) ? opSeg("sex", op.sex, [["all", "男女いっしょ"], ["split", "男女でコートを分ける"]], "男女") : "";
+    const sum = pl.rows.length
+      ? `<p class="op-sum"><b>${pl.schools}${op.sex === "split" && sexesOf(tid) ? "組" : "校"}</b> · ${hm(pl.rows[0].start)}〜${hm(pl.end)} · 1枠 ${pl.slotMin}分 × ${pl.slots}回${op.gap ? `(入れ替え ${op.gap}分)` : ""}${op.auto ? ` · 試合開始 ${esc(mStart)} に合わせた長さ` : ""}</p>`
+      : "";
+    const warn = !pl.rows.length
+      ? `<p class="faint" style="margin:0">種目に選手を入れると、ここに割り当てが出ます。</p>`
+      : op.auto && !au.ok
+      ? `<p class="plan-dl is-late" style="margin:0"><b>試合の開始(${esc(mStart)})までに時間が足りません。</b>練習の開始を早めるか、1コートの学校数かコートを増やしてください。</p>`
+      : over
+      ? `<p class="plan-dl is-late" style="margin:0"><b>試合の開始(${esc(mStart)})に重なっています。</b>練習の開始を早めるか、1枠の時間を短くしてください(「試合開始までに収める」を選ぶと自動で合わせます)。</p>`
+      : "";
+    const viewSeg = pl.rows.length && op.order !== "manual" ? opSeg("view", op.view, [["grid", "時間 × コートの表"], ["school", "学校ごとの一覧"]], "見かた") : "";
+    const table = !pl.rows.length ? "" : op.view === "school" || op.order === "manual" ? `<div class="table-wrap">${opBySchool(pl, op.order === "manual")}</div>` : `<div class="table-wrap">${opGrid(pl)}</div>`;
+    const manualNote = op.order === "manual" && pl.rows.length ? `<p class="faint" style="margin:0">↑↓で順番を入れ替えると、時間とコートが前から詰め直されます。</p>` : "";
+    return `<div class="op-box stack">${head}${nums}${slotSeg}${opSeg("per", op.per, [[1, "1校"], [2, "2校"], [3, "3校"], [4, "4校"]], "1コートに入る学校")}${opSeg("gap", op.gap, [[0, "なし"], [2, "2分"], [5, "5分"]], "入れ替えの間")}${opSeg("recv", op.recv, [[0, "出さない"], [10, "10分前"], [15, "15分前"]], "受付の時刻")}${orderSeg}${sexSeg}
+      ${sum}${warn}${viewSeg}${manualNote}${table}</div>`;
   }
   function planHTML(tid) {
     const sh = shellOf(tid);
@@ -580,21 +715,57 @@
     ui.tkPlanOpen = true;
     render();
   };
-  Ch["plan-op"] = (el) => {
+  const opSave = (fn, btn) => {
     const sh = shellOf(ui.taikaiId);
     if (!sh) return;
     sh.plan = Object.assign({}, sh.plan || {});
-    const op = Object.assign({}, OP0, sh.plan.op || {}),
-      k = el.dataset.k,
-      lim = { slotMin: [1, 120], per: [1, 8], courts: [1, 40], gap: [0, 30] };
-    if (k === "on") op.on = el.checked;
-    else if (k === "start") op.start = el.value || "08:30";
-    else if (lim[k]) op[k] = Math.max(lim[k][0], Math.min(lim[k][1], parseInt(el.value, 10) || lim[k][0]));
+    const op = Object.assign({}, OP0, sh.plan.op || {});
+    if (fn(op, sh) === false) return;
     sh.plan.op = op;
     App.Store.save(sh);
     ui.tkPlanOpen = true;
-    render();
+    btn && App.keepInPlace ? App.keepInPlace(btn, render) : render();
   };
+  Ch["plan-op"] = (el) =>
+    opSave((op) => {
+      const k = el.dataset.k;
+      if (k === "start") op.start = el.value || "08:30";
+      else if (k === "courts") op.courts = Math.max(1, Math.min(40, parseInt(el.value, 10) || 1));
+      else return false;
+    });
+  // 切り替えボタン
+  A["op-set"] = (btn) =>
+    opSave((op) => {
+      const k = btn.dataset.k,
+        v = btn.dataset.v;
+      if (k === "on") op.on = v === "1";
+      else if (k === "slot") v === "auto" ? (op.auto = true) : ((op.auto = false), (op.slotMin = Math.max(1, Math.min(120, parseInt(v, 10) || 10))));
+      else if (k === "per") op.per = Math.max(1, Math.min(8, parseInt(v, 10) || 1));
+      else if (k === "gap") op.gap = Math.max(0, Math.min(30, parseInt(v, 10) || 0));
+      else if (k === "recv") op.recv = Math.max(0, Math.min(60, parseInt(v, 10) || 0));
+      else if (k === "order" && ["entry", "kana", "lot", "manual"].includes(v)) {
+        // 手で並べるに切り替えたときは、今見えている順から始める
+        if (v === "manual" && op.order !== "manual") op.manual = opOrdered(ui.taikaiId, op).map((u) => u.key);
+        if (v === "lot" && op.order !== "lot") op.seed = (Date.now() % 2147483647) || 1;
+        op.order = v;
+      } else if (k === "sex" && ["all", "split"].includes(v)) op.sex = v;
+      else if (k === "view" && ["grid", "school"].includes(v)) op.view = v;
+      else return false;
+    }, btn);
+  A["op-relot"] = () =>
+    opSave((op) => {
+      op.seed = ((op.seed || 1) * 48271 + Date.now()) % 2147483647 || 1;
+      toast("抽選をやり直しました");
+    });
+  A["op-move"] = (btn) =>
+    opSave((op) => {
+      const keys = opOrdered(ui.taikaiId, op).map((u) => u.key),
+        i = keys.indexOf(btn.dataset.key),
+        j = i + (parseInt(btn.dataset.d, 10) || 0);
+      if (i < 0 || j < 0 || j >= keys.length) return false;
+      [keys[i], keys[j]] = [keys[j], keys[i]];
+      op.manual = keys;
+    }, btn);
   Ch["plan-now"] = (el) => {
     ui.tkPlanNow = el.checked;
     ui.tkPlanOpen = true;
@@ -606,7 +777,7 @@
       only = (btn && btn.dataset && btn.dataset.only) || "";
     const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, (sh && sh.plan) || {});
     const op = opOf(sh),
-      opl = op.on && only !== "plan" ? opPlan(ui.taikaiId, op) : null;
+      opl = op.on && only !== "plan" && sh ? opPlan(ui.taikaiId, op, sh) : null;
     const re = !!ui.tkPlanNow && delayOf(ui.taikaiId, o) != null;
     const pl = only === "op" ? [] : planOf(ui.taikaiId, re ? Object.assign({}, o, { now: Date.now() }) : o).sort((a, b) => a.start - b.start || a.court - b.court);
     if (!pl.length && !(opl && opl.rows.length)) return toast(only === "op" ? "公式練習の割り当てがまだありません" : "まだ試合の予定がありません");
@@ -616,7 +787,7 @@
       const d = side ? it.dr : it.dl;
       return d ? `${esc(no(d))}の勝者` : "未定";
     };
-    const opPart = opl && opl.rows.length ? `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} 公式練習</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${hm(opl.rows[0].start)}〜${hm(opl.end)} · 1枠 ${op.slotMin}分 · 1コート ${op.per}校</p>${opTable(opl, true)}</div>` : "";
+    const opPart = opl && opl.rows.length ? `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} 公式練習</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${hm(opl.rows[0].start)}〜${hm(opl.end)} · 1枠 ${opl.slotMin}分 · 1コート ${op.per}校${op.gap ? ` · 入れ替え ${op.gap}分` : ""}</p>${opGrid(opl, true)}<h2 class="op-ph2">学校ごとの時間とコート</h2>${opBySchool(opl, false)}</div>` : "";
     const planPart = pl.length
       ? `<div class="pp tk-print${opPart ? " pp-break-before" : ""}"><h1 class="tk-ph1">${esc(t.name)} タイムテーブル(目安)</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${re ? `残りの試合(${hm(Date.now())}に組み直し)` : `開始 ${esc(o.start)}`} · コート ${o.courts}面 · 1試合 ${o.matchMin}分</p><table class="tk-pt"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
           .map((it, i, arr) => `${pl.lunch && it.start >= pl.lunch[1] && (i === 0 || arr[i - 1].start < pl.lunch[1]) ? `<tr class="plan-lunch"><td>${hm(pl.lunch[0])}</td><td colspan="4">昼休み(${hm(pl.lunch[0])}〜${hm(pl.lunch[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
