@@ -7016,6 +7016,7 @@ ruby.nm rt {
 .next-box b { overflow-wrap: anywhere; }
 .next-eta { font-size: 1.25rem; font-weight: 900; color: var(--accent); }
 .next-box small { font-size: 0.75rem; }
+.sh-hint { margin: 0; padding: 0 4px; font-size: 0.85rem; }
 .eta-chip { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; color: var(--accent); background: var(--accent-soft); white-space: nowrap; }
 .sh-page .pm-num .eta-chip { margin-top: 0; }
 /* PC(マウス・広い画面)は表示を110%に。印刷・スマホ・タブレットは変えない */

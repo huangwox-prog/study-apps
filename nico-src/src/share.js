@@ -161,6 +161,7 @@
       S.data = data;
       S.code = code;
       S.err = "";
+      meLoad(code);
       try {
         sessionStorage.setItem("sumatch-code", code);
         /* 開き直しても同じ試合に入れるよう、URL にコードを付ける */
@@ -267,9 +268,15 @@
       const now = Date.now();
       const kids = [...new Set(ms.map((m) => m.e))];
       const plan = App.tkPlanShare(d, kids, ms.map((m) => ({ e: m.e, k: m.key, done: !!m.o.winner, live: !!m.live, court: m.court })), now);
+      /* 前に待っている試合の数: 同じ会場で、始まりの目安がこの試合より早い試合(まだ決まっていない次の回の試合も入る) */
+      const vOf = (p) => (typeof p.court === "string" ? p.court.replace(/ \d+$/, "") : "");
+      const ps = [...plan.values()].filter((p) => p.start != null);
       ms.forEach((m) => {
         const p = !m.o.winner && !m.live && plan.get(m.e.id + "|" + m.key);
-        if (p && p.start != null) (m.etaAt = p.start), (m.eta = Core.etaText(Math.max(0, Math.round((p.start - now) / 60000)), p.start));
+        if (!p || p.start == null) return;
+        const ahead = ps.filter((x) => x !== p && x.start < p.start && vOf(x) === vOf(p)).length;
+        m.etaAt = p.start;
+        m.eta = `${ahead ? `前にあと${ahead}試合 · ` : ""}${Core.etaText(Math.max(0, Math.round((p.start - now) / 60000)), p.start)}`;
       });
     } catch (x) {}
   }
@@ -332,7 +339,7 @@
       body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + list.map((m) => tkRow(m, q)).join("");
     }
     return `<section class="card stack tks"><div><span class="kicker">大会</span><h2 style="margin:2px 0 0">${esc(d.name || "")}</h2><span class="faint">${esc(d.date || "")}${d.venue ? ` · ${esc(d.venue)}` : ""}</span></div>
-      <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>
+      <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>${!q && ms.some((m) => m.eta) ? `<p class="faint sh-hint">自分の名前を入れると、次の試合が何分後か上に大きく出ます。</p>` : ""}
       ${tkLiveHTML(ms)}${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
   }
   function bindTaikai(root) {
@@ -361,9 +368,32 @@
         draw();
       });
   }
+  /* 名前で探した名前を、この端末にコードごとに覚える(開き直しても「次の試合」がすぐ出るように)。消したら忘れる。コーチの画面では覚えない */
+  const meKey = (code) => "nico-me:" + code;
+  function meSave() {
+    if (!S.data || S.coach || !S.code) return;
+    const v = String((S.data.kind === "taikai" ? S.tkQ : S.q) || "").trim().slice(0, 40);
+    try {
+      if (v) localStorage.setItem(meKey(S.code), v);
+      else localStorage.removeItem(meKey(S.code));
+    } catch (x) {}
+  }
+  function meLoad(code) {
+    if (S.meFor === code) return;
+    S.meFor = code;
+    if (S.coach || S.q || S.tkQ) return;
+    let v = "";
+    try {
+      v = localStorage.getItem(meKey(code)) || "";
+    } catch (x) {}
+    if (!v) return;
+    if (S.data && S.data.kind === "taikai") (S.tkQ = v), (S.tkCat = "me");
+    else S.q = v;
+  }
   function drawNow(onlyList, into) {
     const root = into || app();
     if (!root) return;
+    meSave();
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
     const top = `<div class="sh-top"><button class="lockup sh-logo" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(72) : "<span>にこシステム</span>"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<button class="link-btn" data-sh="home">はじめの画面へ</button></div>`;
     if (!S.data) {
@@ -539,7 +569,7 @@
             ? sheet()
             : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
           : rounds
-          ? nextBox() + liveBox() + rounds
+          ? (!qn && !S.coach && eta && eta.wait.size ? `<p class="faint sh-hint">自分の名前を入れると、次の試合${eta.courts ? "が何分後か" : "までの試合の数が"}上に大きく出ます。</p>` : "") + nextBox() + liveBox() + rounds
           : `<section class="card"><p class="sh-none">${rs.length && (q || skOn) ? notFound() : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
       }</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}
