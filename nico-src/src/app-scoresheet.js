@@ -66,21 +66,22 @@
     const field = (l, v, cls = "") => `<div class="ss-f ${cls}"><span>${l}:</span><b>${v ? esc(v) : ""}</b></div>`;
     const ev_ = (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス");
     const rule = `${e.points}点${e.noDeuce ? "・延長なし" : ""}${games === 3 ? "・3ゲーム" : "・1ゲーム"}`;
-    const no = [m.round || "", m.no ? `第${m.no}試合` : ""].filter(Boolean).join(" ");
     const sides = [A_, B_].map((n, i) => (n.some((x) => x) ? n : [(i ? m.B : m.A).school || ""]));
+    // 見出しの帯: 左に用紙の名前、右に試合番号・コート番号の箱(12/24 にこシステムの形に。協会の用紙と見た目を分ける)
+    const box = (l, v) => `<div class="ss-box"><span>${l}</span><b>${v ? esc(v) : ""}</b></div>`;
     return `<section class="ss-page">
-      <div class="ss-title">審判用紙(スコアシート)</div>
+      <div class="ss-head"><div class="ss-title">審判用紙<small>スコアシート</small></div><div class="ss-boxes">${box("試合番号", m.no ? `第${m.no}試合` : "")}${box("コート", m.court || "")}</div></div>
       <div class="ss-top">
-        <div class="ss-fields">${field("期日", jpDate(e.date))}${field("大会名", t ? t.name : e.name)}${field("場所", t ? t.venue || "" : "")}</div>
+        <div class="ss-fields">${field("大会名", t ? t.name : e.name)}${field("期日", jpDate(e.date))}${field("場所", t ? t.venue || "" : "")}</div>
         <table class="ss-vs"><colgroup><col class="ss-clr"><col class="ss-cname"><col class="ss-cscore"><col class="ss-cname"><col class="ss-clr"></colgroup><tbody>
           <tr class="ss-vh"><th colspan="2">選手名・所属</th><th>スコア</th><th colspan="2">選手名・所属</th></tr>
           <tr class="ss-v1">${lr(2)}<td class="ss-pn">${esc(LA[0])}</td>${scores}<td class="ss-pn">${esc(LB[0])}</td>${lr(2)}</tr>
           <tr class="ss-v2"><td class="ss-pn">${esc(LA[1])}</td><td class="ss-pn">${esc(LB[1])}</td></tr>
         </tbody></table>
-        <div class="ss-fields">${field("種目", `${ev_}(${rule})`)}${field("試合番号", no, "ss-big")}${field("コート番号", m.court || "", "ss-big")}</div>
+        <div class="ss-fields">${field("種目", ev_)}${field("試合形式", rule)}${field("回戦", m.round || "")}</div>
       </div>
       ${Array.from({ length: games }, (_, g) => gameGrid(sides, g)).join("")}
-      <div class="ss-sign">${field("勝者署名", "")}${field("主審署名", "")}<div class="ss-f"><span>コール時間</span><b class="ss-time">:</b></div></div>
+      <table class="ss-sign"><tbody><tr><th>コール</th><td class="ss-time">:</td><th>開始</th><td class="ss-time">:</td><th>終了</th><td class="ss-time">:</td><th>主審署名</th><td></td><th>勝者署名</th><td></td></tr></tbody></table>
       <div class="ss-made">にこシステムで作成</div>
     </section>`;
   }

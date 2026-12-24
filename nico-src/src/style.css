@@ -6792,7 +6792,14 @@ ruby.nm rt {
 .ss-page { page: ss; break-after: page; page-break-after: always; width: 279mm; height: 192mm; overflow: hidden; position: relative; font-size: 10pt; color: #000; background: #fff; box-sizing: border-box; }
 .ss-page:last-child { break-after: auto; page-break-after: auto; }
 .ss-page table { border-collapse: collapse; }
-.ss-title { position: relative; text-align: center; font-size: 15pt; font-weight: 700; letter-spacing: 0.2em; margin: 1mm 0 3mm; }
+/* 見出しの帯: 左に用紙の名前、右に試合番号・コートの箱 */
+.ss-head { display: flex; align-items: stretch; justify-content: space-between; gap: 6mm; border-bottom: 2px solid #000; padding-bottom: 1.5mm; margin: 0 0 3mm; }
+.ss-title { display: flex; align-items: baseline; gap: 3mm; font-size: 15pt; font-weight: 700; letter-spacing: 0.15em; align-self: flex-end; }
+.ss-title small { font-size: 9pt; font-weight: 400; letter-spacing: 0.1em; }
+.ss-boxes { display: flex; gap: 3mm; }
+.ss-box { display: grid; grid-template-rows: auto 1fr; min-width: 30mm; border: 1.5px solid #000; }
+.ss-box span { font-size: 7.5pt; padding: 0.4mm 1.5mm; border-bottom: 1px solid #000; }
+.ss-box b { font-size: 14pt; text-align: center; padding: 0.5mm 2mm; min-height: 7mm; line-height: 7mm; white-space: nowrap; }
 /* 上の段: 左右の記入欄 + まん中の選手名・スコア */
 .ss-top { display: grid; grid-template-columns: 1fr 166mm 1fr; gap: 6mm; align-items: start; margin-bottom: 3.5mm; }
 .ss-fields { display: flex; flex-direction: column; gap: 2.4mm; padding-top: 1mm; }
@@ -6827,9 +6834,11 @@ ruby.nm rt {
 .ss-grid th.ss-gn { font-size: 8.5pt; text-align: left; padding: 0 1mm; overflow: hidden; white-space: nowrap; font-weight: 700; line-height: 1.15; }
 .ss-grid th.ss-gn span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .ss-grid.ss-cont { width: 239mm; margin-left: 40mm; border-top-width: 2px; }
-/* 下の署名欄 */
-.ss-sign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14mm; margin: 6mm 4mm 0; }
-.ss-sign .ss-f b.ss-time { text-align: left; padding-left: 8mm; font-weight: 400; }
+/* 下の欄: 時刻3つと署名2つを1本の枠に */
+.ss-sign { width: 279mm; table-layout: fixed; border: 2px solid #000; margin-top: 5mm; }
+.ss-sign th, .ss-sign td { border: 1px solid #000; height: 9mm; }
+.ss-sign th { width: 14mm; font-size: 8pt; font-weight: 400; background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ss-sign td.ss-time { width: 18mm; text-align: center; }
 .ss-made { position: absolute; right: 0; bottom: 0; font-size: 7pt; color: #666; }
 .tk-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.88rem; margin: 0 0 10px; color: var(--text-secondary); }
 .tk-crumb .link-btn { font-weight: 650; }
