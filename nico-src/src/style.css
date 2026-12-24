@@ -7505,3 +7505,19 @@ html body .tkp-row {
     display: none;
   }
 }
+/* スマホ(試合を作っている画面): 上のバーが3〜4段になって画面の4分の1をふさいでいたので、2段にまとめる。
+   1段目: ロゴとボタン(記号だけ)、2段目: 試用期間の印と試合の切りかえ */
+@media (max-width: 640px) {
+  .nav.is-event { --nb: 36px; gap: 6px 8px; padding-top: 5px; padding-bottom: 6px; min-height: 0; flex-wrap: wrap; }
+  .nav.is-event .lockup svg { height: 24px !important; width: auto; }
+  .nav.is-event .trial-badge { order: 8; font-size: 0.7rem; padding: 2px 8px; margin-left: 0; flex: none; }
+  .nav.is-event #ev-switch { order: 9; flex: 1 1 0; min-width: 0; width: auto; max-width: none; height: 36px; }
+  .nav.is-event .nav-right { flex-wrap: nowrap; gap: 5px; max-width: none; min-width: 0; }
+  .nav.is-event .nav-right .ts, .nav.is-event .nav-right .tt, .nav.is-event .acct-nick { display: none; }
+  .nav.is-event .nav-right .theme-btn, .nav.is-event .nav-right .report-btn { padding: 0; width: var(--nb); gap: 0; }
+  .nav.is-event .nav-right .acct { width: var(--nb); padding: 0; gap: 0; }
+  .nav.is-event .nav-right .acct > span:not(.acct-ic) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav.is-event .save-state { font-size: 0; gap: 0; }
+  /* トーナメントの「相手が決まると入れられます」が1文字ずつ縦に並ぶのを防ぐ */
+  .bm-row.bwait > .faint { grid-column: 2; font-size: 0.78rem; }
+}
