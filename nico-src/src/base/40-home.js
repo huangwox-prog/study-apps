@@ -35,7 +35,7 @@
     }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
     ${left ? makeGrid : ""}
     ${left ? welcomeHTML() : ""}
-    <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button></div>${GUEST_LIMITS ? `<span>(見本は人の追加${GUEST_ADDS}人まで)</span>` : ""}</div>
+    <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button><button class="link-btn" data-action="sample-taikai" data-blank="1">同じ大会・結果なし(点数を自分で入れて試す)</button></div>${GUEST_LIMITS ? `<span>(見本は人の追加${GUEST_ADDS}人まで)</span>` : ""}</div>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(mine)}</div></section>` : ""}
     ${
@@ -51,7 +51,7 @@
     return `${moveNoticeHTML()}<div class="home-head"><h2 class="home-title">何を作りますか？</h2></div>
     ${makeGrid}
     ${welcomeHTML()}
-    <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button></div></div>
+    <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button><button class="link-btn" data-action="sample-taikai" data-blank="1">同じ大会・結果なし(点数を自分で入れて試す)</button></div></div>
     ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}

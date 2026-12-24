@@ -297,10 +297,11 @@
       App.Store.save(x);
     });
   };
-  /* 見本の大会運営(結果入り): 男子シングルス(トーナメント・シード)、女子ダブルス(予選リーグ)、男子団体(1複2単) */
-  function makeTaikaiSample() {
+  /* 見本の大会運営(結果入り): 男子シングルス(トーナメント・シード)、女子ダブルス(予選リーグ)、男子団体(1複2単)
+     blank のときは、同じ名簿と組み合わせで結果だけ入れない(点数入力から決勝トーナメント・結果一覧までを自分で試す用。団体戦のオーダーも空) */
+  function makeTaikaiSample(blank) {
     const tid = uid(),
-      tname = "見本 新人戦 地区予選",
+      tname = blank ? "見本 新人戦 地区予選(試し入力用)" : "見本 新人戦 地区予選",
       venue = "中央総合体育館",
       date = Core.today(),
       evs = App.events(),
@@ -334,7 +335,7 @@
       return m;
     };
     const lv = pm(ms);
-    for (let k = 0; k < 200; k++) {
+    for (let k = 0; k < (blank ? 0 : 200); k++) {
       const st = Core.bracketState(ms);
       const n = Core.bracketMatches(st).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
       if (!n) break;
@@ -351,7 +352,7 @@
     wd.leagues = [0, 1, 2, 3].map((g) => ({ ids: [0, 1, 2, 3].map((k) => "wp" + (k % 2 ? 4 * k + 3 - g : 4 * k + g)) }));
     const lvp = {};
     wd.pairs.forEach((p) => (lvp[p.id] = p.level));
-    wd.leagues.forEach((l) => {
+    if (!blank) wd.leagues.forEach((l) => {
       for (let i = 0; i < l.ids.length; i++)
         for (let j = i + 1; j < l.ids.length; j++) {
           const [a, b] = [l.ids[i], l.ids[j]],
@@ -368,7 +369,7 @@
     SCH.concat(["若松", "千歳"]).forEach((sc, i) => [0, 1, 2, 3, 4].forEach((k) => mt.players.push({ id: `mt${i}_${k}`, name: `${FAM[(i * 4 + k) % 16]} ${GIV[(i * 3 + k + 5) % 16]}`, kana: "", school: sc, level: Math.max(1, 5 - Math.floor(i / 2) - (k > 2 ? 1 : 0)), grade: 4 + (k % 2) })));
     Core.buildBracket(mt);
     const lvT = (t) => t.members.reduce((a, id) => a + (mt.players.find((p) => p.id === id) || { level: 3 }).level, 0);
-    for (let k = 0; k < 50; k++) {
+    for (let k = 0; k < (blank ? 0 : 50); k++) {
       const n = Core.bracketMatches(Core.bracketState(mt)).find((x) => !(x.o && x.o.winner) && x.a && x.a !== "?" && x.b && x.b !== "?");
       if (!n) break;
       const emt = Core.entryMap(mt),
@@ -744,7 +745,7 @@
       ui.tkPE = null;
       render();
     },
-    "sample-taikai": () => makeTaikaiSample(),
+    "sample-taikai": (b) => makeTaikaiSample(!!(b && b.dataset.blank)),
     // 当日いちばん使う「試合の進行」は下の方にあるので、上から1回で行けるように
     "tk-jump-run": () => {
       const el = document.querySelector(".run");
