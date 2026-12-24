@@ -1,4 +1,23 @@
   // ---- src/base/82-changes.js: 入力を変えたとき(App.Ch)。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
+  /* 点数が入ったあとにゲーム数・点数を変えると、勝ち負けが変わったり「終わっていない」扱いに戻ったりする(点数は消えない)。
+     黙って結果が消えたように見えないよう、変わる試合があるときだけ確かめる(12/24 本物のChromeでのバグチェック) */
+  const winSig = (e) => {
+    const out = [];
+    try {
+      if (e.practice && e.practice.rounds) e.practice.rounds.forEach((r) => r.matches.forEach((m) => out.push(Core.pOutcome(e, m).winner || "")));
+      else if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => out.push((n.o && n.o.winner) || ""));
+      else if (e.mode === "league") (e.leagues || []).forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => out.push(Core.outcome(e, a, b).winner || ""))));
+    } catch (x) {
+      return [];
+    }
+    return out;
+  };
+  const okWinChange = (e, before) => {
+    const after = winSig(e);
+    let n = 0;
+    for (let i = 0; i < Math.max(before.length, after.length); i++) if ((before[i] || "") !== (after[i] || "")) n++;
+    return !n || askOk(`点数が入っている試合のうち ${n}試合の勝ち負けが変わります(終わっていない扱いに戻る試合もあります)。入れた点数は消えないので、元の設定に戻せば元どおりです。変えますか？`);
+  };
   Object.assign(Ch, {
     "ev-name": (t) => {
       const e = ev();
@@ -12,15 +31,31 @@
       render();
     },
     "ev-games": (t) => {
-      ev().games = Number(t.value) === 3 ? 3 : 1;
+      const e = ev(),
+        old = e.games;
+      const sig = winSig(e);
+      e.games = Number(t.value) === 3 ? 3 : 1;
+      if (!okWinChange(e, sig)) {
+        e.games = old;
+        return render();
+      }
       commit();
       render();
     },
     "ev-points": (t) => {
       // 「15n」= 15点で延長なし(14オールでも15点目で決まる)。ローカルルールの大会用
-      ev().points = parseInt(t.value, 10) || 21;
-      if (/n$/.test(t.value)) ev().noDeuce = true;
-      else delete ev().noDeuce;
+      const e = ev(),
+        old = { points: e.points, noDeuce: e.noDeuce };
+      const sig = winSig(e);
+      e.points = parseInt(t.value, 10) || 21;
+      if (/n$/.test(t.value)) e.noDeuce = true;
+      else delete e.noDeuce;
+      if (!okWinChange(e, sig)) {
+        e.points = old.points;
+        if (old.noDeuce) e.noDeuce = old.noDeuce;
+        else delete e.noDeuce;
+        return render();
+      }
       commit();
       render();
     },
