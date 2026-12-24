@@ -55,7 +55,7 @@
     if (typeof window.qrcode !== "function") return "";
     try {
       const q = window.qrcode(0, "M");
-      q.addData(url || joinUrl(c));
+      q.addData((url || joinUrl(c)) + "&from=qr"); // &from=qr: QRから来たことを数えるため(src/count.js)。開いたあとの動きは変わらない
       q.make();
       return q.createSvgTag({ cellSize: 6, margin: 4, scalable: true, alt: "参加用のQRコード" });
     } catch (x) {

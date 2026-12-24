@@ -29,6 +29,8 @@ if (!process.argv.includes("--no-min")) {
 }
 const mini = (code, loader) => (esb ? esb.transformSync(code, { loader, minify: true, target: loader === "css" ? ["safari15", "chrome100"] : "es2020", charset: "utf8", legalComments: "none" }).code.trim() : code);
 const J = (...xs) => xs.join("\n");
+// 訪問者数(src/count.js)は head.html の COUNT の印のところに入れる
+const HEAD = head.replace("/*COUNT*/", () => mini(rd("count.js"), "js"));
 const CSS = mini(css, "css"),
   CORE = mini(core, "js"),
   CLOUD = mini(J(cloud, share, refp, enp, odp), "js"),
@@ -39,7 +41,7 @@ const CSS = mini(css, "css"),
 const page = (withCloud) => `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-${head}
+${HEAD}
 <style>
 ${CSS}
 </style></head>
@@ -83,7 +85,7 @@ if (isRoot) {
    データがある人は前のアドレスのまま開き、はじめの画面の「新しいアドレスへ移る」で運ぶ(src/base/40-home.js)
    学校用の入口(2026-12-22): ?school=1 を付けて開いた端末は nico-stay を覚え、新しいアドレスへ移らない。
    学校のフィルターが新しいアドレスを止めるとき用。window.NICO_STAY が立つ */
-const GATE = `<script>/* 前のアドレス用: 運ぶものがなければ新しいアドレスへ(?code= や #access_token もそのまま渡す) */(function(){try{var s=localStorage;if(/[?&]school=1(&|$)/.test(location.search))s.setItem("nico-stay","1");if(s.getItem("nico-stay")==="1"){window.NICO_STAY=true;return}if(s.getItem("nico-moved")!=="1"){var d=JSON.parse(s.getItem("arca-league-v1")||"{}")||{};for(var k in d)if(d[k]&&!d[k].guestSample)return;var r=JSON.parse(s.getItem("arca-league-v1#roster")||"null");if(r&&r.players&&r.players.length)return;for(var i=0;i<s.length;i++)if(/^sb-[a-z0-9]+-auth-token$/.test(s.key(i)))return}}catch(e){return}location.replace("https://nico-system.com/"+location.search+location.hash)})();</script>`;
+const GATE = `<script>/* 前のアドレス用: 運ぶものがなければ新しいアドレスへ(?code= や #access_token もそのまま渡す) */(function(){try{var s=localStorage;if(/[?&]school=1(&|$)/.test(location.search))s.setItem("nico-stay","1");if(s.getItem("nico-stay")==="1"){window.NICO_STAY=true;return}if(s.getItem("nico-moved")!=="1"){var d=JSON.parse(s.getItem("arca-league-v1")||"{}")||{};for(var k in d)if(d[k]&&!d[k].guestSample)return;var r=JSON.parse(s.getItem("arca-league-v1#roster")||"null");if(r&&r.players&&r.players.length)return;for(var i=0;i<s.length;i++)if(/^sb-[a-z0-9]+-auth-token$/.test(s.key(i)))return}}catch(e){return}window.NICO_LEAVING=1;location.replace("https://nico-system.com/"+location.search+location.hash)})();</script>`;
 const oldHtml = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + GATE);
 writeFileSync(target, isRoot ? oldHtml : html);
 console.log("built " + Buffer.byteLength(html) + " bytes -> " + target);

@@ -23,7 +23,7 @@
     if (typeof window.qrcode !== "function") return "";
     try {
       const q = window.qrcode(0, "M");
-      q.addData(url);
+      q.addData(url + (url.indexOf("?") > -1 ? "&" : "?") + "from=qr"); // QRから来たことを数えるため(src/count.js)
       q.make();
       return q.createSvgTag({ cellSize: cell || 4, margin: 2, scalable: true, alt: "QRコード" });
     } catch (x) {

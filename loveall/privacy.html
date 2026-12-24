@@ -7,7 +7,7 @@
 <meta name="description" content="にこシステム（バドミントンの対戦表を自動で作るWebアプリ）のプライバシーポリシーです。">
 <link rel="canonical" href="https://huangwox-prog.github.io/study-apps/loveall/privacy.html">
 <link rel="stylesheet" href="legal.css">
-<script>/* 訪問者数(GoatCounter)。公開ページのときだけ。URLの ?code= などは送らない */if(location.hostname==="huangwox-prog.github.io"){window.goatcounter={path:function(){return location.pathname}};var g=document.createElement("script");g.async=true;g.dataset.goatcounter="https://nico-system.goatcounter.com/count";g.src="https://gc.zgo.at/count.js";document.head.appendChild(g);}</script>
+<script>/* 訪問者数(nico-src/src/count.js と同じもの。コードなどURLの ? 以降は送らない) */(function(){try{var c=location.hostname;if(c!=="nico-system.com"&&c!=="huangwox-prog.github.io"||navigator.webdriver)return;var m="https://wcpksigsukcpljazeomp.supabase.co",p="sb_publishable_L9oVlsQcfcsvBp7u6igWlw_-dNfnobY",v="https://nico-system.goatcounter.com/count",u=["体験-開始","体験-完了"],a=new URLSearchParams(location.search),e=navigator.userAgent||"",h=location.pathname.replace(/index\.html$/,""),w=/\/loveall\//.test(h),n=w?"紹介ページ":a.has("code")||location.hash==="#join"?"選手":a.has("ref")?"審判":a.has("entry")?"Web申込":a.has("order")?"監督オーダー":a.has("coach")?"顧問・コーチ招待":"先生",y=/iPad/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"iPad":/iPhone|iPod/.test(e)?"iPhone":/Android/.test(e)?"Android":/Windows/.test(e)?"Windows":/Macintosh/.test(e)?"Mac":"ほか",d=/\bLine\//i.test(e),f=!1;try{f=navigator.standalone===!0||matchMedia("(display-mode: standalone)").matches}catch{}var b=d?"LINE":f?"ホーム画面":/Edg(e|A|iOS)?\//.test(e)?"Edge":/CriOS|Chrome\//.test(e)?"Chrome":/Safari\//.test(e)?"Safari":"ほか",o="";try{o=document.referrer?new URL(document.referrer).hostname:""}catch{}var i=a.get("from")==="qr"?"QR":d?"LINE":o===""?"直接":o===c?"サイト内":/(^|\.)(google|yahoo|bing|duckduckgo)\./.test(o)?"検索":/(^|\.)huangwox-prog\.github\.io$|(^|\.)nico-system\.com$/.test(o)?"前のアドレス":/(^|\.)line\.me$/.test(o)?"LINE":"ほかのサイト";if(window.NICO_LEAVING)return;var l=function(t,r){var P=r?t:h+(n==="先生"||n==="紹介ページ"?"":n),s={p:P,t:r?t:n,e:r?"true":"false",s:String(screen.width||0),b:"0",rnd:Math.random().toString(36).slice(2,8)};r||(i==="QR"||i==="LINE"?s.q="?ref="+i:i!=="直接"&&i!=="サイト内"&&(s.r="https://"+o+"/"));var g=new Image;g.referrerPolicy="no-referrer",g.src=v+"?"+new URLSearchParams(s).toString(),window.fetch&&fetch(m+"/rest/v1/rpc/count_visit",{method:"POST",referrerPolicy:"no-referrer",headers:{apikey:p,"Content-Type":"application/json"},body:JSON.stringify({p_page:r?t:n,p_src:r?"":i,p_dev:y,p_br:b})}).catch(function(){})};window.nicoCount=function(t){try{u.indexOf(t)>-1&&l(t,!0)}catch{}},l(null,!1)}catch{}})();</script>
 </head>
 <body>
 <header class="top">
@@ -16,7 +16,7 @@
 </header>
 <main>
   <h1>プライバシーポリシー</h1>
-  <p class="date">制定日：2026年11月28日／改定日：2026年12月7日</p>
+  <p class="date">制定日：2026年11月28日／改定日：2026年12月24日</p>
 
   <p>にこシステム運営（以下「運営者」）は、Webアプリ「にこシステム」（以下「本サービス」）で扱う個人情報を、個人情報の保護に関する法律その他の法令を守って、次のとおり取り扱います。</p>
 
@@ -30,7 +30,7 @@
     <li><b>お問い合わせの内容</b>：メールでお問い合わせいただいたときの、メールアドレスと内容。</li>
     <li><b>端末の中の保存</b>：本サービスは、動きを速くするためと、通信できないときに備えて、入力された内容の控えを、お使いのブラウザの中（localStorage）にも保存します。「ログインせずに使う」でお使いの場合、入力した内容はその端末の中だけに保存され、運営者には送られません。</li>
   </ol>
-  <p>本サービスには、広告は入っていません。ページの訪問者数を知るために、アクセス解析サービス「GoatCounter」を使っています。送られるのは、開いたページの場所（URLのうち、試合コードなどを除いた部分）、どこから来たか、画面の大きさ、ブラウザの種類、おおまかな地域です。Cookieは使わず、名前・メールアドレス・入力したデータは送りません。</p>
+  <p>本サービスには、広告は入っていません。ページの訪問者数を知るために、アクセス解析サービス「GoatCounter」と、下の「4」の Supabase に、次のことだけを送っています：開いた画面の種類（先生用・選手用・審判用など）、どこから来たか（検索・QRコード・LINEなど）、端末とブラウザの種類、画面の幅。GoatCounter は、このほかにおおまかな地域を記録します。URLの「?」より後ろ（試合コード・審判コードなど）、名前・メールアドレス・入力したデータは送りません。Cookieは使いません。</p>
 
   <h2>3. 利用する目的</h2>
   <ol>
@@ -48,10 +48,11 @@
     <li><b>Supabase</b>（Supabase, Inc.、米国）：ログインとデータの保存。データは日本（東京）のサーバーに保存されます。</li>
     <li><b>Google（Gmail）</b>（Google LLC、米国）：登録の確認メールとパスワード再設定メールの送信。</li>
     <li><b>GitHub Pages</b>（GitHub, Inc.、米国）：本サービスの画面の配信。</li>
+    <li><b>GoatCounter</b>（オランダ）：訪問者数の集計（上の「2」に書いたものだけ）。</li>
     <li><b>jsDelivr</b>：ログインに使う部品の配信。</li>
     <li><b>Stripe</b>（Stripe, Inc.、米国）：有料プランを始めたあとの、クレジットカードでの支払い。カード番号は Stripe が直接受け取り、運営者には届きません。</li>
   </ul>
-  <p>これらの会社は米国の会社です。米国の個人情報の保護の制度は、個人情報保護委員会のWebサイト（「外国における個人情報の保護に関する制度等の調査」）で確認できます。</p>
+  <p>GoatCounter のほかは、米国の会社です。米国の個人情報の保護の制度は、個人情報保護委員会のWebサイト（「外国における個人情報の保護に関する制度等の調査」）で確認できます。</p>
 
   <h2>5. 第三者への提供</h2>
   <p>運営者は、次の場合を除いて、個人情報を第三者に提供しません。</p>
