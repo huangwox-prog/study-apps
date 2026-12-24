@@ -485,3 +485,8 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
   - サーバーの ref_score は cut を見ていない(古い審判の画面から送られると点数は入る。勝ちになるのはゲームが終わった点数のときだけ)。直すなら DB 変更(しだOKが要る)。
 - 学校ランク: 団体戦では選手1人ずつのランクの欄を出さない(貼り付けたランクも使わない)。チームの欄の「学校ランク」(1〜5、未設定は3、e.teamLv)がリーグ分け・トーナメントの組み合わせ・シードの並びに使われる。e.teamLvV = 2 が新しい形。前の版のデータは読み込み時に、選手のランクから決まっていた値(3以外)を学校ランクとして残す。ランクを隠す(hideRk)ときは学校ランクも出さない。
 - 顧問・コーチ用のURL(`coachUrl`)に `&openExternalBrowser=1`。LINEで送られたURLを押すと、LINEの中ではなく Safari・Chrome で開く(LINEの中では印刷・PDFができず、ログインも残らない。「招待された側がスマホでPDFにできない」12/21)。選手用URLはそのまま(LINEの中で開いたら、PDFのときだけ案内が出る)。
+
+## 顧問・コーチ招待の直し(2026-12-24)
+- 新規登録: 確認メールのリンク(emailRedirectTo)に ?coach=CODE を付ける(cloud.js coachQ)。?coach= で開いたら sessionStorage と localStorage(nico-coach-pend、2日)に控え、ログイン後の参加画面にコード入りで出す(app-share.js pendGet/pendClear)。
+- 大会: 実施種目の欄の上に参加している顧問・コーチの一覧(membersHTML を入れ物でも)。主催は × で外せる(入れ物から外すと種目からも外れる)。一覧のカードと大会の画面に「共同開催・主催 ○○」/「顧問・コーチ N人が参加」。
+- DB sql/coach-fix-1224.sql: coach_events が大会の入れ物も返す(大会の閲覧用コードは作らない)。coach_join のまちがい回数は 'u:'+uid 10回/10分・'c:'+IP 50回/10分(選手用・審判用の IP の回数とは別)。戻し: /mnt/project-files/nico-coach-fix/backup-rollback.sql
