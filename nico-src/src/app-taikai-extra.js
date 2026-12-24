@@ -310,7 +310,7 @@
         const st = Core.bracketState(e),
           byMid = new Map();
         const nodes = [...st.rounds.flat().filter((n) => n.real), ...(st.extra || []), ...(st.third ? [st.third] : [])];
-        nodes.forEach((n) => byMid.set(n, { e, key: "b:" + n.mid, num: n.num, label: n.label, dur, rest, n, people: [...ppl(n.a), ...ppl(n.b)], order: n.r * 1000 + n.num, A: em[n.a], B: em[n.b] }));
+        nodes.forEach((n) => byMid.set(n, { e, key: "b:" + n.mid, num: n.num, label: n.label, dur, rest, n, people: [...ppl(n.a), ...ppl(n.b)], order: n.r * 1000 + n.num, A: em[n.a], B: em[n.b], wo: !!(n.o && n.o.wo && !n.o.ret) }));
         byMid.forEach((it) => {
           it.dl = byMid.get(it.n.L);
           it.dr = byMid.get(it.n.R);
@@ -323,7 +323,8 @@
           Core.roundRobin(l.ids).forEach((r, ri) =>
             r.pairs.forEach(([a, b]) => {
               c++;
-              items.push({ e, key: "l:" + Core.keyOf(a, b), num: `${Core.letter(li)}${c}`, label: `${Core.letter(li)}リーグ`, dur, rest, deps: [], people: [...ppl(a), ...ppl(b)], order: (ri + 1) * 1000 + c, A: em[a], B: em[b] });
+              const o = Core.outcome(e, a, b);
+              items.push({ e, key: "l:" + Core.keyOf(a, b), num: `${Core.letter(li)}${c}`, label: `${Core.letter(li)}リーグ`, dur, rest, deps: [], people: [...ppl(a), ...ppl(b)], order: (ri + 1) * 1000 + c, A: em[a], B: em[b], wo: !!(o && o.wo && !o.ret) });
             })
           );
         });
@@ -370,7 +371,26 @@
       });
     }
     let guard = 0;
+    /* 棄権・不戦勝で試合をしない(始まる前に棄権した)試合は、コートも時間も取らない(12/24)。
+       前の回が決まったら、その時刻で終わったことにして、次の回へつなぐ */
+    const skipWo = () => {
+      let moved = true;
+      while (moved) {
+        moved = false;
+        left = left.filter((it) => {
+          if (!it.wo || it.deps.some((d) => !d.end)) return true;
+          it.start = it.end = Math.max(t0, ...it.deps.map((d) => d.end));
+          it.rest = 0;
+          it.state = "wo";
+          moved = true;
+          return false;
+        });
+      }
+    };
+    skipWo();
     while (left.length && guard++ < 5000) {
+      skipWo();
+      if (!left.length) break;
       const ci = free.indexOf(Math.min(...free)),
         T = free[ci];
       if (L0 != null && L1 > L0 && T >= L0 && T < L1) {
