@@ -306,7 +306,7 @@
     !ms.some(hasResult) ||
     App.askOk(
       out
-        ? "この試合には点数が入っています。抜くと、その人の勝ち負けは成績から消えます。抜きますか？"
+        ? "この試合には点数が入っています。抜くと、点数は残りますが、この試合はだれの勝ち負けにも数えなくなります。抜きますか？"
         : "点数が入っている試合です。点数はそのまま残り、勝ち負けは新しく入った人のものになります。変えますか？"
     );
   /* 空き枠に ids(1人か2人)を入れる。入れたら true。点数の入った試合には、自動では入れない */
@@ -575,6 +575,7 @@
           : `<span class="note ${n.lv === "err" ? "err" : n.lv === "dup" ? "dup" : n.lv === "warn" ? "warn" : ""}">${esc(n.t)}</span>`
       )
       .join("");
+    const gapNote = o.gameGap ? `<span class="note warn">前のゲームの点数が入っていないか、終わっていません</span>` : "";
     const cur = `data-m="${m.id}"`;
     const delAsk =
       ui.confirm === `pmdel:${m.id}`
@@ -590,7 +591,7 @@
       : "";
     return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in${Core.ctCls(m.ct)} ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${mi + 1}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${pStHTML(e, o)}</button>
-    ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${notes}</div>` : ""}${delAsk}${inputs}</div>`;
+    ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes || gapNote ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${gapNote}${notes}</div>` : ""}${delAsk}${inputs}</div>`;
   }
   function benchHTML(e, SC, r, ri, iss) {
     const placed = new Set(Core.pPlaced(r)),
@@ -804,7 +805,7 @@
     const day = curDay(e),
       nRound = e.practice.rounds.filter((r) => r.day === day).length + 1,
       dayHead = day > 1 || daysOf(e).length > 1 ? `${day}日目 ` : "";
-    return `<section class="card stack" id="first-round"><div class="card-head" style="margin:0"><div><h2>${dayHead}${nRound}回転目を作る</h2><p class="faint">${e.practice.rounds.length ? "前の回転の設定が入っています。この回転で変えたいところだけ直してください。" : ""}名簿で1人ずつ、ダブルス・シングルス・出場しないのどれかと、ランク1〜5を決めます。ペアは2人にチェックして「この2人をペアにする」を押します。学校がちがっても組めます。</p></div></div>
+    return `<section class="card stack" id="first-round"><div class="card-head" style="margin:0"><div><h2>${dayHead}${nRound}回転目を作る</h2><p class="faint">${e.practice.rounds.length ? "前の回転の設定が入っています。この回転で変えたいところだけ直してください。" : ""}名簿で1人ずつ、ダブルス・シングルス・出場しないのどれか<span class="rk">と、ランク1〜5</span>を決めます。ペアは2人にチェックして「この2人をペアにする」を押します。学校がちがっても組めます。</p></div></div>
     <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>
     ${warn.length ? `<div class="confirm"><b>確認:</b><span>${warn.join(" ")}休みの人は、表の枠の外に出ます。</span></div>` : ""}
     <div class="row"><button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校でペアを自動作成</button><button class="btn btn-secondary btn-sm" data-action="all-single">ペアになっていない人を、全員シングルスに</button><button class="btn btn-ghost btn-sm" data-action="all-out">全員を「出場しない」に戻す</button></div>

@@ -39,7 +39,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(!(await P.$(`#pm-${mid} .qwin`)), "試合カードに「左が勝ち・右が勝ち」は出さない(押すと点数が消えるので)");
   ok(await P.$('.mtable input.court-in[placeholder="コート"]'), "対戦表のコートの欄に「コート」と出る");
   await P.click('[data-action="tab"][data-tab="pstats"]'); await P.waitForTimeout(300);
-  await P.click("main >> text=ダブルスの勝率"); await P.waitForTimeout(200);
+  await P.click(`[data-action="pview"][data-view="doubles"]`); await P.waitForTimeout(200);
   ok(/終わったダブルスの試合は、まだありません/.test(await P.innerText("main")), "成績: まだ終わっていない試合は数えず、そう書く");
   ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
   await br.close(); srv.close(); console.log(ng ? `NG ${ng}` : "ALL OK"); process.exit(ng ? 1 : 0);

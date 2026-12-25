@@ -28,7 +28,7 @@
     e.practice.rounds.forEach((r) =>
       r.matches.forEach((m) => {
         const o = Core.pOutcome(e, m);
-        if (!o.winner) return;
+        if (!o.winner || !Core.pFull(m)) return;
         const k = m.a.length === 2 || m.b.length === 2 ? "d" : "s";
         ["a", "b"].forEach((sd) => m[sd].filter(Boolean).forEach((id) => get(id)[k][o.winner === sd ? "w" : "l"]++));
       })
@@ -163,7 +163,7 @@
       rows
         .map(
           (r) =>
-            `<tr class="sch-row ${SC.cls(r.p.school)}"><td class="num rk-no">${r.no == null ? "—" : r.no}</td><td class="c-name">${opt.print ? `<b>${esc(r.p.name)}</b>` : `<button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button>`}<span class="pschool">${esc(r.p.school)}</span></td>${opt.level ? `<td class="num rk ${k === "level" ? "sorted" : ""}">${r.p.level}</td>` : ""}<td class="num">${r.games}</td>${cell(metric(r, "all"), k === "all")}${cell(r.k.s, k === "s")}${cell(r.k.d, k === "d")}${days.map((d) => cell(metric(r, "d" + d), k === "d" + d)).join("")}</tr>`
+            `<tr class="sch-row ${SC.cls(r.p.school)}"><td class="num rk-no">${r.no == null ? "—" : r.no}</td><td class="c-name">${opt.print ? `<b>${esc(r.p.name)}</b>` : `<button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button>`}<span class="pschool">${esc(r.p.school)}</span></td>${opt.level ? `<td class="num rk ${k === "level" ? "sorted" : ""}">${r.p.level}</td>` : ""}<td class="num">${r.w + r.l}</td>${cell(metric(r, "all"), k === "all")}${cell(r.k.s, k === "s")}${cell(r.k.d, k === "d")}${days.map((d) => cell(metric(r, "d" + d), k === "d" + d)).join("")}</tr>`
         )
         .join("") || `<tr><td colspan="${6 + days.length + (opt.level ? 1 : 0)}" class="faint">見つかりませんでした</td></tr>`
     }</tbody></table></div>`;
@@ -223,7 +223,7 @@
     e.practice.rounds.forEach((r) =>
       r.matches.forEach((m) => {
         const o = Core.pOutcome(e, m);
-        if (!o.winner) return;
+        if (!o.winner || !Core.pFull(m)) return;
         ["a", "b"].forEach((sd) => {
           const ids = m[sd].filter(Boolean);
           if (ids.length !== 2 || !ids.every((id) => pm[id])) return;
@@ -270,7 +270,7 @@
     e.practice.rounds.forEach((r) =>
       r.matches.forEach((m) => {
         const o = Core.pOutcome(e, m);
-        if (!o.winner) return;
+        if (!o.winner || !Core.pFull(m)) return;
         ["a", "b"].forEach((sd) => {
           const ids = m[sd].filter(Boolean);
           if (ids.length !== 2 || !ids.every((id) => pm[id])) return;
@@ -358,7 +358,7 @@
       })
       .join("");
     return `<div class="modal-bg" data-action="pplayer-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${rbp(p)}</h2><p class="faint">${esc(p.school)}<span class="rk"> · ランク ${p.level}</span></p></div><button class="btn btn-ghost btn-sm" data-action="pplayer-close">閉じる</button></div>
-    <div class="row"><span class="chip">${st.games}試合</span><span class="chip chip-ok">${st.w}勝</span><span class="chip">${st.l}敗</span><span class="chip chip-live">勝率 ${st.rate == null ? "—" : st.rate + "%"}</span></div>
+    <div class="row"><span class="chip">${st.games}試合${st.w + st.l !== st.games ? `(終わった ${st.w + st.l})` : ""}</span><span class="chip chip-ok">${st.w}勝</span><span class="chip">${st.l}敗</span><span class="chip chip-live">勝率 ${st.rate == null ? "—" : st.rate + "%"}</span></div>
     ${(() => {
       const k = kindStats(e)[id] || KS0;
       return `<div class="kind-rates"><span><b>シングルス</b>${wl(k.s)} · ${pct(k.s)}</span><span><b>ダブルス</b>${wl(k.d)} · ${pct(k.d)}</span></div>`;
@@ -396,7 +396,7 @@
         games++;
         const o = Core.pOutcome(e, m),
           opp = m[s === "a" ? "b" : "a"].filter(Boolean);
-        if (o.winner) o.winner === s ? w++ : l++;
+        if (o.winner && Core.pFull(m)) o.winner === s ? w++ : l++;
         const score = (m.g || [])
           .filter((x) => x[0] != null || x[1] != null)
           .map(([x, y]) => (s === "a" ? `${x ?? ""}-${y ?? ""}` : `${y ?? ""}-${x ?? ""}`))
@@ -408,7 +408,7 @@
     );
     const rate = w + l ? Math.round((w / (w + l)) * 100) + "%" : "—";
     return `<div class="modal-bg" data-action="ppair-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${ids.map((id) => rbp(pm[id])).join("・")}</h2><p class="faint">${esc([...new Set(ids.map((id) => pm[id].school).filter(Boolean))].join("・"))}</p></div><button class="btn btn-ghost btn-sm" data-action="ppair-close">閉じる</button></div>
-    <div class="row"><span class="chip">${games}試合</span><span class="chip chip-ok">${w}勝</span><span class="chip">${l}敗</span><span class="chip chip-live">勝率 ${rate}</span></div>
+    <div class="row"><span class="chip">${games}試合${w + l !== games ? `(終わった ${w + l})` : ""}</span><span class="chip chip-ok">${w}勝</span><span class="chip">${l}敗</span><span class="chip chip-live">勝率 ${rate}</span></div>
     <div class="table-wrap"><table><tbody>${rows.join("") || `<tr><td class="faint">このペアの試合はまだありません</td></tr>`}</tbody></table></div></div></div>`;
   }
 
@@ -455,17 +455,17 @@
       .map(({ r, ri, m: m0, mi, o: o0, dup }) => {
         const fl = flipFor(e, m0, sk),
           m = fl ? { ...m0, a: m0.b, b: m0.a, g: m0.g.map((x) => [x[1], x[0]]) } : m0,
-          o = fl ? { ...o0, winner: o0.winner === "a" ? "b" : o0.winner === "b" ? "a" : o0.winner } : o0;
+          o = fl ? { ...o0, winner: o0.winner === "a" ? "b" : o0.winner === "b" ? "a" : o0.winner, ga: o0.gb, gb: o0.ga } : o0;
         const head =
           ri !== last
             ? ((last = ri),
               `<tr class="sh-round"><td colspan="${noRank ? 6 : 8}">${r.day}日目 ${Core.roundNo(e, ri)}回転目 · ${kindLabel(r)}</td></tr>`)
             : "";
         const gs = m.g.slice(0, e.games).filter((x) => x[0] != null || x[1] != null);
-        // 取ったゲーム数(2−1 など)をいちばん上に大きく
-        // 終わったゲームだけ数える(練習試合の勝ち負け Core.pOutcome と同じ)
-        const ga = gs.filter(([x, y]) => Core.gameOver(e, x, y) && x > y).length,
-          gb = gs.filter(([x, y]) => Core.gameOver(e, x, y) && y > x).length,
+        // 取ったゲーム数(2−1 など)をいちばん上に大きく。数え方は「対戦」「成績」の画面と同じ(Core.pOutcome):
+        // 終わったゲームを1ゲーム目から順に。勝負がついたあとのゲームや、前のゲームが空いているゲームは数えない
+        const ga = o.ga || 0,
+          gb = o.gb || 0,
           tot = gs.length ? `<div class="sh-tot"><b class="${ga > gb ? "w" : ""}">${ga}</b><i>−</i><b class="${gb > ga ? "w" : ""}">${gb}</b></div>` : "";
         const sc = gs.length
           ? tot + gs
@@ -844,8 +844,8 @@
           o0 = Core.pOutcome(e, m0),
           w = fl ? (o0.winner === "a" ? "b" : o0.winner === "b" ? "a" : o0.winner) : o0.winner,
           gs = (m.g || []).slice(0, e.games).filter((x) => x[0] != null || x[1] != null),
-          ga = gs.filter(([x, y]) => Core.gameOver(e, x, y) && x > y).length,
-          gb = gs.filter(([x, y]) => Core.gameOver(e, x, y) && y > x).length,
+          ga = (fl ? o0.gb : o0.ga) || 0, // 取ったゲーム数は「対戦」「成績」の画面と同じ数え方(Core.pOutcome)
+          gb = (fl ? o0.ga : o0.gb) || 0,
           n = m.a.filter(Boolean).length + m.b.filter(Boolean).length,
           done = !!w;
         const games = gs.length

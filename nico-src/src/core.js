@@ -2141,6 +2141,8 @@ const Core = (() => {
     return { per, dup, unplaced, resting: r.rest.filter((id) => pm[id]) };
   }
   /* 成績。個人ごと(pStats)とペアごと(pairStats) */
+  /* 両方の側に人がそろっている試合(空き枠がない)。空き枠のまま点数を入れた試合は、だれの勝ち負けにも数えない(成績の表・選手のページ・ペアの表で同じ) */
+  const pFull = (m) => [m.a, m.b].every((s) => s.length && s.every(Boolean));
   function pStats(e) {
     const rounds = e.practice.rounds;
     const days = [...new Set(rounds.map((r) => r.day))].sort((a, b) => a - b);
@@ -2159,7 +2161,7 @@ const Core = (() => {
           games++;
           day[r.day].g++;
           const o = pOutcome(e, m);
-          if (o.winner) {
+          if (o.winner && pFull(m)) {
             if (o.winner === side) {
               w++;
               day[r.day].w++;
@@ -2192,7 +2194,7 @@ const Core = (() => {
           const row = map.get(key) || { ids, games: 0, w: 0, l: 0 };
           const o = pOutcome(e, m);
           row.games++;
-          if (o.winner) {
+          if (o.winner && pFull(m)) {
             if (o.winner === s) row.w++;
             else row.l++;
           }
@@ -2703,6 +2705,7 @@ const Core = (() => {
     pCum,
     pIssues,
     pStats,
+    pFull,
     pairStats,
     totals,
     SCHEMA,
