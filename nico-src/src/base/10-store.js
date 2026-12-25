@@ -113,6 +113,8 @@
       Object.keys(raw).forEach((k) => {
         if (raw[k]) out[k] = Object.assign(Core.migrate(raw[k]), { id: k });
       });
+      const dirty0 = new Set(this.dirtyRead()),
+        kept0 = this.keptRead();
       let co = {};
       try {
         co = JSON.parse(localStorage.getItem(this.lsKey + ":co") || "{}") || {};
@@ -124,6 +126,12 @@
         if (!x || !x.e || !x.o || out[k]) return;
         this.owner.set(k, x.o);
         out[k] = Object.assign(Core.migrate(x.e), { id: k });
+      });
+      /* つながったときのつき合わせに使う「サーバーにあると最後に分かっている形」(12/25):
+         まだ送っていない変更が無い試合は、この端末の控えがそのままサーバーの形。ある試合は、変え始めたときに残した形 */
+      Object.keys(out).forEach((k) => {
+        if (kept0[k]) this.base.set(k, Object.assign(Core.migrate(clone(kept0[k])), { id: k }));
+        else if (!dirty0.has(k)) this.base.set(k, clone(out[k]));
       });
       return out;
     },
@@ -184,23 +192,55 @@
           } catch (x) {
             co = {};
           }
+          const kept = this.keptRead(),
+            clashAt = [],
+            redo = [];
+          const K = (x) => Core.structKey(Object.assign(Core.migrate(clone(x)), { id: x.id }));
           dirty.forEach((id) => {
-            // ほかの顧問・コーチの練習試合: 電波がないあいだにこの端末で変えた分(控え)が新しければ、それを送る
-            if (this.owner.has(id)) {
-              const c = co[id] && co[id].e;
-              if (c && out[id] && co[id].o === this.owner.get(id) && (c.updatedAt || 0) > (out[id].updatedAt || 0)) {
-                out[id] = Object.assign(Core.migrate(c), { id });
-                this.resume.push(id);
-              }
+            // ほかの顧問・コーチの練習試合は、控え(:co)の持ち主が今も同じときだけ
+            const fo = this.owner.has(id);
+            if (fo && !(co[id] && co[id].e && co[id].o === this.owner.get(id))) return;
+            const l = fo ? co[id].e : local[id];
+            if (!l || (fo && !out[id])) return;
+            const L = Object.assign(Core.migrate(l), { id });
+            if (!out[id]) {
+              out[id] = L; // この端末で作って、まだ一度も送っていない
+              this.resume.push(id);
               return;
             }
-            const l = local[id];
-            if (!l) return;
-            if (!out[id] || (l.updatedAt || 0) > (out[id].updatedAt || 0)) {
-              out[id] = Object.assign(Core.migrate(l), { id });
+            const S = out[id],
+              B0 = kept[id] ? Object.assign(Core.migrate(clone(kept[id])), { id }) : null;
+            if (B0) {
+              /* 変え始めたときの形(B0)とサーバー(S)・この端末(L)をつき合わせる(12/25)。
+                 前は保存の時刻だけで「どちらか片方」をまるごと使っていたので、電波がないあいだに選手・審判・ほかの端末が入れた点数か、
+                 この端末で入れた点数のどちらかが消えていた */
+              if (K(S) === K(B0)) {
+                const clashes = [];
+                Core.mergeShared(L, S, B0, clashes);
+                if (clashes.length) clashAt.push([id, clashes]);
+                try {
+                  const me = App.myKey();
+                  L.ms = Object.assign({}, S.ms || {}, L.ms && L.ms[me] !== undefined ? { [me]: L.ms[me] } : {});
+                } catch (x) {}
+                out[id] = L;
+              } else {
+                const M = clone(S);
+                Core.mergeShared(M, L, B0); // こちらで入れた点数などは残す
+                if (K(L) !== K(B0)) redo.push(id);
+                out[id] = M;
+              }
+              this.resume.push(id);
+            } else if ((l.updatedAt || 0) > (S.updatedAt || 0)) {
+              // 変え始めたときの形が無い(前の版で残った印): 今までどおり、新しいほう
+              out[id] = L;
               this.resume.push(id);
             }
           });
+          if (clashAt.length || redo.length)
+            setTimeout(() => {
+              if (clashAt.length && events[clashAt[0][0]]) clashToast(events[clashAt[0][0]], clashAt[0][1]);
+              if (redo.length) toast("電波がないあいだに、ほかの端末で組み合わせや設定が変わっていたので、最新にしました。入れた点数は残しています。名前や組み合わせの変更は、もう一度やり直してください", 8000);
+            }, 900);
           if (this.resume.length)
             setTimeout(() => this.resume.forEach((id) => events[id] && (this.pending.set(id, events[id].updatedAt), this.flush(id))), 300);
           else this.dirtyWrite([]);
@@ -244,6 +284,38 @@
         if (ids.length) localStorage.setItem(this.dirtyKey(), JSON.stringify(ids));
         else localStorage.removeItem(this.dirtyKey());
       } catch (e) {}
+      // 送り終わった試合の「変え始めたときの形」も消す
+      const k = this.keptRead(),
+        left = Object.keys(k).filter((id) => !ids.includes(id));
+      if (left.length) {
+        left.forEach((id) => delete k[id]);
+        this.keptWrite(k);
+      }
+    },
+    /* まだ送っていない変更がある試合ごとに、変え始めたときの「サーバーにあると最後に分かっている形」(12/25)。
+       開き直してからつながったとき、これとサーバーの最新・この端末の分をつき合わせて、だれの点数も消さない */
+    keptKey() {
+      return this.lsKey + ":base";
+    },
+    keptRead() {
+      try {
+        return JSON.parse(localStorage.getItem(this.keptKey()) || "{}") || {};
+      } catch (e) {
+        return {};
+      }
+    },
+    keptWrite(k) {
+      try {
+        if (Object.keys(k).length) localStorage.setItem(this.keptKey(), JSON.stringify(k));
+        else localStorage.removeItem(this.keptKey());
+      } catch (e) {}
+    },
+    keep(id) {
+      if (!this.cloud || !this.base.has(id)) return;
+      const k = this.keptRead();
+      if (k[id]) return;
+      k[id] = this.base.get(id);
+      this.keptWrite(k);
     },
     save(e) {
       e.updatedAt = Date.now();
@@ -253,6 +325,7 @@
         return;
       }
       {
+        this.keep(e.id);
         const d = this.dirtyRead();
         if (!d.includes(e.id)) this.dirtyWrite(d.concat(e.id));
       }
@@ -360,6 +433,11 @@
         if (this.pending.get(id) === stamp) {
           this.pending.delete(id);
           if (wrote) this.dirtyWrite(this.dirtyRead().filter((x) => x !== id));
+        } else if (wrote) {
+          // 送っているあいだに、また変えた: 「変え始めたときの形」は、いま送った形にする(自分の前の点数を、ほかの人の分と見まちがえないように)
+          const k = this.keptRead();
+          k[id] = this.base.get(id);
+          this.keptWrite(k);
         }
         setSave(this.pending.size ? "saving" : "saved");
       } catch (err) {
@@ -454,6 +532,11 @@
     },
     /* サーバーから読んだ形を画面に入れる。こちらが新しければ、選手が入れた点数・コートだけ取り込む。入れたら true */
     apply(id, d, rev) {
+      /* 新しいか古いかは、わかるときは版番号(rev。サーバーが数える)で決める(12/25)。
+         保存の時刻(updatedAt)は端末の時計なので、時計が遅れた端末の変更を「古い」とみなして、画面に入れずに上書きしていた */
+      const known = this.rev.get(id);
+      const newer = rev != null && known != null ? rev >= known : null;
+      if (newer === false) return false; // 遅れて届いた古い知らせ
       if (rev != null) this.rev.set(id, rev);
       const prev = this.base.get(id);
       let changed = false;
@@ -461,14 +544,14 @@
       const snap = App.tkScoreSnap && events[id] && events[id].taikai && !events[id].tkShell ? App.tkScoreSnap(events[id]) : null;
       const psnap = App.pScoreSnap && events[id] && events[id].mode === "practice" ? App.pScoreSnap(events[id]) : null;
       try {
-        return this.apply2(id, d, prev, changed);
+        return this.apply2(id, d, prev, changed, newer);
       } finally {
         if (snap && events[id] && App.tkScoreArrived) App.tkScoreArrived(id, snap);
         if (psnap && events[id] && App.pScoreArrived) App.pScoreArrived(id, psnap);
       }
     },
-    apply2(id, d, prev, changed) {
-      if (!events[id] || (d.updatedAt || 0) >= (events[id].updatedAt || 0)) {
+    apply2(id, d, prev, changed, newer) {
+      if (!events[id] || (newer != null ? newer : (d.updatedAt || 0) >= (events[id].updatedAt || 0))) {
         changed = JSON.stringify(events[id] || null) !== JSON.stringify(d);
         events[id] = d;
       } else if (prev && Core.mergeShared(events[id], d, prev)) {
