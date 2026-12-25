@@ -41,7 +41,7 @@
 
 - 反映の状況(2026-11-13): claude.ai 版も GitHub 版も、作り直し版に更新済み。GitHub へは、git が無いPCだったので、ブラウザの「Upload files」で `index.html`・`MEMO.md`・`build.ps1`・`確認表.md`(`clear/`)と `src/`(`clear/src/`)を上げた。
 - (古い。`build.ps1` は大会運営など13ファイルが抜けていて使えなかったので 12/25 に消した。いまは `node build.mjs --root` だけ)`build.ps1 -root <フォルダ>` が `src/*` を `nico-new/index.html`(と claude.ai 用の `artifact.html`)に1ファイルにまとめる。PowerShell 5.1 は BOM なしの UTF-8 を ANSI で読むので、`build.ps1` の中は ASCII だけにする。
-- `src/test.html` をブラウザで開くと、計算部のテストが走る(11月は36件、12/25 の終わりで99件。`node tests/core.cjs` でも動く)。タイトルが `PASS n` になれば通っている。
+- `src/test.html` をブラウザで開くと、計算部のテストが走る(11月は36件、12/25 の終わりで102件。`node tests/core.cjs` でも動く)。タイトルが `PASS n` になれば通っている。
 - GitHub 版の保存先はブラウザ(localStorage、キー `arca-league-v1`)。claude.ai 版は claude.ai の db(`events` コレクション、1件=1つ)。中身は同じ。直したら両方に反映する。
 - 保存キー `arca-league-v1` / `arca-league-theme` は旧名のまま変えない(変えると今までのデータが読めなくなる)。
 
@@ -582,6 +582,7 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 直した: ①点数などのボタンをすばやく2回押すと画面が拡大される → ボタン・リンク・入力欄・`[data-action]` に `touch-action: manipulation`(指2本の拡大はそのまま。つまみなどクラスで決めたものが勝つ)。②iPhone で16pxより小さい入力欄(大会の日付・会場、ふりがな、名簿の貼り付けなど)を押すと拡大されたままになる → head.html で iPhone・iPad の Safari とホーム画面のアプリのときだけ viewport に `maximum-scale=1`(LINE などアプリの中のブラウザでは変えない。iOS は指2本の拡大をいつも許す)。③iPhone を横にすると字が勝手に大きくなる → `-webkit-text-size-adjust: 100%`。④小さな窓(.modal)と大会の左のメニュー(.tk-side)の高さを `dvh` でも決める(vh だとアドレスバーの分だけはみ出す)。⑤「連絡」の丸いボタン(.chat-fab)をホーム画面のアプリで下のバーに重ならないように。⑥日付・時刻の欄(Safari だけ、`@supports (-webkit-touch-callout: none)`): 空のとき中がつぶれない・左寄せ・親の幅をこえない。⑦練習試合の名前(textarea.hero-name)は `field-sizing` がない Safari では1行のままで2行目が隠れていた → そのときだけ JS(30-render.js `fitNames`)で高さを合わせる。⑧小さな窓・会場用の大きな表示・QRの全画面で、中をスクロールしきっても後ろの画面が動かない(`overscroll-behavior: contain`)。
 - 見たが変えなかった: `color-mix` は Safari 16.2 より前では色が消える(上のバーが透ける・勝ちの色が出ない)。不具合報告に付いた端末は iOS 18.5 以上だけだったので、今は直さない。ホーム画面のアプリでの CSV の保存と印刷は、本物の iPad でないと確かめられない。
 - 確かめ: 計算部 100件。この環境は Playwright のブラウザ(WebKit・Chromium)が入らなかったので、画面は jsdom で15項目(viewport が iPad・iPhone の Safari だけで変わる・LINE/Mac/Android では変わらない・名前の高さ・CSS が読める)。css-tree で style.css の文法の誤り 0。
+
 ## 本物の規程とのずれの直し(2026-12-25、しだ: 7つのうち6・7以外)
 - 協会の大会運営規程2026・競技規則2026(付録3の15点制)・インターハイ/全中/国スポ2026の要項・関東の競技上の注意・BWF 一般競技規程 16.2/16.3 と比べた(出典はタスクのメモ)。15点・2ゲーム先取、延長、団体戦の形と兼任、3位決定戦なし、第29〜31条、途中棄権の点数は合っていた。
 - 試合の進行の「試合中止」→「開始を取り消す」。規程の「中止」(第27条)は、その日続けられない試合を後日最初からやり直す意味なので。動き(点数とコートを残して「次に呼べる試合」へ戻す)は同じ。データの印 run-stop もそのまま。
