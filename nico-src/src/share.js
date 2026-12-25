@@ -246,6 +246,7 @@
   function tkScore(m) {
     const o = m.o || {};
     if (o.wo) return o.ret ? "途中棄権" : "不戦勝";
+    if (o.cut) return `打ち切り ${o.ga}-${o.gb}`;
     if (!o.winner) return "";
     const g = o.ga != null ? `${o.ga}-${o.gb}` : "";
     return g;

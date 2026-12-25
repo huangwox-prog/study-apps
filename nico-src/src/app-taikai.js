@@ -533,7 +533,7 @@
     const gamesCell = (e, o, g) => {
       const gs = (g || []).slice(0, e.games).filter((x) => x && (x[0] != null || x[1] != null));
       if (o.wo && !gs.length) return `<span class="rs-g">${o.ret ? "途中棄権" : "不戦"}</span>`;
-      if (gs.length) return gs.map(([x, y]) => `<span class="rs-g">${x ?? ""}-${y ?? ""}</span>`).join("") + (o.wo ? `<span class="rs-g">途中棄権</span>` : "");
+      if (gs.length) return gs.map(([x, y]) => `<span class="rs-g">${x ?? ""}-${y ?? ""}</span>`).join("") + (o.wo ? `<span class="rs-g">途中棄権</span>` : o.cut ? `<span class="rs-g">打ち切り</span>` : "");
       return o.winner ? `<span class="rs-g">勝敗のみ</span>` : `<span class="rs-yet">まだ</span>`;
     };
     const cnt = (o, side) => (o.winner ? (side ? o.gb : o.ga) ?? "" : "");

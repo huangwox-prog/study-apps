@@ -6982,6 +6982,9 @@ ruby.nm rt {
 /* 試合中の行: 試合終了で出る「どちらの勝ち」 */
 .run-end { flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .run-end .row { flex-wrap: wrap; }
+.run-cut { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.run-cut-g { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.run-cut-g .game { margin: 0; }
 .run-live-btns { flex-wrap: wrap; }
 .rec summary, .bulk summary { cursor: pointer; }
 .rec-sch { margin: 10px 0; }

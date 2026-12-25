@@ -491,7 +491,7 @@ const Core = (() => {
   }
   function cleanResult(R, key) {
     const r = R[key];
-    if (r && isEmptyGames(r.g) && !r.wo && !r.win) delete R[key];
+    if (r && isEmptyGames(r.g) && !r.wo && !r.win && !r.cut) delete R[key];
   }
   function setScore(e, a, b, gi, side, val) {
     const key = keyOf(a, b);
@@ -507,7 +507,20 @@ const Core = (() => {
     if (who) {
       r.wo = who;
       delete r.win;
+      delete r.cut;
     } else delete r.wo;
+    cleanResult(e.results, key);
+  }
+  /* 打ち切り(個人戦): 試合の途中で止めて、勝ちを本部が決める。そこまでの点数は残す(あとから直せる)。who = 勝った側の id、null で外す
+     (協会の大会運営規程に個人戦の打ち切りの条文はなく、時間の都合などは大会の要項・レフェリーが決める。しだ 12/25: 勝ちを決めて打ち切り) */
+  function setCut(e, a, b, who) {
+    const key = keyOf(a, b);
+    const r = e.results[key] || (e.results[key] = { g: [] });
+    if (who === a || who === b) {
+      r.cut = who;
+      delete r.wo;
+      delete r.win;
+    } else delete r.cut;
     cleanResult(e.results, key);
   }
   function setWin(e, a, b, who) {
@@ -517,6 +530,7 @@ const Core = (() => {
       r.win = who;
       r.g = [];
       delete r.wo;
+      delete r.cut;
     } else delete r.win;
     cleanResult(e.results, key);
   }
@@ -528,7 +542,11 @@ const Core = (() => {
     const r = e.results[keyOf(a, b)];
     return (r && r.win) || null;
   };
-  function outcomeOf(e, games, a, b, wo, win) {
+  const cutOf = (e, a, b) => {
+    const r = e.results[keyOf(a, b)];
+    return (r && r.cut) || null;
+  };
+  function outcomeOf(e, games, a, b, wo, win, cut) {
     const need = needOf(e);
     if (wo === a || wo === b) {
       const winner = wo === a ? b : a,
@@ -590,6 +608,9 @@ const Core = (() => {
       else if (y > x) gb++;
       if (seq && (ga >= need || gb >= need)) stop = true;
     });
+    // 打ち切り(個人戦): 勝ちは本部が決めた側。ゲーム数は終わったゲームだけ、点数は途中のゲームも入れて数える
+    if (!isTeam(e) && (cut === a || cut === b))
+      return { winner: cut, cut: true, ga, gb, pa, pb, started: true, cutScore: games.slice(0, gN(e)).filter((g) => g && (g[0] != null || g[1] != null)).map((g) => `${g[0] ?? 0}-${g[1] ?? 0}`).join(" ") };
     const winner = ga >= need ? a : gb >= need ? b : null;
     const out = { winner, ga, gb, pa, pb, started };
     // 前のゲームが空いたまま、後ろのゲームに点数がある(入れまちがいのことが多い)
@@ -671,7 +692,7 @@ const Core = (() => {
       setScore(e, a, b, i, 1, y);
     });
   }
-  const outcome = (e, a, b) => outcomeOf(e, gamesOf(e, a, b), a, b, woOf(e, a, b), winOf(e, a, b));
+  const outcome = (e, a, b) => outcomeOf(e, gamesOf(e, a, b), a, b, woOf(e, a, b), winOf(e, a, b), cutOf(e, a, b));
   function extraGame(e, games) {
     if (isTeam(e)) return false;
     const need = needOf(e);
@@ -1227,7 +1248,7 @@ const Core = (() => {
         const res = B.results[n.mid];
         const same = res && res.a === n.a && res.b === n.b;
         n.g = same ? res.g || [] : []; // 1ゲームずつの点数(a から見た向き)。表に 15-11 のように出すため
-        n.o = outcomeOf(e, n.g, n.a, n.b, same ? res.wo : null, same ? res.win : null);
+        n.o = outcomeOf(e, n.g, n.a, n.b, same ? res.wo : null, same ? res.win : null, same ? res.cut : null);
         n.out = n.o.winner || "?";
       } else n.out = "?";
     };
@@ -1343,7 +1364,18 @@ const Core = (() => {
     if (who) {
       r.wo = who;
       delete r.win;
+      delete r.cut;
     } else delete r.wo;
+    cleanResult(e.bracket.results, n.mid);
+  }
+  /* 打ち切り(トーナメント): setCut と同じ。who = 勝った側の id */
+  function setBCut(e, n, who) {
+    const r = bResult(e, n);
+    if (who === n.a || who === n.b) {
+      r.cut = who;
+      delete r.wo;
+      delete r.win;
+    } else delete r.cut;
     cleanResult(e.bracket.results, n.mid);
   }
   function setBWin(e, n, who) {
@@ -1352,6 +1384,7 @@ const Core = (() => {
       r.win = who;
       r.g = [];
       delete r.wo;
+      delete r.cut;
     } else delete r.win;
     cleanResult(e.bracket.results, n.mid);
   }
@@ -2691,6 +2724,8 @@ const Core = (() => {
     gamesOf,
     setScore,
     setWo,
+    setCut,
+    cutOf,
     setWin,
     TEAM_FMT,
     isTeam,
@@ -2730,6 +2765,7 @@ const Core = (() => {
     findNode,
     setBScore,
     setBWo,
+    setBCut,
     setBWin,
     swapSlots,
     genMixed,

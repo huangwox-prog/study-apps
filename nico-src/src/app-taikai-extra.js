@@ -784,7 +784,7 @@
           } else g = Core.gamesOf(e, x.a, x.b) || [];
         }
         const gs = [0, 1, 2].map((i) => (g[i] && (g[i][0] != null || g[i][1] != null) ? `${g[i][0] ?? 0}-${g[i][1] ?? 0}` : ""));
-        const res = o.wo ? (o.ret ? "途中棄権" : "不戦勝") : o.winner ? `${o.ga}-${o.gb}` : "";
+        const res = o.wo ? (o.ret ? "途中棄権" : "不戦勝") : o.cut ? `打ち切り ${o.ga}-${o.gb}` : o.winner ? `${o.ga}-${o.gb}` : "";
         const nm = (p) => (p ? p.name : "");
         return [e.cat || "", typeof x.num === "number" ? `第${x.num}試合` : String(x.num), x.label || "", nm(x.A), sch(x.A), nm(x.B), sch(x.B), res, ...gs, o.winner ? nm(o.winner === x.a ? x.A : x.B) : ""];
   }
@@ -823,7 +823,7 @@
     if (e.bracket && e.bracket.results) Object.keys(e.bracket.results).forEach((k) => (m["b:" + k] = canon(e.bracket.results[k])));
     return m;
   };
-  const hasScore = (r) => r && (r.wo || r.win || r.winner || (Array.isArray(r.g) && r.g.some((x) => x && (x[0] != null || x[1] != null))) || (r.subs && Object.keys(r.subs).length));
+  const hasScore = (r) => r && (r.wo || r.win || r.cut || r.winner || (Array.isArray(r.g) && r.g.some((x) => x && (x[0] != null || x[1] != null))) || (r.subs && Object.keys(r.subs).length));
   const { mineRead, remember, logRead, logWrite } = App.scoreInbox(""); // 届いた点数の一覧は大会(taikai.id)ごと、控えは種目(e.id)ごと
   App.tkScoreSnap = snapOf;
   /* このブラウザ(ほかのタブも)で保存した点数を覚えておく。サーバーから戻ってきても「届いた」に数えない */

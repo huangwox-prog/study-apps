@@ -23,6 +23,21 @@ t("順位: 3人並びはゲーム差→得失点差", () => { const e = mk(3); e
   // 全員1勝1敗・ゲーム差 0。得失点差: p0 = 42-20 + 10-42 = 10, p1 = 20-42 + 42-38 =-18, p2 = 38-42 + 42-10 = 28
   eq(s.sorted.map((r) => r.id), ["p2", "p0", "p1"]); });
 t("順位: 同率は抽選(lots)", () => { const e = mk(3); e.leagues = [{ id: "L", ids: ["p0", "p1", "p2"] }]; C.setWin(e, "p0", "p1", "p0"); C.setWin(e, "p1", "p2", "p1"); C.setWin(e, "p2", "p0", "p2"); const s = C.standings(e, e.leagues[0]); return s.lots && s.sorted.every((r) => r.rank === 1); });
+/* 打ち切り(個人戦、12/25): そこまでの点数を残して、本部が勝ちを決める */
+t("打ち切り: 点数は残り、選んだ側の勝ち", () => { const e = mk(2); e.games = 3; C.setScore(e, "p0", "p1", 0, 0, 21); C.setScore(e, "p0", "p1", 0, 1, 15); C.setScore(e, "p0", "p1", 1, 0, 8); C.setScore(e, "p0", "p1", 1, 1, 11); C.setCut(e, "p0", "p1", "p1");
+  const o = C.outcome(e, "p0", "p1"); eq([o.winner, o.cut, o.ga, o.gb, o.pa, o.pb, o.cutScore], ["p1", true, 1, 0, 29, 26, "21-15 8-11"]); eq(C.gamesOf(e, "p0", "p1")[1], [8, 11]); });
+t("打ち切り: あとから点数を直しても打ち切りのまま", () => { const e = mk(2); e.games = 3; C.setCut(e, "p0", "p1", "p0"); C.setScore(e, "p0", "p1", 0, 0, 10); C.setScore(e, "p0", "p1", 0, 1, 7); const o = C.outcome(e, "p1", "p0"); eq([o.winner, o.cut, o.pa, o.pb], ["p0", true, 7, 10]); });
+t("打ち切り: 棄権・勝ちボタンにすると外れる / 外すと点数だけ", () => { const e = mk(2); C.setScore(e, "p0", "p1", 0, 0, 5); C.setCut(e, "p0", "p1", "p0"); C.setWo(e, "p0", "p1", "p1"); eq([C.cutOf(e, "p0", "p1"), C.outcome(e, "p0", "p1").winner], [null, "p0"]);
+  C.setWo(e, "p0", "p1", null); C.setCut(e, "p0", "p1", "p1"); C.setWin(e, "p0", "p1", "p0"); eq([C.cutOf(e, "p0", "p1"), C.outcome(e, "p0", "p1").winner], [null, "p0"]);
+  C.setWin(e, "p0", "p1", null); C.setScore(e, "p0", "p1", 0, 0, 5); C.setCut(e, "p0", "p1", "p1"); C.setCut(e, "p0", "p1", null); eq([C.outcome(e, "p0", "p1").winner, !!e.results[C.keyOf("p0", "p1")]], [null, true]); });
+t("打ち切り: 点数なしでも打ち切りの結果は残る", () => { const e = mk(2); C.setCut(e, "p0", "p1", "p0"); eq(C.outcome(e, "p0", "p1").winner, "p0"); });
+t("打ち切り: リーグの順位は勝ちとして数え、点数も得失点に入る", () => { const e = mk(3); e.games = 3; e.leagues = [{ id: "L", ids: ["p0", "p1", "p2"] }];
+  C.setScore(e, "p0", "p1", 0, 0, 12); C.setScore(e, "p0", "p1", 0, 1, 10); C.setCut(e, "p0", "p1", "p0"); C.setWin(e, "p1", "p2", "p1"); C.setWin(e, "p2", "p0", "p2");
+  const s = C.standings(e, e.leagues[0]); const r0 = s.rows.find((r) => r.id === "p0"); eq([s.finished, r0.w, r0.l, r0.pf, r0.pa], [3, 1, 1, 12, 10]); });
+t("打ち切り: トーナメントは勝ちにした側が勝ち上がる", () => { const e = mk(4); e.mode = "tournament"; e.games = 3; C.buildBracket ? C.buildBracket(e) : null;
+  if (!e.bracket) e.bracket = { slots: ["p0", "p1", "p2", "p3"], results: {}, seeds: {} };
+  let st = C.bracketState(e); const n = st.rounds[0][0]; C.setBScore(e, n, 0, 0, 9); C.setBScore(e, n, 0, 1, 14); C.setBCut(e, n, n.a);
+  st = C.bracketState(e); const m = st.rounds[0][0]; eq([m.o.winner, m.o.cut, m.g[0], st.rounds[1][0].a], [n.a, true, [9, 14], n.a]); });
 t("棄権は 必要ゲーム×点数 対 0", () => { const e = mk(2); C.setWo(e, "p0", "p1", "p0"); const o = C.outcome(e, "p0", "p1"); eq([o.winner, o.pb, o.gb], ["p1", 21, 1]); });
 t("点数チェック(21点)", () => { const e = mk(2); return !C.gameWarn(e, 21, 19) && C.gameWarn(e, 21, 20) && !C.gameWarn(e, 22, 20) && !C.gameWarn(e, 30, 29) && !C.gameWarn(e, 30, 28) && C.gameWarn(e, 29, 27) === false && C.gameWarn(e, 30, 27); });
 

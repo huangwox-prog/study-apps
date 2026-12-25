@@ -147,6 +147,7 @@
       if (!m.A || !m.B) body = `<section class="card">${info}${vs}<p>まだ相手が決まっていません。前の試合が終わってから開き直してください。</p></section>`;
       else if (m.cutByHq) body = `<section class="card">${info}${vs}<p>この試合は本部で「打ち切り」になりました(そこまでの点数を残して、勝ち負けはつけません)。審判用紙は本部に出してください。</p></section>`;
       else if (m.cut) body = `<section class="card">${info}${vs}<p>この対戦は、もう勝ち負けが決まりました。この試合はしません。審判用紙は本部に出してください。</p></section>`;
+      else if (m.o.cut && !m.cutByHq) body = `<section class="card">${info}${vs}<p>この試合は本部で「打ち切り」になりました(${esc(((m.o.winner === m.a ? m.A : m.B) || {}).name || "")} の勝ち。そこまでの点数は残っています)。直すときは本部へ。審判用紙は本部に出してください。</p></section>`;
       else if (m.wo || m.o.win) body = `<section class="card">${info}${vs}<p>この試合は本部で結果が入っています(${m.wo ? "棄権" : "勝ちだけ"})。直すときは本部へ。</p></section>`;
       else if (S.step === "done")
         body = `<section class="card">${info}${vs}<div class="rf-sum" style="margin-top:12px">${esc(gs(m.base)) || "点数なし"}</div><p style="font-weight:700">${m.o.winner ? `送りました。${esc((m.o.winner === m.a ? m.A : m.B).name)} の勝ちです。審判用紙は本部に出してください。` : "送りました(途中の点数)。終わったらもう一度入れてください。"}</p><button class="btn btn-secondary rf-btn" data-r="again">点数を直す</button><p class="faint" style="margin:14px 0 0">これで終わりです。この画面は閉じてかまいません。ほかの試合は、その審判用紙のQRを読んでください。</p><a class="btn btn-ghost rf-btn" href="${esc(location.pathname || "/")}" style="margin-top:8px">にこシステムのはじめの画面へ</a></section>`;

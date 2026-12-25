@@ -293,7 +293,19 @@
       if (ui.tkEnd !== x.e.id + "|" + x.k) return "";
       const nm = (p) => (p ? (p.names || [p.name]).filter(Boolean).join("・") : "");
       const wins = x.e.type === "team" ? "" : [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-primary btn-sm" data-action="run-win" ${dk(x)} data-w="${esc(id)}">${esc(nm(p))}の勝ち</button>`).join("");
-      return `<div class="run-end"><b>どちらが勝ちましたか</b><span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}</div>`;
+      // 打ち切り(個人戦): そこまでの点数をここで入れて、勝った方を選ぶ(しだ 12/25: 勝ちを決めて打ち切り)
+      let cut = "";
+      if (wins) {
+        const g = x.n ? x.n.g || [] : Core.gamesOf(x.e, x.a, x.b) || [],
+          sid = (x.e.id + "-" + x.k).replace(/[^\w-]/g, "_"),
+          gin = Array.from({ length: x.e.games }, (_, i) => {
+            const [p, q] = g[i] || [null, null];
+            return `<span class="game">${x.e.games > 1 ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="rc-${sid}-${i}-0" data-run-cg="${i}" data-s="0" inputmode="numeric" maxlength="2" autocomplete="off" value="${p ?? ""}" aria-label="${esc(nm(x.A))} 第${i + 1}ゲーム"><span>-</span><input class="score" id="rc-${sid}-${i}-1" data-run-cg="${i}" data-s="1" inputmode="numeric" maxlength="2" autocomplete="off" value="${q ?? ""}" aria-label="${esc(nm(x.B))} 第${i + 1}ゲーム"></span>`;
+          }).join("");
+        const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${esc(nm(p))}の勝ち)</button>`).join("");
+        cut = `<div class="run-cut"><b>打ち切りにする</b><span class="faint">そこまでの点数を入れて、勝ちにする方を選びます(${esc(nm(x.A))} から見た点数)。</span><span class="run-cut-g">${gin}</span><span class="row">${cbtn}</span></div>`;
+      }
+      return `<div class="run-end"><b>どちらが勝ちましたか</b><span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
     };
     const liveRef = (x) => {
       const r = x.e.refBy && x.e.refBy[x.k];
@@ -427,6 +439,40 @@
       App.Store.save(e);
       render();
       toast(`${noOf(x)}を試合終了にしました(${wn}の勝ち)`);
+    },
+    /* 打ち切り: 「試合終了」の下で入れた点数を残して、選んだ方の勝ちにする */
+    "run-cut": (b) => {
+      const e = evById(b.dataset.id),
+        k = b.dataset.k,
+        w = b.dataset.w;
+      if (!e || e.type === "team") return;
+      const x = matchesOf(e.taikai.id).find((m) => m.e.id === e.id && m.k === k);
+      if (!x || x.done || (w !== x.a && w !== x.b)) return ((ui.tkEnd = ""), render());
+      const box = b.closest(".run-cut"),
+        cap = Core.scoreCap(e),
+        g = Array.from({ length: e.games }, () => [null, null]);
+      let bad = false;
+      (box ? box.querySelectorAll("[data-run-cg]") : []).forEach((inp) => {
+        const t = String(inp.value || "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).trim();
+        if (t === "") return;
+        const v = /^\d{1,2}$/.test(t) ? +t : NaN;
+        if (!(v >= 0 && v <= cap)) bad = true;
+        else g[+inp.dataset.runCg][+inp.dataset.s] = v;
+      });
+      if (bad) return toast(`点数は 0〜${cap} の数で入れてください`);
+      g.forEach((y, gi) =>
+        y.forEach((v, side) => {
+          if (k.startsWith("b:")) Core.setBScore(e, x.n, gi, side, v);
+          else Core.setScore(e, x.a, x.b, gi, side, v);
+        })
+      );
+      if (k.startsWith("b:")) Core.setBCut(e, x.n, w);
+      else Core.setCut(e, x.a, x.b, w);
+      const wn = ((w === x.a ? x.A : x.B) || {}).name || "";
+      ui.tkEnd = "";
+      App.Store.save(e);
+      render();
+      toast(`${noOf(x)}を打ち切りにしました(${wn}の勝ち)`);
     },
     "run-open": (b) => {
       const e = evById(b.dataset.id);
