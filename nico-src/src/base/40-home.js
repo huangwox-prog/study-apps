@@ -116,7 +116,7 @@
   /* 運ぶもの: ログインせずに作った試合とその控え、マイ選手(名簿)、ログインせずに使う設定、見た目の設定、ログイン中のしるし、
      ログイン中の人のこの端末の控えと、まだサーバーに送っていない変更(arca-league-v1:<人の id>・…:dirty・…#roster) */
   const MOVE_KEYS = (k) =>
-    /^arca-league-v1(-backup)?(:[0-9a-f-]+)?(#roster|:dirty)?$/.test(k) || k === THEME_KEY || /^(clear-guest|clear-guest-made|nico-grade-order|nico-hide-rank)$/.test(k) || /^sb-[a-z0-9]+-auth-token$/.test(k);
+    /^arca-league-v1(-backup)?(:[0-9a-f-]+)?(#roster|:dirty|:base|:co)?$/.test(k) || k === THEME_KEY || /^(clear-guest|clear-guest-made|nico-grade-order|nico-hide-rank)$/.test(k) || /^sb-[a-z0-9]+-auth-token$/.test(k);
   /* 受けとったものを、新しいアドレスにもともとあるものと合わせる(もともとあるものは消さない) */
   const moveMerge = (k, inc, curRaw) => {
     const P = (t, d) => {
@@ -137,13 +137,20 @@
       return JSON.stringify(cur);
     }
     if (/:dirty$/.test(k)) return JSON.stringify([...new Set([].concat(P(curRaw, []), P(inc, [])))]);
+    /* 送っていない変更の「変え始めたときの形」・ほかの顧問・コーチの試合の控え: 新しいアドレスにまだ無い試合の分だけ足す(12/25) */
+    if (/:(base|co)$/.test(k)) {
+      const a = P(inc, {}),
+        cur = P(curRaw, {});
+      Object.keys(a).forEach((id) => !cur[id] && (cur[id] = a[id]));
+      return JSON.stringify(cur);
+    }
     if (/^sb-|^arca-league-theme$|^clear-|^nico-/.test(k)) return curRaw == null ? inc : curRaw;
-    /* 試合のまとまり: ない試合を足す。ログイン中の人の控えは、新しい方が古ければ前のアドレスの方を使う */
+    /* 試合のまとまり: ない試合を足す。両方にある試合は、あとで変えた方を使う(同じ端末なので時計は同じ)。
+       前はログインせずに作った試合だけ「新しいアドレスにある方」のままで、一度移ったあと前のアドレスで続けた分が移らなかった(12/25) */
     const a = P(inc, {}),
-      cur = P(curRaw, {}),
-      user = /:[0-9a-f-]+$/.test(k);
+      cur = P(curRaw, {});
     Object.keys(a).forEach((id) => {
-      if (!cur[id] || (user && a[id] && (a[id].updatedAt || 0) > (cur[id].updatedAt || 0))) cur[id] = a[id];
+      if (!cur[id] || (a[id] && (a[id].updatedAt || 0) > (cur[id].updatedAt || 0))) cur[id] = a[id];
     });
     return JSON.stringify(cur);
   };
@@ -203,7 +210,7 @@
           if (k === LS_KEY) {
             const a = JSON.parse(inc[k] || "{}") || {},
               cur = JSON.parse(curRaw || "{}") || {};
-            Object.keys(a).forEach((id) => !cur[id] && a[id] && !a[id].guestSample && got++);
+            Object.keys(a).forEach((id) => a[id] && !a[id].guestSample && (!cur[id] || (a[id].updatedAt || 0) > (cur[id].updatedAt || 0)) && got++);
           }
           const v = moveMerge(k, inc[k], curRaw);
           if (v != null && v !== curRaw) localStorage.setItem(k, v);
