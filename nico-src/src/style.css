@@ -7538,7 +7538,7 @@ html body .tkp-row {
 .coach-invite-top .cit-acts { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* 公式練習(切り替えボタン式 12/24) */
 .plan .op-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.plan .op-l { flex: 0 0 9.5em; font-weight: 650; font-size: 0.9rem; color: var(--text-secondary); }
+.plan .op-l { flex: 0 0 11em; font-weight: 650; font-size: 0.9rem; color: var(--text-secondary); }
 .plan .op-seg { flex-wrap: wrap; }
 .plan .op-seg button { padding: 7px 14px; font-size: 0.92rem; }
 .plan .op-nums { margin-top: 2px; }
