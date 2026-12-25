@@ -7703,3 +7703,30 @@ html body .tkp-row {
 .vn-card > summary {
   cursor: pointer;
 }
+/* スマホの幅: 会場の行き先は、名前の下にボタンを横1列で */
+@media (max-width: 640px) {
+  .vn-table thead {
+    display: none;
+  }
+  .vn-table,
+  .vn-table tbody,
+  .vn-table tr,
+  .vn-table td {
+    display: block;
+    width: 100%;
+  }
+  .vn-table tr {
+    border-bottom: 1px solid var(--hairline);
+    padding: 6px 0;
+  }
+  .vn-table td {
+    border: none;
+    padding: 2px 4px;
+  }
+  .vn-table .vn-seg {
+    flex-wrap: nowrap;
+  }
+  .vn-table .vn-seg button {
+    padding: 6px 12px;
+  }
+}

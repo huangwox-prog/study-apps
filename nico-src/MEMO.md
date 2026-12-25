@@ -600,4 +600,5 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 成績: 日ごとの勝率は会場をまとめる。対戦結果のタブとPDFの選択は会場ごとにも(「2日目(全部の会場)」も選べる)。Excel に「会場」の列(会場がある練習試合だけ)。
 - 選手用コード: 見出しと番号は会場ごと、待ち時間の目安は会場ごとにコートを数える(`etaPractice` の `ctOf`)。サーバーの `share_get` が `vn` と `venues`(id・日・名前だけ)を返す必要がある → `sql/practice-venues.sql`(戻すのは `sql/practice-venues-rollback.sql`)。流す前の画面でも壊れない(会場なしの見出しになるだけ)。
 - テスト: `tests/venue.cjs`(jsdom)。
+- 本番: 12/25 に両方のアドレスへ(しだOK)。`share_get` も同じ日に変えた(しだOK)。nico-system.com で、PC・iPad縦(820)・スマホ(390)の幅で見た。スマホの幅で行き先のボタンが縦に折れる直しは手元(ブランチ vn-phone)。
 
