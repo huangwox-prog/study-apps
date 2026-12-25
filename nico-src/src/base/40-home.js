@@ -32,7 +32,7 @@
         : left
           ? `ログインしなくても、あと${left}試合作れます(この端末だけに保存)。`
           : `ログインせずに作れる${GUEST_MAKE}試合を使い切りました。続けて作るには、ログイン(新規登録)してください。`
-    }</span></div><button class="btn ${GUEST_LIMITS && !left ? "btn-primary" : "btn-secondary"}" data-action="go-login">ログイン・新規登録</button></section>
+    }</span></div><button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></section>
     ${left ? makeGrid : ""}
     ${left ? welcomeHTML() : ""}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button><button class="link-btn" data-action="sample-taikai" data-blank="1">同じ大会・結果なし(点数を自分で入れて試す)</button></div>${GUEST_LIMITS ? `<span>(見本は人の追加${GUEST_ADDS}人まで)</span>` : ""}</div>

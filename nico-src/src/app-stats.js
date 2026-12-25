@@ -525,13 +525,13 @@
           : ui.pView === "doubles"
           ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">勝敗がついた試合だけで、ペアごとの勝ち負けを出します。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じペアは同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${pairsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
           : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけです。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じ人は同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: wrM() !== "rate" })}</section>`;
-    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div></div>
+    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${ui.pView === "sheet" ? (() => {
       // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
       const ds = pdfDays(e),
         cur = pdfDayOf(e);
-      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${d}" ${cur === d ? "selected" : ""}>${d}日目(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転ずつのPDFは、「対戦」の各回転の「印刷・PDF」から出せます。</p>`;
+      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${d}" ${cur === d ? "selected" : ""}>${d}日目(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
     })() : ""}
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>

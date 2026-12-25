@@ -7609,8 +7609,3 @@ html body .tkp-row {
 .pmatch .mem-x[data-action="pout-team"] {
   font-size: 0.82rem;
 }
-/* スマホ・iPad: 選手を入れる欄の「追加」は、学年・県・地区のあと(前は間にはさまり、学年を入れる前に追加してしまう) */
-@media (max-width: 1024px) {
-  .add-form[data-form="add-player"] .add-more { order: 1; }
-  .add-form[data-form="add-player"] > button[type="submit"] { order: 2; }
-}
