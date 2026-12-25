@@ -7593,3 +7593,24 @@ html body .tkp-row {
   .member.is-else-live { animation: none; outline: none; background: none; }
   .else-live { display: none; }
 }
+/* はじめての先生の通しチェック(12/25): 試合カードの「点数を入れる」を、押せるボタンに見えるように(前は小さな灰色の字だけ) */
+.pm-mid .pm-enter {
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* 「ペアで抜く」は1人ずつの「抜く」と同じ大きさに(点数を入れるより目立っていた) */
+.pmatch .mem-x[data-action="pout-team"] {
+  font-size: 0.82rem;
+}
+/* スマホ・iPad: 選手を入れる欄の「追加」は、学年・県・地区のあと(前は間にはさまり、学年を入れる前に追加してしまう) */
+@media (max-width: 1024px) {
+  .add-form[data-form="add-player"] .add-more { order: 1; }
+  .add-form[data-form="add-player"] > button[type="submit"] { order: 2; }
+}
