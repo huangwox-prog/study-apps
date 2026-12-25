@@ -6,6 +6,7 @@
         ["players", "選手"],
         ["rounds", "対戦(回転ごと)"],
         ["pstats", "成績"],
+        ["venues", "会場を分ける"],
       ];
     if (e.mode === "tournament")
       return [
@@ -87,9 +88,28 @@
     const tabs = tabsFor(e);
     if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
     const body = (App.views[ui.tab] || (() => ""))(e);
-    const html = `${e.taikai && App.taikaiBackHTML ? App.taikaiBackHTML(e) : ""}${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
+    // 練習試合の「会場を分ける」は番号のない欄(1 選手 → 2 対戦 → 3 成績 の流れの外)
+    const html = `${e.taikai && App.taikaiBackHTML ? App.taikaiBackHTML(e) : ""}${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${k === "venues" ? n : `${i + 1} ${n}`}</button>`).join("")}</div>
     ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}${App.chatModalHTML ? App.chatModalHTML(e) : ""}${App.tkPlayerHTML ? App.tkPlayerHTML(e) : ""}`;
-    return e.taikai && App.tkWrapKid ? App.tkWrapKid(e, html) : html;
+    if (e.taikai && App.tkWrapKid) return App.tkWrapKid(e, html);
+    return e.mode === "practice" ? practiceShell(e, tabs, html) : html;
+  }
+  /* 練習試合の左のメニュー(iPad・パソコン)。大会運営と同じ形(しだ 12/25)。スマホは今までどおり上のタブ */
+  const P_ICON = {
+    players: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.7.6 2.7 2.2 3 4.7"/>',
+    rounds: '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3z"/>',
+    pstats: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/>',
+    venues: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  };
+  function practiceShell(e, tabs, inner) {
+    const nv = ((e.practice && e.practice.venues) || []).length;
+    const side = `<nav class="tk-side pr-side" aria-label="練習試合のメニュー"><div class="tk-side-g">${tabs
+      .map(
+        ([k, n]) =>
+          `<button class="tk-side-b${ui.tab === k ? " on" : ""}" data-action="tab" data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${P_ICON[k] || ""}</svg><span>${n}</span>${k === "venues" && nv ? `<small class="pr-side-n">${nv}会場</small>` : ""}</button>`
+      )
+      .join("")}</div></nav>`;
+    return `<div class="tk-shell pr-shell" data-cur="${ui.tab}">${side}<div class="tk-main">${inner}</div></div>`;
   }
   function heroHTML(e) {
     const t = Core.totals(e);

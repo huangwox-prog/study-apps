@@ -7730,3 +7730,8 @@ html body .tkp-row {
     padding: 6px 12px;
   }
 }
+/* 練習試合の左のメニュー(大会運営と同じ形。12/25)。広い画面では上のタブを出さない */
+@media (min-width: 800px) {
+  .pr-shell .tk-main > .tabs { display: none; }
+  .pr-side-n { font-size: 0.72rem; font-weight: 700; opacity: 0.8; white-space: nowrap; }
+}

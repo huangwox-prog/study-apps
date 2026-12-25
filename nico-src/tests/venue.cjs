@@ -19,13 +19,16 @@ setTimeout(() => {
     e.practice.rounds = []; App.commit && App.commit();
     const schools = [...new Set(e.players.map((p) => p.school.trim()))];
     ok(schools.length >= 2, `見本の学校 ${schools.length}校・${e.players.length}人`);
-    // 選手のタブ: 会場を分ける
+    // 左のメニュー(大会運営と同じ形)の「会場を分ける」
     App.ui.tab = "players"; App.render();
+    ok(!q(".vn-card"), "選手のタブには会場の欄を出さない");
+    const side = qa(".pr-side .tk-side-b").map((b) => b.textContent.trim());
+    ok(side.join("|") === "選手|対戦(回転ごと)|成績|会場を分ける", "左のメニュー: " + side.join(" / "));
+    ok(qa(".tabs .tab").map((t) => t.textContent).join("|") === "1 選手|2 対戦(回転ごと)|3 成績|会場を分ける", "上のタブ(スマホ用)にも「会場を分ける」(番号なし)");
+    click(qa(".pr-side .tk-side-b").find((b) => /会場/.test(b.textContent)));
     const card = q(".vn-card");
-    ok(!!card && card.tagName === "DETAILS", "選手のタブに「会場を分ける」(閉じた形)");
-    const lists = qa("section.card h2").map((h) => h.textContent);
-    const iv = qa(".card").indexOf(card), il = qa(".card").findIndex((c) => /^登録/.test((c.querySelector("h2") || {}).textContent || ""));
-    ok(iv >= 0 && il === iv + 1, "会場の欄は「登録」の一覧のすぐ上");
+    ok(App.ui.tab === "venues" && !!card && card.tagName === "SECTION", "左のメニューを押すと会場の画面");
+    ok(q(".pr-side .tk-side-b.on") && /会場/.test(q(".pr-side .tk-side-b.on").textContent), "押した項目が選ばれた色");
     click(q('[data-action="vn-split"]'));
     e = App.ev();
     ok((e.practice.venues || []).length === 2 && e.practice.venues.every((v) => v.day === 1), "1日目に会場が2つ");
@@ -125,8 +128,8 @@ setTimeout(() => {
     ok(eta.ctOf.get(r2.matches[0].id) === 2 && eta.ctOf.get(r1.matches[0].id) === r1.matches.length, "目安のコート数は会場ごと");
     ok(eta.wait.get(r2.matches[0].id) && eta.wait.get(r2.matches[0].id).ahead === 0, "第2の最初の試合は前に待ちなし");
     // 会場を消す
-    App.ui.tab = "players"; App.render();
-    ok(/2日目/.test(q(".vn-card summary") ? q(".vn-card summary").parentNode.textContent : ""), "選手のタブの会場の欄は、いま選んでいる日(2日目)");
+    App.ui.tab = "venues"; App.render();
+    ok(/2日目/.test((q(".vn-card") || {}).textContent || ""), "選手のタブの会場の欄は、いま選んでいる日(2日目)");
     click(qa('[data-action="vn-day"]').find((b) => b.dataset.d === "1"));
     click(qa('[data-action="vn-del"]').find((b) => b.dataset.vn === v2.id));
     e = App.ev();
