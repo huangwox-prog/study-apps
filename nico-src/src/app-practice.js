@@ -883,7 +883,7 @@
     const nPair = e.pairs.filter((pr) => atV(pmap[pr.a]) && atV(pmap[pr.b])).length,
       nSingle = e.players.filter((p) => p.single && !pairOf[p.id] && atV(p)).length,
       nOut = e.players.filter((p) => playMode(e, p) === "out" && atV(p)).length,
-      allOut = !(nPair + nSingle); // まだだれも出ないとき(はじめ)は、赤くしない(まちがいに見える)
+      allOut = !(nPair + nSingle); // まだだれも出ないとき: 上に理由を出す(出場しない人は、いつでも赤で強調する。しだ 12/25)
     const firstOfPair = new Set();
     const body = rows
       .map((p, ri) => {
@@ -902,7 +902,7 @@
           head = `<tr class="school-head ${SC.cls(p.school)}"><td colspan="5"><b>${esc(sk || "学校なし")}</b> <span class="faint">${schoolCount[sk]}人</span></td></tr>`;
         }
         const gap = `<tr class="pair-gap"><td colspan="5"></td></tr>`;
-        return `${head}${first ? gap : ""}<tr class="${mode === "out" && !allOut ? "row-out" : ""} ${pr ? `row-pair ${first ? "pair-first" : "pair-second"}` : ""}" ${pr ? `style="--pc:var(--lg-${"abcdefgh"[idx % 8]})"` : ""}>
+        return `${head}${first ? gap : ""}<tr class="${mode === "out" ? "row-out" : ""} ${pr ? `row-pair ${first ? "pair-first" : "pair-second"}` : ""}" ${pr ? `style="--pc:var(--lg-${"abcdefgh"[idx % 8]})"` : ""}>
       <td class="c-chk"><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>
       <td class="c-name ${SC.cls(p.school)}"><b><button type="button" class="plink nmt" data-action="pplayer" data-id="${p.id}">${rbp(p)}</button></b>${pr ? ` <span class="pairlabel">ペア${Core.LETTERS[idx % 26]}</span>` : ""}${mode === "out" ? ` <span class="outlabel">出場しない</span>` : ""}</td>
       <td class="c-sch">${esc(p.school)}</td>
@@ -925,7 +925,7 @@
     if (here && !here.size)
       return `<section class="card stack" id="first-round"><h2>${dayHead}1回転目を作る</h2><p class="muted" style="margin:0">この会場に来る人がまだいません。「選手」のタブの「会場を分ける」で、この会場に行く学校を選んでください。</p><div class="row"><button class="btn btn-primary btn-sm" data-action="tab" data-tab="players">選手のタブへ</button></div></section>`;
     return `<section class="card stack" id="first-round"><div class="card-head" style="margin:0"><div><h2>${dayHead}${nRound}回転目を作る</h2><p class="faint">${e.practice.rounds.length ? "前の回転の設定が入っています。この回転で変えたいところだけ直してください。" : ""}名簿で1人ずつ、ダブルス・シングルス・出場しないのどれか<span class="rk">と、ランク1〜5</span>を決めます。ペアは2人にチェックして「この2人をペアにする」を押します。学校がちがっても組めます。</p></div></div>
-    <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut && !allOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>${allOut ? `<p class="faint" style="margin:0">ダブルスかシングルスで出る人を、1人以上決めてください</p>` : ""}
+    <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>${allOut ? `<p class="faint" style="margin:0">ダブルスかシングルスで出る人を、1人以上決めてください</p>` : ""}
     ${warn.length ? `<div class="confirm"><b>確認:</b><span>${warn.join(" ")}休みの人は、表の枠の外に出ます。</span></div>` : ""}
     <div class="row"><button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校でペアを自動作成</button><button class="btn btn-secondary btn-sm" data-action="all-single">ペアになっていない人を、全員シングルスに</button><button class="btn btn-ghost btn-sm" data-action="all-out">全員を「出場しない」に戻す</button></div>
     <div class="table-wrap"><table class="ptable roster"><thead><tr><th>選ぶ</th><th>名前</th><th>学校・チーム</th><th class="rk">ランク</th><th>出場形式</th></tr></thead><tbody>${body}</tbody></table></div>

@@ -711,7 +711,7 @@ tr:last-child td {
   font-weight: 800;
   background: var(--surface-strong);
   color: var(--text-tertiary);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border); /* 選んでいないボタンも区切りが分かるように、少しだけ濃く(しだ 12/25) */
 }
 .lv-b:first-child {
   border-radius: 18px;
