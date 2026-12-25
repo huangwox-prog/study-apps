@@ -7784,3 +7784,27 @@ html body .tkp-row {
     flex: 1 1 100%;
   }
 }
+/* 会場のタブ(2段目): 上で日を選び、その下でその日の会場を選ぶ(しだ 12/25) */
+.day-tabs.vn-tabs {
+  margin-top: 6px;
+  padding: 6px 8px;
+  box-shadow: none;
+}
+.vn-tabs .day-tab.vn-tab {
+  min-height: 42px;
+  font-size: 0.95rem;
+  max-width: 220px;
+}
+.vn-tabs .day-tab .vn-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vn-tabs .day-wrap.vn-wrap {
+  max-width: 220px;
+}
+.vn-card-split > summary .faint {
+  overflow-wrap: anywhere;
+}

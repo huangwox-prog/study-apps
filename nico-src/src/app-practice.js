@@ -183,25 +183,29 @@
       d > 1
         ? `<button type="button" class="day-x" data-action="day-del" data-d="${d}" aria-label="${d}日目を消す" title="${d}日目を消す">×</button>`
         : "";
-    const cvn = curVn(e);
-    return `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${all
+    const cvn = curVn(e),
+      cvs = Core.venuesOf(e, cur),
+      canVn = e.players.length && cvs.length < Core.VENUE_MAX;
+    // 上の段: 日のタブ(会場を分けた日も1つ)。下の段: 会場を分けた日だけ、その日の会場のタブ(しだ 12/25「日ごとにまとめる」)
+    const dayTabs = all
       .map((d) => {
-        const vs = Core.venuesOf(e, d);
-        if (vs.length)
-          // 会場を分けた日: 会場ごとのタブ。「×」は日の1つ目のタブに(日を丸ごと消す)
-          return vs
-            .map((v, i) => {
-              const n = e.practice.rounds.filter((r) => r.day === d && Core.vnOf(e, r) === v.id).length,
-                on = d === cur && v.id === cvn;
-              return `<span class="day-wrap vn-wrap"><button role="tab" aria-selected="${on}" class="day-tab vn-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${d}" data-vn="${esc(v.id)}">${d}日目<small class="vn-name">${esc(Core.venueName(v, i))}</small>${n ? `<small>${n}回転</small>` : ""}</button>${i === 0 ? x(d) : ""}</span>`;
-            })
-            .join("");
-        const n = e.practice.rounds.filter((r) => r.day === d).length;
-        return `<span class="day-wrap"><button role="tab" aria-selected="${d === cur}" class="day-tab ${d === cur ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${d}">${d}日目${n ? `<small>${n}回転</small>` : ""}</button>${x(d)}</span>`;
+        const n = e.practice.rounds.filter((r) => r.day === d).length,
+          nv = Core.venuesOf(e, d).length;
+        return `<span class="day-wrap"><button role="tab" aria-selected="${d === cur}" class="day-tab ${d === cur ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${d}">${d}日目${nv ? `<small class="vn-count-tag">${nv}会場</small>` : ""}${n ? `<small>${n}回転</small>` : ""}</button>${x(d)}</span>`;
       })
-      .join(
-        ""
-      )}<span class="day-adds">${shown < DAY_TABS ? `<button class="day-add day-add-txt" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋ ${shown + 1}日目</button>` : ""}${e.players.length && Core.venuesOf(e, cur).length < Core.VENUE_MAX ? `<button class="day-add day-add-txt" data-action="${Core.venuesOf(e, cur).length ? "vn-add" : "vn-split"}" title="${cur}日目に会場を足す">＋ 会場</button>` : ""}</span></div>${ask}${venueBarHTML(e, cur)}`;
+      .join("");
+    const addDay = shown < DAY_TABS ? `<button class="day-add day-add-txt" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋ ${shown + 1}日目</button>` : "";
+    const addVn = canVn ? `<button class="day-add day-add-txt" data-action="${cvs.length ? "vn-add" : "vn-split"}" title="${cur}日目に会場を足す">＋ 会場</button>` : "";
+    const vnRow = cvs.length
+      ? `<div class="day-tabs vn-tabs" role="tablist" aria-label="${cur}日目の会場の切り替え">${cvs
+          .map((v, i) => {
+            const n = e.practice.rounds.filter((r) => r.day === cur && Core.vnOf(e, r) === v.id).length,
+              on = v.id === cvn;
+            return `<span class="day-wrap vn-wrap"><button role="tab" aria-selected="${on}" class="day-tab vn-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${cur}" data-vn="${esc(v.id)}"><span class="vn-name">${esc(Core.venueName(v, i))}</span>${n ? `<small>${n}回転</small>` : ""}</button></span>`;
+          })
+          .join("")}<span class="day-adds">${addVn}</span></div>`
+      : "";
+    return `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}<span class="day-adds">${addDay}${cvs.length ? "" : addVn}</span></div>${ask}${vnRow}${venueBarHTML(e, cur)}`;
   }
   /* 会場を分けた日: いま見ている会場の名前を、対戦のタブでも変えられる。行き先は選手のタブの欄で */
   function venueBarHTML(e, day) {
@@ -236,9 +240,10 @@
             .map((d) => `<button class="${d === day ? "on" : ""}" data-action="vn-day" data-d="${d}">${d}日目${Core.venuesOf(e, d).length ? `<small>(${Core.venuesOf(e, d).length}会場)</small>` : ""}</button>`)
             .join("")}</div>`
         : "";
-    const anyVn = !!(e.practice.venues && e.practice.venues.length);
+    const anyVn = !!(e.practice.venues && e.practice.venues.length),
+      folded = !!(ui.vnFold || {})[e.id];
     if (!vs.length)
-      return `<details class="card more vn-card" ${anyVn || ui.vnOpen === `${e.id}:${day}` ? "open" : ""}><summary><b>会場を分ける</b> <span class="faint">同じ日に体育館が2つ以上あるとき</span></summary><div class="stack" style="margin-top:8px">${dayPick}<p class="faint" style="margin:0">分けると、「対戦」のタブが「${day}日目(会場の名前)」のように会場ごとになり、それぞれで試合を組めます。</p><div class="row"><button class="btn btn-secondary btn-sm" data-action="vn-split">${day}日目を会場ごとに分ける</button></div></div></details>`;
+      return `<details class="card more vn-card" ${!folded && (anyVn || ui.vnOpen === `${e.id}:${day}`) ? "open" : ""}><summary data-action="vn-fold"><b>会場を分ける</b> <span class="faint">同じ日に体育館が2つ以上あるとき</span></summary><div class="stack" style="margin-top:8px">${dayPick}<p class="faint" style="margin:0">分けると、「対戦」のタブが「${day}日目(会場の名前)」のように会場ごとになり、それぞれで試合を組めます。</p><div class="row"><button class="btn btn-secondary btn-sm" data-action="vn-split">${day}日目を会場ごとに分ける</button></div></div></details>`;
     const cnt = (v) => e.players.filter((p) => Core.playerVenue(e, day, p.id) === v.id).length,
       rn = (v) => e.practice.rounds.filter((r) => r.day === day && Core.vnOf(e, r) === v.id).length;
     const opts = (cur) =>
@@ -278,12 +283,14 @@
           .join("")}`;
       })
       .join("");
-    return `<section class="card stack vn-card"><div class="card-head" style="margin:0"><div><h2>会場を分ける</h2><p class="faint">「対戦」のタブで、会場ごとに試合を組みます。1人がその日に入るのは、1つの会場だけです。ペアの2人は、いっしょに動きます。</p></div></div>${dayPick}
+    // 分けた後も、たたんでしまえる(しだ 12/25)。たたんでいる間は会場の名前だけ見せる
+    const sum = vs.map((v, i) => esc(Core.venueName(v, i))).join("・");
+    return `<details class="card more vn-card vn-card-split" ${folded ? "" : "open"}><summary data-action="vn-fold"><b>会場を分ける</b> <span class="faint">${day}日目: ${sum}</span></summary><div class="stack" style="margin-top:8px"><p class="faint" style="margin:0">「対戦」のタブで、会場ごとに試合を組みます。1人がその日に入るのは、1つの会場だけです。</p>${dayPick}
       <h3 style="margin:0">${day}日目の会場</h3>
       ${names}
       <div class="row">${vs.length < Core.VENUE_MAX ? `<button class="btn btn-secondary btn-sm" data-action="vn-add">会場を足す</button>` : ""}${vs.length === 1 ? `<button class="btn btn-ghost btn-sm" data-action="vn-off">会場で分けるのをやめる</button>` : ""}</div>
       <div class="table-wrap"><table class="ptable vn-table"><thead><tr><th>名前</th><th>行く会場</th></tr></thead><tbody>${rows}</tbody></table></div>
-    </section>`;
+    </div></details>`;
   }
   const SCcls = (e, k) => (App.schoolColors ? App.schoolColors(e).cls(k) : "");
   /* ペアの相手が別の会場のとき: 3つから選ぶ */
@@ -1455,6 +1462,18 @@
       }
       setVenue(e, day, id, b.dataset.vn);
       commit();
+      App.keepInPlace ? App.keepInPlace(b, render) : render();
+    },
+    "vn-fold": (b, evt) => {
+      if (evt) evt.preventDefault();
+      const e = ev(),
+        d = b.closest("details"),
+        f = ui.vnFold || (ui.vnFold = {});
+      if (d && d.open) f[e.id] = true;
+      else {
+        delete f[e.id];
+        ui.vnOpen = `${e.id}:${curDay(e)}`;
+      }
       App.keepInPlace ? App.keepInPlace(b, render) : render();
     },
     "vn-ask": (b) => {

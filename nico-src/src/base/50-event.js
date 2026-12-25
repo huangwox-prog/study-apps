@@ -131,6 +131,7 @@
     ui.tab = "players";
     const d = App.pSheet ? App.pSheet(e).day : 1;
     ui.vnOpen = `${e.id}:${d}`;
+    if (ui.vnFold) delete ui.vnFold[e.id]; // たたんでいても開く
     render();
     const c = document.querySelector(".vn-card");
     if (c) {
