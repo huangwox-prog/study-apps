@@ -433,6 +433,7 @@
     return `<td class="sh-name ${side} ${win ? "sh-winname" : ""}">${win ? `<span class="sh-winmark">勝ち</span>` : ""}${list.map((id) => `<b><button class="plink ${SC.cls(pm[id].school)}" data-action="pplayer" data-id="${id}">${rbp(pm[id])}</button></b>`).join("")}<span class="pschool">${esc(sideSch(e, list))}</span></td>`;
   }
   /* opt.noRank: ランクの列を出さない(PDF・選手の画面。保護者や選手に渡すので、絶対に出さない)
+     opt.only: 出す試合(Set)。試合番号は、回転の中の番号のまま
      opt.q / opt.sk: 絞り込み(選手の画面は顧問・コーチの画面とは別の検索を使う) */
   function sheetHTML(e, opt = {}) {
     const sk = opt.sk !== undefined ? opt.sk : schOf(e),
@@ -443,7 +444,7 @@
         return n(p.name).includes(n(qq)) || n(p.school).includes(n(qq));
       },
       noRank = !!opt.noRank,
-      rows = sheetRows(e).filter((x) => !opt.roundId || x.r.id === opt.roundId),
+      rows = sheetRows(e).filter((x) => (!opt.roundId || x.r.id === opt.roundId) && (!opt.only || opt.only.has(x.m))),
       SC = App.schoolColors(e),
       pm = playerMap(e),
       no = playerNo(e);

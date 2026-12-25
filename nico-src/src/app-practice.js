@@ -299,9 +299,19 @@
     }
     emptyLast(r);
   }
-  /* 空き枠に ids(1人か2人)を入れる。入れたら true */
+  /* 点数か勝ち負けが入っている試合。中の人を変えると、成績(勝ち負け)が別の人のものになる */
+  const hasResult = (m) => !!m && (!!m.win || !Core.isEmptyGames(m.g));
+  /* 点数の入った試合の人を変える前に確かめる(12/25)。ms: 変わる試合。やめるときは false */
+  const okResult = (ms, out) =>
+    !ms.some(hasResult) ||
+    App.askOk(
+      out
+        ? "この試合には点数が入っています。抜くと、その人の勝ち負けは成績から消えます。抜きますか？"
+        : "点数が入っている試合です。点数はそのまま残り、勝ち負けは新しく入った人のものになります。変えますか？"
+    );
+  /* 空き枠に ids(1人か2人)を入れる。入れたら true。点数の入った試合には、自動では入れない */
   function placeInto(r, ids) {
-    for (const m of r.matches)
+    for (const m of r.matches.filter((x) => !hasResult(x)))
       for (const side of ["a", "b"]) {
         const empties = m[side].map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
         if (ids.length === 2 ? m[side].length === 2 && empties.length === 2 : empties.length >= 1) {
@@ -314,7 +324,7 @@
   function fillEmpty(r, ri, id) {
     if (r.matches.some((m) => [...m.a, ...m.b].filter((x) => x === id).length)) return;
     let ok = false;
-    for (const m of r.matches)
+    for (const m of r.matches.filter((x) => !hasResult(x)))
       for (const side of ["a", "b"]) {
         const i = m[side].indexOf(null);
         if (!ok && i >= 0) {
@@ -365,6 +375,7 @@
     if (!to.includes(":")) {
       // 待機へ:ペアごと外す
       if (to !== ri) return;
+      if (!okResult([r.matches[Number(mi)]], true)) return;
       src.filter(Boolean).forEach((id) => takeOut(e, r, id));
       commit();
       render();
@@ -376,6 +387,12 @@
     const dst = r.matches[Number(tmi)][tside];
     const a = r.matches[Number(mi)],
       b = r.matches[Number(tmi)];
+    if (src.length !== dst.length) {
+      // 混ぜた回転: ペアとシングルスの1人を入れ替えると、2対1の試合になってしまう
+      toast("ペアとシングルスの人は入れ替えられません。1人ずつ ⇄ で入れ替えてください");
+      return;
+    }
+    if (!okResult([a, b])) return;
     [a[side], b[tside]] = [dst, src];
     commit();
     render();
@@ -392,6 +409,7 @@
     if (!to.includes(":")) {
       // 待機へ:1人だけ外す
       if (to !== ri) return;
+      if (!okResult([m], true)) return;
       const mate = r.kind === "doubles" ? m[side].find((x) => x && x !== id) : null;
       if (mate && Core.partnerOf(e, id) === mate) {
         ui.ask = { ri: Number(ri), mi: Number(mi), side, id, mate };
@@ -415,6 +433,7 @@
       // チームの上に落とした:空き枠があればそこへ
       const i = tm[tside].indexOf(null);
       if (i < 0) return;
+      if (!okResult([m, tm])) return;
       m[side][Number(pos)] = null;
       tm[tside][i] = id;
       emptyLast(r);
@@ -429,6 +448,7 @@
       return mate && (m[side].includes(mate) || tm[tside].includes(mate)) && !(m === tm && side === tside);
     });
     if (brk && !App.askOk("登録したペアの組が変わります。入れ替えますか？")) return;
+    if (!(m === tm && side === tside) && !okResult([m, tm])) return; // 同じペアの中の並べ替えは、成績が変わらない
     m[side][Number(pos)] = other || null;
     tm[tside][tpos] = id;
     emptyLast(r);
@@ -451,6 +471,7 @@
       [tri, tmi, tside] = parts;
     if (tri !== ri) return;
     const tm = r.matches[Number(tmi)];
+    if ((parts.length === 4 || tm[tside].includes(null)) && !okResult([tm])) return;
     r.rest = r.rest.filter((x) => x !== id);
     unRest(r, id);
     if (isKept(e, id, Number(ri))) e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id);

@@ -122,10 +122,10 @@
   function practiceMatches(e, onlyKey) {
     const pm = Core.playerMap(e),
       out = [];
-    const side = (ids) => {
+    const side = (ids, dbl) => {
       const ps = (ids || []).filter((x) => x && pm[x]).map((x) => pm[x]);
       const school = [...new Set(ps.map((p) => (p.school || "").trim()).filter(Boolean))].join("・");
-      return ps.length === 2 ? { name: "", names: ps.map((p) => p.name), school } : { name: ps[0] ? ps[0].name : "", school };
+      return dbl ? { name: "", names: [0, 1].map((i) => (ps[i] ? ps[i].name : "")), school } : { name: ps[0] ? ps[0].name : "", school };
     };
     const [kind, id] = String(onlyKey || "").split(":");
     e.practice.rounds.forEach((r, ri) => {
@@ -134,8 +134,9 @@
         if (kind === "m" ? m.id !== id : Core.pOutcome(e, m).winner) return;
         const a = (m.a || []).filter(Boolean),
           b = (m.b || []).filter(Boolean);
-        if (!a.length || !b.length) return; // 空き枠のある試合は出さない
-        out.push({ A: side(a), B: side(b), no: mi + 1, round: Core.roundTitle(e, ri), court: m.ct || "", sub: a.length === 2 ? "doubles" : "singles", key: "" });
+        if (!a.length || !b.length) return; // 片方にだれもいない試合は出さない
+        const dbl = m.a.length === 2 || m.b.length === 2; // 1人空いているダブルスは、空いた名前を空欄にして出す(手で書ける)
+        out.push({ A: side(a, dbl), B: side(b, dbl), no: mi + 1, round: Core.roundTitle(e, ri), court: m.ct || "", sub: dbl ? "doubles" : "singles", key: "" });
       });
     });
     return out;

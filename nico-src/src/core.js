@@ -1364,11 +1364,13 @@ const Core = (() => {
      21点1ゲーム13分・15点1ゲーム10分・11点1ゲーム7分、3ゲームはその1.9倍 */
   const matchMinOf = (e) =>
     e && e.matchMin > 0 ? e.matchMin : Math.round((e && e.points === 21 ? 13 : e && e.points === 15 ? 10 : 7) * (e && e.games === 3 ? 1.9 : 1));
-  /* 今日(終わっていない試合がいちばん前にある日)の、試合中の試合と、待っている試合ごとの
+  /* 今日の、試合中の試合と、待っている試合ごとの
      { ahead: 前に待っている試合の数, at: 始まりの目安の時刻, min: 何分後 }。
      回転・番号の順に、空いたコートへ入ると見る。試合中の試合は残り半分。同じ人の試合は、前の試合が終わってから。
      コートの数 = 試合中の数と、今の回転で付けたコート名の数の多いほう(どちらもなければ、分は出さない) */
-  function etaPractice(e, now) {
+  /* 今日の決め方: 試合が始まっている中でいちばん後の日(fromDay があれば、それより前の日にはしない)。
+     その日が全部終わっていれば、次の日。1日目に残した試合があっても、2日目の目安が出る(12/25) */
+  function etaPractice(e, now, fromDay) {
     const rs = (e && e.practice && e.practice.rounds) || [];
     const M = matchMinOf(e) * 60000;
     const all = [];
@@ -1379,7 +1381,8 @@ const Core = (() => {
       })
     );
     const res = { live: [], wait: new Map(), courts: 0, min: matchMinOf(e), day: null };
-    const cur = all.find((x) => !x.done);
+    const from = all.reduce((n, x) => (x.done || x.live ? Math.max(n, x.r.day || 1) : n), fromDay || 1);
+    const cur = all.find((x) => !x.done && (x.r.day || 1) >= from);
     if (!cur) return res;
     res.day = cur.r.day;
     const day = all.filter((x) => x.r.day === cur.r.day);

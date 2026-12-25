@@ -95,6 +95,7 @@
     return {
       games: d.games === 3 ? 3 : 1,
       points: Number(d.points) || 21,
+      noDeuce: d.noDeuce === true, // 15点(延長なし)。ないと 15-14 が終わった試合にならない
       matchMin: d.matchMin, // 1試合の目安(分)。呼び出しの目安に使う
       players: d.players || [],
       // 回転の種類は届かないので、中身から決める(見出しの「シングルス」「ダブルス」を正しく)
@@ -261,6 +262,21 @@
   /* ---------- 呼び出しの目安(選手の画面) ----------
      今日の大会・練習試合だけ(日付がちがう日は出さない。日付の書き方が読めないときは出す) */
   const isToday = (date) => !/^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) || date === Core.today();
+  /* 練習試合: 日付は1日目のもの。何日かある練習試合は、2日目からも出す。
+     続きの日なら今日が何日目か(1〜)を返す。日があいているときは、その日の試合が始まってから出す。出さない日は 0 */
+  function practiceDay(date, e) {
+    const rs = e.practice.rounds,
+      last = rs.reduce((n, r) => Math.max(n, r.day || 1), 1);
+    if (isToday(date)) return 1;
+    const n = Math.round((Date.parse(Core.today()) - Date.parse(date)) / 86400000);
+    if (!(n > 0) || last < 2) return 0;
+    if (n < last) return n + 1;
+    // 試合と試合のあいだ(試合中が0)でも消えないように、今日 点数などが変わっていれば、終わった試合でも「始まっている」と見る
+    const u = new Date(Number(S.data.updatedAt) || 0),
+      moved = u.getFullYear() * 10000 + (u.getMonth() + 1) * 100 + u.getDate() === Number(Core.today().replace(/-/g, ""));
+    const on = rs.filter((r) => (r.day || 1) > 1 && r.matches.some((m) => ((o) => liveOf(o, m) || (moved && !!o.winner))(Core.pOutcome(e, m))));
+    return on.length ? on[on.length - 1].day : 0;
+  }
   /* 大会: 先生のタイムテーブル(目安)と同じ計算で、残りの試合を今の時刻から組み直す */
   function tkEtaOf(d, ms) {
     if (!isToday(d.date) || !(window.App && App.tkPlanShare)) return;
@@ -463,7 +479,8 @@
           ? `${esc(S.sk)}の試合はまだありません。`
           : "見つかりませんでした";
     /* 呼び出しの目安: 回転・番号の順に、空いたコートへ入ると見る(Core.etaPractice) */
-    const eta = isToday(d.date) ? Core.etaPractice(e, Date.now()) : null;
+    const today = practiceDay(d.date, e),
+      eta = today ? Core.etaPractice(e, Date.now(), today) : null;
     const etaOf = (m) => {
       const w = eta && eta.wait.get(m.id);
       if (!w) return "";
@@ -680,22 +697,14 @@
     const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
       qn = qNorm(S.q.trim()),
       sk = S.sk || "";
-    const ee = qn
-      ? Object.assign({}, e, {
-          practice: Object.assign({}, e.practice, {
-            rounds: e.practice.rounds.map((r) =>
-              Object.assign({}, r, {
-                matches: r.matches.filter((m) =>
-                  m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)))
-                ),
-              })
-            ),
-          }),
-        })
-      : e;
+    // 名前でしぼるときも、試合を抜かずに「出す試合」だけ渡す(抜くと、試合番号が1から付け直される 12/25)
+    const all = e.practice.rounds.flatMap((r) => r.matches);
+    const only = qn
+      ? new Set(all.filter((m) => m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)))))
+      : null;
     // PDFのとき(印刷用)は大会の結果表と同じ並びの表。画面では今までの表
-    let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(ee, { sk }) : App.sheetHTML(ee, { noRank: true, q: "", sk });
-    const any = ee.practice.rounds.some((r) => r.matches.some((m) => !sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
+    let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(e, { sk, ids: only }) : App.sheetHTML(e, { noRank: true, q: "", sk, only });
+    const any = all.some((m) => (!only || only.has(m)) && (!sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
     if ((qn || sk) && !any)
       return `<p class="sh-none">${qn ? `「${esc(S.q.trim())}」は見つかりませんでした。${sk ? `(${esc(sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。` : `${esc(sk)}の試合はまだありません。`}</p>`;
     html = html.replace(/ data-action="[^"]*"/g, "").replace(/<button class="plink([^"]*)"([^>]*)>([\s\S]*?)<\/button>/g, '<span class="plink$1">$3</span>');
