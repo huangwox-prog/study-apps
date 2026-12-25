@@ -15,6 +15,8 @@
       type: mode === "practice" ? "singles" : type,
     });
     if (extra) Object.assign(e, extra);
+    // 団体戦のリーグ戦は、順位に「マッチの差」を使うので、初めは勝ちが決まっても最後まで行う(12/25)
+    if (e.type === "team" && e.mode === "league" && e.tieCut == null) e.tieCut = false;
     if (mode === "practice") {
       e.games = 3;
       e.points = 15;

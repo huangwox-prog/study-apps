@@ -550,7 +550,8 @@ const Core = (() => {
     const need = needOf(e);
     if (wo === a || wo === b) {
       const winner = wo === a ? b : a,
-        P = need * e.points;
+        // 団体戦の「ゲーム」は中の試合なので、取ったゲームは「勝つのに要る試合の数 × その試合で要るゲームの数」(12/25 まで点数を掛けていた)
+        P = isTeam(e) ? need * (e.subGames === 1 ? 1 : 2) : need * e.points;
       return {
         winner,
         wo,
@@ -916,10 +917,25 @@ const Core = (() => {
      途中で棄権した人(どれか1試合でも棄権・不戦敗)の扱いは、大会ごとに本部が選ぶ(e.woRule。にこ先生の判断: 大会によって厳しさがちがう)
        "keep"(最初の設定・前からの動き): 相手の勝ち(必要ゲーム数×点数 対 0)として数え、ほかの試合もそのまま
        "delete": BWF 16.2.5 どおり、その人の試合は全部消す(どの人の成績にも入れない)。その人の順位は「棄権」 */
+  /* 団体戦の1対戦で取った点数(a 側, b 側)。対戦ごと棄権なら、勝った側が「要る試合 × 要るゲーム × 点数」対 0 */
+  function tiePoints(e, a, b, o) {
+    if (o && o.wo) {
+      const P = needOf(e) * (e.subGames === 1 ? 1 : 2) * e.points;
+      return o.winner === a ? [P, 0] : [0, P];
+    }
+    let x = 0,
+      y = 0;
+    tieOf(e, a, b).forEach((s) => {
+      x += s.o.pa || 0;
+      y += s.o.pb || 0;
+    });
+    return [x, y];
+  }
   function standings(e, league) {
     const em = entryMap(e);
     const ids = league.ids.filter((id) => em[id]);
-    const rows = ids.map((id, order) => ({ id, p: em[id], order, played: 0, w: 0, l: 0, gw: 0, gl: 0, pf: 0, pa: 0 }));
+    const rows = ids.map((id, order) => ({ id, p: em[id], order, played: 0, w: 0, l: 0, gw: 0, gl: 0, pf: 0, pa: 0, tf: 0, ta: 0 }));
+    const team = isTeam(e);
     const byId = {};
     rows.forEach((r) => (byId[r.id] = r));
     const out = new Set();
@@ -948,6 +964,14 @@ const Core = (() => {
         A.pa += o.pb;
         B.pf += o.pb;
         B.pa += o.pa;
+        // 団体戦: gw/gl は取ったマッチ、pf/pa は取ったゲーム。点数(tf/ta)は中の試合の点数を足す(BWF 16.3 の最後の比べ方)
+        if (team) {
+          const [x, y] = tiePoints(e, A.id, B.id, o);
+          A.tf += x;
+          A.ta += y;
+          B.tf += y;
+          B.ta += x;
+        }
         if (o.winner === A.id) {
           A.w++;
           B.l++;
@@ -985,6 +1009,12 @@ const Core = (() => {
       lots: tiers.some((t) => t.length > 1 && t[0].played > 0),
     };
   }
+  /* 順位表の「差」の列(団体戦は マッチ・ゲーム・点、個人戦は ゲーム・点) */
+  const diffHeads = (e) => (isTeam(e) ? ["得失マッチ", "得失ゲーム", "得失点"] : ["得失ゲーム", "得失点"]);
+  const diffVals = (e, r) => (isTeam(e) ? [r.gw - r.gl, r.pf - r.pa, r.tf - r.ta] : [r.gw - r.gl, r.pf - r.pa]);
+  /* 同じ順位になったときの決め方の文(順位表の下に出す) */
+  const tieRuleText = (e) =>
+    isTeam(e) ? "勝った対戦の数 → 2チームなら直接対戦 → 得失マッチの差 → 得失ゲームの差 → 得失点の差" : "勝ったマッチの数 → 2人なら直接対戦 → 得失ゲームの差 → 得失点の差";
   function rankTiers(e, rows) {
     const split = (arr, key) => {
       const m = new Map();
@@ -1002,7 +1032,8 @@ const Core = (() => {
     /* 順位の決め方(BWF 一般競技規程 16.2。日本バドミントン協会の大会運営規程にはリーグの順位の条文がなく、要項で決める):
        勝ったマッチの数 → (2人が並んだら)直接対戦の勝ち → 得失ゲーム「差」 → 得失点「差」(途中で2人に絞れたらそのつど直接対戦) → それでも同じなら抽選
        (12/19 まで「率」で比べていたのを、規程どおり「差」に直した。表に出している数字も差) */
-    const keys = [(r) => r.gw - r.gl, (r) => r.pf - r.pa];
+    // 団体戦(BWF 16.3): 勝った対戦の数 → 直接対戦 → 得失マッチ差 → 得失ゲーム差 → 得失点差
+    const keys = isTeam(e) ? [(r) => r.gw - r.gl, (r) => r.pf - r.pa, (r) => r.tf - r.ta] : [(r) => r.gw - r.gl, (r) => r.pf - r.pa];
     const resolve = (grp, level) => {
       if (grp.length === 1) return [grp];
       if (grp.length === 2) {
@@ -2777,6 +2808,9 @@ const Core = (() => {
     scoreCap,
     cleanResult,
     standings,
+    diffHeads,
+    diffVals,
+    tieRuleText,
     nextDayGroups,
     rankTiers,
     seedPositions,

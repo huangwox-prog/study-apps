@@ -2,7 +2,7 @@
    にこシステム 画面 (app-taikai-run) — 大会当日の進行
    - 参加申込をまとめて入れる: 1回の貼り付けで、全部の実施種目に選手・ペアを振り分ける
    - かけもちチェック: 別の実施種目で試合中の選手がいる試合に、しるしを出す
-   - 試合の進行: 全部の実施種目の「試合中」と「次に呼べる試合」を1か所に。コートを入れて「試合開始」。試合中は「試合中止」「試合終了」
+   - 試合の進行: 全部の実施種目の「試合中」と「次に呼べる試合」を1か所に。コートを入れて「試合開始」。試合中は「開始を取り消す」「試合終了」
    - 出欠確認: 来ていない選手のチェックを外すと、その人の試合をまとめて棄権に
    人は「名前と学校」で同じ人とみなす(実施種目ごとに選手のデータは別のため)
    ============================================================ */
@@ -287,7 +287,7 @@
     const sch = (q) => (q && q.school && q.school !== q.name ? q.school : ""); // 団体戦はチーム名=学校名なので出さない
     const vs = (x) => `<b>${x.A ? App.tapNm(x.e, x.a, esc(x.A.name)) : ""}</b><small>${esc(sch(x.A))}</small> 対 <b>${x.B ? App.tapNm(x.e, x.b, esc(x.B.name)) : ""}</b><small>${esc(sch(x.B))}</small>`;
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
-    // 試合中の行: 試合中止(試合開始を取り消して「次に呼べる試合」へ戻す)・試合終了(勝った方を選ぶか、点数を入れる)・スコアシート
+    // 試合中の行: 開始を取り消す(試合開始を取り消して「次に呼べる試合」へ戻す)・試合終了(勝った方を選ぶか、点数を入れる)・スコアシート
     const dk = (x) => `data-id="${x.e.id}" data-k="${esc(x.k)}"`;
     const endHTML = (x) => {
       if (ui.tkEnd !== x.e.id + "|" + x.k) return "";
@@ -313,7 +313,7 @@
     };
     const liveRows = live
       .map(
-        (x) => `<div class="run-row is-live"><span class="run-ct${Core.ctCls(x.court)}">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${liveRef(x)}</span><span class="row run-live-btns"><button class="btn btn-ghost btn-sm" data-action="run-stop" ${dk(x)}>試合中止</button><button class="btn btn-primary btn-sm" data-action="run-end" ${dk(x)}>試合終了</button><button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" ${dk(x)}>スコアシート</button></span>${endHTML(x)}</div>`
+        (x) => `<div class="run-row is-live"><span class="run-ct${Core.ctCls(x.court)}">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${liveRef(x)}</span><span class="row run-live-btns"><button class="btn btn-ghost btn-sm" data-action="run-stop" ${dk(x)}>開始を取り消す</button><button class="btn btn-primary btn-sm" data-action="run-end" ${dk(x)}>試合終了</button><button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" ${dk(x)}>審判用紙</button></span>${endHTML(x)}</div>`
       )
       .join("");
     // 呼べる試合と、休みが終わるのを待っている試合を分けて出す(休み待ちが後ろに隠れないように)
@@ -327,7 +327,7 @@
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${Core.ctCls(x.court)}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">スコアシート</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${Core.ctCls(x.court)}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">審判用紙</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
@@ -390,14 +390,14 @@
       else if (clash) toast(`${Core.courtLabel(v)}は、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
       else toast(v ? `${Core.courtLabel(v)}で試合開始にしました` : "試合開始にしました(コート番号はあとからでも入れられます)");
     },
-    /* 試合中止: 試合開始を取り消して「次に呼べる試合」に戻す。入れた点数とコート番号は残す */
+    /* 開始を取り消す(12/25 まで「試合中止」。協会の規程の「中止」は後日やり直す意味なので変えた): 試合開始を取り消して「次に呼べる試合」に戻す。入れた点数とコート番号は残す */
     "run-stop": (b) => {
       const e = evById(b.dataset.id),
         k = b.dataset.k;
       if (!e) return;
       const x = matchesOf(e.taikai.id).find((m) => m.e.id === e.id && m.k === k);
       if (!x || !x.live) return render();
-      if (!App.askOk(`${e.cat ? e.cat + " " : ""}${noOf(x)}を試合中止にして、「次に呼べる試合」に戻しますか？(入れた点数とコート番号は残ります)`)) return;
+      if (!App.askOk(`${e.cat ? e.cat + " " : ""}${noOf(x)}の試合開始を取り消して、「次に呼べる試合」に戻しますか？(入れた点数とコート番号は残ります)`)) return;
       e.lv = e.lv || {};
       e.lv[k] = false;
       if (e.refBy && e.refBy[k]) {
@@ -407,7 +407,7 @@
       if (ui.tkEnd === e.id + "|" + k) ui.tkEnd = "";
       App.Store.save(e);
       render();
-      toast(`${noOf(x)}を試合中止にしました。「次に呼べる試合」から、もう一度試合開始できます`);
+      toast(`${noOf(x)}の試合開始を取り消しました。「次に呼べる試合」から、もう一度試合開始できます`);
     },
     /* 試合終了: その行の下に「どちらの勝ち・点数を入れる」を出す(団体戦は点数の画面へ) */
     "run-end": (b) => {

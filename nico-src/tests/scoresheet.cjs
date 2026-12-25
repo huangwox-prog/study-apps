@@ -29,9 +29,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   // 1試合だけ
   await p.evaluate(() => { document.body.classList.remove("has-print", "print-ss"); App.render(); });
   const ssb = await p.$('.bcard .m-scores [data-action="print-scoresheet"]');
-  ok(!!ssb && /スコアシートを印刷/.test(await ssb.textContent()), "カードのまん中(点数の上)に「スコアシートを印刷」");
+  ok(!!ssb && /審判用紙を印刷/.test(await ssb.textContent()), "カードのまん中(点数の上)に「審判用紙を印刷」");
   await ssb.click(); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => document.querySelectorAll("#print-area .ss-page").length === 1), "カードの「スコアシートを印刷」は、その試合の1枚だけ");
+  ok(await p.evaluate(() => document.querySelectorAll("#print-area .ss-page").length === 1), "カードの「審判用紙を印刷」は、その試合の1枚だけ");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
 })();

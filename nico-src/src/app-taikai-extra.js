@@ -62,18 +62,23 @@
     const done = list
       .filter((m) => m.done && m.o && m.o.winner && !m.o.wo && (m.e.fin || {})[m.k])
       .sort((p, q) => (q.e.fin[q.k] || 0) - (p.e.fin[p.k] || 0));
-    const ok = (m) => {
+    // 対戦している学校の人は、なるべく審判にしない(要項では「当事校以外の第三者」が多い。12/25)。ほかの学校の人がいなければ同じ学校でも出す
+    const schoolOf = (k) => k.slice(k.indexOf("|") + 1);
+    const mySchools = new Set([...mine].map(schoolOf).filter(Boolean));
+    const ok = (m, other) => {
       const lose = m.o.winner === m.a ? m.B : m.A,
         ks = keysOf(lose, m.e);
       if (!lose || !ks.length || ks.some((k) => mine.has(k) || busy.has(k))) return null;
+      if (other && ks.some((k) => mySchools.has(schoolOf(k)))) return null;
       const t = sideText(m.e, lose);
       return used.has(t) ? null : t;
     };
     const same = x.court ? done.filter((m) => m.court === x.court && vOf(m) === vOf(x)) : [];
-    for (const m of [...same.slice(0, 1), ...done]) {
-      const t = ok(m);
-      if (t) return t;
-    }
+    for (const other of [true, false])
+      for (const m of [...same.slice(0, 1), ...done]) {
+        const t = ok(m, other);
+        if (t) return t;
+      }
     return "";
   }
   App.tkRefFor = refFor;
@@ -916,7 +921,7 @@
       if (error || !data) throw error || new Error("no code");
       sh.refCode = data;
       App.Store.save(sh);
-      toast("審判用QRを作り直しました。前に印刷したスコアシートのQRは使えません。印刷し直してください", 6000);
+      toast("審判用QRを作り直しました。前に印刷した審判用紙のQRは使えません。印刷し直してください", 6000);
     } catch (x) {
       toast(/too many/.test(String((x && x.message) || x)) ? "作り直しが続いたので、少し待ってからやり直してください" : "作り直せませんでした。電波を確かめてください");
     }

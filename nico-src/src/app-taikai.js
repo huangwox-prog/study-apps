@@ -187,7 +187,7 @@
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
       ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(見る人・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">閲覧用コードを選手や保護者に見せると、スマホで組み合わせと結果を見られます。点数は入れられません。顧問・コーチ用コードをほかの学校の先生に渡すと、この大会を一緒に運営できます。参加は、あなたが許可してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">閲覧用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
       ["results", `${t.kids.length ? resScreenHTML(t) : ""}`],
-      ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・スコアシートは、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果一覧(トーナメント版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果一覧(詳細版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
+      ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・審判用紙は、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果一覧(トーナメント版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果一覧(詳細版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
       ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会の複製・削除</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
       fo
         ? ""
@@ -284,7 +284,7 @@
     const lock = started(e);
     const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${name}" data-v="${v}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
     return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
-      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>` : ""
+      e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${k}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>${e.mode === "league" && e.tieCut !== false ? `<span class="faint tk-mb-n">リーグ戦の順位はマッチの差でも決まるので、打ち切ると順位が変わることがあります。要項で確かめてください。</span>` : ""}` : ""
     }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
   }
   App.taikaiBackHTML = (e) => modeBarHTML(e);
@@ -686,8 +686,8 @@
     return `<div class="pp tk-print">${head(t || { name: e.name, date: e.date }, `${e.cat || ""} 順位表`)}${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
-        return `<h3 class="tk-ph">${Core.letter(li)}リーグ <small>${s.finished}/${s.total}試合</small></h3><table class="tk-pt"><thead><tr><th>順位</th><th>名前</th><th>学校・チーム</th><th>勝敗</th><th>得失ゲーム</th><th>得失点</th></tr></thead><tbody>${s.sorted
-          .map((r) => `<tr><td>${s.finished ? r.rank : "—"}</td><td><b>${esc(r.p.name)}</b></td><td>${esc(r.p.school || "")}</td><td>${r.w}勝${r.l}敗</td><td>${r.gw - r.gl >= 0 ? "+" : ""}${r.gw - r.gl}</td><td>${r.pf - r.pa >= 0 ? "+" : ""}${r.pf - r.pa}</td></tr>`)
+        return `<h3 class="tk-ph">${Core.letter(li)}リーグ <small>${s.finished}/${s.total}試合</small></h3><table class="tk-pt"><thead><tr><th>順位</th><th>名前</th><th>学校・チーム</th><th>勝敗</th>${Core.diffHeads(e).map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${s.sorted
+          .map((r) => `<tr><td>${s.finished ? r.rank : "—"}</td><td><b>${esc(r.p.name)}</b></td><td>${esc(r.p.school || "")}</td><td>${r.w}勝${r.l}敗</td>${Core.diffVals(e, r).map((v) => `<td>${v >= 0 ? "+" : ""}${v}</td>`).join("")}</tr>`)
           .join("")}</tbody></table>`;
       })
       .join("")}</div>`;
@@ -763,10 +763,12 @@
       e.leagues = [];
       e.bracket = null;
       if (e.mode === "league") e.seeds = {};
+      // 団体戦: リーグ戦は順位に「マッチの差」を使う(BWF 一般競技規程 16.3)ので、初めは最後まで行う。トーナメントは打ち切り(12/25)
+      const cutNote = e.type === "team" ? ((e.tieCut = e.mode !== "league"), e.tieCut ? "。勝ちが決まったら残りは打ち切りにします" : "。順位にマッチの差を使うので、勝ちが決まっても残りの試合を最後まで行います") : "";
       App.Store.save(e);
       App.ui.tab = "players";
       render();
-      toast(`対戦方式を「${e.mode === "league" ? "リーグ戦" : "トーナメント"}」にしました`);
+      toast(`対戦方式を「${e.mode === "league" ? "リーグ戦" : "トーナメント"}」にしました${cutNote}`);
     },
     "tk-fmt": (b) => {
       const e = App.ev();
