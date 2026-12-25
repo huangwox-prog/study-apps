@@ -131,6 +131,9 @@
 }
 html {
   font-size: 16px;
+  /* iPhone を横にしたとき、Safari が勝手に字を大きくして表が崩れるのを止める(2026-12-25) */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body {
   margin: 0;
@@ -181,6 +184,18 @@ button {
   cursor: pointer;
   line-height: inherit;
   padding: 0;
+}
+/* iPad・iPhone の Safari で、点数などのボタンをすばやく2回押すと画面が拡大されるのを止める(指2本での拡大はそのまま。2026-12-25)
+   ドラッグ用のつまみなど、touch-action を決めてあるものはクラスのほうが勝つので変わらない */
+button,
+a,
+input,
+select,
+textarea,
+label,
+summary,
+[data-action] {
+  touch-action: manipulation;
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -2743,7 +2758,10 @@ button.empty-slot small {
   max-width: 520px;
   width: 100%;
   max-height: 88vh;
+  /* iPad・iPhone の Safari は 100vh がアドレスバーの分だけ画面より高い。見えている高さで測る(2026-12-25) */
+  max-height: 88dvh;
   overflow: auto;
+  overscroll-behavior: contain;
   background: var(--bg);
   border-radius: 18px;
   padding: 22px;
@@ -4182,6 +4200,7 @@ button.empty-slot small {
   place-items: center;
   padding: 20px;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .share-full-in {
   display: flex;
@@ -4849,6 +4868,7 @@ button.empty-slot small {
   position: fixed;
   right: 18px;
   bottom: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom)); /* ホーム画面から開いた iPad・iPhone で、下のバーに重ならないように(2026-12-25) */
   z-index: 60;
   display: flex;
   align-items: center;
@@ -7090,7 +7110,7 @@ ruby.nm rt {
 .tks-sc { text-align: center; }
 .tks-sc .tks-g { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
 /* 会場用の大きな表示 */
-.tk-board { position: fixed; inset: 0; z-index: 9000; background: #0b0d12; color: #fff; overflow: auto; padding: 2.5vh 3vw; font-size: clamp(16px, 1.6vw, 28px); }
+.tk-board { position: fixed; inset: 0; z-index: 9000; background: #0b0d12; color: #fff; overflow: auto; overscroll-behavior: contain; padding: 2.5vh 3vw; font-size: clamp(16px, 1.6vw, 28px); }
 body.board-on { overflow: hidden; }
 .tk-board .bd-head { display: flex; align-items: center; gap: 2vw; margin-bottom: 2vh; }
 .tk-board .bd-head b { font-size: 1.6em; flex: 1; }
@@ -7206,7 +7226,7 @@ body.board-on { overflow: hidden; }
   .tk-shell:not([data-cur="kids"]):not(.is-kid) .tk-hero { display: none; }
   .tk-shell .tk-jump { display: none; }
   .page:has(> .tk-shell) > .tk-tabs { display: none; }
-  .tk-side { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 10px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border-soft); }
+  .tk-side { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 84px; max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; padding: 10px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border-soft); }
   .tk-side-g { display: flex; flex-direction: column; gap: 2px; }
   .tk-side-h { margin: 12px 10px 4px; font-size: 0.74rem; font-weight: 750; letter-spacing: 0.06em; color: var(--text-tertiary); }
   .tk-side-b { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 18px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 650; text-align: left; cursor: pointer; }
@@ -7592,4 +7612,22 @@ html body .tkp-row {
 @media print {
   .member.is-else-live { animation: none; outline: none; background: none; }
   .else-live { display: none; }
+}
+
+/* iPad・iPhone の Safari だけ(2026-12-25): 日付・時刻の欄
+   - 空のとき中の高さがつぶれて、欄が細くなる → 1行分の高さを残す
+   - 中の文字が真ん中寄せになる → ほかの欄と同じ左寄せ
+   - 中の文字の幅で欄が親からはみ出す → 親の幅に合わせる */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    max-width: 100%;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
+  }
 }

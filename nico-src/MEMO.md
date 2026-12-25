@@ -558,3 +558,8 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 画面: 個人戦の「棄権」の欄を「棄権・打ち切り」にし、「棄権なし」のすぐ下に「打ち切り(○○ の勝ち)」を2つ。打ち切りでも点数欄は入れられる。札・結果の文字・トーナメント表・結果一覧・Excel・選手用の画面は「打ち切り」。試合の進行の「試合終了」の下に「打ち切りにする」(点数欄+「打ち切り(○○の勝ち)」)。審判用の画面は「本部で打ち切り」と出して入れさせない。
 - DB(12/25、しだOK): `sql/cut-1225.sql` を本番に当てた。ref_score は結果に cut がある試合(個人戦)と、subs[i].cut の試合(団体戦)には conflict で入れない。tie_sub_result は cut の試合を勝ちなしに数える。戻すのは `sql/cut-1225-rollback.sql`。
 - テスト: `src/test.html` に打ち切りの6件(99件)。画面は jsdom で 29項目(この環境は Playwright のブラウザが入らなかった)。
+
+## iPad・iPhone の Safari の点検(2026-12-25)
+- 直した: ①点数などのボタンをすばやく2回押すと画面が拡大される → ボタン・リンク・入力欄・`[data-action]` に `touch-action: manipulation`(指2本の拡大はそのまま。つまみなどクラスで決めたものが勝つ)。②iPhone で16pxより小さい入力欄(大会の日付・会場、ふりがな、名簿の貼り付けなど)を押すと拡大されたままになる → head.html で iPhone・iPad の Safari とホーム画面のアプリのときだけ viewport に `maximum-scale=1`(LINE などアプリの中のブラウザでは変えない。iOS は指2本の拡大をいつも許す)。③iPhone を横にすると字が勝手に大きくなる → `-webkit-text-size-adjust: 100%`。④小さな窓(.modal)と大会の左のメニュー(.tk-side)の高さを `dvh` でも決める(vh だとアドレスバーの分だけはみ出す)。⑤「連絡」の丸いボタン(.chat-fab)をホーム画面のアプリで下のバーに重ならないように。⑥日付・時刻の欄(Safari だけ、`@supports (-webkit-touch-callout: none)`): 空のとき中がつぶれない・左寄せ・親の幅をこえない。⑦練習試合の名前(textarea.hero-name)は `field-sizing` がない Safari では1行のままで2行目が隠れていた → そのときだけ JS(30-render.js `fitNames`)で高さを合わせる。⑧小さな窓・会場用の大きな表示・QRの全画面で、中をスクロールしきっても後ろの画面が動かない(`overscroll-behavior: contain`)。
+- 見たが変えなかった: `color-mix` は Safari 16.2 より前では色が消える(上のバーが透ける・勝ちの色が出ない)。不具合報告に付いた端末は iOS 18.5 以上だけだったので、今は直さない。ホーム画面のアプリでの CSV の保存と印刷は、本物の iPad でないと確かめられない。
+- 確かめ: 計算部 100件。この環境は Playwright のブラウザ(WebKit・Chromium)が入らなかったので、画面は jsdom で15項目(viewport が iPad・iPhone の Safari だけで変わる・LINE/Mac/Android では変わらない・名前の高さ・CSS が読める)。css-tree で style.css の文法の誤り 0。
