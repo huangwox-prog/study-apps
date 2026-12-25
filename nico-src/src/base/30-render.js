@@ -1,6 +1,18 @@
   // ---- src/base/30-render.js: 描画の入口・上のバー・アカウント・報告フォーム・アカウントの設定。前の app-base.js を分けたもの(build で 00〜90 を順につなげて1つにもどす) ----
   /* ============ 描画の入口 ============ */
   const root = () => $("#app");
+  /* 練習試合の名前(textarea.hero-name)は CSS の field-sizing で文字に合わせて高さを変えている。
+     field-sizing がない Safari では1行の高さのままで、長い名前の2行目が隠れていたので、そのときだけ JS で高さを合わせる(2026-12-25) */
+  const noFieldSizing = typeof CSS !== "undefined" && CSS.supports ? !CSS.supports("field-sizing", "content") : false;
+  const fitName = (x) => {
+    x.style.height = "auto";
+    x.style.height = x.scrollHeight + (x.offsetHeight - x.clientHeight) + "px"; // 下の点線の分も足す
+  };
+  const fitNames = () => noFieldSizing && document.querySelectorAll("textarea.hero-name").forEach(fitName);
+  if (noFieldSizing && typeof document !== "undefined") {
+    document.addEventListener("input", (ev) => ev.target && ev.target.matches && ev.target.matches("textarea.hero-name") && fitName(ev.target));
+    addEventListener("resize", fitNames);
+  }
   const draftCache = {};
   const dropDraft = (name) => Object.keys(draftCache).forEach((k) => k.startsWith(name + ":") && delete draftCache[k]);
   /* 作る欄(大会・練習試合・種目を作る、名簿の項目・直す、申込)は、描き直しても入力中の中身とカーソルを残す。
@@ -141,6 +153,7 @@
     typingRestore(typing);
     scrollTo(0, keepY);
     markMine();
+    fitNames();
     const cm = document.querySelector(".chat-msgs");
     if (cm) cm.scrollTop = cm.scrollHeight;
     syncHistory();
@@ -217,6 +230,7 @@
       if (nu) el.innerHTML = nu.innerHTML;
     });
     markMine();
+    fitNames();
   }
   /* 自分のチームの選手(選手の一覧で「自分のチーム」にチェックした人)。顧問・コーチごとに別(共同開催でも、それぞれ自分の分だけ) */
   const myKey = () => (Store.db && Store.db.uid) || "local";
