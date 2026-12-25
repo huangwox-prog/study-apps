@@ -547,8 +547,6 @@
   function opHTML(tid, sh) {
     const op = opOf(sh),
       multi = (App.tkVenues ? App.tkVenues(tid) : []).length >= 2;
-    const head = `<div class="op-row"><span class="op-l">割り当て</span><div class="seg op-seg" role="group" aria-label="公式練習の割り当て"><button class="${op.on ? "" : "on"}" data-action="op-set" data-k="on" data-v="0" aria-pressed="${!op.on}">作らない</button><button class="${op.on ? "on" : ""}" data-action="op-set" data-k="on" data-v="1" aria-pressed="${!!op.on}">割り当てを作る</button></div></div>`;
-    if (!op.on) return `<div class="op-box stack">${head}<p class="faint" style="margin:0">試合の前に、学校ごとに練習するコートと時間を決めて、表にして配れます。</p></div>`;
     const pl = opPlan(tid, op, sh),
       au = autoSlot(tid, op, sh),
       over = pl.rows.length && pl.end > (() => {
@@ -576,7 +574,7 @@
     const viewSeg = pl.rows.length && op.order !== "manual" ? opSeg("view", op.view, [["grid", "時間 × コートの表"], ["school", "学校ごとの一覧"]], "見かた") : "";
     const table = !pl.rows.length ? "" : op.view === "school" || op.order === "manual" ? `<div class="table-wrap">${opBySchool(pl, op.order === "manual")}</div>` : `<div class="table-wrap">${opGrid(pl)}</div>`;
     const manualNote = op.order === "manual" && pl.rows.length ? `<p class="faint" style="margin:0">↑↓で順番を入れ替えると、時間とコートが前から詰め直されます。</p>` : "";
-    return `<div class="op-box stack">${head}${nums}${slotSeg}${opSeg("per", op.per, [[1, "1校"], [2, "2校"], [3, "3校"], [4, "4校"]], "1コートに入る学校")}${opSeg("gap", op.gap, [[0, "なし"], [2, "2分"], [5, "5分"]], "入れ替えの間")}${opSeg("recv", op.recv, [[0, "出さない"], [10, "10分前"], [15, "15分前"]], "受付の時刻")}${orderSeg}${sexSeg}
+    return `<div class="op-box stack"><p class="faint" style="margin:0">試合の前に、学校ごとに練習するコートと時間を決めて、表にして配れます。</p>${nums}${slotSeg}${opSeg("per", op.per, [[1, "1校で1面"], [2, "2校で半面ずつ"], [3, "3校で分ける"], [4, "4校で分ける"]], "1コートを何校で使うか")}${opSeg("gap", op.gap, [[0, "なし"], [2, "2分"], [5, "5分"]], "入れ替えの間")}${opSeg("recv", op.recv, [[0, "出さない"], [10, "10分前"], [15, "15分前"]], "受付の時刻")}${orderSeg}${sexSeg}
       ${sum}${warn}${viewSeg}${manualNote}${table}</div>`;
   }
   function planHTML(tid) {
@@ -610,15 +608,19 @@
         ? `${dlRow}<p class="faint">残りの試合はありません。</p>`
         : `<p class="faint">組み合わせを作ると、ここに予定が出ます。</p>`;
     }
-    return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)・公式練習</h2> <span class="faint">試合ごとの予定と、公式練習のコートの割り当て。印刷・PDFもここから</span></summary>
-      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
-      <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けて、トーナメントは前の回が終わってから入れています。昼休みの時間を入れると、その間は新しい試合を始めません。</p>${open ? `${printRow(sh)}<h3 class="op-h">公式練習</h3>${opHTML(tid, sh)}<h3 class="op-h">試合の予定</h3>` : ""}${body}</details>`;
+    const tab = ui.tkPlanTab === "op" ? "op" : "plan";
+    return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)・公式練習</h2> <span class="faint">試合ごとの予定と、公式練習のコートの割り当て。印刷・PDFもここから</span></summary>${open ? `<div class="seg op-tabs" role="tablist" aria-label="タイムテーブルと公式練習"><button class="${tab === "plan" ? "on" : ""}" role="tab" aria-selected="${tab === "plan"}" data-action="plan-tab" data-v="plan">試合の予定</button><button class="${tab === "op" ? "on" : ""}" role="tab" aria-selected="${tab === "op"}" data-action="plan-tab" data-v="op">公式練習</button></div>` : ""}${
+      tab === "op" && open
+        ? `${printRow(sh, "op")}${opHTML(tid, sh)}`
+        : `      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
+            <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けて、トーナメントは前の回が終わってから入れています。昼休みの時間を入れると、その間は新しい試合を始めません。</p>${open ? printRow(sh, "plan") : ""}${body}`
+    }</details>`;
   }
-  // 印刷ボタン(タイムテーブルの上の目立つところ)。公式練習を作っているときは、いっしょに出す
-  const printRow = (sh) => {
-    const op = opOf(sh);
-    return `<div class="row plan-print"><button class="btn btn-primary btn-sm" data-action="plan-print">${op.on ? "タイムテーブルと公式練習を印刷・PDF" : "タイムテーブルを印刷・PDF"}</button>${op.on ? `<button class="btn btn-secondary btn-sm" data-action="plan-print" data-only="op">公式練習だけ印刷・PDF</button><button class="btn btn-ghost btn-sm" data-action="plan-print" data-only="plan">タイムテーブルだけ</button>` : ""}</div>`;
-  };
+  // 印刷ボタン。試合の予定のタブではタイムテーブル、公式練習のタブでは公式練習(と、いっしょに)
+  const printRow = (sh, tab) =>
+    tab === "op"
+      ? `<div class="row plan-print"><button class="btn btn-primary btn-sm" data-action="plan-print" data-only="op">公式練習を印刷・PDF</button><button class="btn btn-secondary btn-sm" data-action="plan-print" data-only="both">タイムテーブルといっしょに印刷・PDF</button></div>`
+      : `<div class="row plan-print"><button class="btn btn-primary btn-sm" data-action="plan-print" data-only="plan">タイムテーブルを印刷・PDF</button></div>`;
   App.tkPlanHTML = planHTML;
   App.tkSchoolsOf = schoolsOf;
   App.tkPlanOf = planOf;
@@ -670,6 +672,15 @@
       else if (k === "view" && ["grid", "school"].includes(v)) op.view = v;
       else return false;
     }, btn);
+  // 試合の予定 / 公式練習 のタブ。公式練習を開いたら、印刷・PDFの欄からもいっしょに出るようにする(op.on)
+  A["plan-tab"] = (btn) => {
+    const v = btn.dataset.v === "op" ? "op" : "plan";
+    ui.tkPlanTab = v;
+    ui.tkPlanOpen = true;
+    const sh = shellOf(ui.taikaiId);
+    if (v === "op" && sh && !(sh.plan && sh.plan.op && sh.plan.op.on)) return opSave((op) => { op.on = true; });
+    render();
+  };
   A["op-relot"] = () =>
     opSave((op) => {
       op.seed = ((op.seed || 1) * 48271 + Date.now()) % 2147483647 || 1;
@@ -695,7 +706,7 @@
       only = (btn && btn.dataset && btn.dataset.only) || "";
     const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, (sh && sh.plan) || {});
     const op = opOf(sh),
-      opl = op.on && only !== "plan" && sh ? opPlan(ui.taikaiId, op, sh) : null;
+      opl = sh && (only === "op" || only === "both" || (op.on && only !== "plan")) ? opPlan(ui.taikaiId, op, sh) : null;
     const re = !!ui.tkPlanNow && delayOf(ui.taikaiId, o) != null;
     const pl = only === "op" ? [] : planOf(ui.taikaiId, re ? Object.assign({}, o, { now: Date.now() }) : o).sort((a, b) => a.start - b.start || a.court - b.court);
     if (!pl.length && !(opl && opl.rows.length)) return toast(only === "op" ? "公式練習の割り当てがまだありません" : "まだ試合の予定がありません");
