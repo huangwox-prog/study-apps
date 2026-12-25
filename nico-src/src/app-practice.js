@@ -214,7 +214,7 @@
     const cvn = curVn(e),
       i = Math.max(0, vs.findIndex((v) => v.id === cvn)),
       v = vs[i];
-    return `<div class="vn-bar"><label class="field vn-name-in"><span>この会場の名前</span><input class="input" data-change="vn-name" data-vn="${esc(v.id)}" value="${esc(v.name || "")}" maxlength="${Core.VENUE_NAME_MAX}" placeholder="会場${i + 1}(例: 第1体育館)" autocomplete="off"></label><button class="link-btn" data-action="side-venues">だれがどの会場に行くかを決める</button></div>`;
+    return `<div class="vn-bar"><label class="field vn-name-in"><span>この会場の名前</span><input class="input" id="vn-bar-name" data-change="vn-name" data-vn="${esc(v.id)}" value="${esc(v.name || "")}" maxlength="${Core.VENUE_NAME_MAX}" placeholder="会場${i + 1}(例: 第1体育館)" autocomplete="off"></label><button class="link-btn" data-action="side-venues">だれがどの会場に行くかを決める</button></div>`;
   }
 
   /* ---------- 会場(同じ日を会場ごとに分ける。にこ先生 12/25) ---------- */
@@ -251,7 +251,7 @@
     const names = vs
       .map(
         (v, i) =>
-          `<div class="vn-row"><label class="field"><span>会場${i + 1}の名前</span><input class="input" data-change="vn-name" data-vn="${esc(v.id)}" value="${esc(v.name || "")}" maxlength="${Core.VENUE_NAME_MAX}" placeholder="${VN_PH}" autocomplete="off"></label><span class="faint vn-count">${cnt(v)}人・${rn(v)}回転</span>${vs.length > 1 ? `<button class="btn btn-ghost btn-sm" data-action="vn-del" data-vn="${esc(v.id)}">この会場を消す</button>` : ""}</div>`
+          `<div class="vn-row"><label class="field"><span>会場${i + 1}の名前</span><input class="input" id="vn-name-${esc(v.id)}" data-change="vn-name" data-vn="${esc(v.id)}" value="${esc(v.name || "")}" maxlength="${Core.VENUE_NAME_MAX}" placeholder="${VN_PH}" autocomplete="off"></label><span class="faint vn-count">${cnt(v)}人・${rn(v)}回転</span>${vs.length > 1 ? `<button class="btn btn-ghost btn-sm" data-action="vn-del" data-vn="${esc(v.id)}">この会場を消す</button>` : ""}</div>`
       )
       .join("");
     // 1人ずつ、どの会場へ行くか(同じ学校でも分かれることがある。しだ 12/25)。学校ごとに「全員をこの会場に」も
@@ -1602,7 +1602,17 @@
       if (!v) return;
       v.name = Core.venueText(t.value);
       commit();
-      render();
+      // Tab で次の欄やボタンへ移ってから描き直し、移った先にもう一度カーソルを置く(すぐ描き直すと、次に入れなかった)
+      setTimeout(() => {
+        const a = document.activeElement,
+          key = a && a !== document.body && a.dataset ? [a.tagName, a.dataset.action || "", a.dataset.change || "", a.dataset.vn || "", a.dataset.id || ""] : null;
+        render();
+        if (!key) return;
+        const n = [...document.querySelectorAll(key[0].toLowerCase())].find(
+          (x) => (x.dataset.action || "") === key[1] && (x.dataset.change || "") === key[2] && (x.dataset.vn || "") === key[3] && (x.dataset.id || "") === key[4]
+        );
+        if (n && document.activeElement !== n) n.focus({ preventScroll: true });
+      }, 0);
     },
     pcourt: (t) => setCourt(t, true),
     "play-mode": (t) => {

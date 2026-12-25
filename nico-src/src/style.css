@@ -7829,3 +7829,7 @@ html body .tkp-row {
 .vn-tabs .day-tab .vn-name {
   max-width: 100%;
 }
+/* 左のメニューの「会場を分ける」で飛んだとき、上の帯に欄の見出しが隠れない */
+.vn-card {
+  scroll-margin-top: 80px;
+}
