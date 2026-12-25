@@ -7540,8 +7540,10 @@ html body .tkp-row {
 .coach-invite-top span { display: block; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.55; }
 .coach-invite-top .cit-acts { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* 公式練習(切り替えボタン式 12/24) */
-.plan .op-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.plan .op-l { flex: 0 0 11em; font-weight: 650; font-size: 0.9rem; color: var(--text-secondary); }
+/* 設定の名前はどの幅でも上に置く(しだ 12/25「上にそろえて」) */
+.plan .op-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; margin-top: 4px; }
+.plan .op-l { flex: 0 0 100%; font-weight: 650; font-size: 0.9rem; color: var(--text-secondary); }
+.plan .op-l:empty { display: none; }
 .plan .op-seg { flex-wrap: wrap; }
 .plan .op-seg button { padding: 7px 14px; font-size: 0.92rem; }
 .plan .op-nums { margin-top: 2px; }
@@ -7554,9 +7556,6 @@ html body .tkp-row {
 .op-list .op-mv .btn { min-width: 40px; padding: 4px 10px; }
 .op-ph2 { font-size: 1.05rem; margin: 14px 0 6px; }
 .op-grid + .op-grid { margin-top: 10px; }
-@media (max-width: 560px) {
-  .plan .op-l { flex-basis: 100%; }
-}
 .op-grid tr:last-child td, .op-list tr:last-child td { border-bottom: 1px solid #000; }
 
 /* 練習試合: ほかの回転でまだ試合中の人(にこ先生の要望 12/25)。名前の枠をオレンジで囲んで光らせ、「1回転目で試合中」と字でも出す(色だけに頼らない) */
