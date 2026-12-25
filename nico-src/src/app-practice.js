@@ -200,7 +200,7 @@
       })
       .join(
         ""
-      )}${shown < DAY_TABS ? `<button class="day-add" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋</button>` : ""}</div>${ask}${Core.venuesOf(e, cur).length ? `<p class="faint vn-hint">会場の名前と、だれがどの会場に行くかは、「会場を分ける」で決めます。<button class="link-btn" data-action="tab" data-tab="venues">会場を分けるへ</button></p>` : ""}`;
+      )}${shown < DAY_TABS ? `<button class="day-add" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋</button>` : ""}</div>${ask}${Core.venuesOf(e, cur).length ? `<p class="faint vn-hint">会場の名前と、どの学校がどの会場に行くかは、「選手」のタブで決めます。<button class="link-btn" data-action="tab" data-tab="players">選手のタブへ</button></p>` : ""}`;
   }
 
   /* ---------- 会場(同じ日を会場ごとに分ける。にこ先生 12/25) ---------- */
@@ -226,8 +226,9 @@
             .map((d) => `<button class="${d === day ? "on" : ""}" data-action="vn-day" data-d="${d}">${d}日目${Core.venuesOf(e, d).length ? `<small>(${Core.venuesOf(e, d).length}会場)</small>` : ""}</button>`)
             .join("")}</div>`
         : "";
+    const anyVn = !!(e.practice.venues && e.practice.venues.length);
     if (!vs.length)
-      return `<section class="card stack vn-card"><div class="card-head" style="margin:0"><div><h2>会場を分ける</h2><p class="faint">同じ日に体育館が2つ以上あるときに使います。分けると、「対戦」のタブが「${day}日目(会場の名前)」のように会場ごとになり、それぞれで試合を組めます。</p></div></div>${dayPick}<div class="row"><button class="btn btn-primary" data-action="vn-split">${day}日目を会場ごとに分ける</button></div></section>`;
+      return `<details class="card more vn-card" ${anyVn || ui.vnOpen === `${e.id}:${day}` ? "open" : ""}><summary><b>会場を分ける</b> <span class="faint">同じ日に体育館が2つ以上あるとき</span></summary><div class="stack" style="margin-top:8px">${dayPick}<p class="faint" style="margin:0">分けると、「対戦」のタブが「${day}日目(会場の名前)」のように会場ごとになり、それぞれで試合を組めます。</p><div class="row"><button class="btn btn-secondary btn-sm" data-action="vn-split">${day}日目を会場ごとに分ける</button></div></div></details>`;
     const cnt = (v) => e.players.filter((p) => Core.playerVenue(e, day, p.id) === v.id).length,
       rn = (v) => e.practice.rounds.filter((r) => r.day === day && Core.vnOf(e, r) === v.id).length;
     const opts = (cur) =>
@@ -276,11 +277,6 @@
   }
   const SCcls = (e, k) => (App.schoolColors ? App.schoolColors(e).cls(k) : "");
   App.venueCardHTML = (e) => (e && e.mode === "practice" && e.players.length ? venueHTML(e) : "");
-  // 練習試合の「会場を分ける」の画面(左のメニュー・上のタブから)
-  App.views.venues = (e) =>
-    e.players.length
-      ? venueHTML(e)
-      : `<section class="card empty"><h2>会場を分ける</h2><p class="muted">先に「選手」のタブで選手を入れてください。</p><button class="btn btn-primary" data-action="tab" data-tab="players">選手の画面へ</button></section>`;
 
   /* 日を丸ごと消す。後ろの日は1つ前にくり上げる(日の番号に空きを作らない) */
   function removeDay(e, d) {
@@ -927,7 +923,7 @@
       nRound = e.practice.rounds.filter((r) => inSheet(e, r)).length + 1,
       dayHead = vn ? `${Core.sheetLabel(e, day, vn)} ` : day > 1 || daysOf(e).length > 1 ? `${day}日目 ` : "";
     if (here && !here.size)
-      return `<section class="card stack" id="first-round"><h2>${dayHead}1回転目を作る</h2><p class="muted" style="margin:0">この会場に来る人がまだいません。「会場を分ける」で、この会場に行く人を選んでください。</p><div class="row"><button class="btn btn-primary btn-sm" data-action="tab" data-tab="venues">会場を分けるへ</button></div></section>`;
+      return `<section class="card stack" id="first-round"><h2>${dayHead}1回転目を作る</h2><p class="muted" style="margin:0">この会場に来る人がまだいません。「選手」のタブの「会場を分ける」で、この会場に行く学校を選んでください。</p><div class="row"><button class="btn btn-primary btn-sm" data-action="tab" data-tab="players">選手のタブへ</button></div></section>`;
     return `<section class="card stack" id="first-round"><div class="card-head" style="margin:0"><div><h2>${dayHead}${nRound}回転目を作る</h2><p class="faint">${e.practice.rounds.length ? "前の回転の設定が入っています。この回転で変えたいところだけ直してください。" : ""}名簿で1人ずつ、ダブルス・シングルス・出場しないのどれか<span class="rk">と、ランク1〜5</span>を決めます。ペアは2人にチェックして「この2人をペアにする」を押します。学校がちがっても組めます。</p></div></div>
     <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut && !allOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>${allOut ? `<p class="faint" style="margin:0">ダブルスかシングルスで出る人を、1人以上決めてください</p>` : ""}
     ${warn.length ? `<div class="confirm"><b>確認:</b><span>${warn.join(" ")}休みの人は、表の枠の外に出ます。</span></div>` : ""}

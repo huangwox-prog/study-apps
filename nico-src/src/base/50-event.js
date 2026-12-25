@@ -6,7 +6,6 @@
         ["players", "選手"],
         ["rounds", "対戦(回転ごと)"],
         ["pstats", "成績"],
-        ["venues", "会場を分ける"],
       ];
     if (e.mode === "tournament")
       return [
@@ -88,29 +87,66 @@
     const tabs = tabsFor(e);
     if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
     const body = (App.views[ui.tab] || (() => ""))(e);
-    // 練習試合の「会場を分ける」は番号のない欄(1 選手 → 2 対戦 → 3 成績 の流れの外)
-    const html = `${e.taikai && App.taikaiBackHTML ? App.taikaiBackHTML(e) : ""}${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${k === "venues" ? n : `${i + 1} ${n}`}</button>`).join("")}</div>
+    const html = `${e.taikai && App.taikaiBackHTML ? App.taikaiBackHTML(e) : ""}${heroHTML(e)}${guideHTML(e)}<div class="tabs" role="tablist">${tabs.map(([k, n], i) => `<button class="tab ${ui.tab === k ? "is-active" : ""}" role="tab" data-action="tab" data-tab="${k}">${i + 1} ${n}</button>`).join("")}</div>
     ${ui.exportOpen ? exportHTML(e) : ""}${ui.copyText ? copyBoxHTML() : ""}${body}${App.rosterPickHTML ? App.rosterPickHTML(e) : ""}${App.shareHTML ? App.shareHTML(e) : ""}${App.chatModalHTML ? App.chatModalHTML(e) : ""}${App.tkPlayerHTML ? App.tkPlayerHTML(e) : ""}`;
     if (e.taikai && App.tkWrapKid) return App.tkWrapKid(e, html);
     return e.mode === "practice" ? practiceShell(e, tabs, html) : html;
   }
-  /* 練習試合の左のメニュー(iPad・パソコン)。大会運営と同じ形(しだ 12/25)。スマホは今までどおり上のタブ */
+  /* 練習試合の左のメニュー(広い画面)。大会運営と同じ見た目(しだ 12/25)。
+     今の画面と操作は変えない: メニューは、今ある画面・ボタンへ飛ぶだけ。スマホ・iPad縦には出さない */
   const P_ICON = {
     players: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.7.6 2.7 2.2 3 4.7"/>',
     rounds: '<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3z"/>',
     pstats: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/>',
     venues: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    share: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/>',
+    coach: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M17 8v6M14 11h6"/>',
+    excel: '<path d="M5 4h14v16H5zM5 9h14M5 14h14M10 4v16"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
   };
   function practiceShell(e, tabs, inner) {
-    const nv = ((e.practice && e.practice.venues) || []).length;
-    const side = `<nav class="tk-side pr-side" aria-label="練習試合のメニュー"><div class="tk-side-g">${tabs
-      .map(
-        ([k, n]) =>
-          `<button class="tk-side-b${ui.tab === k ? " on" : ""}" data-action="tab" data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${P_ICON[k] || ""}</svg><span>${n}</span>${k === "venues" && nv ? `<small class="pr-side-n">${nv}会場</small>` : ""}</button>`
-      )
-      .join("")}</div></nav>`;
+    const nv = ((e.practice && e.practice.venues) || []).length,
+      ic = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P_ICON[k]}</svg>`,
+      b = (k, label, attrs, on, extra) =>
+        `<button class="tk-side-b${on ? " on" : ""}" ${attrs} ${on ? 'aria-current="page"' : ""}>${ic(k)}<span>${label}</span>${extra || ""}</button>`;
+    const share = !!(window.Cloud && App.shareBtn && App.shareBtn(e)),
+      coach = share && /coach-open/.test(App.shareBtn(e));
+    const items = [
+      ...tabs.map(([k, n]) => b(k, n, `data-action="tab" data-tab="${k}"`, ui.tab === k)),
+      e.players.length ? b("venues", "会場を分ける", 'data-action="side-venues"', false, nv ? `<small class="pr-side-n">${nv}会場</small>` : "") : "",
+    ].join("");
+    const tools = [
+      share ? b("share", "選手用コード(QR)", 'data-action="share-open"') : "",
+      coach ? b("coach", "顧問・コーチ用コード", 'data-action="coach-open"') : "",
+      b("excel", "Excelに貼り付け", 'data-action="toggle-export"', !!ui.exportOpen),
+      b("settings", "設定を変える", 'data-action="side-settings"', !!ui.showSettings),
+    ].join("");
+    const side = `<nav class="tk-side pr-side" aria-label="練習試合のメニュー"><div class="tk-side-g">${items}</div><div class="tk-side-h">ほかの操作</div><div class="tk-side-g">${tools}</div></nav>`;
     return `<div class="tk-shell pr-shell" data-cur="${ui.tab}">${side}<div class="tk-main">${inner}</div></div>`;
   }
+  /* メニューの「会場を分ける」: 選手のタブの「会場を分ける」の欄を開いて、そこまで動く */
+  App.A["side-venues"] = () => {
+    const e = App.ev();
+    if (!e) return;
+    ui.tab = "players";
+    const d = App.pSheet ? App.pSheet(e).day : 1;
+    ui.vnOpen = `${e.id}:${d}`;
+    render();
+    const c = document.querySelector(".vn-card");
+    if (c) {
+      if (c.tagName === "DETAILS") c.open = true;
+      c.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+  /* メニューの「設定を変える」: 上の黒い欄の設定を開いて、そこまで動く */
+  App.A["side-settings"] = () => {
+    ui.showSettings = !ui.showSettings;
+    ui.confirm = null;
+    render();
+    const h = document.querySelector(".hero-settings");
+    if (h) h.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   function heroHTML(e) {
     const t = Core.totals(e);
     const n = isDbl(e) ? e.pairs.length : e.type === "team" ? Core.entries(e).length : e.players.length;

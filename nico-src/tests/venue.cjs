@@ -19,16 +19,26 @@ setTimeout(() => {
     e.practice.rounds = []; App.commit && App.commit();
     const schools = [...new Set(e.players.map((p) => p.school.trim()))];
     ok(schools.length >= 2, `見本の学校 ${schools.length}校・${e.players.length}人`);
-    // 左のメニュー(大会運営と同じ形)の「会場を分ける」
+    // 選手のタブの「会場を分ける」(閉じた形・登録の一覧のすぐ上)と、左のメニュー(広い画面)
     App.ui.tab = "players"; App.render();
-    ok(!q(".vn-card"), "選手のタブには会場の欄を出さない");
+    let card = q(".vn-card");
+    ok(!!card && card.tagName === "DETAILS" && !card.open, "選手のタブに「会場を分ける」(閉じた形)");
+    const iv = qa(".card").indexOf(card), il = qa(".card").findIndex((c) => /^登録/.test((c.querySelector("h2") || {}).textContent || ""));
+    ok(iv >= 0 && il === iv + 1, "会場の欄は「登録」の一覧のすぐ上");
+    ok(qa(".tabs .tab").map((t) => t.textContent).join("|") === "1 選手|2 対戦(回転ごと)|3 成績", "上のタブは今までどおり");
     const side = qa(".pr-side .tk-side-b").map((b) => b.textContent.trim());
-    ok(side.join("|") === "選手|対戦(回転ごと)|成績|会場を分ける", "左のメニュー: " + side.join(" / "));
-    ok(qa(".tabs .tab").map((t) => t.textContent).join("|") === "1 選手|2 対戦(回転ごと)|3 成績|会場を分ける", "上のタブ(スマホ用)にも「会場を分ける」(番号なし)");
-    click(qa(".pr-side .tk-side-b").find((b) => /会場/.test(b.textContent)));
-    const card = q(".vn-card");
-    ok(App.ui.tab === "venues" && !!card && card.tagName === "SECTION", "左のメニューを押すと会場の画面");
-    ok(q(".pr-side .tk-side-b.on") && /会場/.test(q(".pr-side .tk-side-b.on").textContent), "押した項目が選ばれた色");
+    ok(side.slice(0, 4).join("|") === "選手|対戦(回転ごと)|成績|会場を分ける" && side.includes("Excelに貼り付け") && side.includes("設定を変える"), "左のメニュー: " + side.join(" / "));
+    ok(qa(".pr-side [data-action]").every((b) => typeof App.A[b.dataset.action] === "function"), "左のメニューのボタンは、今あるボタンと同じ動き");
+    App.ui.tab = "rounds"; App.render();
+    click(qa(".pr-side .tk-side-b").find((b) => /会場を分ける/.test(b.textContent)));
+    card = q(".vn-card");
+    ok(App.ui.tab === "players" && card && card.open, "メニューの「会場を分ける」で選手のタブの欄が開く");
+    click(qa(".pr-side .tk-side-b").find((b) => /成績/.test(b.textContent)));
+    ok(App.ui.tab === "pstats" && /成績/.test(q(".pr-side .tk-side-b.on").textContent), "メニューの「成績」で成績のタブ");
+    click(qa(".pr-side .tk-side-b").find((b) => /設定を変える/.test(b.textContent)));
+    ok(!!q(".hero-settings"), "メニューの「設定を変える」で上の設定が開く");
+    click(qa(".pr-side .tk-side-b").find((b) => /設定を変える/.test(b.textContent)));
+    App.ui.tab = "players"; App.ui.vnOpen = `${App.ev().id}:1`; App.render();
     click(q('[data-action="vn-split"]'));
     e = App.ev();
     ok((e.practice.venues || []).length === 2 && e.practice.venues.every((v) => v.day === 1), "1日目に会場が2つ");
@@ -128,7 +138,7 @@ setTimeout(() => {
     ok(eta.ctOf.get(r2.matches[0].id) === 2 && eta.ctOf.get(r1.matches[0].id) === r1.matches.length, "目安のコート数は会場ごと");
     ok(eta.wait.get(r2.matches[0].id) && eta.wait.get(r2.matches[0].id).ahead === 0, "第2の最初の試合は前に待ちなし");
     // 会場を消す
-    App.ui.tab = "venues"; App.render();
+    App.ui.tab = "players"; App.render();
     ok(/2日目/.test((q(".vn-card") || {}).textContent || ""), "選手のタブの会場の欄は、いま選んでいる日(2日目)");
     click(qa('[data-action="vn-day"]').find((b) => b.dataset.d === "1"));
     click(qa('[data-action="vn-del"]').find((b) => b.dataset.vn === v2.id));
