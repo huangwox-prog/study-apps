@@ -141,7 +141,8 @@
     return ds.length ? ds[ds.length - 1] : 0;
   };
   /* 上に出す日の数。最初は1日目だけ。「＋」で足した日と、回転がある日までを出す(足しただけで回転のない日は、開き直すと消える) */
-  const shownDays = (e) => Math.max(1, lastDay(e), (ui.dayMax || {})[e.id] || 0);
+  const shownDays = (e) =>
+    Math.max(1, lastDay(e), (ui.dayMax || {})[e.id] || 0, ...((e.practice.venues || []).map((v) => v.day))); // 会場を分けた日は、回転がまだなくても出す
   function curDay(e) {
     const sel = (ui.daySel || {})[e.id];
     return sel && sel <= shownDays(e) ? sel : lastDay(e) || 1;
@@ -200,16 +201,25 @@
       })
       .join(
         ""
-      )}${shown < DAY_TABS ? `<button class="day-add" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋</button>` : ""}</div>${ask}${Core.venuesOf(e, cur).length ? `<p class="faint vn-hint">会場の名前と、どの学校がどの会場に行くかは、「選手」のタブで決めます。<button class="link-btn" data-action="tab" data-tab="players">選手のタブへ</button></p>` : ""}`;
+      )}<span class="day-adds">${shown < DAY_TABS ? `<button class="day-add day-add-txt" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋ ${shown + 1}日目</button>` : ""}${e.players.length && Core.venuesOf(e, cur).length < Core.VENUE_MAX ? `<button class="day-add day-add-txt" data-action="${Core.venuesOf(e, cur).length ? "vn-add" : "vn-split"}" title="${cur}日目に会場を足す">＋ 会場</button>` : ""}</span></div>${ask}${venueBarHTML(e, cur)}`;
+  }
+  /* 会場を分けた日: いま見ている会場の名前を、対戦のタブでも変えられる。行き先は選手のタブの欄で */
+  function venueBarHTML(e, day) {
+    const vs = Core.venuesOf(e, day);
+    if (!vs.length) return "";
+    const cvn = curVn(e),
+      i = Math.max(0, vs.findIndex((v) => v.id === cvn)),
+      v = vs[i];
+    return `<div class="vn-bar"><label class="field vn-name-in"><span>この会場の名前</span><input class="input" data-change="vn-name" data-vn="${esc(v.id)}" value="${esc(v.name || "")}" maxlength="${Core.VENUE_NAME_MAX}" placeholder="会場${i + 1}(例: 第1体育館)" autocomplete="off"></label><button class="link-btn" data-action="side-venues">だれがどの会場に行くかを決める</button></div>`;
   }
 
   /* ---------- 会場(同じ日を会場ごとに分ける。にこ先生 12/25) ---------- */
   const VN_PH = "例: 第1体育館";
-  function setVenue(e, day, pid, vn) {
+  /* withMate: ペアの相手もいっしょに移す(相手を勝手に動かさない。しだ 12/25) */
+  function setVenue(e, day, pid, vn, withMate) {
     const vs = Core.venuesOf(e, day);
     if (!vs.length) return;
-    // ペアの2人は同じ会場に
-    [pid, Core.partnerOf(e, pid)].filter(Boolean).forEach((id) => {
+    [pid, withMate ? Core.partnerOf(e, pid) : null].filter(Boolean).forEach((id) => {
       vs.forEach((v) => (v.ids = (v.ids || []).filter((x) => x !== id)));
       const t = vs.find((v) => v.id === vn) || vs[0];
       t.ids.push(id);
@@ -276,7 +286,25 @@
     </section>`;
   }
   const SCcls = (e, k) => (App.schoolColors ? App.schoolColors(e).cls(k) : "");
-  App.venueCardHTML = (e) => (e && e.mode === "practice" && e.players.length ? venueHTML(e) : "");
+  /* ペアの相手が別の会場のとき: 3つから選ぶ */
+  function vnAskHTML(e) {
+    const a = ui.vnAsk,
+      day = curDay(e),
+      vs = Core.venuesOf(e, day),
+      mate = Core.partnerOf(e, a.id);
+    if (!mate || !vs.length) return "";
+    const nameOf = (id) => {
+      const i = vs.findIndex((v) => v.id === id);
+      return Core.venueName(vs[Math.max(0, i)], Math.max(0, i));
+    };
+    const to = esc(nameOf(a.vn)),
+      at = esc(nameOf(Core.playerVenue(e, day, mate)));
+    return `<div class="modal-bg" data-action="vn-ask-bg"><div class="modal stack" role="dialog" aria-modal="true"><h3>ペアの相手は${at}にいます</h3><p class="muted" style="margin:0">${pnr(e, a.id)} を${to}に移します。ペアの ${pnr(e, mate)} は${at}にいます。どうしますか？</p>
+    <div class="stack" style="gap:8px"><button class="btn btn-primary" data-action="vn-ask" data-k="both">ペアも${to}に移す</button><button class="btn btn-secondary" data-action="vn-ask" data-k="one">${pnr(e, a.id)} だけ${to}に移す</button><button class="btn btn-ghost" data-action="vn-ask" data-k="no">移さない</button></div>
+    <p class="faint" style="margin:0">1人だけ移すと、その日はペアを組めないので、2人ともそれぞれの会場でシングルスに出ます。</p></div></div>`;
+  }
+  App.venueCardHTML = (e) =>
+    e && e.mode === "practice" && e.players.length ? venueHTML(e) + (ui.vnAsk && ui.vnAsk.ev === e.id ? vnAskHTML(e) : "") : "";
 
   /* 日を丸ごと消す。後ろの日は1つ前にくり上げる(日の番号に空きを作らない) */
   function removeDay(e, d) {
@@ -1349,7 +1377,7 @@
         d = shownDays(e) + 1;
       if (d > DAY_TABS) return;
       (ui.dayMax || (ui.dayMax = {}))[e.id] = d;
-      setDay(e, d);
+      setDay(e, d); // 新しい日は会場を分けない(今までどおり)。分けるときは「＋ 会場」
       ui.pOpen = null;
       ui.confirm = null;
       ui.sel = [];
@@ -1401,20 +1429,47 @@
     },
     "vn-school": (b) => {
       const e = ev(),
-        day = curDay(e);
-      e.players.filter((p) => (p.school || "").trim() === b.dataset.sch).forEach((p) => setVenue(e, day, p.id, b.dataset.vn));
+        day = curDay(e),
+        ps = e.players.filter((p) => (p.school || "").trim() === b.dataset.sch);
+      ps.forEach((p) => setVenue(e, day, p.id, b.dataset.vn));
       commit();
       App.keepInPlace ? App.keepInPlace(b, render) : render();
+      // ほかの学校とのペアの相手は動かさない(知らせるだけ)
+      const apart = ps.filter((p) => {
+        const m = Core.partnerOf(e, p.id);
+        return m && !ps.some((x) => x.id === m) && Core.playerVenue(e, day, m) !== b.dataset.vn;
+      });
+      if (apart.length)
+        toast(`${apart.map((p) => pn(e, Core.partnerOf(e, p.id))).join("・")} (ほかの学校のペアの相手)は、今の会場のままです`);
     },
     "vn-player": (b) => {
       const e = ev(),
         day = curDay(e),
-        mate = Core.partnerOf(e, b.dataset.id),
-        before = mate ? Core.playerVenue(e, day, mate) : null;
-      setVenue(e, day, b.dataset.id, b.dataset.vn);
+        id = b.dataset.id,
+        mate = Core.partnerOf(e, id);
+      if (Core.playerVenue(e, day, id) === b.dataset.vn) return;
+      if (mate && Core.playerVenue(e, day, mate) !== b.dataset.vn) {
+        ui.vnAsk = { ev: e.id, id, vn: b.dataset.vn };
+        render();
+        return;
+      }
+      setVenue(e, day, id, b.dataset.vn);
       commit();
       App.keepInPlace ? App.keepInPlace(b, render) : render();
-      if (mate && before !== Core.playerVenue(e, day, mate)) toast(`ペアの ${pn(e, mate)} も同じ会場にしました`);
+    },
+    "vn-ask": (b) => {
+      const e = ev(),
+        a = ui.vnAsk;
+      ui.vnAsk = null;
+      if (!a || a.ev !== e.id || b.dataset.k === "no") return render();
+      setVenue(e, curDay(e), a.id, a.vn, b.dataset.k === "both");
+      commit();
+      render();
+    },
+    "vn-ask-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      ui.vnAsk = null;
+      render();
     },
     "vn-day": (b) => {
       const e = ev();
@@ -1429,6 +1484,7 @@
       const v = { id: uid(), day, name: "", ids: [] };
       e.practice.venues.push(v);
       ui.vnOpen = `${e.id}:${day}`;
+      setDay(e, day, v.id);
       commit();
       render();
     },

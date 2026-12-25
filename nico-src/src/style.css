@@ -7737,3 +7737,50 @@ html body .tkp-row {
   .pr-shell > .pr-side { display: none; }
 }
 .pr-side-n { font-size: 0.72rem; font-weight: 700; opacity: 0.8; white-space: nowrap; }
+/* 対戦のタブ: 「＋ 2日目」「＋ 会場」(文字つき)、いまの会場の名前 */
+.day-add.day-add-txt {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.vn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 14px;
+  margin: 2px 0 0;
+}
+.vn-bar .vn-name-in {
+  flex: 0 1 260px;
+  min-width: 180px;
+}
+.day-adds {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.day-adds:empty {
+  display: none;
+}
+@media (max-width: 640px) {
+  /* スマホ: 「＋ 2日目」「＋ 会場」は下の行に(日のタブを細くしない) */
+  .day-tabs {
+    flex-wrap: wrap;
+  }
+  .day-adds {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+  .day-add.day-add-txt {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.85rem;
+  }
+  .vn-bar .vn-name-in {
+    flex: 1 1 100%;
+  }
+}
