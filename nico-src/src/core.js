@@ -1181,51 +1181,77 @@ const Core = (() => {
     };
     const movable = (i) => slots[i] && !(locked && locked.has(slots[i]));
     const tierOk = (a, b) => !(pri[0] === "rank" && Math.abs(tier[a] - tier[b]) > tol);
-    for (let iter = 0; iter < 30; iter++) {
-      let improved = false;
-      for (let i = 0; i < N; i++)
-        for (let j = i + 1; j < N; j++) {
-          if (!movable(i) || !movable(j) || !tierOk(slots[i], slots[j])) continue;
-          const before = contrib(i) + contrib(j);
-          [slots[i], slots[j]] = [slots[j], slots[i]];
-          if (contrib(i) + contrib(j) < before) improved = true;
-          else [slots[i], slots[j]] = [slots[j], slots[i]];
-        }
-      /* 2人の入れ替えでは良くならないときは、反対の山に入れたい相手(partnerOf)と同じ山にいる人(と、決勝トーナメントで1回戦が同じ学校の人)を、ほかの2人と回す。
-         例: 同じリーグの1位と2位を反対の山に入れたいが、1人動かすと1回戦で同じ学校に当たってしまうとき。
-         2人の入れ替えだけでは、ここで止まって山が分かれないことがあった(12/25) */
-      const stuck = (i) => {
-        const me = slots[i];
-        if (!me) return false;
-        const j = partner[me] ? slots.indexOf(partner[me]) : -1;
-        if (j >= 0 && meet(i, j) < K) return true;
-        // 1回戦で同じ学校に当たっている人も、回す候補に(リーグから作った決勝トーナメント)
-        return !!(e.r1School && school(i) && school(i ^ 1) === school(i));
-      };
-      if (!improved)
-        for (let i = 0; i < N && !improved; i++) {
-          if (!movable(i) || !stuck(i)) continue;
-          for (let j = 0; j < N && !improved; j++)
-            for (let k = j + 1; k < N && !improved; k++) {
-              if (j === i || k === i || !movable(j) || !movable(k)) continue;
-              const before = contrib(i) + contrib(j) + contrib(k);
-              const [a, b, c] = [slots[i], slots[j], slots[k]];
-              // 回し方は2通り: i←j←k←i と i←k←j←i
-              for (const [x, y, z] of [
-                [b, c, a],
-                [c, a, b],
-              ]) {
-                if (!tierOk(a, x) || !tierOk(b, y) || !tierOk(c, z)) continue;
-                [slots[i], slots[j], slots[k]] = [x, y, z];
-                if (contrib(i) + contrib(j) + contrib(k) < before) {
-                  improved = true;
-                  break;
+    const stuck = (i) => {
+      const me = slots[i];
+      if (!me) return false;
+      const j = partner[me] ? slots.indexOf(partner[me]) : -1;
+      if (j >= 0 && meet(i, j) < K) return true;
+      // 1回戦で同じ学校に当たっている人も、回す候補に(リーグから作った決勝トーナメント)
+      return !!(e.r1School && school(i) && school(i ^ 1) === school(i));
+    };
+    const climb = () => {
+      for (let iter = 0; iter < 30; iter++) {
+        let improved = false;
+        for (let i = 0; i < N; i++)
+          for (let j = i + 1; j < N; j++) {
+            if (!movable(i) || !movable(j) || !tierOk(slots[i], slots[j])) continue;
+            const before = contrib(i) + contrib(j);
+            [slots[i], slots[j]] = [slots[j], slots[i]];
+            if (contrib(i) + contrib(j) < before) improved = true;
+            else [slots[i], slots[j]] = [slots[j], slots[i]];
+          }
+        /* 2人の入れ替えでは良くならないときは、反対の山に入れたい相手(partnerOf)と同じ山にいる人(と、決勝トーナメントで1回戦が同じ学校の人)を、ほかの2人と回す。
+           例: 同じリーグの1位と2位を反対の山に入れたいが、1人動かすと1回戦で同じ学校に当たってしまうとき。
+           2人の入れ替えだけでは、ここで止まって山が分かれないことがあった(12/25) */
+        if (!improved)
+          for (let i = 0; i < N && !improved; i++) {
+            if (!movable(i) || !stuck(i)) continue;
+            for (let j = 0; j < N && !improved; j++)
+              for (let k = j + 1; k < N && !improved; k++) {
+                if (j === i || k === i || !movable(j) || !movable(k)) continue;
+                const before = contrib(i) + contrib(j) + contrib(k);
+                const [a, b, c] = [slots[i], slots[j], slots[k]];
+                // 回し方は2通り: i←j←k←i と i←k←j←i
+                for (const [x, y, z] of [
+                  [b, c, a],
+                  [c, a, b],
+                ]) {
+                  if (!tierOk(a, x) || !tierOk(b, y) || !tierOk(c, z)) continue;
+                  [slots[i], slots[j], slots[k]] = [x, y, z];
+                  if (contrib(i) + contrib(j) + contrib(k) < before) {
+                    improved = true;
+                    break;
+                  }
+                  [slots[i], slots[j], slots[k]] = [a, b, c];
                 }
-                [slots[i], slots[j], slots[k]] = [a, b, c];
               }
-            }
+          }
+        if (!improved) break;
+      }
+    };
+    climb();
+    /* それでも反対の山に分かれない人が残るとき(リーグから作った決勝トーナメントなど、16枠まで): 動かせる人を並べ直して何度か探し直し、
+       いちばん良かった並びを使う。3人を回すだけでは届かない形(4人を回すと分かれる)もあったため(12/25) */
+    const total = () => slots.reduce((t, _, i) => t + (slots[i] ? contrib(i) : 0), 0);
+    const left = () => slots.some((_, i) => movable(i) && stuck(i));
+    if (Object.keys(partner).length && N <= 16 && pri[0] !== "rank" && left()) {
+      const pos = slots.map((_, i) => i).filter(movable);
+      let best = slots.slice(),
+        bestCost = total();
+      for (let t = 0; t < 40 && left(); t++) {
+        const ids = shuffle(
+          pos.map((i) => slots[i]),
+          Math.random
+        );
+        pos.forEach((i, k) => (slots[i] = ids[k]));
+        climb();
+        const c = total();
+        if (c < bestCost) {
+          bestCost = c;
+          best = slots.slice();
         }
-      if (!improved) break;
+      }
+      best.forEach((id, i) => (slots[i] = id));
     }
   }
   const DRAW_KEYS = ["pair", "school", "block", "pref", "rank"];
