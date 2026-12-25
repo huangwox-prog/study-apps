@@ -601,4 +601,5 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 選手用コード: 見出しと番号は会場ごと、待ち時間の目安は会場ごとにコートを数える(`etaPractice` の `ctOf`)。サーバーの `share_get` が `vn` と `venues`(id・日・名前だけ)を返す必要がある → `sql/practice-venues.sql`(戻すのは `sql/practice-venues-rollback.sql`)。流す前の画面でも壊れない(会場なしの見出しになるだけ)。
 - テスト: `tests/venue.cjs`(jsdom)。
 - 本番: 12/25 に両方のアドレスへ(しだOK)。`share_get` も同じ日に変えた(しだOK)。nico-system.com で、PC・iPad縦(820)・スマホ(390)の幅で見た。スマホの幅で行き先のボタンが縦に折れる直しは手元(ブランチ vn-phone)。
+- 練習試合の左のメニュー(しだ 12/25): 大会運営と同じ見た目で、1024px 以上の幅だけに出す(iPad縦・スマホは今までどおり)。**今の画面と操作は変えない**(しだの希望。先生たちがもう使っている): 上の「1 選手 2 対戦 3 成績」のタブも、選手のタブの「会場を分ける」の欄もそのまま。メニューは今あるボタンへ飛ぶだけ(選手・対戦・成績のタブ、「会場を分ける」= 選手のタブの欄を開いて動く、選手用コード、顧問・コーチ用コード、Excelに貼り付け、設定を変える)。`base/50-event.js` の `practiceShell`。
 
