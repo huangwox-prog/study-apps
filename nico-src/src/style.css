@@ -7730,3 +7730,10 @@ html body .tkp-row {
     padding: 6px 12px;
   }
 }
+/* 練習試合の左のメニュー(大会運営と同じ見た目。12/25)。今の画面はそのまま、左にメニューを足すだけ。
+   iPad縦(1023px以下)とスマホには出さない(画面の幅を今までどおりに) */
+@media (max-width: 1023px) {
+  .pr-shell, .pr-shell > .tk-main { display: contents; }
+  .pr-shell > .pr-side { display: none; }
+}
+.pr-side-n { font-size: 0.72rem; font-weight: 700; opacity: 0.8; white-space: nowrap; }
