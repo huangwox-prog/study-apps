@@ -7815,3 +7815,17 @@ html body .tkp-row {
   font-weight: 800;
   color: var(--text-secondary);
 }
+/* 長い会場の名前は、タブの中で「…」にする(となりのタブに重ならない) */
+.day-tab.vn-tab {
+  overflow: hidden;
+}
+.day-tab .vn-name {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vn-tabs .day-tab .vn-name {
+  max-width: 100%;
+}

@@ -176,6 +176,22 @@ setTimeout(() => {
     click(qa(".modal [data-action=vn-ask]").find((b) => b.dataset.k === "both"));
     e = App.ev();
     ok(Core.playerVenue(e, 1, pr.a) === vA.id && Core.playerVenue(e, 1, pr.b) === vA.id, "「ペアも」で2人とも移る");
+    // 1人だけ移した人は、移った先の名簿で「シングルス」(ペアの印・ダブルスの選択は出さない)。2人とも名簿から消えない
+    click(qa('[data-action="vn-player"]').find((b) => b.dataset.id === pr.a && b.dataset.vn === vB.id));
+    click(q('.modal [data-action=vn-ask][data-k="one"]'));
+    App.ui.tab = "rounds"; App.render();
+    click(qa(".vn-tabs .vn-tab").find((t) => t.dataset.vn === vB.id));
+    {
+      const row = qa("#first-round tr").find((t) => t.innerHTML.includes(pr.a));
+      ok(!!row && /この会場ではシングルス/.test(row.textContent) && /ペアの .+ は/.test(row.textContent) && !row.querySelector('input[value="pair"]'), "1人だけ移した人は、移った先でシングルス: " + (row ? row.textContent.replace(/\s+/g, " ").slice(0, 60) : "なし"));
+      ok(!row.querySelector(".pair-rank-cell"), "ペアのランクの欄(2行分)は出さない");
+    }
+    click(qa(".vn-tabs .vn-tab").find((t) => t.dataset.vn === vA.id));
+    ok(qa("#first-round tr").some((t) => t.innerHTML.includes(pr.b) && /この会場ではシングルス/.test(t.textContent)), "残った相手も、その会場でシングルス");
+    App.ui.tab = "players"; App.render();
+    click(qa('[data-action="vn-player"]').find((b) => b.dataset.id === pr.a && b.dataset.vn === vA.id));
+    e = App.ev();
+    ok(Core.playerVenue(e, 1, pr.a) === vA.id && !q(".modal [data-action=vn-ask]"), "相手のいる会場に戻すときは聞かない");
     // 学校ごとのボタンは、その学校の人だけ
     const cross = e.pairs.find((x) => { const a = e.players.find((p) => p.id === x.a), b = e.players.find((p) => p.id === x.b); return a.school.trim() !== b.school.trim(); });
     if (cross) {
@@ -212,6 +228,13 @@ setTimeout(() => {
     ok(qa(".vn-tabs .vn-tab").length === 3 && /サブアリーナ/.test(q(".vn-tabs").textContent), "1日目を押すと2段目は1日目の会場3つ");
     click(qa(".day-tabs:not(.vn-tabs) .day-tab").find((t) => t.dataset.d === "2"));
     ok(!q(".vn-tabs") && !q(".vn-bar") && !q(".vn-row-label"), "会場を分けていない日は2段目も見出しもなし");
+    // 回転がなくても、会場を分けた日を消すときは確かめる
+    App.A["day-add"](); App.A["vn-split"](); e = App.ev();
+    const dN = Math.max(...e.practice.venues.map((v) => v.day));
+    App.A["day-del"]({ dataset: { d: String(dN) } });
+    ok(!!q('[data-action="day-del-yes"]') && /会場の分け方も消えます/.test(q(".confirm").textContent) && Core.venuesOf(App.ev(), dN).length === 2, "会場を分けた日は、回転がなくても消す前に確かめる");
+    click(q('[data-action="day-del-yes"]'));
+    ok(!Core.venuesOf(App.ev(), dN).length, "消すと、その日の会場も消える");
     // 会場を分ける欄をたたむ・開く
     App.ui.tab = "players"; App.render();
     click(qa('[data-action="vn-day"]').find((b) => b.dataset.d === "1"));
