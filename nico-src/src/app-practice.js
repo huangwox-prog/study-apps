@@ -197,7 +197,7 @@
     const addDay = shown < DAY_TABS ? `<button class="day-add day-add-txt" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋ ${shown + 1}日目</button>` : "";
     const addVn = canVn ? `<button class="day-add day-add-txt" data-action="${cvs.length ? "vn-add" : "vn-split"}" title="${cur}日目に会場を足す">＋ 会場</button>` : "";
     const vnRow = cvs.length
-      ? `<div class="day-tabs vn-tabs" role="tablist" aria-label="${cur}日目の会場の切り替え">${cvs
+      ? `<p class="vn-row-label" id="vn-row-label">${cur}日目の会場</p><div class="day-tabs vn-tabs" role="tablist" aria-labelledby="vn-row-label">${cvs
           .map((v, i) => {
             const n = e.practice.rounds.filter((r) => r.day === cur && Core.vnOf(e, r) === v.id).length,
               on = v.id === cvn;

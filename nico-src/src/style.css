@@ -7808,3 +7808,10 @@ html body .tkp-row {
 .vn-card-split > summary .faint {
   overflow-wrap: anywhere;
 }
+/* 日の段と会場の段のあいだの見出し(しだ 12/25「真ん中に説明」) */
+.vn-row-label {
+  margin: 2px 0 -8px 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
