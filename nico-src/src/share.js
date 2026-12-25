@@ -95,7 +95,13 @@
       matchMin: d.matchMin, // 1試合の目安(分)。呼び出しの目安に使う
       players: d.players || [],
       // 回転の種類は届かないので、中身から決める(見出しの「シングルス」「ダブルス」を正しく)
-      practice: { rounds: (d.rounds || []).map((r) => (r.kind ? r : Object.assign({}, r, { kind: "mixed" }))) },
+      practice: {
+        rounds: (d.rounds || []).map((r) => (r.kind ? r : Object.assign({}, r, { kind: "mixed" }))),
+        // 会場(同じ日を会場ごとに分けた練習試合)。名前と日だけ届く
+        venues: (Array.isArray(d.venues) ? d.venues : [])
+          .filter((v) => v && typeof v.id === "string")
+          .map((v) => ({ id: v.id, day: Number(v.day) || 1, name: Core.venueText ? Core.venueText(v.name) : "", ids: [] })),
+      },
     };
   };
   function jaErr(err) {
@@ -447,7 +453,9 @@
       pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
       SC = window.App && App.schoolColors ? App.schoolColors(e) : { cls: () => "", list: [] },
       rs = e.practice.rounds,
-      multi = rs.some((r) => r.day !== (rs[0] && rs[0].day)),
+      hasVn = e.practice.venues.length > 0,
+      multi = rs.some((r) => r.day !== (rs[0] && rs[0].day)) || hasVn,
+      ttl = (ri) => (multi ? Core.roundTitle(e, ri) : `${Core.roundNo(e, ri)}回転目`), // 「2日目(第1体育館) 3回転目」
       q = S.q.trim();
     /* 顧問・コーチの対戦カードと同じ形(ランク・試合数・抜くボタンは出さない) */
     /* ほかの回転(同じ日)でまだ試合中の人(顧問・コーチの画面と同じしるし)。rounds が回転ごとに入れる */
@@ -497,8 +505,7 @@
       if (!lv.length) return "";
       return `<section class="card now-box"><h3>いま試合中</h3><ul>${lv
         .map((x) => {
-          const no = rs.slice(0, x.ri + 1).filter((y) => y.day === x.r.day).length;
-          return `<li><b class="now-ct${Core.ctCls(x.m.ct)}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${no}回転目 ${x.mi + 1}番</span><span class="now-vs">${names(x.m.a)}<i>対</i>${names(x.m.b)}</span></span></li>`;
+          return `<li><b class="now-ct${Core.ctCls(x.m.ct)}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${hasVn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${names(x.m.a)}<i>対</i>${names(x.m.b)}</span></span></li>`;
         })
         .join("")}</ul></section>`;
     };
@@ -515,8 +522,8 @@
         );
       const x = lv || nx;
       if (!x) return "";
-      const no = rs.slice(0, x.ri + 1).filter((y) => y.day === x.r.day).length;
-      return `<section class="card next-box"><span class="kicker">次の試合</span><b>${multi ? `${x.r.day}日目 ` : ""}${no}回転目 ${x.mi + 1}番 · ${names(x.m.a)} 対 ${names(x.m.b)}</b><span class="next-eta">${lv ? `いま試合中${x.m.ct ? `(${esc(Core.courtLabel(x.m.ct))})` : ""}` : esc(etaOf(x.m))}</span>${lv ? "" : `<small class="faint">${eta.courts ? `目安です(コート${eta.courts}面・1試合${eta.min}分で計算)。前の試合の進み方で前後します。` : "コートの名前が入ると、何分後かも出ます。"}</small>`}</section>`;
+      const cts = (eta.ctOf && eta.ctOf.get(x.m.id)) ?? eta.courts;
+      return `<section class="card next-box"><span class="kicker">次の試合</span><b>${ttl(x.ri)} ${x.mi + 1}番 · ${names(x.m.a)} 対 ${names(x.m.b)}</b><span class="next-eta">${lv ? `いま試合中${x.m.ct ? `(${esc(Core.courtLabel(x.m.ct))})` : ""}` : esc(etaOf(x.m))}</span>${lv ? "" : `<small class="faint">${cts ? `目安です(コート${cts}面・1試合${eta.min}分で計算)。前の試合の進み方で前後します。` : "コートの名前が入ると、何分後かも出ます。"}</small>`}</section>`;
     };
     const card = (r, m, mi) => {
       const o = Core.pOutcome(e, m),
@@ -551,12 +558,11 @@
     };
     const rounds = rs
       .map((r, ri) => {
-        const no = rs.slice(0, ri + 1).filter((x) => x.day === r.day).length;
         const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
         liveElse = Core.pLiveElsewhere(e, ri);
         const ms = r.matches.map((m, mi) => (hit(m) ? card(r, m, mi) : "")).join("");
         return ms
-          ? `<section class="card"><div class="card-head"><div><h2>${multi ? `${r.day}日目 ` : ""}${no}回転目</h2><p class="faint">${r.matches.length}試合 · ${done}/${r.matches.length} 終了</p></div></div><div class="pgrid">${ms}</div></section>`
+          ? `<section class="card"><div class="card-head"><div><h2>${ttl(ri)}</h2><p class="faint">${r.matches.length}試合 · ${done}/${r.matches.length} 終了</p></div></div><div class="pgrid">${ms}</div></section>`
           : "";
       })
       .join("");

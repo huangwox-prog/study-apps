@@ -393,7 +393,7 @@
         const head =
           ri !== last
             ? ((last = ri),
-              `<tr class="sh-round"><td colspan="${noRank ? 6 : 8}">${r.day}日目 ${Core.roundNo(e, ri)}回転目 · ${kindLabel(r)}</td></tr>`)
+              `<tr class="sh-round"><td colspan="${noRank ? 6 : 8}">${Core.sheetLabel(e, r.day, Core.vnOf(e, r))} ${Core.roundNo(e, ri)}回転目 · ${kindLabel(r)}</td></tr>`)
             : "";
         const gs = m.g.slice(0, e.games).filter((x) => x[0] != null || x[1] != null);
         // 取ったゲーム数(2−1 など)をいちばん上に大きく。数え方は「対戦」「成績」の画面と同じ(Core.pOutcome):
@@ -450,11 +450,39 @@
               : `<span class="pst"><span class="${state === "a" ? "w" : ""}">${ga}</span> − <span class="${state === "b" ? "w" : ""}">${gb}</span></span>`;
     return `<div class="st-score ${state === "live" ? "is-live" : ""}">${small ? `<span class="glines num">${small}</span>` : ""}${big ? (small ? `<span class="gtotal">${big}</span>` : big) : ""}${state === "live" ? `<em>試合中</em>` : ""}</div>`;
   }
+  /* 日(会場を分けた日は会場)ごとのまとまり。key は日の番号か「日:会場id」 */
+  function sheetsOf(e) {
+    const out = [];
+    daysOf(e).forEach((d) => {
+      const vs = Core.venuesOf(e, d);
+      if (!vs.length) out.push({ key: d, day: d, label: `${d}日目`, n: e.practice.rounds.filter((r) => r.day === d).length });
+      else
+        vs.forEach((v, i) => {
+          const n = e.practice.rounds.filter((r) => r.day === d && Core.vnOf(e, r) === v.id).length;
+          if (n) out.push({ key: `${d}:${v.id}`, day: d, vn: v.id, label: `${d}日目`, sub: Core.venueName(v, i), n });
+        });
+    });
+    return out;
+  }
+  /* 選んだ日・会場に入る回転か。sel: null / 日の番号 / 「日:会場id」 */
+  const inSel = (e, r, sel) => {
+    if (sel == null || sel === "all") return true;
+    if (typeof sel === "number") return (r.day || 1) === sel;
+    const [d, vn] = String(sel).split(":");
+    return (r.day || 1) === Number(d) && Core.vnOf(e, r) === vn;
+  };
+  const selLabel = (e, sel) => {
+    if (sel == null || sel === "all") return "";
+    if (typeof sel === "number") return `${sel}日目`;
+    const [d, vn] = String(sel).split(":");
+    return Core.sheetLabel(e, Number(d), vn);
+  };
+  const selOf = (e, v) => (sheetsOf(e).some((x) => x.key === v) ? v : "all");
   function stDayTabs(e) {
-    const days = daysOf(e);
-    if (days.length < 2) return "";
-    const sd = days.includes(ui.sDay) ? ui.sDay : "all";
-    return `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${[["all", "全日程", e.practice.rounds.length], ...days.map((d) => [d, `${d}日目`, e.practice.rounds.filter((r) => r.day === d).length])].map(([d, l, n]) => `<button role="tab" aria-selected="${sd === d}" class="day-tab ${sd === d ? "on" : ""}" data-action="sday" data-d="${d}">${l}<small>${n}回転</small></button>`).join("")}</div>`;
+    const sh = sheetsOf(e);
+    if (sh.length < 2) return "";
+    const sd = selOf(e, ui.sDay);
+    return `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${[{ key: "all", label: "全日程", n: e.practice.rounds.length }, ...sh].map((x) => `<button role="tab" aria-selected="${sd === x.key}" class="day-tab ${x.sub ? "vn-tab" : ""} ${sd === x.key ? "on" : ""}" data-action="sday" data-d="${esc(String(x.key))}">${x.label}${x.sub ? `<small class="vn-name">${esc(x.sub)}</small>` : ""}<small>${x.n}回転</small></button>`).join("")}</div>`;
   }
   function sheetViewHTML(e) {
     const SC = App.schoolColors(e),
@@ -462,10 +490,11 @@
       no = playerNo(e),
       days = daysOf(e),
       sk = schOf(e),
-      sd = days.includes(ui.sDay) ? ui.sDay : "all";
+      sd = selOf(e, ui.sDay),
+      multiVn = !!(e.practice.venues && e.practice.venues.length);
     const cards = e.practice.rounds
       .map((r, ri) => {
-        if (sd !== "all" && r.day !== sd) return "";
+        if (!inSel(e, r, sd)) return "";
         const H = Core.pHistory(e, ri);
         const rows = r.matches
           .map((m, mi) => {
@@ -489,7 +518,7 @@
           .join("");
         if (!rows) return "";
         const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
-        return `<section class="card st-card"><div class="card-head"><div><h2>${Core.roundNo(e, ri)}回転目</h2><p class="faint">${days.length > 1 ? `${r.day}日目 · ` : ""}${kindLabel(r)} · ${r.matches.length}試合 · ${done}/${r.matches.length} 終了</p></div>${done === r.matches.length && r.matches.length ? `<span class="chip chip-ok">全試合終了</span>` : ""}</div><div class="st-list">${rows}</div></section>`;
+        return `<section class="card st-card"><div class="card-head"><div><h2>${Core.roundNo(e, ri)}回転目</h2><p class="faint">${days.length > 1 || multiVn ? `${esc(Core.sheetLabel(e, r.day, Core.vnOf(e, r)))} · ` : ""}${kindLabel(r)} · ${r.matches.length}試合 · ${done}/${r.matches.length} 終了</p></div>${done === r.matches.length && r.matches.length ? `<span class="chip chip-ok">全試合終了</span>` : ""}</div><div class="st-list">${rows}</div></section>`;
       })
       .join("");
     return `${stDayTabs(e)}${cards || `<section class="card"><p class="faint" style="margin:0">${ui.q ? "見つかりませんでした" : "まだ試合がありません"}</p></section>`}`;
@@ -503,7 +532,9 @@
       : `<div class="wr-mode"><span class="faint">並べ方</span><div class="seg">${[["rank", "ランク別"], ["rate", "勝率の順"]].map(([k, l]) => `<button class="${(wrM() === "rate" ? "rate" : "rank") === k ? "on" : ""}" data-action="wr-mode" data-m="${k}">${l}</button>`).join("")}</div><button class="btn btn-primary btn-sm" data-action="print-practice">この並べ方でPDFにする</button></div>`;
   /* PDFにする日(成績の「対戦結果」)。回転がある日だけ。選んだ日がなくなっていたら全日程 */
   const pdfDays = (e) => [...new Set(e.practice.rounds.map((r) => r.day || 1))].sort((a, b) => a - b);
-  const pdfDayOf = (e) => (ui.sheetDay && pdfDays(e).includes(ui.sheetDay) ? ui.sheetDay : null);
+  // 日の番号か、会場を分けた日の「日:会場id」
+  const pdfDayOf = (e) =>
+    ui.sheetDay && (pdfDays(e).includes(ui.sheetDay) || sheetsOf(e).some((x) => x.key === ui.sheetDay)) ? ui.sheetDay : null;
   function pstatsHTML(e) {
     if (!e.practice.rounds.length)
       return `<section class="card empty"><h2>まだ回転がありません</h2><p class="muted">「対戦」のタブで回転を作ると、ここに成績が出ます。</p><button class="btn btn-primary" data-action="tab" data-tab="rounds">対戦へ</button></section>`;
@@ -531,7 +562,7 @@
       // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
       const ds = pdfDays(e),
         cur = pdfDayOf(e);
-      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${d}" ${cur === d ? "selected" : ""}>${d}日目(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
+      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${d}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
     })() : ""}
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
@@ -541,7 +572,7 @@
   App.playerPageHTML = playerPageHTML;
   App.views.pstats = pstatsHTML;
   App.Ch["sheet-day"] = (t) => {
-    ui.sheetDay = t.value && t.value !== "all" ? Number(t.value) : null;
+    ui.sheetDay = !t.value || t.value === "all" ? null : t.value.includes(":") ? t.value : Number(t.value);
   };
 
   /* ---------- 操作 ---------- */
@@ -556,7 +587,7 @@
     },
     sday: (b) => {
       const d = b.dataset.d;
-      ui.sDay = d === "all" ? "all" : Number(d);
+      ui.sDay = d === "all" ? "all" : String(d).includes(":") ? String(d) : Number(d);
       render();
     },
     psort: (b) => {
@@ -646,12 +677,12 @@
     let body = "";
     e.practice.rounds.forEach((r, ri) => {
       if (opt.roundId && r.id !== opt.roundId) return;
-      if (opt.day && (r.day || 1) !== opt.day) return;
+      if (opt.day && !inSel(e, r, opt.day)) return;
       const ms = r.matches
         .map((m0, mi) => ({ m0, mi }))
         .filter(({ m0 }) => (!sk || hasSch(e, m0.a.concat(m0.b), sk)) && (!only || only.has(m0)));
       if (!ms.length) return;
-      body += `<tr class="rs-round"><td colspan="7">${r.day || 1}日目 ${Core.roundNo(e, ri)}回転目</td></tr>`;
+      body += `<tr class="rs-round"><td colspan="7">${esc(Core.sheetLabel(e, r.day || 1, Core.vnOf(e, r)))} ${Core.roundNo(e, ri)}回転目</td></tr>`;
       ms.forEach(({ m0, mi }) => {
         const fl = flipFor(e, m0, sk),
           m = fl ? { ...m0, a: m0.b, b: m0.a, g: (m0.g || []).map((x) => [x[1], x[0]]) } : m0,
@@ -683,7 +714,7 @@
     } finally {
       App.printing = false;
     }
-    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${day ? ` · ${day}日目` : ""}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${t}<p class="rs-note">単=シングルス 複=ダブルス。数字は取ったゲーム数、まん中は1ゲームずつの点数(左の選手から見た点)。太字が勝ち。</p></div>`;
+    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${day ? ` · ${esc(selLabel(e, day))}` : ""}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${t}<p class="rs-note">単=シングルス 複=ダブルス。数字は取ったゲーム数、まん中は1ゲームずつの点数(左の選手から見た点)。太字が勝ち。</p></div>`;
   }
   App.doPrint = () => {
     if (window.claude && typeof window.claude.use === "function") {
