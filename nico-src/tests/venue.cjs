@@ -68,6 +68,7 @@ setTimeout(() => {
     App.ui.tab = "rounds"; App.render();
     const tabs = qa(".vn-tabs .vn-tab"), dtabs = qa(".day-tabs:not(.vn-tabs) .day-tab");
     ok(tabs.length === 2 && /第1体育館/.test(tabs[0].textContent) && /第2/.test(tabs[1].textContent), "対戦のタブの2段目が会場ごと: " + tabs.map((t) => t.textContent).join(" / "));
+    ok(q(".vn-row-label") && q(".vn-row-label").textContent === "1日目の会場" && q(".vn-row-label").nextElementSibling === q(".vn-tabs"), "日の段と会場の段のあいだに「1日目の会場」");
     ok(dtabs.length === 1 && /1日目/.test(dtabs[0].textContent) && /2会場/.test(dtabs[0].textContent), "上の段は日のタブ1つ(2会場): " + dtabs.map((t) => t.textContent).join(" / "));
     // 全員シングルス → 第1で作る
     const singleBefore = Object.fromEntries(App.ev().players.map((p) => [p.id, !!p.single]));
@@ -210,7 +211,7 @@ setTimeout(() => {
     click(qa(".day-tabs:not(.vn-tabs) .day-tab").find((t) => t.dataset.d === "1"));
     ok(qa(".vn-tabs .vn-tab").length === 3 && /サブアリーナ/.test(q(".vn-tabs").textContent), "1日目を押すと2段目は1日目の会場3つ");
     click(qa(".day-tabs:not(.vn-tabs) .day-tab").find((t) => t.dataset.d === "2"));
-    ok(!q(".vn-tabs") && !q(".vn-bar"), "会場を分けていない日は2段目なし");
+    ok(!q(".vn-tabs") && !q(".vn-bar") && !q(".vn-row-label"), "会場を分けていない日は2段目も見出しもなし");
     // 会場を分ける欄をたたむ・開く
     App.ui.tab = "players"; App.render();
     click(qa('[data-action="vn-day"]').find((b) => b.dataset.d === "1"));
