@@ -1,7 +1,7 @@
 // テスト用の偽 Supabase(メモリと localStorage だけで動く)
 (() => {
   const DB0 = JSON.parse(localStorage.getItem("__mockdb") || '{"events":[],"backups":[],"roster":[],"users":{"t@example.com":{"id":"u-1","pw":"password1"}}}');
-  const DB = Object.assign({ roster: [], shares: [], coach_codes: [], event_coaches: [], profiles: {}, chat: [] }, DB0);
+  const DB = window.__SHARED_DB || Object.assign({ roster: [], shares: [], coach_codes: [], event_coaches: [], profiles: {}, chat: [] }, DB0);
   DB.profiles = DB.profiles || {};
   DB.chat = DB.chat || [];
   DB.notices = DB.notices || [];
@@ -42,7 +42,8 @@
         rows.forEach((r) => { Object.assign(r, st.patch); if (table === "events") bump(r); }); persist();
         return { data: st.ret ? rows.map((r) => ({ rev: r.rev })) : null, error: null }; }
       if (st.op === "delete") { if (table === "events") rows = rows.filter((r) => r.user_id === uidNow());
-        if (table === "event_coaches") rows.forEach((x) => { const ev = evName(x.owner, x.event_id); if (uidNow() === x.coach) notify(x.owner, "leave", who(x.coach) + " が「" + ev + "」から抜けました", x.owner, x.event_id); else notify(x.coach, "removed", "「" + ev + "」の主催の " + who(x.owner) + " が、あなたを外しました", x.owner, x.event_id); }); DB[table] = DB[table].filter((r) => !rows.includes(r)); persist(); return { data: null, error: null }; }
+        if (table === "event_coaches") rows.forEach((x) => { const ev = evName(x.owner, x.event_id); if (uidNow() === x.coach) notify(x.owner, "leave", who(x.coach) + " が「" + ev + "」から抜けました", x.owner, x.event_id); else notify(x.coach, "removed", "「" + ev + "」の主催の " + who(x.owner) + " が、あなたを外しました", x.owner, x.event_id); }); if (table === "event_coaches") rows.slice().forEach((x) => { const sh = DB.events.find((r) => r.user_id === x.owner && r.id === x.event_id); if (sh && sh.data.tkShell && sh.data.taikai) DB.event_coaches.forEach((y) => { const k = DB.events.find((r) => r.user_id === y.owner && r.id === y.event_id); if (y.owner === x.owner && y.coach === x.coach && y.event_id !== x.event_id && k && k.data.taikai && k.data.taikai.id === sh.data.taikai.id) rows.push(y); }); });
+        DB[table] = DB[table].filter((r) => !rows.includes(r)); persist(); return { data: null, error: null }; }
       const pick = (r) => (table === "shares" ? { code: r.code, enabled: r.enabled } : table === "events" ? { id: r.id, data: r.data, rev: r.rev || 0, user_id: r.user_id } : table === "event_coaches" ? { owner: r.owner, event_id: r.event_id, coach: r.coach } : { id: r.id, data: r.data });
       if (st.single) return { data: rows[0] ? pick(rows[0]) : null, error: null };
       return { data: rows.map(pick), error: null };
@@ -196,14 +197,15 @@
           const i = DB.coach_requests.findIndex((r) => r.owner === uid && r.event_id === a.p_event && r.coach === a.p_coach); if (i < 0) return { data: false, error: null };
           DB.coach_requests.splice(i, 1); const ev = evName(uid, a.p_event);
           if (a.p_ok) { if (!DB.event_coaches.some((x) => x.owner === uid && x.event_id === a.p_event && x.coach === a.p_coach)) { DB.event_coaches.push({ owner: uid, event_id: a.p_event, coach: a.p_coach }); notify(uid, "join", who(a.p_coach) + " が「" + ev + "」に顧問・コーチとして参加しました", uid, a.p_event); }
+            { const sh = DB.events.find((r) => r.user_id === uid && r.id === a.p_event); if (sh && sh.data.tkShell && sh.data.taikai) DB.events.filter((r) => r.user_id === uid && r.id !== a.p_event && r.data.taikai && r.data.taikai.id === sh.data.taikai.id).forEach((r) => { if (!DB.event_coaches.some((x) => x.owner === uid && x.event_id === r.id && x.coach === a.p_coach)) DB.event_coaches.push({ owner: uid, event_id: r.id, coach: a.p_coach }); }); }
             notify(a.p_coach, "approved", "「" + ev + "」の主催の " + who(uid) + " が、参加を許可しました", uid, a.p_event); }
           else notify(a.p_coach, "rejected", "「" + ev + "」への参加は、主催の " + who(uid) + " に断られました", uid, a.p_event);
           persist(); return { data: true, error: null }; }
         if (fn === "coach_request_cancel") { if (!session) throw new Error("login required"); DB.coach_requests = DB.coach_requests.filter((r) => !(r.owner === a.p_owner && r.event_id === a.p_event && r.coach === session.user.id)); persist(); return { data: null, error: null }; }
         if (fn === "coach_events") { if (!session) throw new Error("login required"); const uid = session.user.id;
-          const out = DB.event_coaches.filter((x) => x.coach === uid).map((x) => { const ev = DB.events.find((r) => r.user_id === x.owner && r.id === x.event_id); const d = ev && ev.data; if (!d || d.mode !== "practice") return null;
-            let s = DB.shares.find((y) => y.user_id === x.owner && y.event_id === x.event_id); if (!s) { s = { code: code8(), user_id: x.owner, event_id: x.event_id, enabled: true }; DB.shares.push(s); }
-            return { owner: x.owner, owner_name: (DB.profiles[x.owner] && DB.profiles[x.owner].nickname) || null, event: x.event_id, name: d.name, date: d.date, share: s.enabled ? s.code : null, mine: d.players.filter((p) => p.by === uid && p.rid).map((p) => p.rid) }; }).filter(Boolean);
+          const out = DB.event_coaches.filter((x) => x.coach === uid).map((x) => { const ev = DB.events.find((r) => r.user_id === x.owner && r.id === x.event_id); const d = ev && ev.data; if (!d || (d.mode !== "practice" && !d.tkShell)) return null;
+            let s = DB.shares.find((y) => y.user_id === x.owner && y.event_id === x.event_id); if (!s && d.mode === "practice") { s = { code: code8(), user_id: x.owner, event_id: x.event_id, enabled: true }; DB.shares.push(s); }
+            return { owner: x.owner, owner_name: (DB.profiles[x.owner] && DB.profiles[x.owner].nickname) || null, event: x.event_id, name: d.name, date: d.date, share: s && s.enabled ? s.code : null, mine: (d.players || []).filter((p) => p.by === uid && p.rid).map((p) => p.rid) }; }).filter(Boolean);
           persist(); return { data: out, error: null }; }
         if (fn === "coach_add_players") { if (!session) throw new Error("login required"); const uid = session.user.id;
           if (!DB.event_coaches.some((x) => x.owner === a.p_owner && x.event_id === a.p_event && x.coach === uid)) throw new Error("not a coach");
@@ -261,10 +263,10 @@
       onAuthStateChange(f) { subs.push(f); setTimeout(() => f("INITIAL_SESSION", session), 0); return { data: { subscription: { unsubscribe() {} } } }; },
       async getSession() { return { data: { session } }; },
       async signInWithPassword({ email, password, options }) { window.__lastCaptcha = options && options.captchaToken; const u = DB.users[email]; if (!u || u.pw !== password) return { error: { message: "Invalid login credentials" } }; session = { user: { id: u.id, email } }; localStorage.setItem("__mocksess", JSON.stringify(session)); emit("SIGNED_IN", session); return { data: { session }, error: null }; },
-      async signUp({ email, options }) { window.__lastCaptcha = options && options.captchaToken; window.__lastSignUp = { email, nickname: options && options.data && options.data.nickname }; if (DB.users[email]) return { data: {}, error: { message: "User already registered" } }; return { data: { session: null }, error: null }; },
+      async signUp({ email, options }) { window.__lastCaptcha = options && options.captchaToken; window.__lastSignUp = { email, nickname: options && options.data && options.data.nickname, redirect: options && options.emailRedirectTo }; if (DB.users[email]) return { data: {}, error: { message: "User already registered" } }; return { data: { session: null }, error: null }; },
       async resetPasswordForEmail(e, o) { window.__lastCaptcha = o && o.captchaToken; return { error: null }; },
       async updateUser() { return { error: null }; },
-      async signOut() { session = null; localStorage.removeItem("__mocksess"); emit("SIGNED_OUT", null); },
+      async signOut(o) { (window.__signOuts = window.__signOuts || []).push((o && o.scope) || "global"); session = null; localStorage.removeItem("__mocksess"); emit("SIGNED_OUT", null); },
     },
   }) };
 })();

@@ -62,7 +62,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       App.setCurrent(e.id); e.groupSize = 4; Core.autoAssign(e, 7); App.Store.save(e); return { lg: (e.leagues || []).length, id: e.id };
     });
     if (!r.lg) await p.evaluate(() => { App.ui.view = "event"; App.ui.tab = "matches"; App.render(); });
-    if (!r.lg) { const b = await p.$('[data-action="make-leagues"], [data-action="league-make"], [data-action="mk-leagues"]'); if (b) await b.click(); await p.waitForTimeout(200); }
+    if (!r.lg) { const b = await p.$('[data-action="auto"]'); if (b) await b.click(); await p.waitForTimeout(200); }
     const lg = await p.evaluate(() => (App.ev().leagues || []).length);
     if (!lg) console.log("(リーグを作れなかったので、11は飛ばします)");
     else {
@@ -79,7 +79,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       const sh = Object.values(App.events()).find((x) => x.tkShell && x.taikai.id === tid); sh.refRule = "court"; App.Store.save(sh);
       const ms = App.tkMatchesOf(tid).filter((m) => m.e.id === e.id && m.ready);
       const m1 = ms[0]; e.ct = { [m1.k]: "1" }; e.lv = { [m1.k]: true }; const [a, b] = m1.k.slice(2).split("__");
-      e.results = e.results || {}; Core.setGames ? null : null;
+      e.results = e.results || {};
       // 結果: a の勝ち
       const st = Core.outcome(e, a, b);
       return { k: m1.k, a, b, tid, eid: e.id, next: ms.find((m) => !m.keys.some((k) => m1.keys.includes(k))).k };

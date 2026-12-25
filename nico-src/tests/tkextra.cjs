@@ -1,4 +1,4 @@
-// 大会の便利な機能: 呼び出しの文・会場用の表示・タイムテーブル・複製・全部の結果
+// 大会の便利な機能: 会場用の表示・タイムテーブル・複製・全部の結果(呼び出しの文は12/24にやめた)
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {

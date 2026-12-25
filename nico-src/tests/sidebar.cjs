@@ -29,7 +29,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       ok(!(await p.isVisible(".tk-hero")), `${W}: ほかの欄では大会名の大きな枠は出さない(内容がすぐ見える)`);
       // 試合の進行: 赤い数字(試合中)
       await p.click('.tk-side-b[data-sec="run"]'); await p.waitForTimeout(150);
-      await p.evaluate(() => { const b = document.querySelector('.run [data-action="tk-start"], .run [data-action="run-start"]'); const i = document.querySelector(".run input.court-in, .run input[type=text], .run input[inputmode]"); if (i) { i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); } if (b) b.click(); });
+      await p.evaluate(() => { const b = document.querySelector('.run [data-action="run-start"]'); const i = document.querySelector(".run input.court-in, .run input[type=text], .run input[inputmode]"); if (i) { i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); } if (b) b.click(); });
       await p.waitForTimeout(300);
       // 種目へ移って、また戻る
       await p.click('.tk-side-k:has-text("女子ダブルス")'); await p.waitForTimeout(300);

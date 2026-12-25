@@ -13,7 +13,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const r = await p.evaluate(() => {
       App.newEvent("league", "順位テスト", "singles");
       const e = App.ev();
-      const ids = ["A", "B", "C", "D"].map((n) => { App.addPlayerQuick ? 0 : 0; const pl = Core.blankPlayer ? Core.blankPlayer() : {}; return n; });
+      const ids = ["A", "B", "C", "D"].map((n) => n);
       // 選手を4人入れて1つのリーグにする
       e.players = ["A", "B", "C", "D"].map((n, i) => ({ id: "p" + n, name: n + "さん", school: "東高", level: 3, ...(e.players[i] || {}) }));
       e.leagues = [{ ids: e.players.map((x) => x.id) }];

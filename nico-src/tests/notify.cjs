@@ -52,7 +52,6 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       // 表の順に、終わっている試合に「予定の開始+20分+30分」を終わった時刻として入れる
       const t0 = new Date(); t0.setHours(t0.getHours() - 2, 0, 0, 0);
       ms.filter((m) => m.done).forEach((m) => { m.e.fin = m.e.fin || {}; });
-      const plan = App.__plan || null;
     });
     const dl = await p.evaluate(() => {
       const tid = App.ui.taikaiId;

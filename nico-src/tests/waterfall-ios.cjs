@@ -117,8 +117,8 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     await p.evaluate(() => { const e = App.ev(); const sc = ["桜ヶ丘", "青葉台", "若葉", "緑ヶ丘"]; for (let i = 0; i < 16; i++) e.players.push({ id: "w" + i, name: "女子" + i, school: sc[(i >> 1) % 4], level: 3 }); for (let i = 0; i < 8; i++) e.pairs.push({ id: "wp" + i, a: "w" + 2 * i, b: "w" + (2 * i + 1), level: 3 }); App.Store.save(e); App.render(); });
     await tap('[data-action="tab"][data-tab="leagues"]');
     await check("リーグ分け");
-    const mk = await p.$('[data-action="auto-assign"], [data-action="assign"], [data-action="make-leagues"]');
-    if (mk) { await mk.tap(); await p.waitForTimeout(300); } else await p.evaluate(() => { Core.autoAssign(App.ev(), 5); App.render(); });
+    const mk = await p.$('[data-action="auto"]:not([disabled])'); // 「リーグに分ける」のボタン
+    if (mk) { await mk.tap(); await p.waitForTimeout(300); } else { console.log(`(${dev}: 「リーグに分ける」のボタンが見つからないので、中から分けます)`); await p.evaluate(() => { Core.autoAssign(App.ev(), 5); App.render(); }); }
     ok(await p.evaluate(() => App.ev().leagues.length >= 2), `${dev}: リーグができる`);
     await tap('[data-action="tab"][data-tab="matches"]');
     await check("リーグの試合");
