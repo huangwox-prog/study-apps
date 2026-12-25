@@ -208,6 +208,7 @@ setTimeout(() => {
     const nin = q('.vn-bar input[data-change="vn-name"]');
     ok(!!nin && nin.dataset.vn === vB.id, "対戦のタブに、いまの会場の名前の欄");
     change(nin, "サブアリーナ");
+    App.render(); // 名前の欄は、Tab で次の欄へ移ってから描き直す(少しあと)
     e = App.ev();
     ok(Core.venuesOf(e, 1)[1].name === "サブアリーナ" && qa(".vn-tabs .vn-tab").some((t) => /サブアリーナ/.test(t.textContent)), "対戦のタブから名前を変えるとタブも変わる");
     const addV = qa(".day-tabs .day-add").find((b) => /会場/.test(b.textContent));
