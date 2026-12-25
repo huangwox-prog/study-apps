@@ -146,9 +146,19 @@
     const sel = (ui.daySel || {})[e.id];
     return sel && sel <= shownDays(e) ? sel : lastDay(e) || 1;
   }
-  const setDay = (e, d) => {
+  const setDay = (e, d, vn) => {
     (ui.daySel || (ui.daySel = {}))[e.id] = d;
+    if (vn !== undefined) (ui.vnSel || (ui.vnSel = {}))[e.id] = vn;
   };
+  /* 会場を分けた日の、いま見ている会場(分けていない日は "") */
+  function curVn(e) {
+    const vs = Core.venuesOf(e, curDay(e)),
+      sel = (ui.vnSel || {})[e.id];
+    return vs.length ? (vs.some((v) => v.id === sel) ? sel : vs[0].id) : "";
+  }
+  const curSheet = (e) => ({ day: curDay(e), vn: curVn(e) });
+  const inSheet = (e, r) => Core.sameSheet(e, r, curSheet(e));
+  App.pSheet = curSheet;
   /* day の回転を足す位置(回転は日の順に並べておく)。「次も抜く」の開始位置もずらす */
   const insertAt = (e, day) => e.practice.rounds.filter((r) => r.day <= day).length;
   function addRound(e, at, r) {
@@ -157,7 +167,7 @@
         if (x.from >= at) x.from++;
       });
     e.practice.rounds.splice(at, 0, r);
-    setDay(e, r.day);
+    setDay(e, r.day, Core.vnOf(e, r) || undefined);
   }
   function dayTabsHTML(e) {
     const cur = curDay(e),
@@ -168,15 +178,105 @@
     const ask = del
       ? `<div class="confirm"><b>${del}日目を消します。</b><span>この日の回転 ${delN}つと、入れた結果も消えます。${lastDay(e) > del ? `${del + 1}日目から後は、1つ前の日にくり上がります。` : ""}</span><button class="btn btn-del btn-sm" data-action="day-del-yes" data-d="${del}">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
       : "";
+    const x = (d) =>
+      d > 1
+        ? `<button type="button" class="day-x" data-action="day-del" data-d="${d}" aria-label="${d}日目を消す" title="${d}日目を消す">×</button>`
+        : "";
+    const cvn = curVn(e);
     return `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${all
       .map((d) => {
+        const vs = Core.venuesOf(e, d);
+        if (vs.length)
+          // 会場を分けた日: 会場ごとのタブ。「×」は日の1つ目のタブに(日を丸ごと消す)
+          return vs
+            .map((v, i) => {
+              const n = e.practice.rounds.filter((r) => r.day === d && Core.vnOf(e, r) === v.id).length,
+                on = d === cur && v.id === cvn;
+              return `<span class="day-wrap vn-wrap"><button role="tab" aria-selected="${on}" class="day-tab vn-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${d}" data-vn="${esc(v.id)}">${d}日目<small class="vn-name">${esc(Core.venueName(v, i))}</small>${n ? `<small>${n}回転</small>` : ""}</button>${i === 0 ? x(d) : ""}</span>`;
+            })
+            .join("");
         const n = e.practice.rounds.filter((r) => r.day === d).length;
-        return `<span class="day-wrap"><button role="tab" aria-selected="${d === cur}" class="day-tab ${d === cur ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${d}">${d}日目${n ? `<small>${n}回転</small>` : ""}</button>${d > 1 ? `<button type="button" class="day-x" data-action="day-del" data-d="${d}" aria-label="${d}日目を消す" title="${d}日目を消す">×</button>` : ""}</span>`;
+        return `<span class="day-wrap"><button role="tab" aria-selected="${d === cur}" class="day-tab ${d === cur ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${d}">${d}日目${n ? `<small>${n}回転</small>` : ""}</button>${x(d)}</span>`;
       })
       .join(
         ""
-      )}${shown < DAY_TABS ? `<button class="day-add" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋</button>` : ""}</div>${ask}`;
+      )}${shown < DAY_TABS ? `<button class="day-add" data-action="day-add" aria-label="${shown + 1}日目を追加" title="${shown + 1}日目を追加">＋</button>` : ""}</div>${ask}${Core.venuesOf(e, cur).length ? `<p class="faint vn-hint">会場の名前と、どの学校がどの会場に行くかは、「選手」のタブで決めます。<button class="link-btn" data-action="tab" data-tab="players">選手のタブへ</button></p>` : ""}`;
   }
+
+  /* ---------- 会場(同じ日を会場ごとに分ける。にこ先生 12/25) ---------- */
+  const VN_PH = "例: 第1体育館";
+  function setVenue(e, day, pid, vn) {
+    const vs = Core.venuesOf(e, day);
+    if (!vs.length) return;
+    // ペアの2人は同じ会場に
+    [pid, Core.partnerOf(e, pid)].filter(Boolean).forEach((id) => {
+      vs.forEach((v) => (v.ids = (v.ids || []).filter((x) => x !== id)));
+      const t = vs.find((v) => v.id === vn) || vs[0];
+      t.ids.push(id);
+    });
+  }
+  /* 選手のタブの「登録」の一覧の上に出す(しだの希望 12/25)。日を選んで、会場の名前と、学校ごとに行く会場を決める */
+  function venueHTML(e) {
+    const day = curDay(e),
+      vs = Core.venuesOf(e, day),
+      shown = shownDays(e);
+    const dayPick =
+      shown > 1
+        ? `<div class="seg vn-days" role="group" aria-label="日を選ぶ">${Array.from({ length: shown }, (_, k) => k + 1)
+            .map((d) => `<button class="${d === day ? "on" : ""}" data-action="vn-day" data-d="${d}">${d}日目${Core.venuesOf(e, d).length ? `<small>(${Core.venuesOf(e, d).length}会場)</small>` : ""}</button>`)
+            .join("")}</div>`
+        : "";
+    const anyVn = !!(e.practice.venues && e.practice.venues.length);
+    if (!vs.length)
+      return `<details class="card more vn-card" ${anyVn || ui.vnOpen === `${e.id}:${day}` ? "open" : ""}><summary><b>会場を分ける</b> <span class="faint">同じ日に体育館が2つ以上あるとき</span></summary><div class="stack" style="margin-top:8px">${dayPick}<p class="faint" style="margin:0">分けると、「対戦」のタブが「${day}日目(会場の名前)」のように会場ごとになり、それぞれで試合を組めます。</p><div class="row"><button class="btn btn-secondary btn-sm" data-action="vn-split">${day}日目を会場ごとに分ける</button></div></div></details>`;
+    const cnt = (v) => e.players.filter((p) => Core.playerVenue(e, day, p.id) === v.id).length,
+      rn = (v) => e.practice.rounds.filter((r) => r.day === day && Core.vnOf(e, r) === v.id).length;
+    const opts = (cur) =>
+      vs.map((v, i) => `<option value="${esc(v.id)}" ${cur === v.id ? "selected" : ""}>${esc(Core.venueName(v, i))}</option>`).join("");
+    const names = vs
+      .map(
+        (v, i) =>
+          `<div class="vn-row"><label class="field"><span>会場${i + 1}の名前</span><input class="input" data-change="vn-name" data-vn="${esc(v.id)}" value="${esc(v.name || "")}" maxlength="${Core.VENUE_NAME_MAX}" placeholder="${VN_PH}" autocomplete="off"></label><span class="faint vn-count">${cnt(v)}人・${rn(v)}回転</span>${vs.length > 1 ? `<button class="btn btn-ghost btn-sm" data-action="vn-del" data-vn="${esc(v.id)}">この会場を消す</button>` : ""}</div>`
+      )
+      .join("");
+    // 1人ずつ、どの会場へ行くか(同じ学校でも分かれることがある。しだ 12/25)。学校ごとに「全員をこの会場に」も
+    const bySch = new Map();
+    e.players.forEach((p) => {
+      const k = (p.school || "").trim();
+      (bySch.get(k) || bySch.set(k, []).get(k)).push(p);
+    });
+    const schs = [...bySch.keys()].sort((a, b) => (a || "\uffff").localeCompare(b || "\uffff", "ja"));
+    const vnBtns = (cur, attrs, label) =>
+      `<div class="seg vn-seg" role="group" aria-label="${esc(label)}">${vs
+        .map((v, i) => `<button class="${cur === v.id ? "on" : ""}" ${attrs} data-vn="${esc(v.id)}" aria-pressed="${cur === v.id}">${esc(Core.venueName(v, i))}</button>`)
+        .join("")}</div>`;
+    const rows = schs
+      .map((k) => {
+        const ps = bySch.get(k),
+          sk = esc(k);
+        const allBtns = vs
+          .map(
+            (v, i) =>
+              `<button class="btn btn-ghost btn-sm" data-action="vn-school" data-sch="${sk}" data-vn="${esc(v.id)}">全員を${esc(Core.venueName(v, i))}に</button>`
+          )
+          .join("");
+        return `<tr class="school-head ${SCcls(e, k)}"><td colspan="2"><b>${esc(k || "学校なし")}</b> <span class="faint">${ps.length}人</span><div class="vn-all">${allBtns}</div></td></tr>${ps
+          .map(
+            (p) =>
+              `<tr><td class="c-name">${esc(p.name || "(名前なし)")}</td><td>${vnBtns(Core.playerVenue(e, day, p.id), `data-action="vn-player" data-id="${p.id}"`, `${p.name || ""} の会場`)}</td></tr>`
+          )
+          .join("")}`;
+      })
+      .join("");
+    return `<section class="card stack vn-card"><div class="card-head" style="margin:0"><div><h2>会場を分ける</h2><p class="faint">「対戦」のタブで、会場ごとに試合を組みます。1人がその日に入るのは、1つの会場だけです。ペアの2人は、いっしょに動きます。</p></div></div>${dayPick}
+      <h3 style="margin:0">${day}日目の会場</h3>
+      ${names}
+      <div class="row">${vs.length < Core.VENUE_MAX ? `<button class="btn btn-secondary btn-sm" data-action="vn-add">会場を足す</button>` : ""}${vs.length === 1 ? `<button class="btn btn-ghost btn-sm" data-action="vn-off">会場で分けるのをやめる</button>` : ""}</div>
+      <div class="table-wrap"><table class="ptable vn-table"><thead><tr><th>名前</th><th>行く会場</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </section>`;
+  }
+  const SCcls = (e, k) => (App.schoolColors ? App.schoolColors(e).cls(k) : "");
+  App.venueCardHTML = (e) => (e && e.mode === "practice" && e.players.length ? venueHTML(e) : "");
 
   /* 日を丸ごと消す。後ろの日は1つ前にくり上げる(日の番号に空きを作らない) */
   function removeDay(e, d) {
@@ -188,6 +288,13 @@
     e.practice.rounds.forEach((r) => {
       if (r.day > d) r.day--;
     });
+    if (e.practice.venues) {
+      e.practice.venues = e.practice.venues.filter((v) => v.day !== d);
+      e.practice.venues.forEach((v) => {
+        if (v.day > d) v.day--;
+      });
+      if (!e.practice.venues.length) delete e.practice.venues;
+    }
     (ui.dayMax || (ui.dayMax = {}))[e.id] = Math.max(1, shown - 1);
     setDay(e, Math.max(1, cur >= d ? cur - 1 : cur));
   }
@@ -212,7 +319,7 @@
       // 1回転目(シングルス+ダブルス): 手で休みにした人は残して、奇数の休みは作り直す
       const ri0 = e.practice.rounds.indexOf(r),
         manual = r.rest.filter((id) => !(r.autoRest || []).includes(id) && !(must || []).includes(id)),
-        g = Core.genMixed(e, ri0, manual, undefined, must || [], r.day);
+        g = Core.genMixed(e, ri0, manual, undefined, must || [], r.day, Core.vnOf(e, r));
       keepCourts(r.matches, g.matches);
       r.matches = g.matches;
       r.rest = g.rest;
@@ -250,6 +357,7 @@
     const r = {
       id: uid(),
       day,
+      ...(curVn(e) ? { vn: curVn(e) } : {}),
       kind,
       fixed: kind === "doubles" && fixed,
       rest: [...new Set([...ui.nextRest, ...Core.keptAt(e, ri)])],
@@ -713,6 +821,9 @@
     const pmap = playerMap(e),
       pairIdx = {},
       pairOf = {};
+    // 会場を分けた日は、その会場に来る人だけの名簿
+    const here = Core.venueMembers(e, curDay(e), curVn(e)),
+      atV = (p) => !!p && (!here || here.has(p.id));
     e.pairs.forEach((pr, i) => {
       pairIdx[pr.a] = i;
       pairIdx[pr.b] = i;
@@ -722,9 +833,9 @@
     // 名簿: 学校ごとにまとめる(学校の中は、ランクの強い順)。同じ学校のペアは、その学校の中に。学校がちがう「混合ペア」は、いちばん下に別にまとめる。ペアの2人は、かならず上下に並べる
     const isMixed = (pr) =>
       pr && pmap[pr.a] && pmap[pr.b] && (pmap[pr.a].school || "").trim() !== (pmap[pr.b].school || "").trim();
-    const mixedPairs = e.pairs.filter(isMixed),
-      mixedIds = new Set(mixedPairs.flatMap((pr) => [pr.a, pr.b]));
-    const base = e.players.filter((p) => !mixedIds.has(p.id));
+    const mixedPairs = e.pairs.filter((pr) => isMixed(pr) && atV(pmap[pr.a]) && atV(pmap[pr.b])),
+      mixedIds = new Set(e.pairs.filter(isMixed).flatMap((pr) => [pr.a, pr.b]));
+    const base = e.players.filter((p) => !mixedIds.has(p.id) && atV(p));
     /* 学校ごとに、ペアをいちばん上(ペアのランクの高い順)、その下にペアでない人(ランクの高い順)。
        ペアを作る・解くと並べ直す。ランクを変えただけでは行を動かさない(押している行が飛ばないように。開き直すと並ぶ) */
     const units = [],
@@ -733,7 +844,7 @@
       if (useen.has(p.id)) return;
       const pr = pairOf[p.id],
         m = pr && pmap[Core.partnerOf(e, p.id)];
-      if (m && !mixedIds.has(m.id)) {
+      if (m && !mixedIds.has(m.id) && atV(m)) {
         useen.add(p.id);
         useen.add(m.id);
         const two = [p, m].sort((x, y) => y.level - x.level || (x.name || "").localeCompare(y.name || "", "ja"));
@@ -769,9 +880,9 @@
       schoolCount[k] = (schoolCount[k] || 0) + 1;
     });
     let lastSchool = null;
-    const nPair = e.pairs.filter((pr) => pmap[pr.a] && pmap[pr.b]).length,
-      nSingle = e.players.filter((p) => p.single && !pairOf[p.id]).length,
-      nOut = e.players.filter((p) => playMode(e, p) === "out").length,
+    const nPair = e.pairs.filter((pr) => atV(pmap[pr.a]) && atV(pmap[pr.b])).length,
+      nSingle = e.players.filter((p) => p.single && !pairOf[p.id] && atV(p)).length,
+      nOut = e.players.filter((p) => playMode(e, p) === "out" && atV(p)).length,
       allOut = !(nPair + nSingle); // まだだれも出ないとき(はじめ)は、赤くしない(まちがいに見える)
     const firstOfPair = new Set();
     const body = rows
@@ -808,14 +919,17 @@
     else if (nPair % 2)
       warn.push(`ペアが ${nPair}組(奇数)なので、1組の2人はシングルスに回ります(当たる相手がいないときは休み)。`);
     const day = curDay(e),
-      nRound = e.practice.rounds.filter((r) => r.day === day).length + 1,
-      dayHead = day > 1 || daysOf(e).length > 1 ? `${day}日目 ` : "";
+      vn = curVn(e),
+      nRound = e.practice.rounds.filter((r) => inSheet(e, r)).length + 1,
+      dayHead = vn ? `${Core.sheetLabel(e, day, vn)} ` : day > 1 || daysOf(e).length > 1 ? `${day}日目 ` : "";
+    if (here && !here.size)
+      return `<section class="card stack" id="first-round"><h2>${dayHead}1回転目を作る</h2><p class="muted" style="margin:0">この会場に来る人がまだいません。「選手」のタブの「会場を分ける」で、この会場に行く学校を選んでください。</p><div class="row"><button class="btn btn-primary btn-sm" data-action="tab" data-tab="players">選手のタブへ</button></div></section>`;
     return `<section class="card stack" id="first-round"><div class="card-head" style="margin:0"><div><h2>${dayHead}${nRound}回転目を作る</h2><p class="faint">${e.practice.rounds.length ? "前の回転の設定が入っています。この回転で変えたいところだけ直してください。" : ""}名簿で1人ずつ、ダブルス・シングルス・出場しないのどれか<span class="rk">と、ランク1〜5</span>を決めます。ペアは2人にチェックして「この2人をペアにする」を押します。学校がちがっても組めます。</p></div></div>
     <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut && !allOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>${allOut ? `<p class="faint" style="margin:0">ダブルスかシングルスで出る人を、1人以上決めてください</p>` : ""}
     ${warn.length ? `<div class="confirm"><b>確認:</b><span>${warn.join(" ")}休みの人は、表の枠の外に出ます。</span></div>` : ""}
     <div class="row"><button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校でペアを自動作成</button><button class="btn btn-secondary btn-sm" data-action="all-single">ペアになっていない人を、全員シングルスに</button><button class="btn btn-ghost btn-sm" data-action="all-out">全員を「出場しない」に戻す</button></div>
     <div class="table-wrap"><table class="ptable roster"><thead><tr><th>選ぶ</th><th>名前</th><th>学校・チーム</th><th class="rk">ランク</th><th>出場形式</th></tr></thead><tbody>${body}</tbody></table></div>
-    ${e.pairs.length ? `<div class="row">${e.pairs.map((pr, i) => `<span class="pairchip" style="--pc:var(--lg-${"abcdefgh"[i % 8]})"><span class="pairlabel">ペア${Core.LETTERS[i % 26]}</span> ${pnr(e, pr.a)}・${pnr(e, pr.b)}<button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${pr.id}">解除</button></span>`).join("")}</div>` : ""}
+    ${e.pairs.some((pr) => atV(pmap[pr.a])) ? `<div class="row">${e.pairs.map((pr, i) => !atV(pmap[pr.a]) ? "" : `<span class="pairchip" style="--pc:var(--lg-${"abcdefgh"[i % 8]})"><span class="pairlabel">ペア${Core.LETTERS[i % 26]}</span> ${pnr(e, pr.a)}・${pnr(e, pr.b)}<button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${pr.id}">解除</button></span>`).join("")}</div>` : ""}
     ${(() => {
       const sg = rows.filter((p) => playMode(e, p) === "single"),
         ot = rows.filter((p) => playMode(e, p) === "out"),
@@ -862,7 +976,7 @@
     if (e.players.length < 2)
       return `<section class="card empty"><h2>選手が足りません</h2><p class="muted">「選手」のタブで、2人以上入れてください。</p><button class="btn btn-primary" data-action="tab" data-tab="players">選手の画面へ</button></section>`;
     return `${rs.length ? `<section class="card stack">${searchHTML(e, SC)}${SC.list.length > 1 ? `<div class="school-legend">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>`).join("")}</div>` : ""}</section>` : ""}
-    <div data-part="prounds" style="display:contents">${App.pToolsHTML ? App.pToolsHTML(e) : ""}${dayTabsHTML(e)}${rs.map((r, ri) => (r.day === curDay(e) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pJumpHTML ? App.pJumpHTML(e, curDay(e)) : ""}${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.slotAsk ? slotAskHTML(e) : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
+    <div data-part="prounds" style="display:contents">${App.pToolsHTML ? App.pToolsHTML(e) : ""}${dayTabsHTML(e)}${rs.map((r, ri) => (inSheet(e, r) ? pRoundHTML(e, SC, ri, cumAll) : "")).join("")}${firstRoundHTML(e, SC)}</div>${App.pJumpHTML ? App.pJumpHTML(e, curSheet(e)) : ""}${App.pairBarFor(e)}${ui.ask ? askHTML(e) : ""}${ui.swapAsk ? swapAskHTML() : ""}${ui.slotAsk ? slotAskHTML(e) : ""}${ui.pPlayer ? App.playerPageHTML(e, ui.pPlayer) : ""}`;
   }
   /* 片方が休むときのポップアップ */
   function askHTML(e) {
@@ -967,26 +1081,30 @@
       );
     },
     "all-single": () => {
-      const e = ev();
+      const e = ev(),
+        here = Core.venueMembers(e, curDay(e), curVn(e)); // 会場を分けた日は、この会場の人だけ
       e.players.forEach((p) => {
-        if (!Core.pairOfPlayer(e, p.id)) p.single = true;
+        if (!Core.pairOfPlayer(e, p.id) && (!here || here.has(p.id))) p.single = true;
       });
       commit();
       render();
     },
     "all-out": () => {
       const e = ev();
-      if (!App.askOk("ペアも解除して、全員を「出場しない」に戻しますか？")) return;
-      e.pairs.slice().forEach((p) => Core.removePair(e, p.id));
-      e.players.forEach((p) => (p.single = false));
+      const here = Core.venueMembers(e, curDay(e), curVn(e)),
+        mine = (id) => !here || here.has(id);
+      if (!App.askOk(here ? "この会場の人のペアも解除して、全員を「出場しない」に戻しますか？" : "ペアも解除して、全員を「出場しない」に戻しますか？")) return;
+      e.pairs.slice().forEach((p) => (mine(p.a) || mine(p.b)) && Core.removePair(e, p.id));
+      e.players.forEach((p) => mine(p.id) && (p.single = false));
       commit();
       render();
     },
     "first-round": () => {
       const e = ev(),
         day = curDay(e),
+        vn = curVn(e),
         n = insertAt(e, day),
-        g = Core.genMixed(e, n, [], undefined, [], day);
+        g = Core.genMixed(e, n, [], undefined, [], day, vn);
       if (!g.matches.length) {
         toast(
           `試合を作れません(今はペア${e.pairs.length}組)。ダブルスはペアが2組以上、シングルスは2人以上いると試合になります。`
@@ -997,6 +1115,7 @@
       const r = {
         id: uid(),
         day,
+        ...(vn ? { vn } : {}),
         kind: "mixed",
         fixed: false,
         rest: g.rest,
@@ -1263,9 +1382,105 @@
       render();
       toast(`${d}日目を消しました`);
     },
-    "day-sel": (b) => {
+    /* 会場ごとに分ける: 2つの会場を作る。その日の回転と選手は、まず1つ目の会場に入れる */
+    "vn-split": () => {
+      const e = ev(),
+        day = curDay(e);
+      if (Core.venuesOf(e, day).length) return;
+      const v1 = { id: uid(), day, name: "", ids: [] },
+        v2 = { id: uid(), day, name: "", ids: [] };
+      e.practice.venues = (e.practice.venues || []).concat(v1, v2);
+      e.practice.rounds.forEach((r) => {
+        if (r.day === day) r.vn = v1.id;
+      });
+      ui.vnOpen = `${e.id}:${day}`;
+      setDay(e, day, v1.id);
+      commit();
+      render();
+      toast("会場を2つにしました。名前と、それぞれの会場に行く学校を選んでください");
+    },
+    "vn-school": (b) => {
+      const e = ev(),
+        day = curDay(e);
+      e.players.filter((p) => (p.school || "").trim() === b.dataset.sch).forEach((p) => setVenue(e, day, p.id, b.dataset.vn));
+      commit();
+      App.keepInPlace ? App.keepInPlace(b, render) : render();
+    },
+    "vn-player": (b) => {
+      const e = ev(),
+        day = curDay(e),
+        mate = Core.partnerOf(e, b.dataset.id),
+        before = mate ? Core.playerVenue(e, day, mate) : null;
+      setVenue(e, day, b.dataset.id, b.dataset.vn);
+      commit();
+      App.keepInPlace ? App.keepInPlace(b, render) : render();
+      if (mate && before !== Core.playerVenue(e, day, mate)) toast(`ペアの ${pn(e, mate)} も同じ会場にしました`);
+    },
+    "vn-day": (b) => {
       const e = ev();
       setDay(e, Number(b.dataset.d));
+      render();
+    },
+    "vn-add": () => {
+      const e = ev(),
+        day = curDay(e),
+        vs = Core.venuesOf(e, day);
+      if (!vs.length || vs.length >= Core.VENUE_MAX) return;
+      const v = { id: uid(), day, name: "", ids: [] };
+      e.practice.venues.push(v);
+      ui.vnOpen = `${e.id}:${day}`;
+      commit();
+      render();
+    },
+    "vn-del": (b) => {
+      const e = ev(),
+        day = curDay(e),
+        vs = Core.venuesOf(e, day),
+        i = vs.findIndex((v) => v.id === b.dataset.vn);
+      if (i < 0 || vs.length < 2) return;
+      const v = vs[i],
+        name = Core.venueName(v, i),
+        rs = e.practice.rounds,
+        gone = rs.filter((r) => r.day === day && Core.vnOf(e, r) === v.id);
+      if (
+        !App.askOk(
+          gone.length
+            ? `「${name}」を消します。この会場の回転 ${gone.length}つと、入れた結果も消えます。この会場の人は、ほかの会場に移ります。消しますか？`
+            : `「${name}」を消します。この会場の人は、ほかの会場に移ります。消しますか？`
+        )
+      )
+        return;
+      e.practice.dayOff.forEach((x) => (x.from -= rs.slice(0, x.from).filter((r) => gone.includes(r)).length));
+      e.practice.rounds = rs.filter((r) => !gone.includes(r));
+      e.practice.venues = e.practice.venues.filter((x) => x !== v);
+      // 1つ目の会場を消したら、残った回転の会場の印を付け直す
+      const first = Core.venuesOf(e, day)[0];
+      e.practice.rounds.forEach((r) => {
+        if (r.day === day && !Core.venuesOf(e, day).some((x) => x.id === r.vn)) r.vn = first.id;
+      });
+      setDay(e, day, first.id);
+      ui.pOpen = null;
+      commit();
+      render();
+      toast(`「${name}」を消しました`);
+    },
+    /* 会場が1つだけのとき: 分けるのをやめる(回転は残る) */
+    "vn-off": () => {
+      const e = ev(),
+        day = curDay(e);
+      if (Core.venuesOf(e, day).length !== 1) return;
+      e.practice.venues = e.practice.venues.filter((v) => v.day !== day);
+      if (!e.practice.venues.length) delete e.practice.venues;
+      e.practice.rounds.forEach((r) => {
+        if (r.day === day) delete r.vn;
+      });
+      commit();
+      render();
+      toast(`${day}日目を、会場で分けない形に戻しました`);
+    },
+    "day-sel": (b) => {
+      const e = ev();
+      setDay(e, Number(b.dataset.d), b.dataset.vn || undefined);
       ui.pOpen = null;
       ui.confirm = null;
       render();
@@ -1276,7 +1491,7 @@
       {
         const e = ev(),
           [r] = matchById(e, b.dataset.m);
-        if (r) setDay(e, r.day);
+        if (r) setDay(e, r.day, Core.vnOf(e, r) || undefined);
       }
       ui.pPlayer = null;
       ui.tab = "rounds";
@@ -1297,6 +1512,14 @@
     },
   });
   Object.assign(Ch, {
+    "vn-name": (t) => {
+      const e = ev(),
+        v = (e.practice.venues || []).find((x) => x.id === t.dataset.vn);
+      if (!v) return;
+      v.name = Core.venueText(t.value);
+      commit();
+      render();
+    },
     pcourt: (t) => setCourt(t, true),
     "play-mode": (t) => {
       const e = ev(),
@@ -1429,8 +1652,14 @@
   /* ---------- Excel に出す表(練習試合) ---------- */
   App.blocks.push((e) => {
     if (e.mode !== "practice" || !e.practice.rounds.length) return null;
+    const hasVn = !!(e.practice.venues && e.practice.venues.length),
+      vnTxt = (r) => {
+        const vs = Core.venuesOf(e, r.day),
+          i = vs.findIndex((v) => v.id === Core.vnOf(e, r));
+        return i < 0 ? "" : Core.venueName(vs[i], i);
+      };
     const rows = [
-      ["回転", "日", "形式", "試合", "コート", "左", "左の学校", "右", "右の学校", ...App.gameHeads(e), "勝ち"],
+      ["回転", "日", ...(hasVn ? ["会場"] : []), "形式", "試合", "コート", "左", "左の学校", "右", "右の学校", ...App.gameHeads(e), "勝ち"],
     ];
     e.practice.rounds.forEach((r, ri) =>
       r.matches.forEach((m, mi) => {
@@ -1438,6 +1667,7 @@
         rows.push([
           Core.roundNo(e, ri),
           r.day,
+          ...(hasVn ? [vnTxt(r)] : []),
           m.a.length === 2 ? "ダブルス" : "シングルス",
           mi + 1,
           m.ct || "",

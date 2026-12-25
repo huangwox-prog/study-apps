@@ -29,6 +29,7 @@
 | `approve.cjs [幅]` | 顧問・コーチ用コードの参加は主催の許可から(申請・大きな知らせ・許可/断る・取り消す・SQLを流す前は今までどおり) |
 | `cssdiff.cjs [幅] [見本]` | CSS を変えたときの見比べ。`OUT=前.json URL=file:///…/plain.html node cssdiff.cjs 1180` を変える前と後で取り、`node cssdiff.cjs compare 前.json 後.json`。全部の画面とボタンを押した先で、全要素の計算済みスタイルと位置を比べる(`THEME=dark` でダーク、`DETAIL=1` で違う性質を表示) |
 | `pbugs1225.cjs` | 練習試合のバグ6つ(12/25): 2日目の待ち時間・点数の入った試合の入れ替えの確認・2対1にしない・結果の表の試合番号・延長なしの15-14・1人空いたダブルスの審判用紙 |
+| `venue.cjs` | 練習試合の会場分け(12/25): 選手のタブで会場を分ける・1人ずつ/学校ごと・会場ごとのタブと番号・ほかの会場の人を入れない・成績とPDF・目安のコート数(jsdom。`JSDOM=…/node_modules/jsdom node tests/venue.cjs ../nico/index.html`) |
 | `precohost.cjs` | サーバーのSQLを流す前でも壊れないこと |
 
 全部 `NG` が出ずに「エラーなし」で終われば合格。計算部のテストは `src/test.html` をブラウザで開くか、ブラウザなしで `node tests/core.cjs`(「91 通過 / 0 失敗」など)。

@@ -109,7 +109,8 @@
      動かしている間は、つまみの横に「何回転目」を出す。iPad の Safari はふだんスクロールバーが見えないので、自分で出す */
   App.pJumpHTML = (e, day) => {
     if (!e || e.mode !== "practice" || ui.tab !== "rounds") return "";
-    if (e.practice.rounds.filter((r) => r.day === day).length < 3) return "";
+    const sh = day && typeof day === "object" ? day : { day };
+    if (e.practice.rounds.filter((r) => Core.sameSheet(e, r, sh)).length < 3) return "";
     return `<div class="p-scroll" aria-hidden="true"><div class="p-thumb"><span class="p-tip"></span></div></div>`;
   };
   const els = () => {

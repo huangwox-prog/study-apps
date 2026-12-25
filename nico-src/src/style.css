@@ -7647,3 +7647,59 @@ html body .tkp-row {
     min-height: 1.5em;
   }
 }
+/* 会場(同じ日を会場ごとに分ける。12/25) */
+.day-tab.vn-tab,
+.day-wrap.vn-wrap {
+  max-width: 200px;
+}
+.day-tab .vn-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  opacity: 1;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vn-hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.vn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.vn-row .field {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.vn-row .vn-count {
+  padding-bottom: 12px;
+}
+.vn-days {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.vn-days small {
+  font-size: 0.72rem;
+  margin-left: 2px;
+}
+.vn-table td {
+  vertical-align: middle;
+}
+.vn-all {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.vn-seg {
+  flex-wrap: wrap;
+}
+.vn-seg button {
+  min-height: 40px;
+}
+.vn-card > summary {
+  cursor: pointer;
+}

@@ -94,7 +94,7 @@
         : pasteHTML(e)
     }
     ${detailLists()}<datalist id="schools">${SC.list.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></section>
-  <section class="card"><div class="card-head"><div><h2>登録 ${e.players.length}人</h2></div>
+  ${App.venueCardHTML ? App.venueCardHTML(e) : ""}<section class="card"><div class="card-head"><div><h2>登録 ${e.players.length}人</h2></div>
       ${noRk || App.hideRk ? "" : `<div class="seg"><button class="${ui.plSort === "level" ? "on" : ""}" data-action="plsort" data-k="level">ランク順</button><button class="${ui.plSort === "school" ? "on" : ""}" data-action="plsort" data-k="school">学校順</button></div>`}</div>
     ${
       dbl && e.players.length > 1

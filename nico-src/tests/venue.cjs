@@ -1,87 +1,140 @@
-// 大会の会場(会場が2つ以上)と、大会のリーグ戦の「2日目を作る」
-const BR = process.env.BROWSER === "webkit" ? "webkit" : "chromium";
-const PW = require(BR === "webkit" ? "/tmp/wk/node_modules/playwright" : process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html" }); r.end(d); }); }).listen(8790);
+// 練習試合の会場分け(12/25): 選手のタブで会場を分ける → 会場ごとのタブで組む → 成績・PDF・目安。jsdom で動かす: JSDOM=…/node_modules/jsdom node tests/venue.cjs ../nico/index.html
+const jsd = require(process.env.JSDOM || "jsdom"), fs = require("fs");
+const html = fs.readFileSync(process.argv[2], "utf8");
+const errs = [], vc = new jsd.VirtualConsole();
+vc.on("jsdomError", (e) => { const s = String((e && e.message) || e); if (!/parse CSS|Not implemented/.test(s)) errs.push(s.slice(0, 300)); });
+const dom = new jsd.JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "http://localhost/clear/plain.html", virtualConsole: vc,
+  beforeParse(w) { w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }); w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {}; w.print = () => {}; w.confirm = () => true; w.CSS = { escape: (s) => String(s).replace(/["\\]/g, "\\$&"), supports: () => true }; } });
+const w = dom.window, D = w.document;
 let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
-(async () => {
-  const br = BR === "webkit" ? await PW.webkit.launch() : await PW.chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"] });
-  for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("http://localhost:8790/clear/plain.html"); await p.waitForTimeout(3000);
-    // 見本の大会に、男子団体・女子団体(どちらもリーグ戦、同じ12校)を足す
-    const tid = await p.evaluate(() => {
-      App.A["sample-taikai"]();
-      const sh = Object.values(App.events()).find((x) => x.tkShell), t = sh.taikai;
-      const SC = ["一中", "二中", "三中", "四中", "五中", "六中", "七中", "八中", "九中", "十中", "東中", "西中"];
-      ["男子団体", "女子団体"].forEach((cat, ci) => {
-        const e = Core.blankEvent({ id: "vt" + ci, name: `${t.name} ${cat}`, mode: "league", type: "team", teamFmt: "1d2s", taikai: { id: t.id, name: t.name, venue: "" }, cat, catOrder: 10 + ci, teamOrd: 2, groupSize: 3 });
-        SC.forEach((sc, i) => { for (let k = 0; k < 3; k++) e.players.push({ id: `p${ci}_${i}_${k}`, name: `${sc}${cat}${k}`, school: sc, level: 3 }); });
-        const teams = SC.map((sc) => "T_" + sc);
-        // わざと男子と女子で違う学校の組み合わせにする(そのままだと会場が分かれる)
-        const ord = ci ? [0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-        e.leagues = [0, 1, 2, 3].map((g) => ({ id: `L${ci}${g}`, ids: ord.slice(g * 3, g * 3 + 3).map((i) => teams[i]) }));
-        App.events()[e.id] = Core.migrate(e); App.Store.save(App.events()[e.id]);
-      });
-      App.ui.view = "taikai"; App.ui.taikaiId = t.id; App.ui.tkSecOf = { [t.id]: "venues" }; App.render();
-      return t.id;
-    });
-    if (W < 800) await p.evaluate(() => document.querySelector(".venues").scrollIntoView());
-    ok(await p.isVisible(".venues"), `${W}: 会場の欄が出る`);
-    await p.click('[data-action="venue-add"]'); await p.waitForTimeout(150);
-    ok((await p.$$(".venue-row")).length === 2, `${W}: 「会場を入れる」で会場が2つ`);
-    await p.fill('.venue-row:nth-of-type(1) input[data-change="venue-name"]', "北体育館"); await p.press('.venue-row:nth-of-type(1) input[data-change="venue-name"]', "Tab"); await p.waitForTimeout(100);
-    await p.fill('.venue-row >> nth=1 >> input[data-change="venue-courts"]', "6"); await p.press('.venue-row >> nth=1 >> input[data-change="venue-courts"]', "Tab"); await p.waitForTimeout(100);
-    const vs = await p.evaluate((tid) => App.tkVenues(tid).map((v) => v.name + ":" + v.courts), tid);
-    ok(vs.join(",") === "北体育館:4,会場B:6", `${W}: 会場の名前とコートの数を直せる ${vs}`);
-    ok(await p.isVisible('[data-action="venue-auto"]'), `${W}: 自動で割り振るボタン`);
-    // 自動で割り振る
-    await p.click('[data-action="venue-auto"]'); await p.waitForTimeout(200);
-    const r = await p.evaluate((tid) => { const r = App.tkVenueReport(tid); return { split: r.split, none: r.none, loads: r.loads.map((x) => x.load) }; }, tid);
-    ok(r.none === 0, `${W}: 全部に会場が決まる`);
-    // 同じ学校が男女で別のリーグに散らばっているので、全部を同じ会場にはできない。それでも分かれる学校はできるだけ少なく
-    const sameVenue = await p.evaluate(() => { const m = App.events().vt0, f = App.events().vt1; const vOf = (e, sc) => { const l = e.leagues.find((l) => l.ids.includes("T_" + sc)); return e.lgVenue[l.id]; }; return ["一中", "二中", "三中", "四中", "五中", "六中", "七中", "八中", "九中", "十中", "東中", "西中"].filter((sc) => vOf(m, sc) === vOf(f, sc)).length; });
-    ok(sameVenue + r.split.length >= 12 && r.loads.every((x) => x > 0), `${W}: 割り振りの結果 同じ会場${sameVenue}校・分かれる${r.split.length}校・試合数 ${r.loads.join("/")}`);
-    // 男女が同じ組み合わせなら、全部の学校が同じ会場になる
-    await p.evaluate(() => { const m = App.events().vt0, f = App.events().vt1; f.leagues = m.leagues.map((l, i) => ({ id: `L1${i}`, ids: l.ids.slice() })); f.lgVenue = {}; m.lgVenue = {}; App.Store.save(f); App.Store.save(m); App.render(); });
-    await p.click('[data-action="venue-auto"]'); await p.waitForTimeout(200);
-    const r2 = await p.evaluate((tid) => App.tkVenueReport(tid), tid);
-    ok(r2.split.length === 0, `${W}: 男女の組み合わせが同じなら、どの学校も全部の試合が同じ会場 (分かれる ${r2.split.length}校)`);
-    ok(await p.isVisible(".venue-ok"), `${W}: 「どの学校も同じ会場です」と出る`);
-    // 手で直す
-    await p.selectOption('select[data-change="venue-set"] >> nth=0', { index: 0 });
-    await p.waitForTimeout(150);
-    ok(await p.isVisible(".venue-warn"), `${W}: 手で未定にすると、注意が出る`);
-    await p.click('[data-action="venue-auto"]'); await p.waitForTimeout(150);
-    // タイムテーブル: 会場ごとのコートで組む
-    await p.evaluate((tid) => { App.ui.tkSecOf = { [tid]: "plan" }; App.ui.tkPlanOpen = true; App.render(); }, tid);
-    const pl = await p.evaluate(() => [...document.querySelectorAll(".plan-t tbody tr:not(.plan-lunch)")].map((r) => r.cells[1].textContent));
-    const vn = new Set(pl.map((x) => x.replace(/\s*\d+$/, "")));
-    ok(vn.has("北体育館") && vn.has("会場B") && pl.every((x) => /^(北体育館 [1-4]|会場B [1-6])$/.test(x)), `${W}: タイムテーブルは会場ごとのコート(北体育館1〜4・会場B1〜6) ${[...vn].join(",")}`);
-    // 試合の進行: 会場でしぼる
-    await p.evaluate((tid) => { App.ui.tkSecOf = { [tid]: "run" }; App.render(); }, tid);
-    if (W < 800) await p.evaluate(() => document.querySelector(".venue-f").scrollIntoView());
-    ok(await p.isVisible(".venue-f"), `${W}: 試合の進行に会場のボタン`);
-    const n0 = (await p.$$(".run-row")).length;
-    await p.click('.venue-f button:has-text("北体育館")'); await p.waitForTimeout(150);
-    const rows = await p.$$eval(".run-row .run-cat", (x) => x.map((y) => y.textContent));
-    ok(rows.length > 0 && rows.length < n0 && rows.every((x) => x.includes("北体育館")), `${W}: 北体育館の試合だけ (${rows.length}/${n0})`);
-    await p.click('.venue-f button:has-text("全部の会場")'); await p.waitForTimeout(150);
-    ok((await p.$$(".run-row")).length === n0, `${W}: 全部の会場に戻せる`);
-    // リーグの見出しに会場
-    await p.evaluate(() => { App.A["open-event"]({ dataset: { id: "vt0" } }); App.ui.tab = "overview"; App.render(); });
-    ok((await p.$$eval(".venue-chip", (x) => x.map((y) => y.textContent))).some((x) => /北体育館|会場B/.test(x)), `${W}: リーグの順位一覧に会場の印`);
-    // 2日目を作る(大会のリーグ戦): 全部の結果を入れてから
-    await p.evaluate(() => { const e = App.events().vt0; e.leagues.forEach((l) => { for (let i = 0; i < l.ids.length; i++) for (let j = i + 1; j < l.ids.length; j++) { const a = l.ids[i], b = l.ids[j]; [0, 1].forEach((si) => { Core.tieSetScore(e, a, b, si, 0, 0, 21); Core.tieSetScore(e, a, b, si, 0, 1, 10); Core.tieSetScore(e, a, b, si, 1, 0, 21); Core.tieSetScore(e, a, b, si, 1, 1, 12); }); Core.tieSyncAny(e, a, b); } }); App.Store.save(e); App.render(); });
-    ok(await p.isVisible('[data-action="next-day"]'), `${W}: 大会のリーグ戦にも「2日目を作る」`);
-    await p.click('[data-action="next-day"]'); await p.waitForTimeout(300);
-    const nd = await p.evaluate(() => { const e = App.ev(), old = App.events().vt0; const met = new Set(); old.leagues.forEach((l) => { for (let i = 0; i < l.ids.length; i++) for (let j = i + 1; j < l.ids.length; j++) met.add([l.ids[i], l.ids[j]].sort().join("|")); }); let rep = 0; e.leagues.forEach((l) => { for (let i = 0; i < l.ids.length; i++) for (let j = i + 1; j < l.ids.length; j++) if (met.has([l.ids[i], l.ids[j]].sort().join("|"))) rep++; }); return { cat: e.cat, tk: e.taikai && e.taikai.id === old.taikai.id, n: e.leagues.length, rep, tie: Object.keys(e.tie || {}).length, res: Object.keys(e.results || {}).length, venue: Object.keys(e.lgVenue || {}).length }; });
-    ok(nd.cat === "男子団体 2日目" && nd.tk, `${W}: 同じ大会に「男子団体 2日目」ができる (${nd.cat})`);
-    ok(nd.n === 4 && nd.rep === 0, `${W}: 1日目と同じ相手はいない (同じ相手 ${nd.rep}組)`);
-    ok(!nd.tie && !nd.res && !nd.venue, `${W}: オーダー・結果・会場は持ち越さない`);
-    ok(await p.evaluate(() => App.tkInfo(App.ev().taikai.id).kids.some((k) => k.cat === "男子団体 2日目")), `${W}: 大会の実施種目の一覧にも出る`);
-    ok(!errs.length, `${W}: エラーなし ${errs.join(" / ")}`);
-  }
-  await br.close(); srv.close();
-  console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
-})();
+const click = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+const change = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("change", { bubbles: true })); };
+const q = (s) => D.querySelector(s), qa = (s) => [...D.querySelectorAll(s)];
+setTimeout(() => {
+  try {
+    const App = w.App, Core = w.eval("Core");
+    App.askOk = () => true;
+    App.A.sample({ dataset: { type: "demo" } });
+    let e = App.ev();
+    e.practice.rounds = []; App.commit && App.commit();
+    const schools = [...new Set(e.players.map((p) => p.school.trim()))];
+    ok(schools.length >= 2, `見本の学校 ${schools.length}校・${e.players.length}人`);
+    // 選手のタブ: 会場を分ける
+    App.ui.tab = "players"; App.render();
+    const card = q(".vn-card");
+    ok(!!card && card.tagName === "DETAILS", "選手のタブに「会場を分ける」(閉じた形)");
+    const lists = qa("section.card h2").map((h) => h.textContent);
+    const iv = qa(".card").indexOf(card), il = qa(".card").findIndex((c) => /^登録/.test((c.querySelector("h2") || {}).textContent || ""));
+    ok(iv >= 0 && il === iv + 1, "会場の欄は「登録」の一覧のすぐ上");
+    click(q('[data-action="vn-split"]'));
+    e = App.ev();
+    ok((e.practice.venues || []).length === 2 && e.practice.venues.every((v) => v.day === 1), "1日目に会場が2つ");
+    // 名前
+    const ins = qa('input[data-change="vn-name"]');
+    change(ins[0], "第1体育館"); change(qa('input[data-change="vn-name"]')[1], "第2<b>体育館</b>");
+    e = App.ev();
+    ok(e.practice.venues[0].name === "第1体育館", "名前1");
+    ok(!/[<>]/.test(e.practice.venues[1].name), `名前2にHTMLの文字が残らない(${e.practice.venues[1].name})`);
+    const [v1, v2] = e.practice.venues;
+    // 学校ごと全員を第2へ
+    const s2 = schools[1];
+    const btn = qa('[data-action="vn-school"]').find((b) => b.dataset.sch === s2 && b.dataset.vn === v2.id);
+    ok(!!btn && /全員を/.test(btn.textContent), "学校ごとの「全員を〇〇に」ボタン");
+    click(btn);
+    e = App.ev();
+    const inV2 = e.players.filter((p) => Core.playerVenue(e, 1, p.id) === v2.id);
+    ok(inV2.length === e.players.filter((p) => p.school.trim() === s2).length, `第2に${s2}の全員(${inV2.length}人)`);
+    // 1人だけ第1の学校から第2へ
+    const one = e.players.find((p) => p.school.trim() === schools[0]);
+    const pb = qa('[data-action="vn-player"]').find((b) => b.dataset.id === one.id && b.dataset.vn === v2.id);
+    click(pb);
+    e = App.ev();
+    ok(Core.playerVenue(e, 1, one.id) === v2.id, "1人ずつでも選べる");
+    ok(e.practice.venues.flatMap((v) => v.ids).filter((x) => x === one.id).length === 1, "1人が2つの会場に入らない");
+    // 対戦のタブ
+    App.ui.tab = "rounds"; App.render();
+    const tabs = qa(".day-tabs .day-tab");
+    ok(tabs.length === 2 && /第1体育館/.test(tabs[0].textContent) && /第2/.test(tabs[1].textContent), "対戦のタブが会場ごと: " + tabs.map((t) => t.textContent).join(" / "));
+    // 全員シングルス → 第1で作る
+    const singleBefore = Object.fromEntries(App.ev().players.map((p) => [p.id, !!p.single]));
+    App.A["all-single"]();
+    e = App.ev();
+    const v1ids = Core.venueMembers(e, 1, v1.id), v2ids = Core.venueMembers(e, 1, v2.id);
+    ok(e.players.filter((p) => v1ids.has(p.id) && !Core.pairOfPlayer(e, p.id)).every((p) => p.single) && e.players.filter((p) => v2ids.has(p.id)).every((p) => !!p.single === singleBefore[p.id]), "「全員シングルス」はこの会場の人だけ");
+    // 名簿にはこの会場の人だけ
+    const rosterNames = qa("#first-round .roster .c-name .nmt").length || qa("#first-round .roster tr .c-name").length;
+    ok(rosterNames === v1ids.size, `名簿は第1の人だけ(${rosterNames}/${v1ids.size})`);
+    App.A["first-round"]();
+    e = App.ev();
+    let r1 = e.practice.rounds[0];
+    ok(r1 && r1.vn === v1.id, "第1の1回転目");
+    const placed1 = Core.pPlaced(r1);
+    ok(placed1.length > 0 && placed1.every((id) => v1ids.has(id)), "第1の試合は第1の人だけ");
+    // 第2を選んで作る(第2の人はまだシングルスでない→全員シングルスに)
+    click(qa(".day-tabs .day-tab")[1]);
+    ok(qa(".day-tabs .day-tab.on")[0] === qa(".day-tabs .day-tab")[1], "第2のタブを選べる");
+    ok(!q(`#round-${r1.id}`), "第2のタブに第1の回転は出ない");
+    App.A["all-single"]();
+    App.A["first-round"]();
+    e = App.ev();
+    const r2 = e.practice.rounds.find((r) => r.vn === v2.id);
+    ok(!!r2 && Core.pPlaced(r2).every((id) => v2ids.has(id)) && Core.pPlaced(r2).length > 0, "第2の試合は第2の人だけ");
+    ok(!(r2.rest || []).some((id) => v1ids.has(id)) && !(r2.out || []).some((id) => v1ids.has(id)), "第1の人は第2の休み・出場しないにも入らない");
+    const ri2 = e.practice.rounds.indexOf(r2);
+    ok(Core.roundNo(e, ri2) === 1, "第2の回転の番号は1から");
+    ok(/^1日目\(第2/.test(Core.roundTitle(e, ri2)) && /1回転目$/.test(Core.roundTitle(e, ri2)), "見出し: " + Core.roundTitle(e, ri2));
+    // 第1の2回転目
+    click(qa(".day-tabs .day-tab")[0]);
+    App.A["first-round"]();
+    e = App.ev();
+    const r1b = e.practice.rounds.filter((r) => r.vn === v1.id)[1];
+    ok(r1b && Core.roundNo(e, e.practice.rounds.indexOf(r1b)) === 2, "第1の2回転目は2回転目");
+    ok(Core.pPlaced(r1b).every((id) => v1ids.has(id)), "第1の2回転目も第1の人だけ");
+    // 2日目は会場を分けない
+    App.A["day-add"](); App.A["first-round"]();
+    e = App.ev();
+    const d2 = e.practice.rounds.filter((r) => r.day === 2);
+    ok(d2.length === 1 && !d2[0].vn, "2日目は会場なし");
+    ok(Core.pPlaced(d2[0]).length > placed1.length, "2日目は全員から組む");
+    ok(Core.roundTitle(e, e.practice.rounds.indexOf(d2[0])) === "2日目 1回転目", "2日目の見出し");
+    // 保存して読み直しても残る
+    const re = Core.migrate(JSON.parse(JSON.stringify(e)));
+    ok(re.practice.venues.length === 2 && re.practice.rounds.filter((r) => r.vn).length === 3, "読み直しても会場と回転の会場が残る");
+    // 古いデータ(会場なし)はそのまま
+    const old = JSON.parse(JSON.stringify(e)); delete old.practice.venues; old.practice.rounds.forEach((r) => delete r.vn);
+    const ro = Core.migrate(old);
+    ok(!ro.practice.venues && Core.roundTitle(ro, 1) === "1日目 2回転目", "会場のない前のデータは今までどおり: " + Core.roundTitle(ro, 1));
+    // 成績: 対戦結果のタブ
+    App.ui.tab = "pstats"; App.ui.pView = "sheet"; App.render();
+    const stabs = qa(".day-tabs .day-tab").map((t) => t.textContent);
+    ok(stabs.length === 4 && /第1体育館/.test(stabs[1]) && /第2/.test(stabs[2]) && /2日目/.test(stabs[3]), "成績のタブ: " + stabs.join(" / "));
+    const opts = qa('select[data-change="sheet-day"] option').map((o) => o.textContent);
+    ok(opts.some((t) => /全部の会場/.test(t)) && opts.some((t) => /第1体育館/.test(t)), "PDFの選択に会場: " + opts.join(" / "));
+    // 会場ごとのPDF
+    const sel = q('select[data-change="sheet-day"]'); change(sel, `1:${v2.id}`);
+    const ph = App.resultSheetHTML(e, { day: `1:${v2.id}` });
+    ok(/第2/.test(ph) && !/第1体育館/.test(ph), "第2だけのPDFに第1の回転が入らない");
+    // 勝率の日の列はまとめて
+    const st = Core.pStats(e);
+    ok(st.days.join(",") === "1,2", "勝率の日は1日目・2日目のまま(会場はまとめて)");
+    // 選手用コードの目安: 会場ごと
+    r1.matches.forEach((m, i) => (m.ct = "A" + (i + 1)));
+    r2.matches.slice(0, 2).forEach((m, i) => (m.ct = "B" + (i + 1)));
+    r1.matches[0].live = true;
+    const eta = Core.etaPractice(e, Date.now(), 1);
+    ok(eta.ctOf.get(r2.matches[0].id) === 2 && eta.ctOf.get(r1.matches[0].id) === r1.matches.length, "目安のコート数は会場ごと");
+    ok(eta.wait.get(r2.matches[0].id) && eta.wait.get(r2.matches[0].id).ahead === 0, "第2の最初の試合は前に待ちなし");
+    // 会場を消す
+    App.ui.tab = "players"; App.render();
+    ok(/2日目/.test(q(".vn-card summary") ? q(".vn-card summary").parentNode.textContent : ""), "選手のタブの会場の欄は、いま選んでいる日(2日目)");
+    click(qa('[data-action="vn-day"]').find((b) => b.dataset.d === "1"));
+    click(qa('[data-action="vn-del"]').find((b) => b.dataset.vn === v2.id));
+    e = App.ev();
+    ok(e.practice.venues.length === 1 && !e.practice.rounds.some((r) => r.vn === v2.id), "第2を消すと、その回転も消える");
+    ok(e.practice.rounds.length === 3, "残りは第1の2回転と2日目");
+    App.ui.tab = "rounds"; App.render();
+    ok(errs.length === 0, "画面のエラーなし " + errs.join(" | "));
+  } catch (x) { ng++; console.log("ERR", x.stack); }
+  console.log(ng ? `NG ${ng}` : "エラーなし");
+  process.exit(ng ? 1 : 0);
+}, 1500);

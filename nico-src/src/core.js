@@ -1534,32 +1534,44 @@ const Core = (() => {
         all.push({ r, ri, m, mi, o, done: !!o.winner, live: !o.winner && (m.live === true || (m.live !== false && !!o.started)) });
       })
     );
-    const res = { live: [], wait: new Map(), courts: 0, min: matchMinOf(e), day: null };
+    const res = { live: [], wait: new Map(), courts: 0, min: matchMinOf(e), day: null, ctOf: new Map() };
     const from = all.reduce((n, x) => (x.done || x.live ? Math.max(n, x.r.day || 1) : n), fromDay || 1);
-    const cur = all.find((x) => !x.done && (x.r.day || 1) >= from);
-    if (!cur) return res;
-    res.day = cur.r.day;
-    const day = all.filter((x) => x.r.day === cur.r.day);
-    res.live = day.filter((x) => x.live);
-    const wait = day.filter((x) => !x.done && !x.live);
-    const names = new Set((cur.r.matches || []).map((m) => m.ct).filter(Boolean));
-    res.live.forEach((x) => x.m.ct && names.add(x.m.ct));
-    res.courts = Math.max(res.live.length, names.size);
+    const cur0 = all.find((x) => !x.done && (x.r.day || 1) >= from);
+    if (!cur0) return res;
+    res.day = cur0.r.day;
+    const dayAll = all.filter((x) => x.r.day === cur0.r.day);
+    // 会場を分けた日は、会場ごとにコートと順番を数える(会場がちがえば、同じ時間に別々に進む)
+    const sheets = new Map();
+    dayAll.forEach((x) => {
+      const k = vnOf(e, x.r);
+      (sheets.get(k) || sheets.set(k, []).get(k)).push(x);
+    });
     const ids = (m) => (m.a || []).concat(m.b || []).filter(Boolean);
-    if (!res.courts) {
-      wait.forEach((x, i) => res.wait.set(x.m.id, { ahead: i }));
-      return res;
-    }
-    const free = res.live.map(() => now + M / 2);
-    while (free.length < res.courts) free.push(now);
-    const busy = new Map();
-    res.live.forEach((x) => ids(x.m).forEach((id) => busy.set(id, now + M / 2)));
-    wait.forEach((x, i) => {
-      free.sort((a, b) => a - b);
-      const at = Math.max(free[0], ...ids(x.m).map((id) => busy.get(id) || 0));
-      free[0] = at + M;
-      ids(x.m).forEach((id) => busy.set(id, at + M));
-      res.wait.set(x.m.id, { ahead: i, at, min: Math.max(0, Math.round((at - now) / 60000)) });
+    sheets.forEach((day) => {
+      const cur = day.find((x) => !x.done) || day[0];
+      const live = day.filter((x) => x.live);
+      res.live.push(...live);
+      const wait = day.filter((x) => !x.done && !x.live);
+      const names = new Set((cur.r.matches || []).map((m) => m.ct).filter(Boolean));
+      live.forEach((x) => x.m.ct && names.add(x.m.ct));
+      const courts = Math.max(live.length, names.size);
+      res.courts = Math.max(res.courts, courts);
+      day.forEach((x) => res.ctOf.set(x.m.id, courts));
+      if (!courts) {
+        wait.forEach((x, i) => res.wait.set(x.m.id, { ahead: i }));
+        return;
+      }
+      const free = live.map(() => now + M / 2);
+      while (free.length < courts) free.push(now);
+      const busy = new Map();
+      live.forEach((x) => ids(x.m).forEach((id) => busy.set(id, now + M / 2)));
+      wait.forEach((x, i) => {
+        free.sort((a, b) => a - b);
+        const at = Math.max(free[0], ...ids(x.m).map((id) => busy.get(id) || 0));
+        free[0] = at + M;
+        ids(x.m).forEach((id) => busy.set(id, at + M));
+        res.wait.set(x.m.id, { ahead: i, at, min: Math.max(0, Math.round((at - now) / 60000)) });
+      });
     });
     return res;
   }
@@ -1581,8 +1593,20 @@ const Core = (() => {
   const matchKey = (A, B) =>
     [sideIds(A).slice().sort().join("+"), sideIds(B).slice().sort().join("+")].sort().join(" vs ");
   /* day: これから見る回転の日。「かぶりをなくす範囲」が「その日だけ」のときは、同じ日の回転だけを、かぶりの元にする(出た試合数は、全部の日で数える) */
-  function pHistory(e, upto, day) {
+  function pHistory(e, upto, day, vn) {
     const here = day != null ? day : e.practice.rounds[upto] && e.practice.rounds[upto].day;
+    // 会場を分けた日は、「直前の回転」を同じ会場の回転にする(ほかの会場の回転は、同じ時間に並んで進むため)
+    const tgt = day != null ? { day, vn } : e.practice.rounds[upto] || null,
+      split = !!(tgt && venuesOf(e, tgt.day || 1).length);
+    let prevIdx = upto - 1;
+    if (split) {
+      prevIdx = -1;
+      for (let i = Math.min(upto, e.practice.rounds.length) - 1; i >= 0; i--)
+        if (sameSheet(e, e.practice.rounds[i], tgt)) {
+          prevIdx = i;
+          break;
+        }
+    }
     const onlyDay = e.practice.repeatScope === "day" && here != null;
     const met = {},
       partner = {},
@@ -1607,7 +1631,7 @@ const Core = (() => {
     e.practice.rounds.slice(0, upto).forEach((r, ri, list) =>
       (r.rest || []).forEach((id) => {
         rests[id] = (rests[id] || 0) + 1;
-        if (ri === list.length - 1) justRested[id] = true;
+        if (ri === prevIdx) justRested[id] = true;
       })
     );
     // 「いろいろな学校と当てる」用:選手ごとに、どの学校と何回当たったか(かぶりをなくす範囲に合わせる)
@@ -1641,7 +1665,7 @@ const Core = (() => {
       justRested,
       schools,
       seenSchool,
-      prev: upto,
+      prev: split ? prevIdx + 1 : upto,
       opt: e.practice,
       w: prioWeights(e.practice),
     };
@@ -1890,7 +1914,7 @@ const Core = (() => {
     const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b]));
     const near = !!(e.practice && e.practice.nearGrade); // 近い学年どうしを組むときは、学年の順に並べてから組む
     const left = e.players
-      .filter((p) => !inP.has(p.id) && !(opt.keepSingles && p.single) && (p.school || "").trim()) // keepSingles: 「シングルスで出る」人は組まない
+      .filter((p) => !inP.has(p.id) && !(opt.keepSingles && p.single) && (p.school || "").trim() && (!opt.only || opt.only.has(p.id))) // keepSingles: 「シングルスで出る」人は組まない。only: この人たちだけで組む(会場)
       .sort((a, b) => (near ? gradeOrd(b.grade || 0) - gradeOrd(a.grade || 0) : 0) || b.level - a.level);
     const made = [];
     for (let i = 0; i < left.length; i++) {
@@ -1954,7 +1978,9 @@ const Core = (() => {
       tol = e.practice.tol,
       avoid = e.practice.avoidSchool;
     const fixed = kind === "doubles" && (fixedOverride == null ? e.practice.pairMode === "fixed" : fixedOverride);
-    const pool = e.players.filter((p) => !rest.includes(p.id));
+    const R0 = e.practice.rounds[upto],
+      here = R0 ? venueMembers(e, R0.day || 1, vnOf(e, R0)) : null; // 会場を分けた日は、その会場の人だけ
+    const pool = e.players.filter((p) => !rest.includes(p.id) && (!here || here.has(p.id)));
     const inPool = new Set(pool.map((p) => p.id));
     const pm = playerMap(e);
     const baseSeed = seed == null ? Date.now() : seed;
@@ -2098,22 +2124,25 @@ const Core = (() => {
     return { pairs, bench: best.slice(nSlot) };
   }
   /* manualRest: 手で休みにした人。戻り値 { matches, rest, autoRest, restInfo, out, toSingles } */
-  function genMixed(e, upto, manualRest, seed, must, day) {
+  /* vn: 会場を分けた日の会場。その会場に来る選手だけで組む(ほかの会場の人は、休みにも「出場しない」にも入れない) */
+  function genMixed(e, upto, manualRest, seed, must, day, vn) {
     manualRest = manualRest || [];
     const mustIds = new Set(must || []);
-    const H0 = pHistory(e, upto || 0, day),
+    const here = venueMembers(e, day || 1, vn),
+      atVenue = (id) => !here || here.has(id);
+    const H0 = pHistory(e, upto || 0, day, vn),
       tol = e.practice.tol,
       avoid = e.practice.avoidSchool !== false; // 別の学校に当てるかどうかは、優先順位の「別の学校」で決まる
     const H = H0; // 前に当たった組み合わせは、いつも見る(どれだけ重く見るかは、優先順位で決まる)
     const pm = playerMap(e),
       rand = rng(((seed == null ? Date.now() : seed) ^ ((upto || 0) * 7919)) >>> 0);
-    const free = (id) => pm[id] && !manualRest.includes(id);
+    const free = (id) => pm[id] && atVenue(id) && !manualRest.includes(id);
     const inPair = new Set(e.pairs.flatMap((p) => [p.a, p.b]));
     const singles = e.players.filter((p) => p.single && !inPair.has(p.id) && free(p.id)).map((p) => [p]);
     const pairUnits = e.pairs
       .filter((p) => pm[p.a] && pm[p.b] && !pm[p.a].single && !pm[p.b].single && free(p.a) && free(p.b))
       .map((p) => [pm[p.a], pm[p.b]]);
-    const out = e.players.filter((p) => !p.single && !inPair.has(p.id)).map((p) => p.id);
+    const out = e.players.filter((p) => !p.single && !inPair.has(p.id) && atVenue(p.id)).map((p) => p.id);
     const levelOf = unitLevel(e);
     const dbl = solveUnits(e, pairUnits, H, rand, avoid, tol, levelOf, mustIds);
     // ペアの数が奇数で余った1組は、休ませずにシングルスへ回す(2人ともシングルスで出る)
@@ -2162,7 +2191,7 @@ const Core = (() => {
     const autoRest = restInfo.flatMap((x) => x.ids);
     return {
       matches,
-      rest: [...new Set(manualRest.filter((id) => pm[id]).concat(autoRest))],
+      rest: [...new Set(manualRest.filter((id) => pm[id] && atVenue(id)).concat(autoRest))],
       autoRest,
       restInfo,
       out,
@@ -2192,26 +2221,72 @@ const Core = (() => {
     });
     return out;
   }
-  /* 回転の番号は日ごとに数える。ri は全体での順番(0から) */
+  /* ---------- 会場(同じ日を会場ごとに分ける。にこ先生の要望 12/25) ----------
+     e.practice.venues = [{ id, day, name, ids }]。日に会場が1つ以上あると、その日は会場ごとのシートになる。
+     回転の r.vn はその会場のid(ない・見つからないときは、その日の1つ目の会場)。
+     選手はその日1つの会場だけに行く(ids に入っている会場。どこにも入っていない人は1つ目の会場) */
+  const VENUE_MAX = 4,
+    VENUE_NAME_MAX = 20;
+  const venuesOf = (e, day) => ((e && e.practice && e.practice.venues) || []).filter((v) => v.day === day);
+  function vnOf(e, r) {
+    const vs = venuesOf(e, (r && r.day) || 1);
+    if (!vs.length) return "";
+    return vs.some((v) => v.id === r.vn) ? r.vn : vs[0].id;
+  }
+  const sameSheet = (e, a, b) => (a.day || 1) === (b.day || 1) && vnOf(e, a) === vnOf(e, b);
+  /* その日、その選手が行く会場のid(会場を分けていない日は "") */
+  function playerVenue(e, day, pid) {
+    const vs = venuesOf(e, day);
+    if (!vs.length) return "";
+    const v = vs.find((x) => (x.ids || []).includes(pid));
+    return v ? v.id : vs[0].id;
+  }
+  /* その会場に来る選手のid。会場を分けていない日は null(全員) */
+  function venueMembers(e, day, vn) {
+    const vs = venuesOf(e, day);
+    if (!vs.length) return null;
+    const me = vs.some((v) => v.id === vn) ? vn : vs[0].id;
+    return new Set(e.players.filter((p) => playerVenue(e, day, p.id) === me).map((p) => p.id));
+  }
+  /* 会場の名前は、回転の見出し(roundTitle)からそのまま画面に入るので、HTMLになる文字は使わない */
+  const venueText = (t) =>
+    String(t || "")
+      .replace(/[<>"'&`\\\r\n\t]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, VENUE_NAME_MAX);
+  const venueName = (v, i) => (v && venueText(v.name)) || `会場${(i || 0) + 1}`;
+  /* 「2日目(第1体育館)」。会場を分けていない日は「2日目」 */
+  function sheetLabel(e, day, vn) {
+    const vs = venuesOf(e, day),
+      i = vs.findIndex((v) => v.id === vn);
+    return vs.length ? `${day}日目(${venueName(vs[Math.max(0, i)], Math.max(0, i))})` : `${day}日目`;
+  }
+  /* 回転の番号は日ごと(会場を分けた日は会場ごと)に数える。ri は全体での順番(0から) */
   function roundNo(e, ri) {
     const rs = e.practice.rounds,
-      d = rs[ri].day;
-    return rs.slice(0, ri + 1).filter((x) => x.day === d).length;
+      me = rs[ri];
+    return rs.slice(0, ri + 1).filter((x) => sameSheet(e, x, me)).length;
   }
   function roundTitle(e, ri) {
     const rs = e.practice.rounds,
-      multi = rs.some((x) => x.day !== rs[0].day) || rs[ri].day > 1;
-    return `${multi ? `${rs[ri].day}日目 ` : ""}${roundNo(e, ri)}回転目`;
+      r = rs[ri],
+      multi = rs.some((x) => x.day !== rs[0].day) || r.day > 1 || venuesOf(e, r.day).length > 0;
+    return `${multi ? `${sheetLabel(e, r.day, vnOf(e, r))} ` : ""}${roundNo(e, ri)}回転目`;
   }
   /* 回転の並びを短く書く。「1・6回転目」。ほかの日が混じるときは「1日目の2回転目、2日目の1・6回転目」 */
   function roundsText(e, list, today) {
-    const by = new Map();
+    const by = new Map(),
+      lab = new Map();
     list.forEach((i) => {
-      const d = e.practice.rounds[i].day;
-      (by.get(d) || by.set(d, []).get(d)).push(roundNo(e, i));
+      const r = e.practice.rounds[i],
+        k = `${r.day}:${vnOf(e, r)}`;
+      lab.set(k, sheetLabel(e, r.day, vnOf(e, r)));
+      (by.get(k) || by.set(k, []).get(k)).push(roundNo(e, i));
     });
-    const needDay = by.size > 1 || !by.has(today);
-    return [...by].map(([d, nos]) => `${needDay ? `${d}日目の` : ""}${nos.join("・")}回転目`).join("、");
+    const here = today && typeof today === "object" ? `${today.day}:${vnOf(e, today)}` : `${today}:`;
+    const needDay = by.size > 1 || !by.has(here);
+    return [...by].map(([k, nos]) => `${needDay ? `${lab.get(k)}の` : ""}${nos.join("・")}回転目`).join("、");
   }
   function pIssues(e, ri) {
     const r = e.practice.rounds[ri],
@@ -2256,7 +2331,7 @@ const Core = (() => {
             where = roundsText(
               e,
               f.map((n) => n - 1),
-              r.day
+              r
             );
           out.push({ lv: "dup", label, where, t: `${label}:${where}と同じ組み合わせ` });
         } // 名前は試合カードに出ているので、書かない
@@ -2274,7 +2349,10 @@ const Core = (() => {
       });
       return out;
     });
-    const unplaced = e.players.filter((p) => !placed.includes(p.id) && !r.rest.includes(p.id)).map((p) => p.id);
+    const here = venueMembers(e, r.day || 1, vnOf(e, r)); // 会場を分けた日は、ほかの会場の人を「入っていない人」に数えない
+    const unplaced = e.players
+      .filter((p) => !placed.includes(p.id) && !r.rest.includes(p.id) && (!here || here.has(p.id)))
+      .map((p) => p.id);
     return { per, dup, unplaced, resting: r.rest.filter((id) => pm[id]) };
   }
   /* 成績。個人ごと(pStats)とペアごと(pairStats) */
@@ -2704,6 +2782,30 @@ const Core = (() => {
         rest: (r.rest || []).filter((id) => pids.has(id)),
       }))
       .sort((a, b) => a.day - b.day); // 日の順にそろえる(同じ日の中の順番は変えない)
+    // 会場(同じ日を会場ごとに分ける)。1日に4つまで。選手はその日1つの会場だけ
+    {
+      const seenV = new Set(),
+        perDay = {};
+      const vs = (Array.isArray(e.practice.venues) ? e.practice.venues : [])
+        .filter((v) => v && typeof v === "object" && typeof v.id === "string" && v.id && !seenV.has(v.id) && seenV.add(v.id))
+        .map((v) => ({
+          id: v.id.slice(0, 40),
+          day: clamp(parseInt(v.day, 10) || 1, 1, 30),
+          name: venueText(v.name),
+          ids: [...new Set((Array.isArray(v.ids) ? v.ids : []).map(String).filter((id) => pids.has(id)))],
+        }))
+        .filter((v) => (perDay[v.day] = (perDay[v.day] || 0) + 1) <= VENUE_MAX);
+      const taken = {};
+      vs.forEach((v) => {
+        const t = taken[v.day] || (taken[v.day] = new Set());
+        v.ids = v.ids.filter((id) => !t.has(id) && t.add(id)); // 2つの会場に入っていたら、前の会場だけ
+      });
+      if (vs.length) e.practice.venues = vs;
+      else delete e.practice.venues;
+      e.practice.rounds.forEach((r) => {
+        if (typeof r.vn !== "string" || !vs.some((v) => v.id === r.vn && v.day === r.day)) delete r.vn;
+      });
+    }
     // いない選手・ペアのidが、試合の側・トーナメントの枠・結果に残っていたら掃除する(選手を消したあとの取りこぼし)
     e.practice.rounds.forEach((r) =>
       r.matches.forEach((m) => {
@@ -2757,6 +2859,16 @@ const Core = (() => {
     gameOver,
     roundNo,
     roundTitle,
+    venuesOf,
+    vnOf,
+    sameSheet,
+    playerVenue,
+    venueMembers,
+    venueName,
+    venueText,
+    sheetLabel,
+    VENUE_MAX,
+    VENUE_NAME_MAX,
     roundHalf,
     isCrossSchool,
     makePair,
