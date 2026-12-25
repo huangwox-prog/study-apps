@@ -212,9 +212,6 @@ button {
   letter-spacing: 0.14em;
   font-size: 0.9rem;
 }
-.lockup .arc-mark {
-  color: var(--accent);
-}
 .nav-right {
   margin-left: auto;
   display: flex;

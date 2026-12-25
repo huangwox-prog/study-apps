@@ -5,7 +5,7 @@
    ============================================================ */
 (() => {
   "use strict";
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const esc = Core.esc;
   const CSS = `
 .od-wrap{max-width:620px;margin:0 auto;padding:20px 14px 60px;display:flex;flex-direction:column;gap:14px}
 .od-top{font-weight:800;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px;align-items:center}

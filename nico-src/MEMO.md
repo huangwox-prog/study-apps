@@ -8,7 +8,7 @@
 
 **場所と出し方**
 - 本体は https://nico-system.com/(リポジトリ huangwox-prog/nico-system、GitHub Pages)。前のアドレス https://huangwox-prog.github.io/study-apps/nico/ も同じ画面+転送の入口で動かし続ける(学校のフィルターで新しいアドレスが止まる先生用)。
-- 直すのは `nico-src/src/` だけ。`node build.mjs --root` で `../nico/index.html`・`../clear/index.html`(転送だけ)・`../../nico-system/`(index.html・sw.js など)を作る。作った物は手で直さない。esbuild が無ければ小さくしないで作る(動きは同じ)。
+- 直すのは `nico-src/src/` だけ。作るのは `node build.mjs`(`build.ps1` は使えなくなっていたので 12/25 に消した)。`node build.mjs --root` で `../nico/index.html`・`../clear/index.html`(転送だけ)・`../../nico-system/`(index.html・sw.js など)を作る。作った物は手で直さない。esbuild が無ければ小さくしないで作る(動きは同じ)。
 - **本番(どちらかのリポジトリの main)に出す前に、毎回しだに聞く**(2026-12-24 から。前の「確認なしで main へ」(12/4)は取り消し)。出すときは study-apps と nico-system の両方。
 - **DB(Supabase)を変えるときもしだのOKが先。** 変える SQL と、元に戻す SQL(backup-rollback.sql)を一緒に作る。順番は「DB を先 → 画面を出す」が基本(逆だと動かないものがある)。Supabase は無料プランのまま。
 - 同じリポジトリで別の作業が同時に動くことがある。出す直前に origin の main を取り込んでから作り直す。
@@ -37,10 +37,10 @@
 | アプリ本体(1ファイル) | `clear/index.html`(古い。いまは `nico/index.html` と nico-system リポジトリの `index.html`) |
 | 公開ページ(GitHub Pages) | https://nico-system.com/(12/20 から)。前のアドレス https://huangwox-prog.github.io/study-apps/nico/ も動く |
 | claude.ai 版(持ち主だけ) | https://claude.ai/artifact/6oAYFc7wQDsfhPSrSaPSWK |
-| 作り直しの部品 | `src/`(下の「ファイルの分け方」)と `build.ps1` / `build.mjs` |
+| 作り直しの部品 | `src/`(下の「ファイルの分け方」)と `build.mjs`(`build.ps1` は 12/25 に消した) |
 
 - 反映の状況(2026-11-13): claude.ai 版も GitHub 版も、作り直し版に更新済み。GitHub へは、git が無いPCだったので、ブラウザの「Upload files」で `index.html`・`MEMO.md`・`build.ps1`・`確認表.md`(`clear/`)と `src/`(`clear/src/`)を上げた。
-- `build.ps1 -root <フォルダ>` が `src/*` を `nico-new/index.html`(と claude.ai 用の `artifact.html`)に1ファイルにまとめる。PowerShell 5.1 は BOM なしの UTF-8 を ANSI で読むので、`build.ps1` の中は ASCII だけにする。
+- (古い。`build.ps1` は大会運営など13ファイルが抜けていて使えなかったので 12/25 に消した。いまは `node build.mjs --root` だけ)`build.ps1 -root <フォルダ>` が `src/*` を `nico-new/index.html`(と claude.ai 用の `artifact.html`)に1ファイルにまとめる。PowerShell 5.1 は BOM なしの UTF-8 を ANSI で読むので、`build.ps1` の中は ASCII だけにする。
 - `src/test.html` をブラウザで開くと、計算部のテストが走る(11月は36件、12/25 は91件。`node tests/core.cjs` でも動く)。タイトルが `PASS n` になれば通っている。
 - GitHub 版の保存先はブラウザ(localStorage、キー `arca-league-v1`)。claude.ai 版は claude.ai の db(`events` コレクション、1件=1つ)。中身は同じ。直したら両方に反映する。
 - 保存キー `arca-league-v1` / `arca-league-theme` は旧名のまま変えない(変えると今までのデータが読めなくなる)。
@@ -167,7 +167,7 @@
 - 保存のしくみは今までの `Store` のまま。`cloud.js` が claude.ai の db と同じ形(collection / doc / get / set / delete / onSnapshot)で Supabase を読み書きする。
 - ログインしたときの端末の控えは `arca-league-v1:<ユーザーid>`。ログイン前のデータ `arca-league-v1` はそのまま残し、ホームの「アカウントに取り込む」で移す(元は消さない)。
 - ログアウトはホームのいちばん下。
-- 作り直し:Windows は今までどおり `build.ps1`。PowerShell が無いところは `node build.mjs --root`(`index.html` を直接作る)。
+- 作り直し:(古い。`build.ps1` は 12/25 に消した)Windows は今までどおり `build.ps1`。PowerShell が無いところは `node build.mjs --root`(`index.html` を直接作る)。
 - 確認:偽の Supabase で、ログイン・まちがいの表示・新規登録・取り込み・別の端末から読む・ログアウト・再設定を自動で確かめた(スマホ幅390px、エラーなし)。本物の Supabase ではまだ。
 - 次:Supabase のキーを入れる → 本物で確認 → Stripe(Checkout と Webhook → `profiles.is_subscribed`)→ 会員でない人は支払いの画面へ。特定商取引法の表記ページも要る。
 - 抜け穴(2026-11-28):`cloud.js` の `ALLOW_GUEST = true` のあいだは、ログイン画面に「ログインせずに使う」を出す(今までどおり `arca-league-v1` に保存)。選んだ端末は `clear-guest`=1 を覚えて、次からログイン画面を出さない。ホームの下の「ログイン・新規登録」で戻れる。前から使っている先生が締め出されないため。有料だけにするときに false にする。
@@ -535,3 +535,12 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 対戦(回転ごと)で、同じ日のほかの回転でまだ試合中の人(「試合開始」を押したか、点数が途中まで入っていて勝敗がまだ)の名前をオレンジの枠で囲んで光らせ、「1回転目で試合中」と字でも出す(色だけに頼らない)。Core.pLiveElsewhere(e, ri)(id → 回転の名前)。その試合がもう終わっていれば出さない。別の日の回転は数えない。
 - 顧問・コーチの画面(app-practice.js memberHTML)と、選手用コード・共同開催の画面(share.js team)の両方。ランクは出さない。動きを減らす設定(prefers-reduced-motion)では光らせない。印刷では消す。
 - テスト: test.html に1件(92件)。この日の作業の環境では Playwright のブラウザが入らなかったので、画面は jsdom で確かめた(2回転目に印2人・取り消し/勝敗で消える・選手用コードの画面にも同じ印・ランクなし)。
+
+## 中身の整理(2026-12-25、画面と動きは変えない)
+- 使われていない関数・操作を消した: 成績の古い紙の表(listHTML・listViewHTML・rankTableHTML・bestHTML・rankRows・rateBar・kindTxt)、トーナメントの古い試合パネル(bpanelHTML・bclose)、練習試合の古い操作(prest・pqwin)、ev-maxday・rs-add-all・nick-from-chat・App.setReady・ARC の印。
+- 同じ関数を1つにした: 文字の書きかえ `esc` は `Core.esc`(6か所にあった)、時刻 `hm` は `Core.hm`(3か所)。
+- 印刷は全部 `window.ppPrint(html, 印)`(print-pages.js)。大会運営・審判用紙(印 "print-ss")・領収書・選手用コードの画面の4か所にあった同じ処理をまとめた。
+- 「届いた点数」の控え(このブラウザで入れた点数・届いた一覧)は `App.scoreInbox(sfx)`(base/10-store.js)。練習試合は "-p"、大会は ""。保存の名前(nico-inmine…・nico-inlog…)は前と同じ。
+- 組み合わせの探し方(焼きなまし)は `anneal`(core.js)。genRound と solveUnits に同じ25行があった。乱数を呼ぶ順番も同じなので、同じ種(seed)なら前と全く同じ組み合わせになる(800通りで確かめた)。
+- テストのときに間違って入った画面写真(nico-src の直下の png 8枚)を消した。
+- 確かめ方: 作り直した1ファイルを eslint で見る(使っていない変数・ない名前の参照がないこと)。計算部 92件。画面のテストは整理の前と後で全部流して比べた。

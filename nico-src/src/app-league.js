@@ -704,8 +704,7 @@
     <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県をばらけさせる</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${e.spreadSchools ? drawPriHTML(e) : ""}
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
-    const matches = Core.bracketMatches(st),
-      sel = ui.bmatch ? Core.findNode(st, ui.bmatch) : null;
+    const matches = Core.bracketMatches(st);
     const flt = ui.bFilter || "all",
       isReady = (n) => n.a && n.a !== "?" && n.b && n.b !== "?",
       shown = matches.filter((n) => (flt === "todo" ? !(n.o && n.o.winner) : flt === "done" ? n.o && n.o.winner : true)),
@@ -727,24 +726,6 @@
     <p class="seed-lead"><b>シードは最大16人(第1〜第16シード)まで決められます。</b>${n < 16 ? `いまは${n}人なので、第${n}シードまでです。` : "名前の右の欄で、第何シードかを選んでください。"}</p>
     <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
     <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${p.id}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${i + 1}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
-  }
-  function bpanelHTML(e, st, n) {
-    const A_ = sideName(e, n, 0),
-      B_ = sideName(e, n, 1),
-      ready = n.a && n.a !== "?" && n.b && n.b !== "?";
-    const res = e.bracket.results[n.mid],
-      games = res && res.a === n.a && res.b === n.b ? res.g : [],
-      o = n.o || {},
-      cur = `data-mid="${n.mid}"`;
-    const inputs = ready
-      ? Array.from({ length: e.games }, (_, g) => {
-          const [x, y] = games[g] || [null, null],
-            bad = Core.gameWarn(e, x, y);
-          return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(A_.text)} 第${g + 1}ゲーム"><span>-</span><input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(B_.text)} 第${g + 1}ゲーム"></div>`;
-        }).join("")
-      : `<p class="faint">対戦相手が決まると入力できます。</p>`;
-    return `<section class="card"><div class="card-head"><div><h2>第${n.num}試合 <span class="chip">${n.label}</span></h2></div><button class="btn btn-ghost btn-sm" data-action="bclose">閉じる</button></div>
-    <div class="match" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)"><div class="m-side a ${o.winner && o.winner === n.a ? "win" : ""}"><span class="pname">${esc(A_.text)}</span>${ready ? qwinBtn(o, n.a, `data-action="bqwin" ${cur}`) : ""}</div><div class="m-scores">${inputs}${ready ? woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`) : ""}</div><div class="m-side b ${o.winner && o.winner === n.b ? "win" : ""}"><span class="pname">${esc(B_.text)}</span>${ready ? qwinBtn(o, n.b, `data-action="bqwin" ${cur}`) : ""}</div></div></section>`;
   }
   /* トーナメントの1試合(相手が決まっている): 練習試合と同じ形(番号・コート・試合開始・点数・勝ち・棄権) */
   function bcardHTML(e, st, n) {
@@ -940,10 +921,6 @@
         if (clash) toast(`${Core.courtLabel((e.ct || {})[k])}は、${clash}がまだ試合中です。コート番号を確かめてください`, 7000);
         else if (chip) toast(chip.textContent + "。この試合は待たせたほうがいいかもしれません", 6000);
       }
-    },
-    bclose: () => {
-      ui.bmatch = null;
-      render();
     },
     bqwin: (b) => {
       const e = ev(),

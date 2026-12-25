@@ -658,4 +658,45 @@
     Object.values(events).sort(
       (a, b) => (b.date || "").localeCompare(a.date || "") || (b.updatedAt || 0) - (a.updatedAt || 0)
     );
-
+  /* 「届いた点数」(選手・ほかの端末から入った点数)の控え。練習試合(sfx "-p")と大会運営(sfx "")で同じしくみ
+     - mine: このブラウザ(ほかのタブも)で保存した点数。サーバーから戻ってきても「届いた」に数えない(1試合12件まで)
+     - log: 届いた点数の一覧(新しい順に60件まで) */
+  App.scoreInbox = (sfx) => {
+    const MK = (id) => "nico-inmine" + sfx + ":" + id,
+      LK = (id) => "nico-inlog" + sfx + ":" + id;
+    const mineRead = (id) => {
+      try {
+        return JSON.parse(localStorage.getItem(MK(id)) || "{}") || {};
+      } catch (x) {
+        return {};
+      }
+    };
+    const remember = (id, s) => {
+      const M = mineRead(id);
+      let ch = false;
+      Object.keys(s).forEach((k) => {
+        const L = M[k] || [];
+        if (L.includes(s[k])) return;
+        L.push(s[k]);
+        M[k] = L.slice(-12);
+        ch = true;
+      });
+      if (!ch) return;
+      try {
+        localStorage.setItem(MK(id), JSON.stringify(M));
+      } catch (x) {}
+    };
+    const logRead = (id) => {
+      try {
+        return JSON.parse(localStorage.getItem(LK(id)) || "[]");
+      } catch (x) {
+        return [];
+      }
+    };
+    const logWrite = (id, L) => {
+      try {
+        localStorage.setItem(LK(id), JSON.stringify(L.slice(0, 60)));
+      } catch (x) {}
+    };
+    return { mineRead, remember, logRead, logWrite };
+  };

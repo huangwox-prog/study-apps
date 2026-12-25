@@ -6,11 +6,7 @@
    ============================================================ */
 (() => {
   "use strict";
-  const esc = (s) =>
-    String(s ?? "").replace(
-      /[&<>"']/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
-    );
+  const esc = Core.esc;
   /* ふりがなは名前の上に(<ruby>) */
   const rbn = (p) => (p ? (p.kana ? `<ruby class="nm">${esc(p.name)}<rt>${esc(p.kana)}</rt></ruby>` : esc(p.name)) : "?");
   const CODE_LEN = 8;
@@ -729,21 +725,7 @@
         if (window.App) App.printing = false;
       }
     })()}</div>`;
-    if (window.App) App.printOverride = html;
-    const area = document.getElementById("print-area");
-    if (area) area.innerHTML = html;
-    document.body.classList.add("has-print");
-    const done = () => {
-      if (window.App) App.printOverride = null;
-      document.body.classList.remove("has-print");
-      removeEventListener("afterprint", done);
-    };
-    // 片づけは次に画面を触ったとき(print-pages.js。iPhone・iPad で先に消えて白紙になるのを防ぐ)
-    if (window.ppCleanup) window.ppCleanup(done);
-    else addEventListener("afterprint", done);
-    try {
-      window.print();
-    } catch (x) {}
+    window.ppPrint(html);
   }
   function coachStatsHTML(e) {
     const html = window.App && App.coachStatsHTML ? App.coachStatsHTML(e) : "";

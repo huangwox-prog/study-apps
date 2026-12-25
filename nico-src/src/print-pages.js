@@ -202,6 +202,26 @@
       addEventListener("keydown", runLater, true);
     }, 600);
   };
+  /* 紙に出す(大会運営・審判用紙・領収書・選手用コードの画面の印刷は全部これ): html を #print-area に入れて印刷する。
+     cls は has-print のほかに付ける印(審判用紙は "print-ss")。
+     片づけは次に画面を触ったとき(ppCleanup)。iPhone・iPad の Safari は、紙を作るまえに afterprint が来ることがあり、
+     そこで消すと PDF が白紙や、ふだんの画面になるため */
+  window.ppPrint = (html, cls) => {
+    const marks = cls ? ["has-print", cls] : ["has-print"];
+    if (window.App) App.printOverride = html;
+    const area = document.getElementById("print-area");
+    if (area) area.innerHTML = html;
+    document.body.classList.add(...marks);
+    const done = () => {
+      if (window.App) App.printOverride = null;
+      document.body.classList.remove(...marks);
+      removeEventListener("afterprint", done);
+    };
+    window.ppCleanup(done);
+    try {
+      window.print();
+    } catch (x) {}
+  };
   const orig = window.print && window.print.bind(window);
   window.print = () => {
     const k = inApp();

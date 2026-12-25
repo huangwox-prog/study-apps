@@ -237,7 +237,6 @@
     if (!cloud()) {
       // ログインしていない(この端末だけに保存)ときも出す。押すとログインへ
       if (!(window.Cloud && window.Cloud.configured)) return "";
-      const pend = pendGet();
       return coachCard("coach-join-guest"); // 招待のリンクから来たときは、画面のいちばん上(App.coachInviteTop)で案内する
     }
     try {
@@ -594,11 +593,6 @@
       const e = chatEv();
       if (e && T[e.id]) T[e.id].open = false;
       App.render();
-    },
-    "nick-from-chat": () => {
-      const e = chatEv();
-      if (e && T[e.id]) T[e.id].open = false;
-      App.A["acct-settings"]();
     },
     "chat-quick": (b) => {
       const e = chatEv();

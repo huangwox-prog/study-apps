@@ -4,7 +4,7 @@
    ============================================================ */
 (() => {
   "use strict";
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const esc = Core.esc;
   /* 見た目はほかのにこシステム(選手の画面 sh-)とそろえる: ロゴ・カード・青いボタン・チップ。色は style.css の変数だけ使う(ダークでも同じ) */
   const CSS = `
 .en-wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 64px max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}

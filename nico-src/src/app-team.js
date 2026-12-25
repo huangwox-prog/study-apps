@@ -7,10 +7,9 @@
 (() => {
   "use strict";
   const App = window.App,
-    { A, Ch, F, ui, esc } = App;
+    { Ch, esc } = App;
   const ev = App.ev,
     render = () => App.render(),
-    toast = (m) => App.toast(m),
     commit = () => App.Store.save(ev());
   const isTeam = (e) => !!e && e.type === "team";
 

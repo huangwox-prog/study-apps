@@ -184,22 +184,7 @@
     if (!list.length && e.mode === "practice") return toast("今、審判用紙を出せる試合はありません。まだ終わっていない試合の用紙を出します");
     if (!list.length) return toast(onlyKey ? "この試合は、まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます" : "今、審判用紙を出せる試合はありません。相手が決まっていて、まだ終わっていない試合の用紙をまとめて出します");
     const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
-    App.printOverride = html;
-    const area = document.getElementById("print-area");
-    if (area) area.innerHTML = html;
-    document.body.classList.add("has-print", "print-ss");
-    const done = () => {
-      App.printOverride = null;
-      document.body.classList.remove("has-print", "print-ss");
-      removeEventListener("afterprint", done);
-    };
-    // 片づけは次に画面を触ったとき(print-pages.js)。iPhone・iPad の Safari は、紙を作るまえに afterprint が来ることがあり、
-    // そこで消すと PDF が白紙や、ふだんの画面になる。ないときだけ afterprint
-    if (window.ppCleanup) window.ppCleanup(done);
-    else addEventListener("afterprint", done);
-    try {
-      window.print();
-    } catch (x) {}
+    window.ppPrint(html, "print-ss");
   }
   App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey), onlyKey).map((m) => sheetHTML(e, m)).join("");
   Object.assign(A, {

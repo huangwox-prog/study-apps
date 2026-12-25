@@ -146,9 +146,6 @@
     playersHTML(e) + (e.mode === "practice" && ui.pPlayer && App.playerPageHTML ? App.playerPageHTML(e, ui.pPlayer) : "");
   App.lvTxt = lvTxt;
   Object.assign(App, {
-    setReady: () => {
-      ready = true;
-    },
     isDark,
     setTheme,
     THEME_KEY,

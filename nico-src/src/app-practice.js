@@ -1048,19 +1048,6 @@
       commit();
       render();
     },
-    prest: (b) => {
-      const e = ev(),
-        id = b.dataset.id,
-        ri = e.practice.rounds.length;
-      if (isKept(e, id, ri)) {
-        e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id);
-        ui.nextRest = ui.nextRest.filter((x) => x !== id);
-      } else if (ui.nextRest.includes(id)) {
-        e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id).concat({ id, from: ri });
-      } else ui.nextRest.push(id);
-      commit();
-      render();
-    },
     popen: (b) => {
       ui.pOpen = ui.pOpen === b.dataset.m ? null : b.dataset.m;
       render();
@@ -1204,16 +1191,6 @@
       if (!m) return;
       m.live = !isLive(Core.pOutcome(ev(), m), m);
       commit();
-      render();
-    },
-    pqwin: (b) => {
-      const e = ev(),
-        [, m] = matchById(e, b.dataset.m);
-      if (!m) return;
-      const w = b.dataset.w;
-      m.win = m.win === w ? null : w;
-      if (m.win && Core.pOutcome(e, { g: m.g, win: null }).winner) m.g = [];
-      /* 途中の点数は残す。点数で決着していた試合を押し直すときだけ消す */ commit();
       render();
     },
     pplayer: (b) => {

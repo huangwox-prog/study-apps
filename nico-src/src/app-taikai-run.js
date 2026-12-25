@@ -146,10 +146,7 @@
     });
     return m;
   }
-  const hm = (t) => {
-    const d = new Date(t);
-    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  };
+  const hm = Core.hm;
   const restText = (k, until) => `${nameOfKey(k)}は ${hm(until)} から(あと${Math.max(1, Math.ceil((until - Date.now()) / 60000))}分)`;
   App.tkRestMin = restMinOf;
 

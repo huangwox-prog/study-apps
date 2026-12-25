@@ -13,6 +13,17 @@ const Core = (() => {
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  /* 画面に出す文字の &<>"' を書きかえる(名前などに入った HTML が動かないように)。画面のどのファイルもこれを使う */
+  const esc = (s) =>
+    String(s ?? "").replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+    );
+  /* 時刻を「9:05」の形に(端末の時計で) */
+  const hm = (t) => {
+    const d = new Date(t);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
   let _uidN = 0;
   const uid = () => Math.random().toString(36).slice(2, 9) + (Date.now() + _uidN++).toString(36).slice(-4);
   const to5 = (v) => clamp(Math.ceil(v / 2), 1, RANK_MAX);
@@ -1781,6 +1792,37 @@ const Core = (() => {
     return [...new Set(e.practice.dayOff.filter((x) => ri >= keepFrom(x)).map((x) => x.id))];
   }
 
+  /* 組み合わせの探し方(焼きなまし): arr の2つずつ(0と1、2と3…)が試合、nSlot から後ろは休み。
+     2か所を入れ替えて、重さ(costAt)が軽くなれば残し、重くなっても初めのうちはときどき残す(3500回)。
+     いちばん軽かった並び local とその重さ localCost を返す(rand を呼ぶ順番は前と同じ) */
+  function anneal(arr, nSlot, costAt, rand) {
+    let cur = 0;
+    for (let m = 0; m < nSlot; m += 2) cur += costAt(m);
+    for (let k = nSlot; k < arr.length; k++) cur += costAt(k);
+    let local = arr.slice(),
+      localCost = cur;
+    const N = 3500;
+    for (let it = 0; it < N; it++) {
+      const i = Math.floor(rand() * arr.length),
+        j = Math.floor(rand() * arr.length);
+      if (i === j || (i >= nSlot && j >= nSlot)) continue;
+      const touch = (k) => (k < nSlot ? Math.floor(k / 2) * 2 : k);
+      if (touch(i) === touch(j)) continue;
+      const keys = [...new Set([touch(i), touch(j)])];
+      const before = keys.reduce((s, k) => s + costAt(k), 0);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      const after = keys.reduce((s, k) => s + costAt(k), 0);
+      const T = 6 * (1 - it / N);
+      if (after <= before || rand() < Math.exp(-(after - before) / Math.max(T, 0.01))) {
+        cur += after - before;
+        if (cur < localCost - 1e-9) {
+          localCost = cur;
+          local = arr.slice();
+        }
+      } else [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return { local, localCost };
+  }
   /* 1回転ぶんの組み合わせ。kind: singles | doubles。rest: 休む人。upto: この回転の番号。must: 必ず入れる人
    戻り値 { matches:[{id,a:[ids],b:[ids],g:[],win:null}], bench:[ids] } */
   function genRound(e, kind, rest, upto, must = [], seed, reunite = false, fixedOverride) {
@@ -1857,31 +1899,7 @@ const Core = (() => {
           y = arr[m + 1];
         return memo(x, y, () => pMatchCost(H, tol, avoid, x, y, byPair, levelOf));
       };
-      let cur = 0;
-      for (let m = 0; m < nSlot; m += 2) cur += costAt(m);
-      for (let k = nSlot; k < arr.length; k++) cur += costAt(k);
-      let local = arr.slice(),
-        localCost = cur;
-      const N = 3500;
-      for (let it = 0; it < N; it++) {
-        const i = Math.floor(rand() * arr.length),
-          j = Math.floor(rand() * arr.length);
-        if (i === j || (i >= nSlot && j >= nSlot)) continue;
-        const touch = (k) => (k < nSlot ? Math.floor(k / 2) * 2 : k);
-        if (touch(i) === touch(j)) continue;
-        const keys = [...new Set([touch(i), touch(j)])];
-        const before = keys.reduce((s, k) => s + costAt(k), 0);
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-        const after = keys.reduce((s, k) => s + costAt(k), 0);
-        const T = 6 * (1 - it / N);
-        if (after <= before || rand() < Math.exp(-(after - before) / Math.max(T, 0.01))) {
-          cur += after - before;
-          if (cur < localCost - 1e-9) {
-            localCost = cur;
-            local = arr.slice();
-          }
-        } else [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
+      const { local, localCost } = anneal(arr, nSlot, costAt, rand);
       if (localCost < bestCost) {
         bestCost = localCost;
         best = local;
@@ -1945,31 +1963,7 @@ const Core = (() => {
           y = arr[Math.floor(k / 2) * 2 + 1];
         return memo(x, y, () => pMatchCost(H, tol, avoid, x, y, byPair, levelOf) + (ban && ban(x, y) ? 3000 : 0));
       };
-      let cur = 0;
-      for (let m = 0; m < nSlot; m += 2) cur += costAt(m);
-      for (let k = nSlot; k < arr.length; k++) cur += costAt(k);
-      let local = arr.slice(),
-        localCost = cur;
-      const N = 3500;
-      for (let it = 0; it < N; it++) {
-        const i = Math.floor(rand() * arr.length),
-          j = Math.floor(rand() * arr.length);
-        if (i === j || (i >= nSlot && j >= nSlot)) continue;
-        const touch = (k) => (k < nSlot ? Math.floor(k / 2) * 2 : k);
-        if (touch(i) === touch(j)) continue;
-        const keys = [...new Set([touch(i), touch(j)])];
-        const before = keys.reduce((s, k) => s + costAt(k), 0);
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-        const after = keys.reduce((s, k) => s + costAt(k), 0);
-        const T = 6 * (1 - it / N);
-        if (after <= before || rand() < Math.exp(-(after - before) / Math.max(T, 0.01))) {
-          cur += after - before;
-          if (cur < localCost - 1e-9) {
-            localCost = cur;
-            local = arr.slice();
-          }
-        } else [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
+      const { local, localCost } = anneal(arr, nSlot, costAt, rand);
       if (localCost < bestCost) {
         bestCost = localCost;
         best = local;
@@ -2607,6 +2601,8 @@ const Core = (() => {
   }
 
   return {
+    esc,
+    hm,
     GRADE_HIGH_FIRST,
     gradeOrd,
     gradeLabel,

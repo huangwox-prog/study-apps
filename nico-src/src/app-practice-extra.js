@@ -9,10 +9,7 @@
     { A, ui, esc } = App;
   const toast = (m, ms) => App.toast(m, ms);
   const ev = () => App.ev();
-  const hm = (t) => {
-    const d = new Date(t);
-    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  };
+  const hm = Core.hm;
   const pmOf = (e) => Core.playerMap(e);
   const names = (e, ids) => {
     const pm = pmOf(e);
@@ -20,10 +17,6 @@
       .filter((x) => x && pm[x])
       .map((x) => pm[x].name)
       .join("・");
-  };
-  const schools = (e, ids) => {
-    const pm = pmOf(e);
-    return [...new Set((ids || []).filter((x) => x && pm[x]).map((x) => (pm[x].school || "").trim()).filter(Boolean))].join("・");
   };
   const hasPts = (m) => (m.g || []).some((x) => x && (x[0] != null || x[1] != null));
   // app-practice の「試合中」と同じ決まり:「試合開始」を押したか、点数が入っていて、勝敗がまだ
@@ -50,19 +43,7 @@
   }
 
   /* ---------- 届いた点数(選手・ほかの端末から) ---------- */
-  const LK = (id) => "nico-inlog-p:" + id;
-  const logRead = (id) => {
-    try {
-      return JSON.parse(localStorage.getItem(LK(id)) || "[]");
-    } catch (x) {
-      return [];
-    }
-  };
-  const logWrite = (id, L) => {
-    try {
-      localStorage.setItem(LK(id), JSON.stringify(L.slice(0, 60)));
-    } catch (x) {}
-  };
+  const { mineRead, remember, logRead, logWrite } = App.scoreInbox("-p");
   App.pScoreSnap = (e) => {
     const s = {};
     if (!e || e.mode !== "practice" || !e.practice) return s;
@@ -70,30 +51,9 @@
     return s;
   };
   /* このブラウザ(ほかのタブも)で保存した点数を覚えておく。サーバーから戻ってきても「届いた」に数えない(大会と同じ) */
-  const MK = (id) => "nico-inmine-p:" + id;
-  const mineRead = (id) => {
-    try {
-      return JSON.parse(localStorage.getItem(MK(id)) || "{}") || {};
-    } catch (x) {
-      return {};
-    }
-  };
   App.pScoreMine = (e) => {
     if (!e || !e.id || e.mode !== "practice") return;
-    const s = App.pScoreSnap(e),
-      M = mineRead(e.id);
-    let ch = false;
-    Object.keys(s).forEach((k) => {
-      const L = M[k] || [];
-      if (L.includes(s[k])) return;
-      L.push(s[k]);
-      M[k] = L.slice(-12);
-      ch = true;
-    });
-    if (!ch) return;
-    try {
-      localStorage.setItem(MK(e.id), JSON.stringify(M));
-    } catch (x) {}
+    remember(e.id, App.pScoreSnap(e));
   };
   App.pScoreArrived = (id, before) => {
     const e = (App.events() || {})[id];

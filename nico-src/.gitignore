@@ -1,2 +1,4 @@
 nico-new/
 node_modules/
+# テストを nico-src で動かしたときの画面写真(tests/*.cjs が作る)
+/*.png

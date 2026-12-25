@@ -539,17 +539,6 @@
         .map((p) => p.id);
       render();
     },
-    "rs-add-all": () => {
-      const e = App.ev();
-      if (!e) return;
-      const n = addFromRoster(
-        e,
-        notIn(e).map((p) => p.id)
-      );
-      App.commit();
-      render();
-      toast(n ? `マイ選手を${n}人入れました` : "マイ選手は全員、もう入っています");
-    },
     "rs-pick-none": () => {
       ui.rsPick = [];
       render();

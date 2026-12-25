@@ -465,21 +465,7 @@
   /* ---------- 印刷・PDF(大会運営) ---------- */
   function printHTML(html) {
     if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
-    App.printOverride = html;
-    const area = document.getElementById("print-area");
-    if (area) area.innerHTML = html;
-    document.body.classList.add("has-print");
-    const done = () => {
-      App.printOverride = null;
-      document.body.classList.remove("has-print");
-      removeEventListener("afterprint", done);
-    };
-    // 片づけは次に画面を触ったとき(print-pages.js)。ないときだけ afterprint
-    if (window.ppCleanup) window.ppCleanup(done);
-    else addEventListener("afterprint", done);
-    try {
-      window.print();
-    } catch (x) {}
+    window.ppPrint(html);
   }
   App.printHTML = printHTML;
   const head = (t, sub) => `<div class="pp-head"><b>${esc(t.name)}</b><span>${esc(sub)}</span><span>${esc(t.date || "")}${t.venue ? ` ${esc(t.venue)}` : ""}</span></div>`;

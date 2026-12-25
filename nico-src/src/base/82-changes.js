@@ -67,11 +67,6 @@
       commit();
       render();
     },
-    "ev-maxday": (t) => {
-      ev().maxPerDay = clamp(Number(t.value), 1, 12);
-      commit();
-      render();
-    },
     "switch-event": (t) => {
       currentId = t.value;
       ui.orders = {};

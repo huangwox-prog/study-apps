@@ -73,11 +73,7 @@
     } catch (e) {}
   }
 
-  const esc = (s) =>
-    String(s ?? "").replace(
-      /[&<>"']/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
-    );
+  const esc = Core.esc;
   const inClaude = !!(window.claude && typeof window.claude.use === "function");
   const here = () => location.origin + location.pathname;
   /* 顧問・コーチ用コードのQRから来て新規登録したとき: 確認メールのリンクにもコードを付けて、開いたあと参加の画面を出す */

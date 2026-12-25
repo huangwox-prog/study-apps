@@ -18,10 +18,7 @@
       .sort((a, b) => (a.catOrder || 0) - (b.catOrder || 0));
   const shellOf = (tid) => all().find((x) => x.tkShell && x.taikai && x.taikai.id === tid) || null;
   const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : `${x.num}`);
-  const hm = (t) => {
-    const d = new Date(t);
-    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  };
+  const hm = Core.hm;
   const sch = (q) => (q && q.school && q.school !== q.name ? q.school : "");
 
   /* ---------- 選手の名前の言い方(審判の案に使う) ---------- */
@@ -816,45 +813,12 @@
     return m;
   };
   const hasScore = (r) => r && (r.wo || r.win || r.winner || (Array.isArray(r.g) && r.g.some((x) => x && (x[0] != null || x[1] != null))) || (r.subs && Object.keys(r.subs).length));
-  const LK = (tid) => "nico-inlog:" + tid;
-  const logRead = (tid) => {
-    try {
-      return JSON.parse(localStorage.getItem(LK(tid)) || "[]");
-    } catch (x) {
-      return [];
-    }
-  };
-  const logWrite = (tid, L) => {
-    try {
-      localStorage.setItem(LK(tid), JSON.stringify(L.slice(0, 60)));
-    } catch (x) {}
-  };
+  const { mineRead, remember, logRead, logWrite } = App.scoreInbox(""); // 届いた点数の一覧は大会(taikai.id)ごと、控えは種目(e.id)ごと
   App.tkScoreSnap = snapOf;
   /* このブラウザ(ほかのタブも)で保存した点数を覚えておく。サーバーから戻ってきても「届いた」に数えない */
-  const MK = (id) => "nico-inmine:" + id;
-  const mineRead = (id) => {
-    try {
-      return JSON.parse(localStorage.getItem(MK(id)) || "{}") || {};
-    } catch (x) {
-      return {};
-    }
-  };
   App.tkScoreMine = (e) => {
     if (!e || !e.id || !e.taikai || e.tkShell) return;
-    const s = snapOf(e),
-      M = mineRead(e.id);
-    let ch = false;
-    Object.keys(s).forEach((k) => {
-      const L = M[k] || [];
-      if (L.includes(s[k])) return;
-      L.push(s[k]);
-      M[k] = L.slice(-12);
-      ch = true;
-    });
-    if (!ch) return;
-    try {
-      localStorage.setItem(MK(e.id), JSON.stringify(M));
-    } catch (x) {}
+    remember(e.id, snapOf(e));
   };
   App.tkScoreArrived = (id, before) => {
     const e = (App.events() || {})[id];

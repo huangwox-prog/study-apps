@@ -387,20 +387,7 @@
     <p>上記正に領収いたしました。</p>
     <table class="rcpt-tbl"><tr><th>お支払い日</th><td>${esc(ymd(it.paid_at || it.created))}</td></tr><tr><th>お支払い方法</th><td>${how}</td></tr></table>
     <div class="rcpt-from"><b>${esc(seller || "にこシステム運営")}</b><span>にこシステム(バドミントン対戦表アプリ)</span><span class="rcpt-note">当方は適格請求書発行事業者ではありません(登録番号はありません)。</span></div></div>`;
-    App.printOverride = html;
-    const area = document.getElementById("print-area");
-    if (area) area.innerHTML = html;
-    document.body.classList.add("has-print");
-    const done = () => {
-      App.printOverride = null;
-      document.body.classList.remove("has-print");
-      removeEventListener("afterprint", done);
-    };
-    if (window.ppCleanup) window.ppCleanup(done);
-    else addEventListener("afterprint", done);
-    try {
-      window.print();
-    } catch (x) {}
+    window.ppPrint(html);
   }
   async function billDocsLoad() {
     const C = window.Cloud;

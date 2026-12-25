@@ -1,7 +1,7 @@
 /* ============================================================
    にこシステム 画面 (app-stats) — 練習試合の成績と印刷
-   - 画面用:「対戦」の画面と同じ見た目のカード(sheetViewHTML / listViewHTML)と全員の順位(rankTableHTML)
-   - PDF用:紙の形の表(sheetHTML / listHTML / rankTableHTML)。学校でしぼると、その学校の分だけ
+   - 画面用:「対戦」の画面と同じ見た目のカード(sheetViewHTML)と勝率の表(playersTableHTML など)
+   - PDF用:紙の形の表(sheetHTML)。学校でしぼると、その学校の分だけ
    - 選手ごとのページ(名前を押すと開く)
    ============================================================ */
 (() => {
@@ -15,7 +15,7 @@
     pn = App.pn,
     pnr = App.pnr,
     rbp = App.rbp;
-  const { CIRC, daysOf, isLive, kindLabel, rankCell, sideTxt, sideSch, playerNo, idStack } = App.P;
+  const { CIRC, daysOf, isLive, kindLabel, rankCell, sideSch, playerNo } = App.P;
 
   /* ---------- 選手ごとのページ ---------- */
   function pStatsOf(e, id) {
@@ -39,8 +39,6 @@
   const pct = (x) => (rateOf(x) == null ? "—" : rateOf(x) + "%");
   const wl = (x) => `${x.w}勝${x.l}敗`;
   const KS0 = { s: { w: 0, l: 0 }, d: { w: 0, l: 0 } };
-  const kindTxt = (k) =>
-    [k.s.w + k.s.l ? `シングルス ${wl(k.s)} ${pct(k.s)}` : "", k.d.w + k.d.l ? `ダブルス ${wl(k.d)} ${pct(k.d)}` : ""].filter(Boolean).join(" · ");
   /* 学校で絞る(自校の結果だけ見る・PDFにする)。選んだ学校が入っている試合だけ。その学校を左に出す */
   const schOf = (e) => {
     const list = App.schoolColors(e).list;
@@ -51,50 +49,6 @@
     return ids.some((id) => id && pm[id] && (pm[id].school || "").trim() === sk);
   };
   const flipFor = (e, m, sk) => !!sk && !hasSch(e, m.a, sk) && hasSch(e, m.b, sk);
-  /* 全員の順位(学校に関係なく): 勝率 → 勝ち数 → 試合数。同じなら同じ順位 */
-  function rankRows(e) {
-    const ks = kindStats(e);
-    const rows = Core.pStats(e)
-      .rows.map((r) => ({ ...r, k: ks[r.p.id] || KS0 }))
-      .sort(
-        (a, b) =>
-          (b.rate ?? -1) - (a.rate ?? -1) || b.w - a.w || b.games - a.games || a.p.name.localeCompare(b.p.name, "ja")
-      );
-    let no = 0;
-    rows.forEach((r, i) => {
-      const prev = rows[i - 1];
-      if (!prev || prev.rate !== r.rate || prev.w !== r.w || prev.games !== r.games) no = i + 1;
-      r.no = r.rate == null ? null : no;
-    });
-    return rows;
-  }
-  /* いちばん勝った人・ペア(学校でしぼっていればその学校の中で)。同じ勝ち数なら勝率、負けが少ない順。並んだら全員 */
-  function bestHTML(e) {
-    const sk = schOf(e),
-      okP = (p) => !sk || (p.school || "").trim() === sk,
-      pm = playerMap(e);
-    const sing = rankRows(e)
-      .filter((r) => okP(r.p) && r.k.s.w > 0)
-      .sort((a, b) => b.k.s.w - a.k.s.w || (rateOf(b.k.s) || 0) - (rateOf(a.k.s) || 0) || a.k.s.l - b.k.s.l);
-    const pairs = Core.pairStats(e)
-      .filter((x) => x.w > 0 && x.ids.every((id) => pm[id]) && (!sk || hasSch(e, x.ids, sk)))
-      .sort((a, b) => b.w - a.w || (b.rate || 0) - (a.rate || 0) || a.l - b.l);
-    const top = (list, key) => list.filter((x) => key(x) === key(list[0])).slice(0, 3);
-    const sTop = sing.length ? top(sing, (r) => `${r.k.s.w}/${r.k.s.l}`) : [],
-      dTop = pairs.length ? top(pairs, (x) => `${x.w}/${x.l}`) : [];
-    const box = (title, inner) => `<div class="best-box"><span class="best-t">${title}</span>${inner}</div>`;
-    return `<div class="best-grid">${box(
-      "🏸 シングルスで一番勝った人",
-      sTop.length
-        ? sTop.map((r) => `<div class="best-n"><button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button><span class="pschool">${esc(r.p.school)}</span><span class="best-s">${wl(r.k.s)} · ${pct(r.k.s)}</span></div>`).join("")
-        : `<span class="faint">まだシングルスで勝った人はいません</span>`
-    )}${box(
-      "👥 ダブルスで一番勝ったペア",
-      dTop.length
-        ? dTop.map((x) => `<div class="best-n"><button class="plink pair-link" data-action="ppair" data-ids="${x.ids.join("+")}">${x.ids.map((id) => `<span data-pid="${id}">${rbp(pm[id])}</span>`).join("・")}</button><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span><span class="best-s">${x.w}勝${x.l}敗 · ${x.rate == null ? "—" : x.rate + "%"}</span></div>`).join("")
-        : `<span class="faint">まだダブルスで勝ったペアはいません</span>`
-    )}</div>`;
-  }
   /* ============ 勝率の一覧表(選手・ペア) ============
      列: 全体・シングルス・ダブルス・日ごと。どの列でも並べかえられる(見出しを押す/並び順のボタン)。同じなら同じ順位 */
   const sortKeys = (e) => [["all", "全体"], ["s", "シングルス"], ["d", "ダブルス"], ...(daysOf(e).length > 1 ? daysOf(e).map((d) => ["d" + d, d + "日目"]) : [])];
@@ -319,25 +273,6 @@
   };
   App.coachStatsHTML = (e) =>
     `${sortBar(e, false)}${playersTableHTML(e)}<h3 style="margin:8px 0 0">ダブルスのペア</h3>${pairsTableHTML(e)}`;
-  function rankTableHTML(e) {
-    const sk = schOf(e),
-      SC = App.schoolColors(e),
-      days = daysOf(e),
-      dayCols = days.length > 1 ? days : [];
-    const rows = rankRows(e).filter((r) => App.qMatch(r.p) && (!sk || (r.p.school || "").trim() === sk));
-    const dayCell = (r, d) => {
-      const x = r.day && r.day[d];
-      return `<td class="num">${x && x.w + x.l ? `${x.w}勝${x.l}敗<br><small>${x.rate}%</small>` : "—"}</td>`;
-    };
-    return `<div class="table-wrap"><table class="stat-table rank-table"><thead><tr><th>順位</th><th>選手</th><th>試合</th><th>勝敗</th><th>勝率(全体)</th><th>シングルス</th><th>ダブルス</th>${dayCols.map((d) => `<th>${d}日目</th>`).join("")}</tr></thead><tbody>${
-      rows
-        .map(
-          (r) =>
-            `<tr class="sch-row ${SC.cls(r.p.school)}"><td class="num rk-no">${r.no == null ? "—" : r.no}</td><td class="c-name"><button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button><span class="pschool">${esc(r.p.school)}</span></td><td class="num">${r.games}</td><td class="num">${r.w}勝${r.l}敗</td><td class="num"><b>${r.rate == null ? "—" : r.rate + "%"}</b></td><td class="num">${wl(r.k.s)}<br><small>${pct(r.k.s)}</small></td><td class="num">${wl(r.k.d)}<br><small>${pct(r.k.d)}</small></td>${dayCols.map((d) => dayCell(r, d)).join("")}</tr>`
-        )
-        .join("") || `<tr><td colspan="${7 + dayCols.length}" class="faint">見つかりませんでした</td></tr>`
-    }</tbody></table></div>`;
-  }
   function playerPageHTML(e, id) {
     const p = playerMap(e)[id];
     if (!p) return "";
@@ -446,8 +381,7 @@
       noRank = !!opt.noRank,
       rows = sheetRows(e).filter((x) => (!opt.roundId || x.r.id === opt.roundId) && (!opt.only || opt.only.has(x.m))),
       SC = App.schoolColors(e),
-      pm = playerMap(e),
-      no = playerNo(e);
+      pm = playerMap(e);
     let last = -1;
     const body = rows
       .filter((x) => !qq || x.m.a.concat(x.m.b).some((id) => id && (opt.q !== undefined ? qm(pm[id]) : App.qMatch(pm[id]))))
@@ -484,67 +418,9 @@
     return `    
     <div class="table-wrap"><table class="sheet"><thead><tr><th>試合<br>番号</th><th>回転</th><th class="sh-gap" aria-hidden="true"></th>${noRank ? "" : `<th class="rk">ランク</th>`}<th>選手名<br>学校名</th><th>得点</th><th>選手名<br>学校名</th>${noRank ? "" : `<th class="rk">ランク</th>`}</tr></thead><tbody>${body || `<tr><td colspan="${noRank ? 6 : 8}" class="faint">${qq || sk ? "見つかりませんでした" : "まだ試合がありません"}</td></tr>`}</tbody></table></div>`;
   }
-  function listHTML(e) {
-    const st = Core.pStats(e),
-      SC = App.schoolColors(e),
-      rs = e.practice.rounds,
-      maxG = Math.max(0, ...st.rows.map((r) => r.games));
-    const sk0 = schOf(e),
-      ks = kindStats(e);
-    let rows = st.rows.filter((r) => App.qMatch(r.p) && (!sk0 || (r.p.school || "").trim() === sk0));
-    const bySch = (a, b) => (a.p.school || "").trim().localeCompare((b.p.school || "").trim(), "ja");
-    rows.sort((a, b) => bySch(a, b) || sortIn(a, b));
-    function sortIn(a, b) {
-      return (
-        ui.pSort === "rate"
-          ? (a, b) => (b.rate ?? -1) - (a.rate ?? -1) || b.games - a.games
-          : ui.pSort === "few"
-            ? (a, b) => a.games - b.games || b.p.level - a.p.level
-            : (a, b) => b.p.level - a.p.level || a.p.name.localeCompare(b.p.name, "ja")
-      )(a, b);
-    }
-    const few = st.rows.filter((r) => maxG - r.games >= 2).length;
-    const pairs = Core.pairStats(e).filter((p) => !sk0 || hasSch(e, p.ids, sk0)).sort(
-      (a, b) =>
-        sideSch(e, a.ids).localeCompare(sideSch(e, b.ids), "ja") || (b.rate ?? -1) - (a.rate ?? -1) || b.games - a.games
-    );
-    return `<div class="row"><div class="seg">${[
-      ["level", "ランク順"],
-      ["rate", "勝率順"],
-      ["few", "試合数の少ない順"],
-    ]
-      .map(([k, l]) => `<button class="${ui.pSort === k ? "on" : ""}" data-action="psort" data-k="${k}">${l}</button>`)
-      .join("")}</div></div>
-    ${few ? `<div class="confirm"><b>試合数が少ない人が ${few}人います</b>(最多より2試合以上少ない)。</div>` : ""}
-    <div class="table-wrap"><table class="stat-table"><thead><tr><th>選手</th><th class="rk">ランク</th><th>試合</th><th>勝</th><th>敗</th><th>勝率</th><th>シングルス</th><th>ダブルス</th>${st.days.map((d) => `<th>${d}日目</th>`).join("")}${rs.map((r, i) => `<th>${st.days.length > 1 ? `<small>${r.day}日目</small><br>` : ""}${Core.roundNo(e, i)}</th>`).join("")}</tr></thead><tbody>${rows
-      .map((r, i) => {
-        const sk = (r.p.school || "").trim(),
-          head =
-            i === 0 || sk !== (rows[i - 1].p.school || "").trim()
-              ? `<tr class="school-head ${SC.cls(r.p.school)}"><td colspan="${8 + st.days.length + rs.length}"><b>${esc(sk || "学校なし")}</b> <span class="faint">${rows.filter((x) => (x.p.school || "").trim() === sk).length}人</span></td></tr>`
-              : "";
-        return `${head}<tr class="sch-row ${SC.cls(r.p.school)}"><td class="c-name"><button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button><span class="pschool">${esc(r.p.school)}</span></td><td class="num rk">${r.p.level}</td><td class="num">${r.games}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.rate == null ? "—" : r.rate + "%"}</td><td class="num">${wl((ks[r.p.id] || KS0).s)}<br>${pct((ks[r.p.id] || KS0).s)}</td><td class="num">${wl((ks[r.p.id] || KS0).d)}<br>${pct((ks[r.p.id] || KS0).d)}</td>${st.days.map((d) => `<td class="num">${r.day[d].rate == null ? "—" : r.day[d].rate + "%"}${r.day[d].delta != null ? `<span class="pdelta ${r.day[d].delta > 0 ? "up" : r.day[d].delta < 0 ? "down" : ""}">${r.day[d].delta > 0 ? "+" : ""}${r.day[d].delta}</span>` : ""}</td>`).join("")}${r.byR.map((b) => `<td style="text-align:center">${b === "play" ? "●" : b === "rest" ? "休" : "未"}</td>`).join("")}</tr>`;
-      })
-      .join("")}</tbody></table></div>
-    ${
-      pairs.length
-        ? `<h3 style="margin-top:8px">ペアごとの成績</h3><div class="table-wrap"><table class="stat-table"><thead><tr><th>ペア</th><th>試合</th><th>勝</th><th>敗</th><th>勝率</th></tr></thead><tbody>${pairs
-            .map((p, i) => {
-              const sk = sideSch(e, p.ids),
-                one = playerMap(e)[p.ids[0]],
-                head =
-                  i === 0 || sk !== sideSch(e, pairs[i - 1].ids)
-                    ? `<tr class="school-head ${sk.includes("・") ? "" : SC.cls(one && one.school)}"><td colspan="5"><b>${esc(sk || "学校なし")}</b> <span class="faint">${pairs.filter((x) => sideSch(e, x.ids) === sk).length}組</span></td></tr>`
-                    : "";
-              return `${head}<tr class="sch-row ${sk.includes("・") ? "" : SC.cls(one && one.school)}"><td class="c-name">${p.ids.map((id) => pnr(e, id)).join("・")}<span class="pschool">${esc(sideSch(e, p.ids))}</span></td><td class="num">${p.games}</td><td class="num">${p.w}</td><td class="num">${p.l}</td><td class="num">${p.rate == null ? "—" : p.rate + "%"}</td></tr>`;
-            })
-            .join("")}</tbody></table></div>`
-        : ""
-    }`;
-  }
   /* ---------- 成績(画面用) ----------
    「対戦」の画面と同じ見た目:回転ごと・学校ごとのカード、①の番号、種目の印、名前と点数の並び。
-   紙の形(sheetHTML / listHTML / rankTableHTML)は、PDFで保存のときに使う */
+   紙の形(sheetHTML)は、PDFで保存のときに使う */
   const gameLines = (e, m, flip) =>
     m.g
       .slice(0, e.games)
@@ -617,68 +493,6 @@
       })
       .join("");
     return `${stDayTabs(e)}${cards || `<section class="card"><p class="faint" style="margin:0">${ui.q ? "見つかりませんでした" : "まだ試合がありません"}</p></section>`}`;
-  }
-  function rateBar(rate) {
-    return `<span class="st-rate"><b>${rate == null ? "—" : rate + "%"}</b><span class="st-bar"><i style="width:${rate || 0}%"></i></span></span>`;
-  }
-  function listViewHTML(e) {
-    const st = Core.pStats(e),
-      SC = App.schoolColors(e),
-      rs = e.practice.rounds,
-      maxG = Math.max(0, ...st.rows.map((r) => r.games));
-    const sortIn =
-      ui.pSort === "rate"
-        ? (a, b) => (b.rate ?? -1) - (a.rate ?? -1) || b.games - a.games
-        : ui.pSort === "few"
-          ? (a, b) => a.games - b.games || b.p.level - a.p.level
-          : (a, b) => b.p.level - a.p.level || a.p.name.localeCompare(b.p.name, "ja");
-    const sk0 = schOf(e),
-      ks = kindStats(e);
-    const rows = st.rows.filter((r) => App.qMatch(r.p) && (!sk0 || (r.p.school || "").trim() === sk0));
-    const schools = [...new Set(rows.map((r) => (r.p.school || "").trim()))].sort((a, b) => a.localeCompare(b, "ja"));
-    const few = st.rows.filter((r) => maxG - r.games >= 2).length;
-    const dots = (r) =>
-      `<span class="st-dots">${r.byR.map((b, i) => `<i class="${b}" title="${Core.roundTitle(e, i)}:${b === "play" ? "出場" : b === "rest" ? "休み" : "未"}">${b === "play" ? "" : b === "rest" ? "休" : ""}</i>`).join("")}</span>`;
-    const dayTxt = (r) =>
-      st.days.length > 1
-        ? `<span class="st-days">${st.days.map((d) => `${d}日目 ${r.day[d].rate == null ? "—" : r.day[d].rate + "%"}${r.day[d].delta != null && r.day[d].delta !== 0 ? `<em class="${r.day[d].delta > 0 ? "up" : "down"}">${r.day[d].delta > 0 ? "+" : ""}${r.day[d].delta}</em>` : ""}`).join("　")}</span>`
-        : "";
-    const cards = schools
-      .map((sk) => {
-        const list = rows.filter((r) => (r.p.school || "").trim() === sk).sort(sortIn);
-        const g = list.reduce((t, r) => t + r.w + r.l, 0),
-          w = list.reduce((t, r) => t + r.w, 0),
-          tk = list.reduce(
-            (t, r) => {
-              const k = ks[r.p.id] || KS0;
-              return { s: { w: t.s.w + k.s.w, l: t.s.l + k.s.l }, d: { w: t.d.w + k.d.w, l: t.d.l + k.d.l } };
-            },
-            { s: { w: 0, l: 0 }, d: { w: 0, l: 0 } }
-          );
-        return `<section class="card st-card st-school ${SC.cls(sk)}"><div class="card-head"><div><h2>${esc(sk || "学校なし")}</h2><p class="faint">${list.length}人 · ${w}勝${g - w}敗${g ? ` · 勝率 ${Math.round((w / g) * 100)}%` : ""}${kindTxt(tk) ? `<br>${kindTxt(tk)}` : ""}</p></div></div>
-      <div class="st-plist" style="--nr:${rs.length}"><div class="st-phead"><span>選手</span><span class="rk">ランク</span><span>試合</span><span>勝敗</span><span>勝率</span><span>出場</span></div>
-      ${list.map((r) => `<div class="st-prow ${maxG - r.games >= 2 ? "is-few" : ""}"><span class="st-pname"><button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button>${kindTxt(ks[r.p.id] || KS0) ? `<span class="st-days">${kindTxt(ks[r.p.id] || KS0)}</span>` : ""}${dayTxt(r)}</span><span class="st-lv">${App.levelBar(r.p.level)}</span><span class="st-games"><b>${r.games}</b>試合</span><span class="st-wl">${r.w}勝${r.l}敗</span>${rateBar(r.rate)}${dots(r)}</div>`).join("")}</div></section>`;
-      })
-      .join("");
-    const pairs = Core.pairStats(e)
-      .filter((p) => !ui.q || p.ids.some((id) => playerMap(e)[id] && App.qMatch(playerMap(e)[id])))
-      .filter((p) => !sk0 || hasSch(e, p.ids, sk0))
-      .sort(
-        (a, b) =>
-          sideSch(e, a.ids).localeCompare(sideSch(e, b.ids), "ja") ||
-          (b.rate ?? -1) - (a.rate ?? -1) ||
-          b.games - a.games
-      );
-    const pairCard = pairs.length
-      ? `<section class="card st-card"><div class="card-head"><div><h2>ペアごとの成績</h2><p class="faint">${pairs.length}組</p></div></div><div class="st-plist st-pairs"><div class="st-phead"><span>ペア</span><span>試合</span><span>勝敗</span><span>勝率</span></div>${pairs
-          .map((p) => {
-            const one = playerMap(e)[p.ids[0]],
-              sk = sideSch(e, p.ids);
-            return `<div class="st-prow ${sk.includes("・") ? "" : SC.cls(one && one.school)}"><span class="st-pname">${p.ids.map((id) => `<button class="plink" data-action="pplayer" data-id="${id}">${pnr(e, id)}</button>`).join("・")}<span class="pschool">${esc(sk)}</span></span><span class="st-games"><b>${p.games}</b>試合</span><span class="st-wl">${p.w}勝${p.l}敗</span>${rateBar(p.rate)}</div>`;
-          })
-          .join("")}</div></section>`
-      : "";
-    return `${few ? `<div class="confirm"><b>試合数が少ない人が ${few}人います</b>(最多より2試合以上少ない人は、行がオレンジです)。</div>` : ""}${cards || `<section class="card"><p class="faint" style="margin:0">見つかりませんでした</p></section>`}${pairCard}`;
   }
   /* 勝率の並べ方(作った先生の画面だけ): ランク別 / 勝率の順。PDFも選んだほうで出る。
      「ランクを隠す」のときは、いつも勝率の順(ランク別のまとまりで、だれがどのランクかわかってしまうため) */
