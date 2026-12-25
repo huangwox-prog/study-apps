@@ -1602,8 +1602,17 @@
       if (!v) return;
       v.name = Core.venueText(t.value);
       commit();
-      // Tab で次の欄へ移ってから描き直す(すぐ描き直すと、次の欄に入れなかった)
-      setTimeout(render, 0);
+      // Tab で次の欄やボタンへ移ってから描き直し、移った先にもう一度カーソルを置く(すぐ描き直すと、次に入れなかった)
+      setTimeout(() => {
+        const a = document.activeElement,
+          key = a && a !== document.body && a.dataset ? [a.tagName, a.dataset.action || "", a.dataset.change || "", a.dataset.vn || "", a.dataset.id || ""] : null;
+        render();
+        if (!key) return;
+        const n = [...document.querySelectorAll(key[0].toLowerCase())].find(
+          (x) => (x.dataset.action || "") === key[1] && (x.dataset.change || "") === key[2] && (x.dataset.vn || "") === key[3] && (x.dataset.id || "") === key[4]
+        );
+        if (n && document.activeElement !== n) n.focus({ preventScroll: true });
+      }, 0);
     },
     pcourt: (t) => setCourt(t, true),
     "play-mode": (t) => {
