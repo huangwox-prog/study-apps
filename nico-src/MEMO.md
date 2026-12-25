@@ -577,7 +577,8 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - まだだれも出ない(全員「出場しない」)はじめのうちは、名簿の行と「出場しない ○人」を赤くしない。かわりに「ダブルスかシングルスで出る人を、1人以上決めてください」と出す。
 - 道しるべの最後の段(1回転目)の説明を「同じ学校でペアを自動作成 → いちばん下の『1回転目を作成』」に。
 - 同じチェックで出した成績のPDF・追加ボタンの位置・ログインのボタンの直しは、しだの返事で戻した(49ca303)。
-## iPad・iPhone の Safari の点検(2026-12-25)
+
+## iPad・iPhone の Safari の点検(2026-12-25、しだOKで本番に)
 - 直した: ①点数などのボタンをすばやく2回押すと画面が拡大される → ボタン・リンク・入力欄・`[data-action]` に `touch-action: manipulation`(指2本の拡大はそのまま。つまみなどクラスで決めたものが勝つ)。②iPhone で16pxより小さい入力欄(大会の日付・会場、ふりがな、名簿の貼り付けなど)を押すと拡大されたままになる → head.html で iPhone・iPad の Safari とホーム画面のアプリのときだけ viewport に `maximum-scale=1`(LINE などアプリの中のブラウザでは変えない。iOS は指2本の拡大をいつも許す)。③iPhone を横にすると字が勝手に大きくなる → `-webkit-text-size-adjust: 100%`。④小さな窓(.modal)と大会の左のメニュー(.tk-side)の高さを `dvh` でも決める(vh だとアドレスバーの分だけはみ出す)。⑤「連絡」の丸いボタン(.chat-fab)をホーム画面のアプリで下のバーに重ならないように。⑥日付・時刻の欄(Safari だけ、`@supports (-webkit-touch-callout: none)`): 空のとき中がつぶれない・左寄せ・親の幅をこえない。⑦練習試合の名前(textarea.hero-name)は `field-sizing` がない Safari では1行のままで2行目が隠れていた → そのときだけ JS(30-render.js `fitNames`)で高さを合わせる。⑧小さな窓・会場用の大きな表示・QRの全画面で、中をスクロールしきっても後ろの画面が動かない(`overscroll-behavior: contain`)。
 - 見たが変えなかった: `color-mix` は Safari 16.2 より前では色が消える(上のバーが透ける・勝ちの色が出ない)。不具合報告に付いた端末は iOS 18.5 以上だけだったので、今は直さない。ホーム画面のアプリでの CSV の保存と印刷は、本物の iPad でないと確かめられない。
 - 確かめ: 計算部 100件。この環境は Playwright のブラウザ(WebKit・Chromium)が入らなかったので、画面は jsdom で15項目(viewport が iPad・iPhone の Safari だけで変わる・LINE/Mac/Android では変わらない・名前の高さ・CSS が読める)。css-tree で style.css の文法の誤り 0。
