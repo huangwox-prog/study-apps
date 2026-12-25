@@ -1359,6 +1359,25 @@ const Core = (() => {
     }
     return o;
   }
+  /* 練習試合で、ほかの回転(同じ日)でまだ試合中の人。id → その回転の名前(「2回転目」)。
+     試合中の決まりは画面と同じ:「試合開始」を押したか、点数が1つでも入っていて、勝敗がまだ(「試合中」を取り消したときは除く)。
+     前の回転の試合が長引いて、次の回転の試合に出られない人を知らせるため(にこ先生の要望 12/25) */
+  function pLiveElsewhere(e, ri) {
+    const out = new Map(),
+      rs = (e && e.practice && e.practice.rounds) || [],
+      me = rs[ri];
+    if (!me) return out;
+    rs.forEach((r, i) => {
+      if (i === ri || r.day !== me.day) return;
+      (r.matches || []).forEach((m) => {
+        const o = pOutcome(e, m);
+        const live = !o.winner && (m.live === true || (m.live !== false && (m.g || []).some((x) => x && (x[0] != null || x[1] != null))));
+        if (!live) return;
+        (m.a || []).concat(m.b || []).forEach((id) => id && !out.has(id) && out.set(id, roundTitle(e, i)));
+      });
+    });
+    return out;
+  }
   /* ---------- 呼び出しの目安(練習試合) ----------
      1試合の時間: 先生が決めた分(e.matchMin)。なければ点数とゲーム数から(試合の入れ替えも入れた目安)
      21点1ゲーム13分・15点1ゲーム10分・11点1ゲーム7分、3ゲームはその1.9倍 */
@@ -2692,6 +2711,7 @@ const Core = (() => {
     sideIds,
     sideLevel,
     pOutcome,
+    pLiveElsewhere,
     mergeShared,
     structKey,
     pPlaced,

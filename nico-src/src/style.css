@@ -7558,3 +7558,39 @@ html body .tkp-row {
   .plan .op-l { flex-basis: 100%; }
 }
 .op-grid tr:last-child td, .op-list tr:last-child td { border-bottom: 1px solid #000; }
+
+/* 練習試合: ほかの回転でまだ試合中の人(にこ先生の要望 12/25)。名前の枠をオレンジで囲んで光らせ、「1回転目で試合中」と字でも出す(色だけに頼らない) */
+.member.is-else-live {
+  outline: 2px solid #ea580c;
+  outline-offset: -2px;
+  background: rgba(234, 88, 12, 0.14);
+  -webkit-animation: else-live 1.6s ease-in-out infinite;
+  animation: else-live 1.6s ease-in-out infinite;
+}
+@-webkit-keyframes else-live { 0%, 100% { background-color: rgba(234, 88, 12, 0.08); } 50% { background-color: rgba(234, 88, 12, 0.3); } }
+@keyframes else-live { 0%, 100% { background-color: rgba(234, 88, 12, 0.08); } 50% { background-color: rgba(234, 88, 12, 0.3); } }
+.else-live {
+  display: block;
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: -webkit-fit-content;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 18px;
+  background: #c2410c;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: normal;
+}
+.team.b .else-live { justify-self: end; margin-left: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .member.is-else-live { -webkit-animation: none; animation: none; background: rgba(234, 88, 12, 0.2); }
+}
+@media print {
+  .member.is-else-live { animation: none; outline: none; background: none; }
+  .else-live { display: none; }
+}

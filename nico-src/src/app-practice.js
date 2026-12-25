@@ -506,15 +506,18 @@
     const v = l.length === 2 ? Core.pairRank(e, l[0], l[1]) : null;
     return v == null ? "—" : lvTxt(v);
   };
+  /* ほかの回転(同じ日)でまだ試合中の人。pRoundHTML が回転ごとに入れる(にこ先生の要望 12/25) */
+  let liveElse = new Map();
   function memberHTML(e, SC, r, ri, mi, side, pos, id, cum) {
     const p = playerMap(e)[id],
       key = `${ri}:${mi}:${side}:${pos}`;
+    const busyAt = id && p && liveElse.get(id) && !Core.pOutcome(e, r.matches[mi]).winner ? liveElse.get(id) : "";
     if (!id || !p)
       return `<button type="button" class="empty-slot" data-action="pslot" data-r="${ri}" data-drop="pmember pbenchp" data-drop-id="${key}"><b>＋ 選手を入れる</b><small>ここをタップして選びます</small></button>`;
     const q = ui.q && App.qMatch(p);
-    return `<div class="member ${SC.cls(p.school)}" data-drag="pmember" data-drag-id="${key}" data-drag-label="${esc(p.name)}" data-drop="pmember pbenchp" data-drop-id="${key}" ${q ? `style="outline:2px solid var(--accent)"` : ""}>
+    return `<div class="member ${SC.cls(p.school)}${busyAt ? " is-else-live" : ""}" data-drag="pmember" data-drag-id="${key}" data-drag-label="${esc(p.name)}" data-drop="pmember pbenchp" data-drop-id="${key}" ${q ? `style="outline:2px solid var(--accent)"` : ""}>
     <button class="plink" data-action="pplayer" data-id="${id}">${rbp(p)}</button><span class="mem-btns"><button class="swap-btn" data-action="pick" data-kind="pmember" data-id="${key}" data-label="${esc(p.name)}" title="${esc(p.name)} を入れ替える" aria-label="${esc(p.name)} を入れ替える"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button><button class="mem-x" data-action="pout" data-r="${ri}" data-m="${mi}" data-s="${side}" data-p="${pos}" title="${esc(p.name)} だけ抜く">抜く</button></span>
-    <span class="pschool">${esc(p.school)}${m2(r, mi) ? "" : `<span class="rk"> · ランク${lvTxt(p.level)}</span>`} · ${cum[id] || 0}試合目</span></div>`;
+    <span class="pschool">${esc(p.school)}${m2(r, mi) ? "" : `<span class="rk"> · ランク${lvTxt(p.level)}</span>`} · ${cum[id] || 0}試合目</span>${busyAt ? `<span class="else-live">${esc(busyAt)}で試合中</span>` : ""}</div>`;
   }
   function teamHTML(e, SC, r, ri, mi, side, cum, win) {
     const m = r.matches[mi],
@@ -647,6 +650,7 @@
     const r = e.practice.rounds[ri],
       iss = Core.pIssues(e, ri),
       cum = cumAll[ri];
+    liveElse = Core.pLiveElsewhere(e, ri);
     const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length,
       dup = iss.dup.length,
       hasDup = r.matches.flatMap((_, i) => iss.per[i]).filter((n) => n.lv === "dup").length;

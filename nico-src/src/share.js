@@ -453,14 +453,17 @@
       multi = rs.some((r) => r.day !== (rs[0] && rs[0].day)),
       q = S.q.trim();
     /* 顧問・コーチの対戦カードと同じ形(ランク・試合数・抜くボタンは出さない) */
-    const team = (ids, s, win) =>
+    /* ほかの回転(同じ日)でまだ試合中の人(顧問・コーチの画面と同じしるし)。rounds が回転ごとに入れる */
+    let liveElse = new Map();
+    const team = (ids, s, win, open) =>
       `<div class="team ${s} ${ids.length === 2 ? "pair" : ""} ${win ? "win" : ""}" style="padding-left:6px">${(
         ids || []
       )
         .filter(Boolean)
         .map((id) => {
-          const p = pm[id];
-          return `<div class="member ${p ? SC.cls(p.school) : ""}"><span class="pname">${p ? `<button class="tks-nb" data-pq="${esc(p.name)}">${rbn(p)}</button>` : "?"}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`;
+          const p = pm[id],
+            at = open && p ? liveElse.get(id) : "";
+          return `<div class="member ${p ? SC.cls(p.school) : ""}${at ? " is-else-live" : ""}"><span class="pname">${p ? `<button class="tks-nb" data-pq="${esc(p.name)}">${rbn(p)}</button>` : "?"}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}${at ? `<span class="else-live">${esc(at)}で試合中</span>` : ""}</div>`;
         })
         .join("")}</div>`;
     /* 探す: 空白・全角半角・カタカナひらがなの違いは気にしない(「結城心春」でも「結城 心春」が出る) */
@@ -545,14 +548,15 @@
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
-      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${Core.ctCls(m.ct)} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a")}
+      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${Core.ctCls(m.ct)} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
-      ${team(m.b, "b", o.winner === "b")}${inputs}</div>`;
+      ${team(m.b, "b", o.winner === "b", !o.winner)}${inputs}</div>`;
     };
     const rounds = rs
       .map((r, ri) => {
         const no = rs.slice(0, ri + 1).filter((x) => x.day === r.day).length;
         const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
+        liveElse = Core.pLiveElsewhere(e, ri);
         const ms = r.matches.map((m, mi) => (hit(m) ? card(r, m, mi) : "")).join("");
         return ms
           ? `<section class="card"><div class="card-head"><div><h2>${multi ? `${r.day}日目 ` : ""}${no}回転目</h2><p class="faint">${r.matches.length}試合 · ${done}/${r.matches.length} 終了</p></div></div><div class="pgrid">${ms}</div></section>`
