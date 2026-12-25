@@ -2,6 +2,7 @@
 -- 2026-12-21 に本番から写した(pg_get_functiondef そのまま)。この17個は、ここがいちばん新しい。
 -- ほかの41個は supabase/*.sql・sql/*.sql のどれかと同じ。関数を変えたら、このファイルも同じに直す。
 -- coach_create・share_create は 12/21 に sql/hardening-1221.sql へ移った(そちらが新しい)。
+-- ref_score・tie_sub_result(2つ)は 12/25 に sql/cut-1225.sql で変えた(打ち切りを審判QRで外さない)。ここも同じに直してある。
 -- 確かめ方は check.mjs(このフォルダ)
 
 CREATE OR REPLACE FUNCTION public.coach_decide(p_event text, p_coach uuid, p_ok boolean)
@@ -235,6 +236,8 @@ CREATE OR REPLACE FUNCTION public.tie_sub_result(s jsonb, ng integer)
 AS $function$
 declare need int := case when ng = 3 then 2 else 1 end; ga int := 0; gb int := 0; x jsonb;
 begin
+  -- 打ち切り(本部が途中で止めた試合): 勝ちはどちらにも付けない(アプリの tieOf と同じ)
+  if coalesce(s->>'cut', 'false') not in ('false', '') then return jsonb_build_array(null, null); end if;
   if s->>'wo' = 'a' then return jsonb_build_array(0, need); end if;
   if s->>'wo' = 'b' then return jsonb_build_array(need, 0); end if;
   for x in select v from jsonb_array_elements(case when jsonb_typeof(s->'g') = 'array' then s->'g' else '[]'::jsonb end) with ordinality t(v, n) where n <= ng loop
@@ -257,6 +260,8 @@ declare need int := case when ng = 3 then 2 else 1 end; ga int := 0; gb int := 0
   a int; b int; hi int; lo int;
   cap int := case when nd then pts when pts = 21 then 30 when pts = 15 then 21 else 15 end;
 begin
+  -- 打ち切り(本部が途中で止めた試合): 勝ちはどちらにも付けない(アプリの tieOf と同じ)
+  if coalesce(s->>'cut', 'false') not in ('false', '') then return jsonb_build_array(null, null); end if;
   if s->>'wo' = 'a' then return jsonb_build_array(0, need); end if;
   if s->>'wo' = 'b' then return jsonb_build_array(need, 0); end if;
   for x in select v from jsonb_array_elements(case when jsonb_typeof(s->'g') = 'array' then s->'g' else '[]'::jsonb end) with ordinality t(v, n) where n <= ng order by n loop
@@ -531,7 +536,7 @@ begin
     else
       raise exception 'match not found';
     end if;
-    if cur ? 'wo' or cur ? 'win' then raise exception 'conflict'; end if;
+    if cur ? 'wo' or cur ? 'win' or coalesce(cur->>'cut', '') <> '' then raise exception 'conflict'; end if;
 
     flip := not (a collate "C" < b collate "C");
     tk := case when flip then b || '__' || a else a || '__' || b end;
@@ -540,7 +545,7 @@ begin
     while jsonb_array_length(subs) < n loop subs := subs || '[{}]'::jsonb; end loop;
     sub := subs->si;
     if jsonb_typeof(sub) <> 'object' then sub := '{}'::jsonb; end if;
-    if sub ? 'wo' then raise exception 'conflict'; end if;
+    if sub ? 'wo' or coalesce(sub->>'cut', 'false') not in ('false', '') then raise exception 'conflict'; end if;
     stored := coalesce((select jsonb_agg(case when flip then jsonb_build_array(v->1, v->0) else v end order by o)
                         from jsonb_array_elements(case when jsonb_typeof(sub->'g') = 'array' then sub->'g' else '[]'::jsonb end) with ordinality t(v, o)), '[]'::jsonb);
     if p_base is not null and stored <> p_base then raise exception 'conflict'; end if;
@@ -580,7 +585,7 @@ begin
     if p_a is null or p_b is null or p_a = p_b or not ids ? p_a or not ids ? p_b then raise exception 'match not found'; end if;
     cur := d #> array['bracket', 'results', mid];
     if cur is not null and (cur->>'a' is distinct from p_a or cur->>'b' is distinct from p_b) then cur := null; end if;
-    if cur ? 'wo' or cur ? 'win' then raise exception 'conflict'; end if;
+    if cur ? 'wo' or cur ? 'win' or coalesce(cur->>'cut', '') <> '' then raise exception 'conflict'; end if;
     if p_base is not null and coalesce(cur->'g', '[]'::jsonb) <> p_base then raise exception 'conflict'; end if;
     if jsonb_typeof(d #> '{bracket,results}') is distinct from 'object' then d := jsonb_set(d, '{bracket,results}', '{}'::jsonb); end if;
     d := jsonb_set(d, array['bracket', 'results', mid], jsonb_build_object('a', p_a, 'b', p_b, 'g', p_g));
@@ -589,7 +594,7 @@ begin
     if not (a < b) or not exists (select 1 from jsonb_array_elements(coalesce(d->'leagues', '[]'::jsonb)) l
                                    where l->'ids' ? a and l->'ids' ? b) then raise exception 'match not found'; end if;
     cur := d #> array['results', substr(p_key, 3)];
-    if cur ? 'wo' or cur ? 'win' then raise exception 'conflict'; end if;
+    if cur ? 'wo' or cur ? 'win' or coalesce(cur->>'cut', '') <> '' then raise exception 'conflict'; end if;
     if p_base is not null and coalesce(cur->'g', '[]'::jsonb) <> p_base then raise exception 'conflict'; end if;
     if jsonb_typeof(d->'results') is distinct from 'object' then d := jsonb_set(d, '{results}', '{}'::jsonb); end if;
     d := jsonb_set(d, array['results', substr(p_key, 3)], jsonb_build_object('g', p_g));
