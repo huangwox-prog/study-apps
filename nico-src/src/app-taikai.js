@@ -533,7 +533,9 @@
     const gamesCell = (e, o, g) => {
       const gs = (g || []).slice(0, e.games).filter((x) => x && (x[0] != null || x[1] != null));
       if (o.wo && !gs.length) return `<span class="rs-g">${o.ret ? "途中棄権" : "不戦"}</span>`;
-      if (gs.length) return gs.map(([x, y]) => `<span class="rs-g">${x ?? ""}-${y ?? ""}</span>`).join("") + (o.wo ? `<span class="rs-g">途中棄権</span>` : o.cut ? `<span class="rs-g">打ち切り</span>` : "");
+      /* 1ゲームずつ縦に「第1ゲーム 11 - 15」(練習試合の対戦結果と同じ形。しだ 12/26: 横に並ぶと見にくい) */
+      if (gs.length)
+        return `<span class="rs-gls">${gs.map(([x, y], i) => `<span class="rs-gl${e.games > 1 ? "" : " one"}">${e.games > 1 ? `<small>第${i + 1}ゲーム</small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`).join("")}${o.wo ? `<span class="rs-gx">途中棄権</span>` : o.cut ? `<span class="rs-gx">打ち切り</span>` : ""}</span>`;
       return o.winner ? `<span class="rs-g">勝敗のみ</span>` : `<span class="rs-yet">まだ</span>`;
     };
     const cnt = (o, side) => (o.winner ? (side ? o.gb : o.ga) ?? "" : "");
@@ -552,7 +554,7 @@
         return `<h3 class="tk-ph">${esc(e.cat || e.name)} <small>${e.mode === "league" ? "リーグ戦" : "トーナメント"}</small></h3>${plHTML}<table class="rs-table tkd"><colgroup><col class="c-no"><col class="c-kind"><col class="c-nm"><col class="c-c"><col class="c-gs"><col class="c-c"><col class="c-nm"></colgroup><thead><tr><th>試合</th><th>回戦</th><th>選手名(学校)</th><th colspan="3">結果</th><th>選手名(学校)</th></tr></thead><tbody>${tb}</tbody></table>`;
       })
       .join("");
-    return `<div class="pp tk-print tkd-print">${head(t, "大会の結果一覧(詳細)")}${body}<p class="rs-note">数字は取ったゲーム数(団体戦は勝った試合の数)、まん中は1ゲームずつの点数(左から見た点)。太字が勝ち。</p></div>`;
+    return `<div class="pp tk-print tkd-print">${head(t, "大会の結果一覧(詳細)")}${body}<p class="rs-note">数字は取ったゲーム数(団体戦は勝った試合の数)、まん中は1ゲームずつの点数(左から見た点、上から第1ゲーム)。太字が勝ち。</p></div>`;
   }
   App.tkDetailRows = detailRowsOf;
   /* 団体戦の1対戦の枠: 上に「第○試合 準決勝」、学校名と 3-0、下に中の試合(選手・取ったゲーム数・1ゲームずつの点数) */
