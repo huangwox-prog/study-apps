@@ -72,6 +72,36 @@ setTimeout(async () => {
     await w.Share.open ? 0 : 0;
     click(q('[data-sh="reload"]')); await sleep(300);
     ok(q(".sh-tabs .vn-tab.on") && q(".sh-tabs .vn-tab.on").dataset.vn === vB.id, "読み直しても選んだ会場のまま");
+    // 入れかけの点数があるときに切り替えると確かめる(しだ 12/26「確認を出そう」)
+    let asked = [], ans = false; w.confirm = (m) => { asked.push(m); return ans; };
+    const scoreBox = () => q(".pm-extra .score");
+    click(q('[data-sh="edit"]')); await sleep(30);
+    scoreBox().value = "21"; scoreBox().dispatchEvent(new w.Event("input", { bubbles: true })); await sleep(30);
+    const vnNow = () => (q(".sh-tabs .vn-tab.on") || { dataset: {} }).dataset.vn, dayNow = () => q(".sh-tabs .day-tab.on").dataset.d;
+    const keep = () => !!scoreBox() && scoreBox().value === "21";
+    const v0 = vnNow();
+    click(qa(".sh-tabs .vn-tab").find((t) => t.dataset.vn !== v0)); await sleep(50);
+    ok(asked.length === 1 && /記録していない点数があります。切り替えると/.test(asked[0]) && vnNow() === v0 && keep(), "会場のタブ: 確かめて、やめると同じ会場で点数もそのまま: " + asked[0]);
+    asked = []; click(qa(".sh-tabs .day-tab").find((t) => t.dataset.d === "2")); await sleep(50);
+    ok(asked.length === 1 && dayNow() === "1" && keep(), "日のタブ: やめると同じ日のまま");
+    asked = []; click(q('[data-sh="sview"][data-v="sheet"]')); await sleep(50);
+    ok(asked.length === 1 && /見かたを切り替えると/.test(asked[0]) && !q(".sh-sheet") && keep(), "見かた: やめると対戦・点数のまま");
+    asked = []; click(q('[data-sh="reload"]')); await sleep(300);
+    ok(asked.length === 1 && /読み込み直すと/.test(asked[0]) && keep(), "今すぐ読み込む: やめると点数はそのまま");
+    const sk2 = D.getElementById("sh-sk");
+    if (sk2) { asked = []; sk2.value = schs[0]; sk2.dispatchEvent(new w.Event("change", { bubbles: true })); await sleep(50);
+      ok(asked.length === 1 && D.getElementById("sh-sk").value === "" && keep(), "学校でしぼる: やめると選んだ学校も元どおり"); }
+    asked = []; click(q('[data-sh="leave"]')); await sleep(50);
+    ok(asked.length === 1 && /この画面を出ると/.test(asked[0]) && keep(), "コードを入れ直す: やめると画面に残る");
+    ans = true; asked = []; click(qa(".sh-tabs .day-tab").find((t) => t.dataset.d === "2")); await sleep(50);
+    ok(asked.length === 1 && dayNow() === "2" && !scoreBox(), "切り替えると答えると2日目へ(入れかけの点数は閉じる)");
+    asked = []; click(qa(".sh-tabs .day-tab").find((t) => t.dataset.d === "1")); await sleep(50);
+    ok(asked.length === 0 && dayNow() === "1", "入れかけの点数がなければ何も聞かない");
+    click(q('[data-sh="edit"]')); await sleep(30); asked = [];
+    click(q('[data-sh="sview"][data-v="sheet"]')); await sleep(50);
+    ok(asked.length === 0 && !!q(".sh-sheet"), "開いただけで何も打っていなければ聞かない");
+    click(q('[data-sh="sview"][data-v="list"]')); await sleep(30);
+    w.confirm = () => true;
     // 1日だけ・会場なしの練習試合はタブなし(今までどおり)
     data = Object.assign({}, data, { rounds: data.rounds.filter((r) => r.day === 2).map((r) => Object.assign({}, r, { day: 1, vn: undefined })), venues: [] });
     click(q('[data-sh="reload"]')); await sleep(300);

@@ -692,6 +692,10 @@
     const sks = document.getElementById("sh-sk");
     if (sks)
       sks.addEventListener("change", () => {
+        if (!okToDrop("しぼり方を変える", "しぼり方を変え")) {
+          sks.value = S.sk;
+          return;
+        }
         S.sk = sks.value;
         S.edit = null;
         draw();
@@ -1078,8 +1082,21 @@
       });
     });
   }
+  /* 開いている試合に、まだ記録していない点数があるか(記録済みの点数と比べる) */
+  function editDirty() {
+    if (!S.edit) return false;
+    const m = findMatch(S.edit.r, S.edit.m),
+      cur = (m && m.g) || [];
+    return S.edit.g.some((g, i) => (g[0] ?? null) !== ((cur[i] || [])[0] ?? null) || (g[1] ?? null) !== ((cur[i] || [])[1] ?? null));
+  }
+  /* 入れかけの点数があるのに画面を切り替える・出るときは確かめる(しだ 12/26「確認を出そう」) */
+  function okToDrop(verb, stem) {
+    if (!editDirty()) return true;
+    return confirm(`記録していない点数があります。${verb}と、入れかけの点数は消えます。${stem}ますか？`);
+  }
   async function act(k, b) {
     if (S.coach && /^(view|pick-|add-)/.test(k)) return coachAct(k, b);
+    if ((k === "home" || k === "leave") && !okToDrop("この画面を出る", "この画面を出")) return;
     if (k === "live") return saveLive(b);
     if (k === "home") {
       /* はじめの画面(ログインしていればいつもの画面、していなければログインの画面)へ */
@@ -1112,14 +1129,19 @@
       } else location.href = location.pathname;
       return;
     }
-    if (k === "reload") return load(S.code);
+    if (k === "reload") {
+      if (!okToDrop("読み込み直す", "読み込み直し")) return;
+      return load(S.code);
+    }
     if (k === "sview") {
+      if (!okToDrop("見かたを切り替える", "見かたを切り替え")) return;
       S.sview = b.dataset.v === "sheet" || b.dataset.v === "win" ? b.dataset.v : "list";
       S.edit = null;
       return draw();
     }
     if (k === "pdf") return printSheet(ev());
     if (k === "sday" || k === "svn") {
+      if (!okToDrop("切り替える", "切り替え")) return;
       S.sday = Number(b.dataset.d) || 1;
       S.svn = k === "svn" ? b.dataset.vn || "" : ""; // 日を選んだら、その日の会場は自動(学校でしぼっていれば、その学校の会場)
       S.spick = true;
@@ -1167,14 +1189,7 @@
       return;
     }
     if (k === "cancel") {
-      if (S.edit && !S.conflict) {
-        const m = findMatch(S.edit.r, S.edit.m),
-          cur = (m && m.g) || [],
-          dirty = S.edit.g.some(
-            (g, i) => (g[0] ?? null) !== ((cur[i] || [])[0] ?? null) || (g[1] ?? null) !== ((cur[i] || [])[1] ?? null)
-          );
-        if (dirty && !confirm("記録していない点数があります。閉じると消えます。閉じますか？")) return;
-      }
+      if (S.edit && !S.conflict && editDirty() && !confirm("記録していない点数があります。閉じると消えます。閉じますか？")) return;
       S.edit = null;
       S.conflict = null;
       draw();
