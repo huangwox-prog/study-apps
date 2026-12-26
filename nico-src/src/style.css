@@ -8105,3 +8105,8 @@ html body .tkp-row {
 .rs-table .rs-gl b:last-of-type { text-align: left; }
 .rs-table .rs-gl i { font-style: normal; color: #666; text-align: center; }
 .rs-table .rs-gx { font-size: 7.5pt; color: #333; }
+/* 練習試合の試合カードは点数の欄がいつも出ていて幅をとるので、2列にするのは 1680px から(前は 1240px)。
+   1240〜1679px(ノートパソコン・iPad Pro 横など)で2列にすると、名前が「結…」のように切れていた(12/26 バグ取り) */
+@media (min-width: 1240px) and (max-width: 1679px) {
+  .pgrid { grid-template-columns: 1fr; }
+}
