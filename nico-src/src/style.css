@@ -7964,3 +7964,89 @@ html body .tkp-row {
     font-size: 0.72rem;
   }
 }
+
+/* ===== 練習試合の試合カードを大会運営(リーグ戦・トーナメント)の試合カードと同じ見た目に(12/26 しだ) =====
+   左右に名前と学校・真ん中に大きなゲーム数と点数の欄。中身(⇄・抜く・ペアで抜く・消す・ランク・注意・学校の色・試合中の印)は前のまま */
+.pmatch.pm-lk {
+  grid-template-columns: minmax(3.4em, max-content) minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px 14px;
+  padding: 12px 14px;
+}
+.pm-lk > .pm-num { align-self: center; }
+.pm-lk .team,
+.pm-lk .team.pair {
+  border: 0;
+  background: transparent;
+  padding: 2px 0 2px 22px;
+  gap: 4px;
+  align-self: center;
+}
+.pm-lk .team.b,
+.pm-lk .team.b.pair { padding: 2px 22px 2px 0; }
+.pm-lk .team-grip { width: 18px; border-radius: 18px; }
+/* 名前: 大会運営と同じ太字。学校の色は名前の横の細い線で */
+.pm-lk .member {
+  padding: 2px 6px 2px 9px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.pm-lk .member[class*="lg-"] { box-shadow: inset 3px 0 0 var(--lg); }
+.pm-lk .team.b .member { padding: 2px 9px 2px 6px; }
+.pm-lk .team.b .member[class*="lg-"] { box-shadow: inset -3px 0 0 var(--lg); }
+.pm-lk .member .plink { font-size: 1rem; font-weight: 700; color: var(--text); line-height: 1.3; }
+.pm-lk .member .pschool { font-size: 0.72rem; color: var(--text-tertiary); }
+.pm-lk .team.win .member .plink { color: var(--success); }
+.pm-lk .team > .faint { font-size: 0.7rem; padding: 0 6px 0 9px; }
+.pm-lk .team.b > .faint { padding: 0 9px 0 6px; }
+.pm-lk .team > .mem-x[data-action="pout-team"] { align-self: flex-start; padding: 2px 9px; font-size: 0.78rem; }
+.pm-lk .team.b > .mem-x[data-action="pout-team"] { align-self: flex-end; }
+/* 勝った側の印(大会運営の「○ 勝ち」と同じ色。押すボタンではない) */
+.pm-win {
+  align-self: flex-start;
+  margin: 2px 0 0 9px;
+  padding: 4px 12px;
+  border-radius: 18px;
+  background: var(--success);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.pm-lk .team.b .pm-win { align-self: flex-end; margin: 2px 9px 0 0; }
+/* 真ん中: 審判用紙・ゲーム数・各ゲームの点数の欄 */
+.pm-lk > .pm-mid {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+.pm-lk > .pm-mid .m-ss { margin-bottom: 4px; }
+.pm-lk.is-done .m-tally b.lead { color: var(--success, #1f7a4d); }
+.pm-lk > .pm-notes {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+@media (max-width: 1279px) {
+  .pm-lk .member .plink { font-size: 0.98rem; }
+}
+/* スマホ: 番号とコートを上の1行に、その下に 左 / 点数 / 右 を縦に */
+@media (max-width: 640px) {
+  .pmatch.pm-lk { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .pm-lk > .pm-num { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+  .pm-lk .team.b,
+  .pm-lk .team.b.pair { padding: 2px 0 2px 22px; align-items: stretch; text-align: left; }
+  .pm-lk .team.b .team-grip { left: 0; right: auto; }
+  .pm-lk .team.b .member { padding: 2px 6px 2px 9px; }
+  .pm-lk .team.b .member[class*="lg-"] { box-shadow: inset 3px 0 0 var(--lg); }
+  .pm-lk .team.b > .faint { padding: 0 6px 0 9px; }
+  .pm-lk .team.b > .mem-x[data-action="pout-team"],
+  .pm-lk .team.b .pm-win { align-self: flex-start; }
+  .pm-lk .team.b .pm-win { margin: 2px 0 0 9px; }
+  .pm-lk > .pm-mid { border-top: 1px dashed var(--hairline); border-bottom: 1px dashed var(--hairline); padding: 8px 0; }
+}
+@media print {
+  .pm-lk .m-ss { display: none; }
+}
