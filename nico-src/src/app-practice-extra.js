@@ -77,11 +77,36 @@
   };
   const cloudOn = () => !!(window.Cloud && window.Cloud.user);
   /* 対戦の画面のいちばん上に出すボタンと、「届いた点数」の一覧 */
+  /* 試合中のまま残っている試合(しだ 12/26「試合中の止まった試合の一覧が見れるように」)。
+     前の回転・前の日で「試合中」(試合開始を押した・点数が途中まで入った)のまま、勝ち負けがついていない試合。
+     いちばん後の日の、その会場の最後の回転(いま進んでいる回転)は数えない。見るだけで、データは変えない */
+  App.pStuck = (e) => {
+    const rs = e.practice.rounds,
+      last = rs.reduce((n, r) => Math.max(n, r.day || 1), 1),
+      endOf = new Map();
+    rs.forEach((r, ri) => endOf.set(`${r.day || 1}|${Core.vnOf(e, r) || ""}`, ri));
+    const out = [];
+    rs.forEach((r, ri) => {
+      if ((r.day || 1) === last && endOf.get(`${r.day || 1}|${Core.vnOf(e, r) || ""}`) === ri) return;
+      (r.matches || []).forEach((m, mi) => {
+        const o = Core.pOutcome(e, m);
+        if (App.P.isLive(o, m)) out.push({ r, ri, m, mi });
+      });
+    });
+    return out;
+  };
+  const stuckHTML = (e, L) =>
+    `<div class="inlog stuck-list"><div class="row" style="justify-content:space-between"><b>試合中のまま残っている試合</b><button class="btn btn-ghost btn-sm" data-action="pstuck-open">閉じる</button></div><p class="faint" style="margin:0">前の回転・前の日で「試合中」のまま、勝ち負けがついていない試合です。勝ち負けがつくまで成績には数えません。点数を入れるか、「試合中」を押して取り消すと、ここから消えます。</p><ul>${L.map(
+      (x) =>
+        `<li><span class="inlog-t">${esc(x.m.ct || "−")}</span><span class="inlog-m"><span class="faint">${esc(Core.roundTitle(e, x.ri))} ${x.mi + 1}番</span><span>${esc(names(e, x.m.a))} 対 ${esc(names(e, x.m.b))}</span><b>${ptsText(e, x.m) ? `途中 ${esc(ptsText(e, x.m))}` : "「試合開始」を押したまま"}</b></span><button class="btn btn-ghost btn-sm" data-action="pjump" data-m="${esc(x.m.id)}">表で見る</button></li>`
+    ).join("")}</ul></div>`;
   App.pToolsHTML = (e) => {
     if (!e || e.mode !== "practice" || !e.practice.rounds.length) return "";
     const n = cloudOn() ? logRead(e.id).filter((x) => !x.seen).length : 0;
-    if (!cloudOn()) return "";
-    const btns = `<div class="row p-tools"><button class="btn btn-secondary btn-sm" data-action="pinlog-open" aria-expanded="${!!ui.pInlog}">届いた点数${n ? ` <span class="inlog-n">${n}</span>` : ""}</button></div>`;
+    const st = App.pStuck(e);
+    if (!cloudOn() && !st.length) return "";
+    const stBtn = st.length ? `<button class="btn btn-secondary btn-sm" data-action="pstuck-open" aria-expanded="${!!ui.pStuck}">試合中のまま <span class="inlog-n">${st.length}</span></button>` : "";
+    const btns = `<div class="row p-tools">${cloudOn() ? `<button class="btn btn-secondary btn-sm" data-action="pinlog-open" aria-expanded="${!!ui.pInlog}">届いた点数${n ? ` <span class="inlog-n">${n}</span>` : ""}</button>` : ""}${stBtn}</div>${ui.pStuck && st.length ? stuckHTML(e, st) : ""}`;
     if (!ui.pInlog || !cloudOn()) return btns;
     const L = logRead(e.id);
     const rows = L.length
@@ -98,6 +123,10 @@
     App.render();
     // 開いたときは新しい印を付けたまま見せて、次に開くときには既読
     if (ui.pInlog && e) logWrite(e.id, logRead(e.id).map((x) => Object.assign(x, { seen: true })));
+  };
+  A["pstuck-open"] = () => {
+    ui.pStuck = !ui.pStuck;
+    App.render();
   };
   A["pinlog-clear"] = () => {
     const e = ev();
