@@ -8002,9 +8002,10 @@ html body .tkp-row {
   border-radius: 10px;
   box-shadow: none;
 }
-.pm-lk .member[class*="lg-"] { box-shadow: inset 3px 0 0 var(--lg); }
+/* 学校の色: まっすぐな縦棒1本(角の丸みで曲がらないように、線の側は角を丸めない) */
+.pm-lk .member[class*="lg-"] { box-shadow: none; border-left: 4px solid var(--lg); border-radius: 0 10px 10px 0; padding-left: 6px; }
 .pm-lk .team.b .member { padding: 2px 9px 2px 6px; }
-.pm-lk .team.b .member[class*="lg-"] { box-shadow: inset -3px 0 0 var(--lg); }
+.pm-lk .team.b .member[class*="lg-"] { box-shadow: none; border-left: 0; border-right: 4px solid var(--lg); border-radius: 10px 0 0 10px; padding-left: 6px; padding-right: 6px; }
 .pm-lk .member .plink { font-size: 1rem; font-weight: 700; color: var(--text); line-height: 1.3; }
 .pm-lk .member .pschool { font-size: 0.72rem; color: var(--text-tertiary); }
 .pm-lk .team.win .member .plink { color: var(--success); }
@@ -8053,7 +8054,7 @@ html body .tkp-row {
   .pm-lk .team.b.pair { padding: 2px 0 2px 22px; align-items: stretch; text-align: left; }
   .pm-lk .team.b .team-grip { left: 0; right: auto; }
   .pm-lk .team.b .member { padding: 2px 6px 2px 9px; grid-template-columns: minmax(0, 1fr) auto; }
-  .pm-lk .team.b .member[class*="lg-"] { box-shadow: inset 3px 0 0 var(--lg); }
+  .pm-lk .team.b .member[class*="lg-"] { box-shadow: none; border-right: 0; border-left: 4px solid var(--lg); border-radius: 0 10px 10px 0; padding-left: 6px; padding-right: 6px; }
   .pm-lk .team.b .member .plink { text-align: left; }
   .pm-lk .team.b .member .mem-btns { order: 0; flex-direction: row; grid-column: 2; grid-row: 2; }
   .pm-lk .team.b .member .pschool { grid-column: 1; grid-row: 2; text-align: left; }
