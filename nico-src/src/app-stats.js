@@ -358,10 +358,10 @@
      その日に勝敗のついた試合がない日は点を打たず、前後の点は点線でつなぐ。ランクは出さない */
   function trendSVG(pts, big) {
     const n = pts.length,
-      W = big ? Math.max(300, 90 * n) : Math.max(220, 64 * n),
-      H = big ? 150 : 104,
-      L = big ? 34 : 14,
-      R = 14,
+      W = big ? Math.max(300, 90 * n) : Math.max(300, 80 * n),
+      H = big ? 150 : 100,
+      L = big ? 40 : 22,
+      R = 22,
       T = 20,
       B = 22,
       x = (i) => (n === 1 ? (L + W - R) / 2 : L + ((W - L - R) * i) / (n - 1)),
