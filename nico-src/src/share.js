@@ -69,6 +69,7 @@
     sday: 0, // 日・会場のタブ(顧問・コーチの「対戦」と同じ2段)。0 はまだ選んでいない(今日か、いちばん後の日)
     svn: "", // その日の会場(会場を分けた日だけ)
     spick: false, // 日のタブを自分で押したか(押していなければ、今日・いちばん後の日に自動で合わせる)
+    sround: "", // 回転のタブ。"" はまだ選んでいない(いまの回転に自動で合わせる)。"all" は全部の回転
     edit: null, // { r, m, g:[[x,y],...] }
     ask: false, // 「よろしいですか？」を出している
     timer: null,
@@ -243,6 +244,7 @@
         S.sday = 0;
         S.svn = "";
         S.spick = false;
+        S.sround = "";
       }
       S.data = data;
       S.loadedKey = key;
@@ -735,9 +737,43 @@
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b", !o.winner)}${inputs}</div>`;
     };
-    const rounds = rs
+    /* 回転のタブ(しだ 12/27: 7・8回転目まで進むと縦に長くなって迷う)。
+       開いたときは「いまの回転」(点数・試合中・勝ちが入っているいちばん後の回転。そこが全部終わっていれば次の回転)。
+       自分で押したらその回転のまま。名前で探しているときは全部の回転から出す */
+    const tabRis = rs.map((r, ri) => ri).filter((ri) => inTab(rs[ri]));
+    const busyM = (m) => {
+      const o = Core.pOutcome(e, m);
+      return !!o.winner || !!o.started || liveOf(o, m);
+    };
+    const curRi = (() => {
+      const act = tabRis.filter((ri) => rs[ri].matches.some(busyM)).pop();
+      if (act == null) return tabRis[0];
+      const after = tabRis.filter((ri) => ri > act);
+      return rs[act].matches.every((m) => Core.pOutcome(e, m).winner) && after.length ? after[0] : act;
+    })();
+    const rOn = tabRis.length >= 2 && !(S.sview === "sheet" || S.sview === "win") || (S.coach && tabRis.length >= 2);
+    const rSel = !rOn || q ? "all" : S.sround === "all" ? "all" : tabRis.some((ri) => rs[ri].id === S.sround) ? S.sround : curRi != null ? rs[curRi].id : "all";
+    const inRound = (r) => rSel === "all" || r.id === rSel;
+    const rTabs = rOn
+      ? `<div class="sh-rtabs-wrap">${q ? `<p class="sh-rnote faint">名前で探している間は、全部の回転から出します</p>` : ""}<div class="day-tabs sh-rtabs" role="tablist" aria-label="回転の切り替え">${tabRis
+          .map((ri) => {
+            const r = rs[ri],
+              n = r.matches.length,
+              dn = r.matches.filter((m) => Core.pOutcome(e, m).winner).length,
+              on = rSel === r.id,
+              now = ri === curRi;
+            return `<span class="day-wrap"><button role="tab" aria-selected="${on}" class="day-tab ${on ? "on" : ""} ${now ? "is-now" : ""}" data-sh="sround" data-r="${esc(r.id)}">${Core.roundNo(e, ri)}回転目<small>${now ? "いま · " : ""}${dn}/${n}終了</small></button></span>`;
+          })
+          .join("")}<span class="day-wrap"><button role="tab" aria-selected="${rSel === "all"}" class="day-tab ${rSel === "all" ? "on" : ""}" data-sh="sround" data-r="all">全部<small>${tabRis.length}回転</small></button></span></div></div>`
+      : "";
+    /* 切り替えのバー(しだ 12/27): 日・会場と回転のタブを、画面のいちばん上(ナビのすぐ下)に。スクロールしても残る */
+    const barHTML = (() => {
+      const dt = sh && !(S.sview === "win" && !S.coach) ? sTabsHTML(e, sh) : "";
+      return dt || rTabs ? `<div class="sh-bar">${dt}${rTabs}</div>` : "";
+    })();
+    const rounds0 = rs
       .map((r, ri) => {
-        if (!inTab(r)) return "";
+        if (!inTab(r) || !inRound(r)) return "";
         const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
         liveElse = Core.pLiveElsewhere(e, ri);
         const ms = r.matches.map((m, mi) => (hit(m) ? card(r, m, mi) : "")).join("");
@@ -746,6 +782,8 @@
           : "";
       })
       .join("");
+    // 選んだ回転に(学校でしぼったら)試合がないとき
+    const rounds = rounds0 || (rOn && rSel !== "all" && tabRis.some((ri) => rs[ri].matches.some(hit)) ? `<section class="card"><p class="sh-none">${esc(ttl(rs.findIndex((r) => r.id === rSel)))}には${skOn ? `${esc(S.sk)}の` : ""}試合はありません。ほかの回転のタブを押してください。</p></section>` : "");
     /* 名前・学校でしぼったとき、いまのタブにはなくても、ほかの日・会場にある試合へ行けるように */
     const elseHint = () => {
       if (!sh || !(q || skOn)) return "";
@@ -766,7 +804,7 @@
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
     root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach || S.seen ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
-      <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
+      <main class="page sh-page"><div id="sh-barbox" style="display:contents">${S.coach && S.view === "stats" ? "" : barHTML}</div><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点${e.noDeuce ? "(延長なし)" : ""}・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
@@ -777,7 +815,7 @@
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
       ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`}
       <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
-      <div id="sh-rounds" style="display:contents">${sh && !(S.sview === "win" && !S.coach) ? sTabsHTML(e, sh) : ""}${
+      <div id="sh-rounds" style="display:contents">${
         S.sview === "win" && !S.coach
           ? window.App && App.studentWinHTML
             ? App.studentWinHTML(e)
@@ -819,6 +857,12 @@
       const nb = tmp.querySelector("#sh-rounds");
       if (!nb) return;
       box.innerHTML = nb.innerHTML;
+      const bb = document.getElementById("sh-barbox"),
+        nbb = tmp.querySelector("#sh-barbox");
+      if (bb && nbb) {
+        bb.innerHTML = nbb.innerHTML;
+        bind(bb);
+      }
       bind(box);
     };
     qi.addEventListener("input", (ev) => {
@@ -1076,7 +1120,33 @@
       return load(S.code, true);
     }
   }
+  /* 切り替えのバーを、上の帯(ナビ)のすぐ下に貼りつける。バーがあるときは「探す」の欄は貼りつけない(上が埋まらないように) */
+  function pinBar() {
+    const bar = document.querySelector(".sh-bar");
+    if (!bar) return;
+    const nav = document.querySelector(".nav"),
+      sr = document.querySelector(".sh-search");
+    if (sr) sr.style.position = "static";
+    bar.style.top = (nav && getComputedStyle(nav).position === "sticky" ? nav.offsetHeight : 0) + "px";
+    // 選んでいるタブが横に隠れていたら、見えるところへ
+    bar.querySelectorAll(".day-tabs").forEach((row) => {
+      const on = row.querySelector(".day-tab.on");
+      if (on && row.scrollWidth > row.clientWidth) {
+        const a = on.getBoundingClientRect(),
+          b = row.getBoundingClientRect();
+        row.scrollLeft = Math.max(0, row.scrollLeft + a.left - b.left - (b.width - a.width) / 2);
+      }
+    });
+  }
+  /* タブを押したあと: 選んだ日・回転の試合の始まりを、バーのすぐ下に出す */
+  function toBarTop() {
+    const bar = document.querySelector(".sh-bar"),
+      first = document.querySelector("#sh-rounds > *");
+    if (!bar || !first) return;
+    window.scrollBy(0, first.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 10);
+  }
   function bind(root) {
+    pinBar();
     // 練習試合: 名前を押すと、その人で探したとき(次の試合・その人の試合と点数)と同じ画面。もう一度押すと全部に戻る
     // 「結果の表」「勝率」の名前も同じ(勝率の表からは、試合が並ぶ「対戦・点数」へ動く)
     if (!S.coach)
@@ -1241,6 +1311,7 @@
         S.sday = 0;
         S.svn = "";
         S.spick = false;
+        S.sround = "";
         S.err = "";
         try {
           sessionStorage.removeItem("sumatch-code");
@@ -1266,18 +1337,18 @@
       S.sday = Number(b.dataset.d) || 1;
       S.svn = k === "svn" ? b.dataset.vn || "" : ""; // 日を選んだら、その日の会場は自動(学校でしぼっていれば、その学校の会場)
       S.spick = true;
+      S.sround = ""; // 日・会場を変えたら、回転はその日のいまの回転に
       S.edit = null;
       draw();
-      // タブが上に隠れていたら(パソコンでは「探す」の欄が上に貼りつくので、その下まで)、見えるところへ
-      const t = document.querySelector(".sh-tabs");
-      if (t) {
-        const sr = document.querySelector(".sh-search"),
-          nav = document.querySelector(".nav"),
-          stuck = sr && getComputedStyle(sr).position === "sticky",
-          cover = Math.max(nav ? nav.getBoundingClientRect().bottom : 0, stuck ? sr.getBoundingClientRect().bottom : 0),
-          top = t.getBoundingClientRect().top;
-        if (top < cover + 4) window.scrollBy(0, top - cover - 8);
-      }
+      toBarTop();
+      return;
+    }
+    if (k === "sround") {
+      if (!okToDrop("切り替える", "切り替え")) return;
+      S.sround = b.dataset.r || "";
+      S.edit = null;
+      draw();
+      toBarTop();
       return;
     }
     if (k === "edit") {
@@ -1494,7 +1565,7 @@
       S.view = "list";
       S.pick = null;
       S.seen = { owner, event };
-      Object.assign(S, { data: null, code: "", err: "", busy: false, q: "", tkQ: "", tkCat: null, sk: "", sview: "list", sday: 0, svn: "", spick: false, edit: null, ask: false, drafts: {}, conflict: null, sendErr: "", flash: null, meFor: null, loadedKey: "" });
+      Object.assign(S, { data: null, code: "", err: "", busy: false, q: "", tkQ: "", tkCat: null, sk: "", sview: "list", sday: 0, svn: "", spick: false, sround: "", edit: null, ask: false, drafts: {}, conflict: null, sendErr: "", flash: null, meFor: null, loadedKey: "" });
       if (!document.getElementById("sh-css")) {
         const st = document.createElement("style");
         st.id = "sh-css";
