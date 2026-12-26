@@ -11,7 +11,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.evaluate(() => { App.ui.tab = "pstats"; App.ui.pView = "sheet"; App.render(); }); await p.waitForTimeout(200);
     // 1. タブ: 4つ。ダブルス(ペア)はペアの表だけ、ダブルス(個人)は個人の表だけ
     const tabs = await p.evaluate(() => [...document.querySelectorAll('.view-switch [data-action="pview"]')].map((b) => b.innerText.replace(/\s+/g, "")).join("/"));
-    ok(tabs === "対戦結果/シングルスの勝率/ダブルス(ペア)/ダブルス(個人)/日ごとの勝率", `${w}: タブ ${tabs}`);
+    ok(tabs === "対戦結果/シングルスの勝率/ダブルス(ペア)/ダブルス(個人)/勝率グラフ", `${w}: タブ ${tabs}`);
     const tb = await p.evaluate(() => { const r = [...document.querySelectorAll('.view-switch [data-action="pview"]')].map((b) => b.getBoundingClientRect()); const s = document.querySelector(".view-switch").getBoundingClientRect(); return { top: Math.max(...r.map((x) => x.top)) - Math.min(...r.map((x) => x.top)), right: Math.max(...r.map((x) => x.right)) - Math.min(s.right, innerWidth) }; });
     ok(tb.top < 2 && tb.right <= 1, `${w}: タブは1列で、はみ出さない(${JSON.stringify(tb)})`);
     await p.click('[data-action="pview"][data-view="doubles"]'); await p.waitForSelector(".wr-table");

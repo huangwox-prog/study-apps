@@ -639,7 +639,7 @@
         ["singles", "シングルス<wbr>の勝率"],
         ["doubles", "ダブルス<wbr>(ペア)"],
         ["dindiv", "ダブルス<wbr>(個人)"],
-        ["trend", "日ごとの<wbr>勝率"],
+        ["trend", "勝率<wbr>グラフ"],
       ];
     if (ui.pView === "players") ui.pView = "sheet";
     if (!views.some(([k]) => k === ui.pView)) ui.pView = "sheet";

@@ -14,7 +14,7 @@ setTimeout(() => {
     ok(st.days.length >= 2, "見本は日が2つ以上 " + st.days.join(","));
     App.ui.tab = "pstats"; App.ui.pView = "sheet"; App.render();
     const tabs = [...w.document.querySelectorAll('.view-switch [data-action="pview"]')].map((b) => b.textContent);
-    ok(tabs.join("/") === "対戦結果/シングルスの勝率/ダブルス(ペア)/ダブルス(個人)/日ごとの勝率", "タブ " + tabs.join("/"));
+    ok(tabs.join("/") === "対戦結果/シングルスの勝率/ダブルス(ペア)/ダブルス(個人)/勝率グラフ", "タブ " + tabs.join("/"));
     w.document.querySelector('[data-action="pview"][data-view="trend"]').click();
     const body = w.document.querySelector("#pstats-body");
     ok(body.querySelector("h2").textContent === "日ごとの勝率", "見出し");
