@@ -722,6 +722,7 @@
         ? `<div class="pm-extra confirm" style="grid-column:1/-1"><b>${mi + 1}番の試合を消します。</b>${o.started || m.win ? "入れた点数も消えます。" : ""}入っていた人は「休み」になります。<button class="btn btn-del btn-sm" data-action="pmdel-yes" ${cur}>消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
         : "";
     /* 点数の欄は大会運営(リーグ戦・トーナメント)の試合カードと同じ形で、いつも出しておく(12/26 しだ)。
+       カードの「審判用紙を印刷」は練習試合ではいらない(しだ)。回転ごとの「審判用紙」ボタンは今までどおり。
        入れたときの動き(App.scoreCommit・保存する形 m.g)は前の「点数を入れる」を押して出していた欄と同じ */
     const inputs = Array.from({ length: e.games }, (_, g) => {
       const [x, y] = m.g[g] || [null, null],
@@ -730,7 +731,7 @@
     }).join("");
     const live = isLive(o, m);
     return `<div class="pmatch pm-lk ${o.winner ? "is-done" : live ? "is-live" : ""} ${open ? "is-open" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in${Core.ctCls(m.ct)} ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${live ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${live}" title="${live ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${live ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${mi + 1}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
-    <div class="pm-mid m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="m:${m.id}">審判用紙を印刷</button>${pTallyHTML(e, o)}${inputs}</div>
+    <div class="pm-mid m-scores">${pTallyHTML(e, o)}${inputs}</div>
     ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes || gapNote ? `<div class="pm-extra pm-notes">${gapNote}${notes}</div>` : ""}${delAsk}</div>`;
   }
   function benchHTML(e, SC, r, ri, iss) {

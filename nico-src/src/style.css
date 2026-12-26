@@ -8033,7 +8033,8 @@ html body .tkp-row {
   background: transparent;
   cursor: default;
 }
-.pm-lk > .pm-mid .m-ss { margin-bottom: 4px; }
+.pm-lk > .pm-mid { align-self: center; gap: 5px; }
+.pm-lk > .pm-mid .m-tally { margin-bottom: 2px; }
 .pm-lk.is-done .m-tally b.lead { color: var(--success, #1f7a4d); }
 .pm-lk > .pm-notes {
   grid-column: 2 / -1;
@@ -8062,9 +8063,6 @@ html body .tkp-row {
   .pm-lk .team.b .pm-win { margin: 2px 0 0 9px; }
   .pm-lk > .pm-mid { border-top: 1px dashed var(--hairline); border-bottom: 1px dashed var(--hairline); padding: 8px 0; }
 }
-@media print {
-  .pm-lk .m-ss { display: none; }
-}
 /* しだ 12/26 2回目: 1つおきの色(紫っぽい・緑っぽい)をもっと薄く。枠の色も弱める */
 .pgrid > .pmatch.pm-lk:nth-child(odd) { background: color-mix(in srgb, #3046e8 2%, var(--surface-strong)) !important; }
 .pgrid > .pmatch.pm-lk:nth-child(even) { background: color-mix(in srgb, #0f9d78 2.5%, var(--surface-strong)) !important; }
@@ -8081,7 +8079,6 @@ html body .tkp-row {
   .pm-lk .pm-del { min-height: 36px; padding: 6px 14px; }
   .pm-lk .court-in { min-height: 38px; }
   .pm-lk .score { min-height: 40px; }
-  .pm-lk .m-ss { min-height: 36px; }
 }
 /* iPad 縦など(641〜1000px): 番号・コート・試合開始・消すをカードの上の1行にして、左右の選手の幅を広くとる
    (左の列のままだと選手の欄が細く、「12試合目」や「試合中」の印が折れていた) */
