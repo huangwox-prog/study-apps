@@ -52,9 +52,8 @@
     ${makeGrid}
     ${welcomeHTML()}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button><button class="link-btn" data-action="sample-taikai" data-blank="1">同じ大会・結果なし(点数を自分で入れて試す)</button></div></div>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${seenHTML()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
-    ${seenHTML()}
     ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
   }
@@ -76,7 +75,19 @@
     if (ui.view === "home") render();
   }
   const seenKey = (x) => x.owner + "|" + x.event;
-  const seenFind = (b) => (SEEN.list || []).find((x) => x.owner === b.dataset.owner && x.event === b.dataset.ev);
+  /* 念のため: 自分の試合・共同開催で入っている試合(同じ主催)は出さない(「続きから」と二重にならないように。サーバーでも外している) */
+  const seenItems = () =>
+    (SEEN.list || []).filter((x) => {
+      const me = window.Cloud && window.Cloud.user && window.Cloud.user.id;
+      if (me && x.owner === me) return false;
+      if (!events[x.event]) return true;
+      return Store.foreign(x.event) && Store.owner.get(x.event) !== x.owner;
+    });
+  const seenFind = (b) => seenItems().find((x) => x.owner === b.dataset.owner && x.event === b.dataset.ev);
+  /* 「一覧から外す」の確かめを閉じる(ほかの画面へ動いたとき・削除や抜けるの確かめを開いたとき) */
+  App.seenReset = () => {
+    SEEN.confirm = null;
+  };
   function seenCardHTML(x) {
     const tk = x.kind === "taikai",
       nm = String(x.name || "").trim() || (tk ? "大会" : "練習試合"),
@@ -90,11 +101,12 @@
   function seenHTML() {
     if (!seenOn()) return "";
     // はじめの画面に来たとき(前に描いたのが別の画面のとき)だけ読み直す。histKey は描いたあとで "home" になる
+    if (histKey !== "home") SEEN.confirm = null; // ほかの画面から来たときは、外す確かめを閉じておく
     if (!SEEN.loading && (SEEN.list === null || histKey !== "home")) {
       SEEN.loading = true; // 続けて描いても1回だけ読む
       setTimeout(seenLoad, 0);
     }
-    const l = SEEN.list || [];
+    const l = seenItems();
     if (!l.length) return "";
     return `<section class="stack seen-list"><h3>選手コードで見た試合</h3><div class="event-grid">${l.map(seenCardHTML).join("")}</div></section>`;
   }
@@ -102,12 +114,14 @@
     const x = seenFind(b);
     if (!x || !seenOn()) return;
     SEEN.confirm = null;
-    if (typeof x.code === "string" && /^[0-9]{8}$/.test(x.code)) window.Share.open(x.code);
+    // コードが使えればいつもどおり。押すまでに切れていたら、見るだけで開く({ owner, event } を渡す)
+    if (typeof x.code === "string" && /^[0-9]{8}$/.test(x.code)) window.Share.open(x.code, null, { owner: x.owner, event: x.event });
     else window.Share.openSeen(x.owner, x.event);
   };
   App.A["seen-del"] = (b) => {
     const x = seenFind(b);
     SEEN.confirm = x ? seenKey(x) : null;
+    if (x) Object.assign(ui, { confirmDel: null, tkDelHome: null }); // 削除・抜けるの確かめと同時に開かない
     render();
   };
   App.A["seen-del-no"] = () => {

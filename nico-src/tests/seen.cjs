@@ -1,5 +1,7 @@
 // 選手コードで見た試合(12/26): ログイン中の選手のはじめの画面の一覧・コードがあればいつもどおり・なければ見るだけ(点数・コート・試合開始を送らない)
 // ・読み込み直し・はじめの画面へ・一覧から外す・試合が消えたとき・大会運営・ゲスト・SQL を流す前
+// ・(2回目)コードが切れたら見るだけへ(カードから・QRコードの20秒ごとの読み直しから)・止めたコードは見るだけも不可・主催/共同の顧問・コーチは出さない
+//   ・ログインが切れた #seen・置き場所は「試合コードで参加」のすぐ下・外す確かめは画面を移ると閉じる
 // jsdom で動かす: node tests/prepare.mjs のあと JSDOM=…/node_modules/jsdom node tests/seen.cjs [tests/site/clear/cloud.html]
 const jsd = require(process.env.JSDOM || "jsdom"), fs = require("fs"), path = require("path");
 const page = process.argv[2] || path.join(__dirname, "site", "clear", "cloud.html");
@@ -13,7 +15,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BASE = "http://localhost/clear/cloud.html";
 const PLAYER = { user: { id: "u-5", email: "p@example.com" } }, TEACHER = { user: { id: "u-1", email: "t@example.com" } };
 /* 1つの画面(タブ)を開く。db・ログイン・このタブの控え(sessionStorage)を渡す */
-function open({ url = BASE, db, sess, ss = {}, ls = {} }) {
+function open({ url = BASE, db, sess, ss = {}, ls = {}, over = null, noSess = false }) {
   const vc = new jsd.VirtualConsole();
   vc.on("jsdomError", (e) => { const s = String((e && e.message) || e); if (!/parse CSS|Not implemented/.test(s)) errs.push(s.slice(0, 300)); });
   const nav = [];
@@ -30,7 +32,9 @@ function open({ url = BASE, db, sess, ss = {}, ls = {} }) {
       Object.entries(ss).forEach(([k, v]) => w.sessionStorage.setItem(k, v));
       // 呼んだサーバーの関数を全部控える(見るだけのときに書きこむ関数を呼んでいないか)
       let real = null;
-      Object.defineProperty(w, "supabase", { configurable: true, get: () => real, set(v) { real = { createClient: (...a) => { const c = v.createClient(...a), rpc = c.rpc.bind(c); c.rpc = (fn, args) => { w.__rpc.push(fn); return rpc(fn, args); }; return c; } }; } });
+      Object.defineProperty(w, "supabase", { configurable: true, get: () => real, set(v) { real = { createClient: (...a) => { const c = v.createClient(...a), rpc = c.rpc.bind(c); c.rpc = (fn, args) => { w.__rpc.push(fn); return over && over[fn] ? Promise.resolve(over[fn](args)) : rpc(fn, args); };
+        if (noSess) c.auth.getSession = async () => ({ data: { session: null } }); // ログインが切れた(期限切れ)
+        return c; } }; } });
       w.__rpc = [];
       w.__nav = nav;
       // 20秒ごとの読み直しは、テストから呼ぶ
@@ -80,6 +84,28 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     await until(() => w.document.querySelector(".pmatch"));
     ok(!(dbOf(w).seen || []).some((x) => x.user_id === "u-1"), "主催が自分の選手用コードで開いても、一覧には入らない");
     w.close();
+    // 主催・共同の顧問・コーチは、記録が残っていても seen_list に出ない(SQL と同じ)。画面でも自分の試合・共同開催の試合は外す
+    {
+      const dc = JSON.parse(JSON.stringify(db));
+      dc.event_coaches.push({ owner: "u-1", event_id: pe.id, coach: "u-2" });
+      dc.seen = (dc.seen || []).concat([{ user_id: "u-1", owner: "u-1", event_id: pe.id, code: "11112222", at: 1 }, { user_id: "u-2", owner: "u-1", event_id: pe.id, code: "11112222", at: 1 }]);
+      for (const sess of [TEACHER, { user: { id: "u-2", email: "c@example.com" } }]) {
+        w = open({ db: dc, sess });
+        await until(() => w.Cloud && w.Cloud.client && w.document.querySelector(".make-grid"));
+        const r = await w.Cloud.client.rpc("seen_list");
+        ok(Array.isArray(r.data) && r.data.length === 0, `${sess.user.id}: 主催・共同の顧問・コーチには seen_list が空`);
+        w.close();
+      }
+      const fake = () => ({ data: [{ owner: "u-1", event: pe.id, kind: "practice", name: "春の練習試合", players: 3, seenCode: "11112222" }, { owner: "u-9", event: "ev-other", kind: "practice", name: "よその練習試合", players: 4, seenCode: "99990000" }], error: null });
+      w = open({ db: dc, sess: TEACHER, over: { seen_list: fake } });
+      ok(await until(() => w.document.querySelectorAll(".seen-list .event-card").length === 1), "主催: サーバーが返しても、自分の試合は出さない(よその試合だけ)");
+      ok(/よその練習試合/.test(w.document.querySelector(".seen-list").textContent) && !/春の練習試合/.test(w.document.querySelector(".seen-list").textContent), "主催: 出るのは よその練習試合 だけ");
+      w.close();
+      w = open({ db: dc, sess: { user: { id: "u-2", email: "c@example.com" } }, over: { seen_list: fake } });
+      ok(await until(() => w.App && w.App.Store.foreign(pe.id) && w.document.querySelectorAll(".seen-list .event-card").length === 1), "共同の顧問・コーチ: 共同開催で入っている試合(同じ主催)は出さない");
+      ok(/続きから/.test(w.document.getElementById("app").textContent) && !/春の練習試合/.test(w.document.querySelector(".seen-list").textContent), "共同の顧問・コーチ: 「続きから」にだけ出る");
+      w.close();
+    }
 
     // ---- はじめの画面の一覧(コードがまだ使える) ----
     w = open({ db, sess: PLAYER });
@@ -91,8 +117,10 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     ok(tc && /\d+種目/.test(tc.textContent), "大会のカード: 種目の数");
     ok(cards.every((c) => /一覧から外す/.test(c.querySelector(".event-del").textContent)), "カードに「一覧から外す」");
     ok(!/ランク|レベル/.test(w.document.querySelector(".seen-list").textContent), "ランクの字は出ない");
-    const h3 = [...w.document.querySelectorAll("h3")].map((x) => x.textContent);
-    ok(h3.includes("選手コードで見た試合") && (!h3.includes("続きから") || h3.indexOf("続きから") < h3.indexOf("選手コードで見た試合")), "見出しは「続きから」のあと: " + h3.join(" / "));
+    {
+      const sec = w.document.querySelector(".seen-list"), prev = sec.previousElementSibling;
+      ok(prev && prev.matches('[data-action="join-code"]') && /試合コードで参加\(選手の方\)/.test(prev.textContent), "置き場所は「試合コードで参加(選手の方)」のすぐ下");
+    }
     // 描き直しのたびには読まない
     const n0 = w.__rpc.filter((f) => f === "seen_list").length;
     for (let i = 0; i < 5; i++) w.App.render();
@@ -116,10 +144,16 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     }
     w.close();
 
-    // ---- コードが使えなくなった(主催がコードを止めた) → 見るだけ ----
-    db.shares.forEach((s) => (s.enabled = false));
+    const db0 = JSON.parse(JSON.stringify(db)); // コードがまだ使えるときの控え
+    // ---- コードが使えなくなった(主催が新しいコードにした・試合の日から1か月たった) → 見るだけ ----
+    db.shares.find((s) => s.code === "11112222").code = "55556666"; // 新しいコードにした(前のコードは使えない)
+    db.shares.find((s) => s.code === "33334444").expired = true; // 1か月たった
     w = open({ db, sess: PLAYER });
-    ok(await until(() => w.document.querySelectorAll(".seen-list .event-card").length === 2), "コードを止めても一覧に残る");
+    ok(await until(() => w.document.querySelectorAll(".seen-list .event-card").length === 2), "新しいコードにしても・1か月たっても一覧に残る");
+    {
+      const r = await w.Cloud.client.rpc("seen_list"), x = r.data.find((y) => y.event === pe.id), y = r.data.find((z) => z.event === shell.id);
+      ok(x && !x.code && x.seenCode === "11112222" && y && !y.code && y.seenCode === "33334444", "seen_list: code は使えるときだけ・seenCode は最後に入ったコード");
+    }
     const before = JSON.stringify(dbOf(w).events);
     click(w, [...w.document.querySelectorAll(".seen-list .event-card")].find((c) => /練習試合/.test(c.querySelector(".chip").textContent)).querySelector(".event-open"));
     ok(await until(() => w.document.querySelector(".pmatch")), "コードがないカード: 見るだけで開く");
@@ -180,7 +214,7 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     ok(await until(() => w.document.querySelector(".seen-list")) && !w.document.querySelector(".sh-ro"), "ふつうに開くと はじめの画面(控えに引っぱられない)");
     w.close();
     // ?code= のリンクは、控えより先
-    db.shares.find((s) => s.code === "33334444").enabled = true;
+    db.shares.find((s) => s.code === "33334444").expired = false;
     w = open({ url: BASE + "?code=33334444#seen", db, sess: PLAYER, ss: { "nico-seen": ss } });
     ok(await until(() => w.document.querySelector(".tks")), "?code= のリンクは、見るだけの控えがあっても その試合を開く");
     ok(!w.document.querySelector(".sh-ro") && !w.sessionStorage.getItem("nico-seen"), "そのとき控えは消える");
@@ -189,7 +223,7 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     w = open({ url: BASE + "#seen", db, sess: PLAYER });
     ok(await until(() => w.document.querySelector(".seen-list")) && !w.document.querySelector(".sh-ro") && w.location.hash === "", "#seen だけ(控えなし)は はじめの画面");
     w.close();
-    db.shares.find((s) => s.code === "33334444").enabled = false;
+    db.shares.find((s) => s.code === "33334444").expired = true;
 
     // ---- 大会運営の見るだけ ----
     w = open({ db, sess: PLAYER });
@@ -207,13 +241,125 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     const db2 = JSON.parse(JSON.stringify(db));
     db2.events = db2.events.filter((r) => r.id !== pe.id);
     w = open({ url: BASE + "#seen", db: db2, sess: PLAYER, ss: { "nico-seen": ss } });
-    ok(await until(() => /この試合は見られなくなりました\(試合が消されたなど\)。/.test(txt(w))), "試合が消されたら「この試合は見られなくなりました…」");
+    ok(await until(() => /この試合は見られなくなりました\(顧問・コーチがコードを止めた・試合が消されたなど\)。/.test(txt(w))), "試合が消されたら「この試合は見られなくなりました…」");
     ok(!w.document.querySelector("#sh-form") && !!w.document.querySelector('.sh-seen-msg [data-sh="home"]'), "コードの入力欄は出さない・はじめの画面へ戻れる");
     w.close();
     w = open({ db: db2, sess: PLAYER });
     await sleep(400);
     ok(w.document.querySelectorAll(".seen-list .event-card").length === 1, "消された試合は一覧に出ない");
     w.close();
+
+    // ---- 主催がコードを止めた → 一覧に出ない・見るだけも見られない ----
+    {
+      const d3 = JSON.parse(JSON.stringify(db));
+      d3.shares.find((x) => x.event_id === pe.id).enabled = false;
+      w = open({ db: d3, sess: PLAYER });
+      ok(await until(() => w.document.querySelectorAll(".seen-list .event-card").length === 1), "コードを止めた試合は一覧に出ない(大会だけ)");
+      ok(!/春の練習試合/.test(w.document.querySelector(".seen-list").textContent), "止めた練習試合のカードはない");
+      const g = await w.Cloud.client.rpc("seen_get", { p_owner: "u-1", p_event: pe.id });
+      ok(g.data === null, "止めた試合は seen_get も null");
+      w.close();
+      w = open({ url: BASE + "#seen", db: d3, sess: PLAYER, ss: { "nico-seen": ss } });
+      ok(await until(() => /この試合は見られなくなりました\(顧問・コーチがコードを止めた・試合が消されたなど\)。/.test(txt(w))), "止めた試合を読み込み直すと「見られなくなりました」");
+      ok(!w.document.querySelector(".pmatch") && !w.document.querySelector(".sh-ro"), "止めた試合は見るだけでも出ない");
+      w.close();
+    }
+
+    // ---- カードを押すまでにコードが切れた → 見るだけで開く / 止めていたら いつもの知らせ ----
+    {
+      w = open({ db: db0, sess: PLAYER });
+      ok(await until(() => w.document.querySelectorAll(".seen-list .event-card").length === 2), "コードが使えるときの一覧");
+      w.__mockdb.shares.find((x) => x.event_id === pe.id).code = "77778888"; // 一覧を出したあとで、主催が新しいコードにした
+      click(w, [...w.document.querySelectorAll(".seen-list .event-card")].find((c) => /春の練習試合/.test(c.textContent)).querySelector(".event-open"));
+      ok(await until(() => w.document.querySelector(".pmatch") && w.document.querySelector(".sh-ro")), "カード: コードが切れていたら、見るだけで開く");
+      ok(!w.document.querySelector("#sh-form") && !w.document.querySelector(".sh-court") && w.location.hash === "#seen", "カード: コードの入力欄は出ない・#seen");
+      ok(w.__rpc.filter((f) => f === "seen_list").length === 1, "カード: seen_list は読み直さない(カードの試合を使う)");
+      w.close();
+      w = open({ db: db0, sess: PLAYER });
+      await until(() => w.document.querySelectorAll(".seen-list .event-card").length === 2);
+      w.__mockdb.shares.find((x) => x.event_id === pe.id).enabled = false; // 一覧を出したあとで、主催がコードを止めた
+      click(w, [...w.document.querySelectorAll(".seen-list .event-card")].find((c) => /春の練習試合/.test(c.textContent)).querySelector(".event-open"));
+      ok(await until(() => w.document.querySelector("#sh-form") && /このコードは使えなくなりました/.test(txt(w))), "カード: 止めていたら、いつもの「このコードは使えなくなりました」");
+      ok(!w.document.querySelector(".sh-ro") && !w.document.querySelector(".pmatch") && w.location.hash !== "#seen" && !w.sessionStorage.getItem("nico-seen"), "カード: 止めていたら見るだけにしない(控えも残さない)");
+      ok(w.__rpc.includes("seen_get") && !w.__rpc.some((f) => WRITES.slice(0, 4).includes(f)), "カード: 書きこむ関数は呼ばない");
+      w.close();
+    }
+
+    // ---- QRコードで入っていて、20秒ごとの読み直しでコードが切れた ----
+    {
+      // ログイン中: seen_list を1回読んで、そのコードで入った試合を見るだけで開く
+      w = open({ url: BASE + "?code=11112222", db: db0, sess: PLAYER });
+      ok(await until(() => w.document.querySelector(".sh-court")), "QR: いつもの選手の画面");
+      w.__mockdb.shares.find((x) => x.event_id === pe.id).code = "77778888";
+      w.__poll();
+      ok(await until(() => w.document.querySelector(".pmatch") && w.document.querySelector(".sh-ro")), "QR(ログイン中): コードが切れたら見るだけに切り替わる");
+      ok(!w.document.querySelector(".sh-court") && !w.document.querySelector("#sh-form") && w.location.hash === "#seen" && !/code=/.test(w.location.search), "QR(ログイン中): コート・点数・入力欄なし・#seen");
+      ok(w.__rpc.filter((f) => f === "seen_list").length === 1, "QR(ログイン中): seen_list は1回だけ");
+      w.__poll();
+      await sleep(200);
+      ok(!!w.document.querySelector(".sh-ro") && w.__rpc.filter((f) => f === "seen_get").length >= 2, "QR(ログイン中): そのあとの読み直しは seen_get");
+      w.close();
+      // ログインしていない: 今までどおりの知らせ
+      w = open({ url: BASE + "?code=11112222", db: db0 });
+      ok(await until(() => w.document.querySelector(".sh-court")), "QR(ログインなし): いつもの選手の画面");
+      w.__mockdb.shares.find((x) => x.event_id === pe.id).code = "77778888";
+      w.__poll();
+      ok(await until(() => /このコードは使えなくなりました\(顧問・コーチが止めたか、新しいコードにしたか、試合の日から1か月たちました\)。/.test(txt(w))), "QR(ログインなし): 今までどおり「このコードは使えなくなりました…」");
+      ok(!w.document.querySelector(".sh-ro") && !w.__rpc.includes("seen_list") && !w.__rpc.includes("seen_get"), "QR(ログインなし): 見るだけにしない(seen_* を呼ばない)");
+      w.close();
+      // ログイン中でも、主催が止めたら今までどおり
+      w = open({ url: BASE + "?code=11112222", db: db0, sess: PLAYER });
+      await until(() => w.document.querySelector(".sh-court"));
+      w.__mockdb.shares.find((x) => x.event_id === pe.id).enabled = false;
+      w.__poll();
+      ok(await until(() => /このコードは使えなくなりました/.test(txt(w))), "QR(ログイン中・止めた): 今までどおりの知らせ");
+      ok(!w.document.querySelector(".sh-ro") && w.__rpc.filter((f) => f === "seen_list").length === 1, "QR(ログイン中・止めた): 見るだけにしない(seen_list は1回)");
+      w.close();
+    }
+
+    // ---- ログインしていない・ログインが切れたまま #seen を開き直した ----
+    for (const [nm, o] of [["ログインなし", {}], ["ログインが切れた", { sess: PLAYER, noSess: true }]]) {
+      w = open(Object.assign({ url: BASE + "#seen", db, ss: { "nico-seen": ss } }, o));
+      ok(await until(() => /ログインが切れています。ログインすると見られます。/.test(txt(w))), `${nm}: 「ログインが切れています。ログインすると見られます。」`);
+      const box = w.document.querySelector(".sh-seen-msg");
+      ok(box && box.querySelector('[data-sh="login"]') && box.querySelector('[data-sh="home"]') && !box.querySelector('[data-sh="reload"]'), `${nm}: ログインと はじめの画面へ のボタン(読み込み直しの繰り返しはない)`);
+      ok(!w.__rpc.includes("seen_get"), `${nm}: seen_get は呼ばない`);
+      click(w, box.querySelector('[data-sh="login"]'));
+      ok(!w.sessionStorage.getItem("nico-seen") && w.location.hash !== "#seen" && w.sessionStorage.getItem("nico-want-login") === "1", `${nm}: ログインを押すと、控えと #seen を消して ログインの画面へ`);
+      w.close();
+    }
+
+    // ---- 「一覧から外す」の確かめは、ほかの画面へ動くと閉じる・削除の確かめと同時に開かない ----
+    {
+      w = open({ db, sess: PLAYER });
+      await until(() => w.document.querySelectorAll(".seen-list .event-card").length === 2);
+      w.App.askOk = () => true;
+      await w.App.A.sample({ dataset: { type: "demo" } });
+      const mine = w.App.ev().id;
+      w.App.A.home();
+      ok(await until(() => w.document.querySelector(`.event-card [data-action="del-home"][data-id="${mine}"]`) && w.document.querySelectorAll(".seen-list .event-card").length === 2), "自分の試合(続きから)と一覧の両方がある");
+      {
+        const secs = [...w.document.querySelectorAll("#app section")], i = secs.findIndex((x) => x.classList.contains("seen-list")), j = secs.findIndex((x) => /^続きから/.test((x.querySelector("h3") || {}).textContent || ""));
+        ok(i >= 0 && j >= 0 && i < j, "「選手コードで見た試合」は「続きから」より上");
+      }
+      const D = w.document, sdel = () => D.querySelector(".seen-list .event-del"), mconf = () => !!D.querySelector(`[data-action="del-home-yes"][data-id="${mine}"]`), sconf = () => !!D.querySelector(".seen-list .is-confirm");
+      click(w, sdel());
+      ok(sconf(), "外す確かめが開く");
+      click(w, D.querySelector(`[data-action="del-home"][data-id="${mine}"]`));
+      ok(mconf() && !sconf(), "削除の確かめを開くと、外す確かめは閉じる");
+      click(w, sdel());
+      ok(sconf() && !mconf(), "外す確かめを開くと、削除の確かめは閉じる");
+      click(w, D.querySelector(`[data-action="open-event"][data-id="${mine}"]`));
+      ok(await until(() => w.App.ui.view === "event"), "試合を開く");
+      w.App.A.home();
+      ok(await until(() => D.querySelectorAll(".seen-list .event-card").length === 2) && !sconf(), "試合を開いて戻ると、外す確かめは閉じている");
+      click(w, sdel());
+      ok(sconf(), "もう一度開く");
+      w.dispatchEvent(new w.PopStateEvent("popstate", { state: { nico: "home" } }));
+      await sleep(100);
+      ok(!sconf(), "戻る(popstate)でも閉じる");
+      w.close();
+    }
 
     // ---- 一覧から外す ----
     w = open({ db, sess: PLAYER });
