@@ -8109,4 +8109,5 @@ html body .tkp-row {
    1240〜1679px(ノートパソコン・iPad Pro 横など)で2列にすると、名前が「結…」のように切れていた(12/26 バグ取り) */
 @media (min-width: 1240px) and (max-width: 1679px) {
   .pgrid { grid-template-columns: 1fr; }
+  .sh-page .pgrid { grid-template-columns: 1fr 1fr; } /* 選手の画面のカードは前のまま2列(変えない) */
 }
