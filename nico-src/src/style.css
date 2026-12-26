@@ -8065,3 +8065,23 @@ html body .tkp-row {
 @media print {
   .pm-lk .m-ss { display: none; }
 }
+/* しだ 12/26 2回目: 1つおきの色(紫っぽい・緑っぽい)をもっと薄く。枠の色も弱める */
+.pgrid > .pmatch.pm-lk:nth-child(odd) { background: color-mix(in srgb, #3046e8 2%, var(--surface-strong)) !important; }
+.pgrid > .pmatch.pm-lk:nth-child(even) { background: color-mix(in srgb, #0f9d78 2.5%, var(--surface-strong)) !important; }
+.pgrid > .pmatch.pm-lk:nth-child(odd):not(.is-live) { border-color: color-mix(in srgb, #3046e8 18%, transparent); }
+.pgrid > .pmatch.pm-lk:nth-child(even):not(.is-live) { border-color: color-mix(in srgb, #0f9d78 20%, transparent); }
+/* ゲーム数(2−1)を点数の欄の真ん中に: 左の「第1」と同じ幅の見えない場所を右にもとる */
+.pm-lk .game.has-lb::after { content: ""; flex: none; width: calc(2.4 * 0.66rem + 2px); }
+/* iPad など指で使う画面: 試合カードの小さいボタンを押しやすい大きさに(12/26 iPad の点検で、⇄・抜く・ペアで抜く・消す・コートが指には小さかった) */
+@media (pointer: coarse) {
+  .pm-lk .member .swap-btn { min-width: 36px; min-height: 36px; }
+  .pm-lk .member .swap-btn svg { width: 17px; height: 17px; }
+  .pm-lk .member .mem-x[data-action="pout"] { min-height: 36px; min-width: 36px; padding: 6px 8px; }
+  .pm-lk .team > .mem-x[data-action="pout-team"] { min-height: 34px; padding: 6px 10px; }
+  .pm-lk .pm-del { min-height: 36px; padding: 6px 14px; }
+  .pm-lk .court-in { min-height: 38px; }
+  .pm-lk .score { min-height: 40px; }
+  .pm-lk .m-ss { min-height: 36px; }
+}
+/* iPad 縦など: 学校と試合数の行は「12試合目」の途中で折り返さない(折るときは「・」のあと) */
+.pm-lk .member .pschool { word-break: keep-all; overflow-wrap: anywhere; }
