@@ -184,6 +184,7 @@
     if (!ready) return;
     const k = (evt.state && evt.state.nico) || "home";
     Object.assign(ui, { confirm: null, confirmDel: null, copyText: null, createMode: null, acctOpen: false });
+    App.seenReset && App.seenReset();
     if (k.startsWith("e:") && events[k.slice(2)]) {
       if (currentId !== k.slice(2)) {
         currentId = k.slice(2);

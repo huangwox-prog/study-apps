@@ -106,9 +106,9 @@
     else
       body = `${S.enabled && qrSvg(S.code) ? `<button class="share-qr" data-action="share-big" aria-label="QRコードを大きく表示">${qrSvg(S.code)}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">スマホのカメラで読み取ると入れます。押すと大きく表示します。</p>` : ""}
       <div class="share-code num ${S.enabled ? "" : "off"}">${spaced(S.code)}</div>
-      ${S.enabled ? "" : `<div class="confirm"><b>止めています。</b>このコードでは今は入れません。</div>`}${S.enabled && shareOld(e) ? `<div class="confirm"><b>試合の日から1か月たったので、このコードはもう使えません。</b>また使うときは、日付を今日に直してください。</div>` : ""}
+      ${S.enabled ? "" : `<div class="confirm"><b>止めています。</b>このコードでは今は入れません。ログインして入ったことのある選手も見られません。</div>`}${S.enabled && shareOld(e) ? `<div class="confirm"><b>試合の日から1か月たったので、このコードはもう使えません。</b>また使うときは、日付を今日に直してください。</div>` : ""}
       <div class="share-url faint">${esc(joinUrl(S.code))}</div>
-      <p class="faint" style="margin:0;font-size:.82rem">試合の日から1か月たつと、このコードは自動で使えなくなります。</p>
+      <p class="faint" style="margin:0;font-size:.82rem">試合の日から1か月たつと、このコードは自動で使えなくなります。${e.tkShell ? "ログインして入ったことのある選手は、そのあとも見られます。" : "ログインして入ったことのある選手は、そのあとも見るだけで見られます(点数は入れられません)。"}</p>
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
       ${fo ? "" : `<div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`}`;
     if (S.big && S.code && S.enabled)
@@ -687,7 +687,7 @@
       const c = cloud(),
         e = App.ev();
       if (!c || !e) return;
-      if (S.code && !App.askOk("新しいコードにすると、今のコードは使えなくなります。よろしいですか？")) return;
+      if (S.code && !App.askOk("新しいコードにすると、今のコードは使えなくなります(ログインして入ったことのある選手は、見るだけでそのまま見られます。止めると見られなくなります)。よろしいですか？")) return;
       S.loading = true;
       S.err = "";
       App.render();

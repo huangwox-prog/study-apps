@@ -753,6 +753,7 @@
       const sh = shellOf(b.dataset.id);
       if (sh) App.setCurrent(sh.id);
       Object.assign(ui, { view: "taikai", taikaiId: b.dataset.id, confirmDel: null, tkAdd: false, tkDel: false, createMode: null });
+      App.seenReset && App.seenReset();
       render();
       scrollTo(0, 0);
     },
@@ -796,6 +797,7 @@
     /* はじめの画面(続きから)の大会のカードから削除 */
     "tk-del-home": (b) => {
       ui.tkDelHome = b.dataset.id;
+      App.seenReset && App.seenReset(); // 「一覧から外す」の確かめと同時に開かない
       render();
     },
     "tk-del-home-no": () => {

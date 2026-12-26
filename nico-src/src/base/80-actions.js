@@ -79,6 +79,7 @@
       currentId = b.dataset.id;
       ui.view = "event";
       ui.confirmDel = null;
+      App.seenReset && App.seenReset();
       ui.orders = {};
       ui.tab = "players";
       ui.sel = [];
@@ -88,6 +89,7 @@
     },
     "del-home": (b) => {
       ui.confirmDel = b.dataset.id;
+      App.seenReset && App.seenReset(); // 「一覧から外す」の確かめと同時に開かない
       render();
     },
     "del-home-no": () => {

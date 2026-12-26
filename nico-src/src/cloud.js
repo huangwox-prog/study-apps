@@ -338,6 +338,12 @@
         window.Ref.open(ref);
         return new Promise(() => {});
       }
+      // 見るだけの試合(はじめの画面の「選手コードで見た試合」から開いた)を、読み込み直したとき。#seen と、このタブの控えがあるときだけ
+      const seen = window.Share && window.Share.seenWanted ? window.Share.seenWanted() : null;
+      if (seen) {
+        window.Share.openSeen(seen.owner, seen.event);
+        return new Promise(() => {});
+      }
       const join = window.Share ? window.Share.wanted() : null;
       if (join !== null) {
         window.Share.open(join);

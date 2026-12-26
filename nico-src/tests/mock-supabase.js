@@ -64,8 +64,9 @@
     from: (t) => { const b = q(t); if ((t === "shares" || t === "coach_codes") && session) b.eq("user_id", session.user.id); return b; },
     // 生徒用コードの関数(supabase/share.sql と同じ決まり)
     async rpc(fn, a) { if (navigator.onLine === false) return { data: null, error: { message: "TypeError: Failed to fetch" } }; 
-      const find = (c) => { if (tries >= 10) throw new Error("too many tries"); const s = /^[0-9]{8}$/.test(c) && DB.shares.find((x) => x.code === c && x.enabled); if (!s) tries++; return s; };
-      const get = (c) => { const s = find(c); if (!s) return null; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id); const d = ev && ev.data; if (d && d.tkShell) { const kids = DB.events.filter((r) => r.user_id === s.user_id && r.data.taikai && r.data.taikai.id === d.taikai.id && !r.data.tkShell).map((r) => r.data).sort((x, y) => (x.catOrder || 0) - (y.catOrder || 0));
+      const find = (c) => { if (tries >= 10) throw new Error("too many tries"); const s = /^[0-9]{8}$/.test(c) && DB.shares.find((x) => x.code === c && x.enabled && !x.expired); if (!s) tries++; return s; };
+      const get = (c) => { const s = find(c); if (!s) return null; return view(s); };
+      const view = (s) => { const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id); const d = ev && ev.data; if (d && d.tkShell) { const kids = DB.events.filter((r) => r.user_id === s.user_id && r.data.taikai && r.data.taikai.id === d.taikai.id && !r.data.tkShell).map((r) => r.data).sort((x, y) => (x.catOrder || 0) - (y.catOrder || 0));
           return { kind: "taikai", name: d.taikai.name, venue: d.taikai.venue, date: d.date, plan: d.plan, restMin: d.restMin, venues: (Array.isArray(d.venues) ? d.venues : []).map((v) => ({ id: v.id, name: v.name, courts: v.courts })), kids: kids.map((k) => ({ id: k.id, cat: k.cat, catOrder: k.catOrder, name: k.name, mode: k.mode, type: k.type, games: k.games, points: k.points, teamFmt: k.teamFmt, subGames: k.subGames, tThird: k.tThird, tFifth: k.tFifth, players: (k.players || []).map((p) => ({ id: p.id, name: p.name, school: p.school, kana: p.kana })), pairs: (k.pairs || []).map((q) => ({ id: q.id, a: q.a, b: q.b })), leagues: k.leagues || [], results: k.results || {}, bracket: k.bracket ? { slots: k.bracket.slots, results: k.bracket.results, seeds: k.bracket.seeds } : null, ct: k.ct, lv: k.lv, tie: k.tie, fin: k.fin, restMin: k.restMin, fromLeague: k.fromLeague, venue: k.venue, lgVenue: k.lgVenue })), updatedAt: d.updatedAt }; }
           if (!d || d.mode !== "practice") return null;
         return JSON.parse(JSON.stringify({ name: d.name, date: d.date, games: d.games, points: d.points, noDeuce: d.noDeuce, matchMin: d.matchMin, players: d.players.map((p) => ({ id: p.id, name: p.name, school: p.school })),
@@ -153,7 +154,28 @@
           else throw new Error("match not found");
           d.updatedAt = Date.now(); bump(row); persist(); return { data: view(d), error: null };
         }
-        if (fn === "share_get") return { data: get(a.p_code), error: null };
+        if (fn === "share_get") { const out = get(a.p_code);
+          // 選手コードで見た試合(nico-seen-1226/db/change.sql と同じ決まり): ログイン中で、主催でも共同の顧問・コーチでもない人だけ覚える
+          const s = out && DB.shares.find((x) => x.code === a.p_code && x.enabled), me = uidNow();
+          if (s && me && me !== s.user_id && !DB.event_coaches.some((x) => x.owner === s.user_id && x.event_id === s.event_id && x.coach === me)) {
+            DB.seen = DB.seen || []; const o = DB.seen.find((x) => x.user_id === me && x.owner === s.user_id && x.event_id === s.event_id);
+            if (o) { o.code = s.code; o.at = Date.now(); } else DB.seen.push({ user_id: me, owner: s.user_id, event_id: s.event_id, code: s.code, at: Date.now() }); persist(); }
+          return { data: out, error: null }; }
+        if (/^seen_/.test(fn)) {
+          if (localStorage.getItem("__noseen")) return { data: null, error: { code: "PGRST202", message: "Could not find the function public." + fn } };
+          if (!session) throw new Error("login required"); const me = uidNow(); DB.seen = DB.seen || []; window.__seenCalls = (window.__seenCalls || []).concat([fn]);
+          const evOf = (o, e) => DB.events.find((r) => r.user_id === o && r.id === e);
+          // コードを止めた(その試合の shares の行がない・enabled でない)試合は出さない・読ませない。作り直したコードは数える。30日の期限は見ない
+          const alive = (o, e) => DB.shares.some((y) => y.user_id === o && y.event_id === e && y.enabled);
+          const mineOrCoach = (o, e) => o === me || DB.event_coaches.some((y) => y.owner === o && y.event_id === e && y.coach === me);
+          if (fn === "seen_list") return { data: DB.seen.filter((x) => x.user_id === me && !mineOrCoach(x.owner, x.event_id) && alive(x.owner, x.event_id)).sort((x, y) => y.at - x.at).map((x) => { const r = evOf(x.owner, x.event_id), d = r && r.data; if (!d || (!d.tkShell && d.mode !== "practice")) return null;
+              const sh = DB.shares.find((y) => y.code === x.code && y.user_id === x.owner && y.event_id === x.event_id && y.enabled && !y.expired);
+              const o = { owner: x.owner, event: x.event_id, kind: d.tkShell ? "taikai" : "practice", name: d.tkShell ? d.taikai.name : d.name, date: d.date, seenCode: x.code };
+              if (d.tkShell) o.cats = DB.events.filter((k) => k.user_id === x.owner && k.data.taikai && k.data.taikai.id === d.taikai.id && !k.data.tkShell).length; else o.players = (d.players || []).length;
+              if (sh) o.code = sh.code; return JSON.parse(JSON.stringify(o)); }).filter(Boolean), error: null };
+          if (fn === "seen_get") { if (!DB.seen.some((x) => x.user_id === me && x.owner === a.p_owner && x.event_id === a.p_event) || !evOf(a.p_owner, a.p_event) || !alive(a.p_owner, a.p_event)) return { data: null, error: null }; return { data: view({ user_id: a.p_owner, event_id: a.p_event }), error: null }; }
+          if (fn === "seen_forget") { DB.seen = DB.seen.filter((x) => !(x.user_id === me && x.owner === a.p_owner && x.event_id === a.p_event)); persist(); return { data: null, error: null }; }
+        }
         if (fn === "share_score") { const s = find(a.p_code); if (!s) return { data: null, error: null }; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id);
           const r = ev.data.practice.rounds.find((x) => x.id === a.p_round); if (!r) throw new Error("round not found"); const m = r.matches.find((x) => x.id === a.p_mid); if (!m) throw new Error("match not found");
           const d = ev.data, pts = d.points || 21, ng = d.games === 3 ? 3 : 1, cap = pts === 21 ? 30 : pts === 15 ? 21 : 15;

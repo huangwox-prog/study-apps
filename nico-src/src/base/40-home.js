@@ -52,11 +52,98 @@
     ${makeGrid}
     ${welcomeHTML()}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">64人・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button><button class="link-btn" data-action="sample-taikai" data-blank="1">同じ大会・結果なし(点数を自分で入れて試す)</button></div></div>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
+    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${seenHTML()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
     ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
   }
+  /* ===== 選手コードで見た試合(12/26 しだ「ログインしてる選手は、選手コードで入ったことある試合を続きからみたいに確認できる？」) =====
+     ログイン中の人が選手コードで入った試合を、サーバーが覚えている(share_get の中で。主催・共同の顧問・コーチは覚えない)。
+     ここではその一覧(seen_list)を出すだけ。押すと、コードがまだ使えればいつもの選手の画面、使えなければ見るだけ(Share.openSeen)。
+     読むのは、はじめの画面に来たときだけ(描き直しのたびには読まない)。SQL を流す前・電波がないときは何も出さない */
+  const SEEN = { list: null, loading: false, confirm: null };
+  const seenOn = () => !!(window.Cloud && !window.Cloud.guest && window.Cloud.user && window.Cloud.client && window.Share && window.Share.openSeen);
+  async function seenLoad() {
+    if (!seenOn()) return (SEEN.loading = false);
+    let r = null;
+    try {
+      r = await window.Cloud.client.rpc("seen_list");
+    } catch (x) {}
+    SEEN.loading = false;
+    const d = r && !r.error && Array.isArray(r.data) ? r.data : [];
+    SEEN.list = d.filter((x) => x && typeof x.owner === "string" && typeof x.event === "string" && x.owner && x.event);
+    if (ui.view === "home") render();
+  }
+  const seenKey = (x) => x.owner + "|" + x.event;
+  /* 念のため: 自分の試合・共同開催で入っている試合(同じ主催)は出さない(「続きから」と二重にならないように。サーバーでも外している) */
+  const seenItems = () =>
+    (SEEN.list || []).filter((x) => {
+      const me = window.Cloud && window.Cloud.user && window.Cloud.user.id;
+      if (me && x.owner === me) return false;
+      if (!events[x.event]) return true;
+      return Store.foreign(x.event) && Store.owner.get(x.event) !== x.owner;
+    });
+  const seenFind = (b) => seenItems().find((x) => x.owner === b.dataset.owner && x.event === b.dataset.ev);
+  /* 「一覧から外す」の確かめを閉じる(ほかの画面へ動いたとき・削除や抜けるの確かめを開いたとき) */
+  App.seenReset = () => {
+    SEEN.confirm = null;
+  };
+  function seenCardHTML(x) {
+    const tk = x.kind === "taikai",
+      nm = String(x.name || "").trim() || (tk ? "大会" : "練習試合"),
+      at = `data-owner="${esc(x.owner)}" data-ev="${esc(x.event)}"`,
+      n = Number(tk ? x.cats : x.players),
+      sub = [x.date ? esc(String(x.date)) : "", n >= 0 && isFinite(n) ? `${n}${tk ? "種目" : "人"}` : ""].filter(Boolean).join(" · ");
+    if (SEEN.confirm === seenKey(x))
+      return `<div class="card event-card is-confirm"><b>「${esc(nm)}」を一覧から外しますか？</b><span class="faint">試合は消えません。もう一度入るには選手コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="seen-del-yes" ${at}>外す</button><button class="btn btn-ghost btn-sm" data-action="seen-del-no">やめる</button></div></div>`;
+    return `<div class="card event-card is-seen"><button class="event-open" data-action="seen-open" ${at}><span class="chip chip-live">${tk ? "大会運営" : "練習試合"}</span><b class="event-name">${esc(nm)}</b>${sub ? `<span class="faint">${sub}</span>` : ""}</button><button class="event-del" data-action="seen-del" ${at}>一覧から外す</button></div>`;
+  }
+  function seenHTML() {
+    if (!seenOn()) return "";
+    // はじめの画面に来たとき(前に描いたのが別の画面のとき)だけ読み直す。histKey は描いたあとで "home" になる
+    if (histKey !== "home") SEEN.confirm = null; // ほかの画面から来たときは、外す確かめを閉じておく
+    if (!SEEN.loading && (SEEN.list === null || histKey !== "home")) {
+      SEEN.loading = true; // 続けて描いても1回だけ読む
+      setTimeout(seenLoad, 0);
+    }
+    const l = seenItems();
+    if (!l.length) return "";
+    return `<section class="stack seen-list"><h3>選手コードで見た試合</h3><div class="event-grid">${l.map(seenCardHTML).join("")}</div></section>`;
+  }
+  App.A["seen-open"] = (b) => {
+    const x = seenFind(b);
+    if (!x || !seenOn()) return;
+    SEEN.confirm = null;
+    // コードが使えればいつもどおり。押すまでに切れていたら、見るだけで開く({ owner, event } を渡す)
+    if (typeof x.code === "string" && /^[0-9]{8}$/.test(x.code)) window.Share.open(x.code, null, { owner: x.owner, event: x.event });
+    else window.Share.openSeen(x.owner, x.event);
+  };
+  App.A["seen-del"] = (b) => {
+    const x = seenFind(b);
+    SEEN.confirm = x ? seenKey(x) : null;
+    if (x) Object.assign(ui, { confirmDel: null, tkDelHome: null }); // 削除・抜けるの確かめと同時に開かない
+    render();
+  };
+  App.A["seen-del-no"] = () => {
+    SEEN.confirm = null;
+    render();
+  };
+  App.A["seen-del-yes"] = async (b) => {
+    const x = seenFind(b);
+    SEEN.confirm = null;
+    if (!x || !seenOn()) return render();
+    let r = null;
+    try {
+      r = await window.Cloud.client.rpc("seen_forget", { p_owner: x.owner, p_event: x.event });
+    } catch (e) {}
+    if (!r || r.error) {
+      toast("外せませんでした。電波を確かめて、もう一度ためしてください");
+      return render();
+    }
+    SEEN.list = (SEEN.list || []).filter((y) => y !== x);
+    toast("一覧から外しました");
+    render();
+  };
   /* はじめての人だけ: 最初の対戦表までの3ステップ。見本以外を1つでも作ったら、または「閉じる」で出なくなる。
      12/24: いちばん下だと iPad でも画面の外だったので、「練習試合・大会運営」のすぐ下に出す */
   const lsGet = (k) => {

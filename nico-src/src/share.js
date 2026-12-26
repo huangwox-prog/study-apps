@@ -79,6 +79,22 @@
     coach: null, // 顧問・コーチ用コードで入った顧問・コーチ: { owner, event, name, mine:[マイ選手のid] }
     view: "list", // コーチ: "list"(対戦) / "stats"(成績)
     pick: null, // コーチ: マイ選手から選んでいる id の並び
+    seen: null, // 見るだけ(はじめの画面の「選手コードで見た試合」から。コードが使えなくなった試合): { owner, event }
+    seenFrom: "", // 見るだけに切り替える前に使っていたコード(コードが切れて切り替えたとき)。見るだけも見られなければ、コードの画面に戻す
+    fallback: null, // 一覧のカードから入ったとき: { owner, event, code }。そのコードが切れたら見るだけへ
+    seq: 0, // 開き直すたびに増やす(読んでいるあいだに別の試合へ移ったか)
+    loadedKey: "", // いま出している試合(コード、または見るだけの試合)
+  };
+  /* 見るだけの試合を開き直したとき(ページの読み込み直し)に同じ画面に戻るための控え。URL の #seen と組みで使う */
+  const SEEN_KEY = "nico-seen";
+  const SEEN_RO = "見るだけです。コードの期限が切れたか、顧問・コーチがコードを変えたので、点数は入れられません。";
+  const SEEN_GONE = "この試合は見られなくなりました(顧問・コーチがコードを止めた・試合が消されたなど)。";
+  const SEEN_LOGIN = "ログインが切れています。ログインすると見られます。";
+  const DEAD = "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から1か月たちました)。";
+  const seenClear = () => {
+    try {
+      sessionStorage.removeItem(SEEN_KEY);
+    } catch (e) {}
   };
   const app = () => document.getElementById("app");
   function toast(t) {
@@ -120,12 +136,38 @@
 
   /* サーバーを呼ぶ。電波が切れて例外になっても、エラーとして返す(「記録しています…」のまま止まらないように) */
   async function call(fn, args) {
+    /* 見るだけのときは、読む関数(seen_get)のほかは送らない(点数・コート・試合開始などは書きこまない) */
+    if (S.seen && fn !== "seen_get") return { data: null, error: { message: "read only" } };
     try {
       const r = await window.Cloud.client.rpc(fn, args);
       return r || { data: null, error: { message: "Failed to fetch" } };
     } catch (e) {
       return { data: null, error: { message: "Failed to fetch" } };
     }
+  }
+  async function hasSession() {
+    try {
+      const r = await window.Cloud.client.auth.getSession();
+      return !!(r && r.data && r.data.session);
+    } catch (e) {
+      return true; // 分からないときは読みに行く(だめならサーバーが null を返す)
+    }
+  }
+  /* コードが切れたとき、見るだけに切り替える先を探す。一覧のカードから入ったならその試合、
+     そうでなければ(QRコード・コードを入れた)ログイン中のときだけ seen_list を1回読んで、そのコードで入った試合。切り替えたら true */
+  async function toSeen(code, seq) {
+    let t = S.fallback && S.fallback.code === code ? S.fallback : null;
+    if (!t) {
+      if (!(window.Cloud && window.Cloud.client) || !(await hasSession()) || S.seq !== seq) return false;
+      const r = await call("seen_list");
+      if (S.seq !== seq || S.seen) return false;
+      const l = r && !r.error && Array.isArray(r.data) ? r.data : [];
+      t = l.find((x) => x && x.seenCode === code && typeof x.owner === "string" && typeof x.event === "string" && x.owner && x.event);
+      if (!t) return false;
+    }
+    if (S.seq !== seq) return false;
+    window.Share.openSeen(t.owner, t.event, code);
+    return true;
   }
   const gTxt = (g) =>
     (g || [])
@@ -141,16 +183,47 @@
       S.busy = true;
       draw();
     }
-    const before = S.data;
-    const { data, error } = await call("share_get", { p_code: code });
+    const before = S.data,
+      seen = S.seen,
+      seq = S.seq,
+      key = seen ? "s:" + seen.owner + ":" + seen.event : code;
+    /* 見るだけはログインが要る。切れていたら(読み込み直し・長く開いたまま)、ログインの案内を出す */
+    if (seen && !(await hasSession())) {
+      if (S.seen !== seen || S.seq !== seq) return;
+      S.busy = false;
+      S.data = null;
+      S.err = SEEN_LOGIN;
+      return draw();
+    }
+    const { data, error } = seen ? await call("seen_get", { p_owner: seen.owner, p_event: seen.event }) : await call("share_get", { p_code: code });
+    if (S.seen !== seen || S.seq !== seq) return; // 読んでいるあいだに別の試合へ移った
+    /* コードが切れた(止めた・新しいコードにした・1か月たった): ログイン中で、前にこのコードで入った試合なら、見るだけで開く */
+    if (!seen && !error && !data && !S.coach && code && (await toSeen(code, seq))) return;
+    if (S.seq !== seq) return;
     if (!quiet) S.busy = false;
+    if (seen && !error && !data && S.seenFrom) {
+      /* コードから切り替えた見るだけも見られない(コードを止めたなど): いつものコードの画面と知らせに戻す */
+      S.code = S.seenFrom;
+      S.seenFrom = "";
+      S.seen = null;
+      S.data = null;
+      S.err = DEAD;
+      seenClear();
+      try {
+        history.replaceState(null, "", location.pathname);
+      } catch (e) {}
+      document.title = "試合コードで参加 | にこシステム";
+      return draw();
+    }
     if (error) {
       S.err = jaErr(error);
       if (!quiet) S.data = null;
     } else if (!data) {
       S.data = null;
-      S.err = quiet
-        ? "このコードは使えなくなりました(顧問・コーチが止めたか、新しいコードにしたか、試合の日から1か月たちました)。"
+      S.err = seen
+        ? SEEN_GONE
+        : quiet
+        ? DEAD
         : "コードがちがうか、もう使えないコードです。顧問・コーチに確かめてください。";
     } else {
       /* 自動更新で点数が変わった試合は、少しのあいだ光らせる */
@@ -165,22 +238,26 @@
           })
         );
       } else S.flash = null;
-      if (!before || code !== S.code) {
+      if (!before || key !== S.loadedKey) {
         // 別の練習試合に入ったら、日・会場のタブは選び直し
         S.sday = 0;
         S.svn = "";
         S.spick = false;
       }
       S.data = data;
-      S.code = code;
+      S.loadedKey = key;
       S.err = "";
-      meLoad(code);
-      try {
-        sessionStorage.setItem("sumatch-code", code);
-        /* 開き直しても同じ試合に入れるよう、URL にコードを付ける */
-        if (new URLSearchParams(location.search).get("code") !== code)
-          history.replaceState(null, "", location.pathname + "?code=" + code);
-      } catch (e) {}
+      if (seen) meLoad(key); // 見るだけ: コードも URL も残さない(開き直しは #seen と控えで)
+      else {
+        S.code = code;
+        meLoad(code);
+        try {
+          sessionStorage.setItem("sumatch-code", code);
+          /* 開き直しても同じ試合に入れるよう、URL にコードを付ける */
+          if (new URLSearchParams(location.search).get("code") !== code)
+            history.replaceState(null, "", location.pathname + "?code=" + code);
+        } catch (e) {}
+      }
     }
     /* 自動更新では、何かを打っている最中(検索・コート・点数)は画面を作り直さない(打った字が消えないように)。次の更新で映す */
     const ae = document.activeElement,
@@ -398,13 +475,15 @@
       });
   }
   /* 名前で探した名前を、この端末にコードごとに覚える(開き直しても「次の試合」がすぐ出るように)。消したら忘れる。コーチの画面では覚えない */
+  /* 見るだけの試合は、主催と試合で覚える(コードがないので) */
   const meKey = (code) => "nico-me:" + code;
   function meSave() {
-    if (!S.data || S.coach || !S.code) return;
+    const id = S.seen ? S.loadedKey : S.code;
+    if (!S.data || S.coach || !id) return;
     const v = String((S.data.kind === "taikai" ? S.tkQ : S.q) || "").trim().slice(0, 40);
     try {
-      if (v) localStorage.setItem(meKey(S.code), v);
-      else localStorage.removeItem(meKey(S.code));
+      if (v) localStorage.setItem(meKey(id), v);
+      else localStorage.removeItem(meKey(id));
     } catch (x) {}
   }
   function meLoad(code) {
@@ -480,6 +559,20 @@
     meSave();
     const msg = S.err ? `<div class="auth-msg err" role="alert">${esc(S.err)}</div>` : "";
     const top = `<div class="sh-top"><button class="lockup sh-logo" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(72) : "<span>にこシステム</span>"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<button class="link-btn" data-sh="home">はじめの画面へ</button></div>`;
+    /* 見るだけの試合: 読み込み中・見られなくなった・つながらない。コードの入力欄は出さない */
+    if (!S.data && S.seen) {
+      const gone = S.err === SEEN_GONE,
+        login = S.err === SEEN_LOGIN;
+      root.innerHTML = `<div class="sh-wrap">${top}<section class="card stack sh-seen-msg">${
+        S.busy || !S.err
+          ? `<p class="faint" style="margin:0">読み込んでいます…</p>`
+          : `<div class="auth-msg err" role="alert">${esc(S.err)}</div><div class="row">${
+              login ? `<button class="btn btn-primary" data-sh="login">ログイン</button><button class="btn btn-secondary" data-sh="home">はじめの画面へ</button>` : `${gone ? "" : `<button class="btn btn-secondary" data-sh="reload">もう一度読み込む</button>`}<button class="btn btn-primary" data-sh="home">はじめの画面へ</button>`
+            }</div>`
+      }</section></div>`;
+      bind(root);
+      return;
+    }
     if (!S.data) {
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">試合コードで参加</h2>${msg}
@@ -507,8 +600,9 @@
       if (!S.busy) inp.focus();
       return;
     }
+    const roNote = S.seen ? `<div class="note warn sh-ro" role="note" style="white-space:normal">${esc(SEEN_RO)}</div>` : "";
     if (S.data.kind === "taikai") {
-      root.innerHTML = `<div class="sh-wrap">${top}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
       bind(root);
       bindTaikai(root);
       return;
@@ -626,6 +720,11 @@
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
           <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
         : "";
+      /* 見るだけ: コートは字だけ、試合開始のボタンなし、点数は押せない */
+      if (S.seen)
+        return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}${m.ct ? `<span class="court-lb">${esc(Core.courtLabel(m.ct))}</span>` : ""}${!o.winner && liveOf(o, m) ? `<span class="eta-chip">試合中</span>` : ""}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
+      <div class="pm-mid" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">−</span>`}${tot}</div>
+      ${team(m.b, "b", o.winner === "b", !o.winner)}</div>`;
       return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${Core.ctCls(m.ct)} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b", !o.winner)}${inputs}</div>`;
@@ -660,18 +759,18 @@
       `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e, sh)}${elseHint()}</section>`;
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
+    root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach || S.seen ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
       <main class="page sh-page"><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点${e.noDeuce ? "(延長なし)" : ""}・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
-      ${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search">${
+      ${roNote}${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search">${
         !S.coach && SC.list.length > 1
           ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
       ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`}
-      <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
+      <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${sh && !(S.sview === "win" && !S.coach) ? sTabsHTML(e, sh) : ""}${
         S.sview === "win" && !S.coach
           ? window.App && App.studentWinHTML
@@ -1095,6 +1194,21 @@
     return confirm(`記録していない点数があります。${verb}と、入れかけの点数は消えます。${stem}ますか？`);
   }
   async function act(k, b) {
+    /* 見るだけ: 点数・コート・試合開始は何もしない。「コードを入れ直す」は出さないが、来たら はじめの画面へ */
+    if (S.seen && /^(edit|save|yes|force|no|cancel|live)$/.test(k)) return;
+    if (S.seen && k === "leave") k = "home";
+    if (k === "login") {
+      /* ログインの画面へ(はじめの画面の「ログイン・新規登録」と同じ)。#seen と控えを消してから(読み込み直しでまたここに来ないように) */
+      stopPoll();
+      seenClear();
+      try {
+        sessionStorage.removeItem("sumatch-code");
+        history.replaceState(null, "", location.pathname);
+      } catch (e) {}
+      if (window.Cloud && window.Cloud.goLogin) window.Cloud.goLogin();
+      else location.href = location.pathname;
+      return;
+    }
     if (S.coach && /^(view|pick-|add-)/.test(k)) return coachAct(k, b);
     if ((k === "home" || k === "leave") && !okToDrop("この画面を出る", "この画面を出")) return;
     if (k === "live") return saveLive(b);
@@ -1104,6 +1218,7 @@
       try {
         sessionStorage.removeItem("sumatch-code");
       } catch (e) {}
+      seenClear();
       location.href = location.pathname;
       return;
     }
@@ -1268,6 +1383,7 @@
   }
 
   async function saveCourt(inp, v) {
+    if (S.seen) return;
     const m = findMatch(inp.dataset.r, inp.dataset.m);
     inp.value = v;
     if (!m || (m.ct || "") === v) return;
@@ -1296,6 +1412,7 @@
 
   /* 試合開始: 押すと「試合中」(顧問・コーチの画面にも出る)。もう一度押すと取り消し */
   async function saveLive(b) {
+    if (S.seen) return;
     const m = findMatch(b.dataset.r, b.dataset.m);
     if (!m || S.busy) return;
     const on = !liveOf(Core.pOutcome(ev(), m), m);
@@ -1325,9 +1442,17 @@
 
   window.Share = {
     /* 生徒用ページを開く(code があれば、すぐ確かめる) */
-    open(code, coach) {
+    /* fb: はじめの画面の「選手コードで見た試合」のカードから入ったとき { owner, event }。このコードが切れていたら見るだけで開く */
+    open(code, coach, fb) {
       S.on = true; // 生徒用ページを出している間は、いつもの画面の描き直し(お知らせの読み込みなど)で上書きしない
       S.coach = coach || null;
+      S.seq++;
+      S.seenFrom = "";
+      S.fallback = !coach && fb && fb.owner && fb.event && code ? { owner: String(fb.owner), event: String(fb.event), code: String(code) } : null;
+      // いつもの入り方(コード)では、見るだけの控えを消す(前の控えで別の試合に入らないように)
+      if (S.seen) S.data = null;
+      S.seen = null;
+      seenClear();
       S.view = "list";
       S.pick = null;
       if (!document.getElementById("sh-css")) {
@@ -1348,6 +1473,57 @@
         S.code = c;
         draw();
       }
+    },
+    /* 見るだけで開く(はじめの画面の「選手コードで見た試合」から。コードが使えなくなった試合)。seen_get で読む。点数などは送らない */
+    /* from: コードが切れて切り替えたときの、そのコード(見るだけも見られなければ、コードの画面に戻す) */
+    openSeen(owner, event, from) {
+      owner = String(owner || "");
+      event = String(event || "");
+      if (!owner || !event) return;
+      S.on = true;
+      S.seq++;
+      S.seenFrom = from ? String(from) : "";
+      S.fallback = null;
+      S.coach = null;
+      S.view = "list";
+      S.pick = null;
+      S.seen = { owner, event };
+      Object.assign(S, { data: null, code: "", err: "", busy: false, q: "", tkQ: "", tkCat: null, sk: "", sview: "list", sday: 0, svn: "", spick: false, edit: null, ask: false, drafts: {}, conflict: null, sendErr: "", flash: null, meFor: null, loadedKey: "" });
+      if (!document.getElementById("sh-css")) {
+        const st = document.createElement("style");
+        st.id = "sh-css";
+        st.textContent = CSS;
+        document.head.appendChild(st);
+      }
+      document.title = "選手コードで見た試合 | にこシステム";
+      try {
+        sessionStorage.removeItem("sumatch-code");
+        sessionStorage.setItem(SEEN_KEY, JSON.stringify(S.seen));
+        history.replaceState(null, "", location.pathname + "#seen");
+      } catch (e) {}
+      startPoll();
+      load("");
+    },
+    /* 開き直したとき: URL が #seen で、この画面の控えがあれば見るだけで開く({ owner, event })。?code= があれば、そちらが先 */
+    seenWanted() {
+      let v = null;
+      try {
+        const p = new URLSearchParams(location.search);
+        if (p.has("code") || p.has("coach") || p.has("ref") || p.has("entry") || p.has("order")) {
+          sessionStorage.removeItem(SEEN_KEY);
+          return null;
+        }
+        if (location.hash !== "#seen") return null;
+        v = JSON.parse(sessionStorage.getItem(SEEN_KEY) || "null");
+        if (!v || typeof v.owner !== "string" || typeof v.event !== "string" || !v.owner || !v.event) {
+          sessionStorage.removeItem(SEEN_KEY);
+          history.replaceState(null, "", location.pathname + location.search);
+          return null;
+        }
+      } catch (e) {
+        return null;
+      }
+      return { owner: v.owner, event: v.event };
     },
     isOn: () => !!S.on,
     /* テスト用: 大会の選手用ページをサーバーなしで描く */
