@@ -8092,3 +8092,9 @@ html body .tkp-row {
   .pm-lk > .pm-notes { grid-column: 1 / -1; }
 }
 .pm-lk .member .pschool { word-break: keep-all; }
+/* 成績 → 対戦結果(回転ごとのカード): 勝った側の色を、試合カードの「○ 勝ち」と同じ緑に(しだ 12/26。前は赤) */
+.st-side.win { background: var(--success-soft); }
+.st-side.win .st-names .plink { color: var(--success); }
+.st-win { background: var(--success); color: var(--bg); }
+.st-score > b .w,
+.st-score .pst .w { color: var(--success); }
