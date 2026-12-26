@@ -692,28 +692,22 @@
           })()}</span>`
         : ""
     }
-    ${pair ? `<button class="mem-x" data-action="pout-team" data-r="${ri}" data-m="${mi}" data-s="${side}">ペアで抜く</button>` : ""}</div>`;
+    ${pair ? `<button class="mem-x" data-action="pout-team" data-r="${ri}" data-m="${mi}" data-s="${side}">ペアで抜く</button>` : ""}${win ? `<span class="pm-win">○ 勝ち</span>` : ""}</div>`;
   }
-  function pStHTML(e, o) {
-    if (!o.started || (e.games === 1 && !o.quick)) return ""; // 点数がない試合と、1ゲーム制(点数の行だけで分かる)には出さない
-    const one = e.games === 1; // 下の大きい数字は、取ったゲーム数(線で点数の行と分ける)
-    return `<span class="gtotal"><span class="pst"><span class="${o.winner === "a" ? "w" : ""}">${one ? (o.winner === "a" ? "勝" : "負") : o.ga}</span> − <span class="${o.winner === "b" ? "w" : ""}">${one ? (o.winner === "b" ? "勝" : "負") : o.gb}</span></span></span>`;
+  /* ゲーム数(2−0 など)を点数の欄の上に大きく。大会運営の .m-tally と同じ見た目。数は前と同じ pOutcome の ga・gb。
+     まだ点数がない試合も同じ高さをとっておく(1つ目の点数を入れたときにカードの高さが変わって指がずれないように) */
+  function pTallyHTML(e, o) {
+    if (!o.started) return e.games > 1 ? `<div class="m-tally is-empty" aria-hidden="true"><b>0</b><span>−</span><b>0</b></div>` : "";
+    if (e.games === 1 && !o.quick) return "";
+    const one = e.games === 1,
+      A = one ? (o.winner === "a" ? "勝" : "負") : o.ga,
+      B = one ? (o.winner === "b" ? "勝" : "負") : o.gb;
+    return `<div class="m-tally" aria-label="ゲーム数 ${A}対${B}"><b class="${o.winner === "a" ? "lead" : ""}">${A}</b><span>−</span><b class="${o.winner === "b" ? "lead" : ""}">${B}</b></div>`;
   }
   function pMatchHTML(e, SC, r, ri, mi, iss, cum) {
     const m = r.matches[mi],
       o = Core.pOutcome(e, m),
       open = ui.pOpen === m.id;
-    const games = Array.from({ length: e.games }, (_, g) => m.g[g] || [null, null]).filter(
-      (x, g) => x[0] != null || x[1] != null || g === 0
-    );
-    const many = e.games > 1; // 1ゲームずつ縦に並べる。何の数字か分かるように、行の頭に「第1ゲーム」を付ける
-    const gtxt = games
-      .map(([x, y], g) =>
-        x != null || y != null
-          ? `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}ゲーム</small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`
-          : ""
-      )
-      .join("");
     const notes = (iss.per[mi] || [])
       .map((n) =>
         n.lv === "dup"
@@ -727,17 +721,17 @@
       ui.confirm === `pmdel:${m.id}`
         ? `<div class="pm-extra confirm" style="grid-column:1/-1"><b>${mi + 1}番の試合を消します。</b>${o.started || m.win ? "入れた点数も消えます。" : ""}入っていた人は「休み」になります。<button class="btn btn-del btn-sm" data-action="pmdel-yes" ${cur}>消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
         : "";
-    const inputs = open
-      ? `<div class="pm-extra" style="grid-column:1/-1">${Array.from({ length: e.games }, (_, g) => {
-          const [x, y] = m.g[g] || [null, null],
-            bad = Core.gameWarn(e, x, y);
-          return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}"><span>-</span><input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}"></div>`;
-        }).join("")}
-      <div class="row"><button class="btn btn-ghost btn-sm" data-action="print-scoresheet" data-k="m:${m.id}">審判用紙</button><button class="btn btn-ghost btn-sm" data-action="popen" ${cur}>閉じる</button></div></div>`
-      : "";
-    return `<div class="pmatch ${o.winner ? "is-done" : isLive(o, m) ? "is-live" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in${Core.ctCls(m.ct)} ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${isLive(o, m) ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${isLive(o, m)}" title="${isLive(o, m) ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${isLive(o, m) ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${mi + 1}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
-    <button class="pm-mid" data-action="popen" ${cur} aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="pm-enter">点数を入れる</span>`}${pStHTML(e, o)}</button>
-    ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes || gapNote ? `<div class="pm-extra" style="grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px">${gapNote}${notes}</div>` : ""}${delAsk}${inputs}</div>`;
+    /* 点数の欄は大会運営(リーグ戦・トーナメント)の試合カードと同じ形で、いつも出しておく(12/26 しだ)。
+       入れたときの動き(App.scoreCommit・保存する形 m.g)は前の「点数を入れる」を押して出していた欄と同じ */
+    const inputs = Array.from({ length: e.games }, (_, g) => {
+      const [x, y] = m.g[g] || [null, null],
+        bad = Core.gameWarn(e, x, y);
+      return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" aria-label="${mi + 1}番の試合 左 第${g + 1}ゲームの点数"><span>-</span><input class="score ${bad ? "bad" : ""}" id="ps-${m.id}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" aria-label="${mi + 1}番の試合 右 第${g + 1}ゲームの点数"></div>`;
+    }).join("");
+    const live = isLive(o, m);
+    return `<div class="pmatch pm-lk ${o.winner ? "is-done" : live ? "is-live" : ""} ${open ? "is-open" : ""}" id="pm-${m.id}"><span class="pm-num">${mi + 1}<input class="court-in${Core.ctCls(m.ct)} ${courtDup(r, m).length ? "dup" : ""}" id="ct-${m.id}" data-input="pcourt" data-change="pcourt" data-m="${m.id}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="ct-${m.id}">コート</label>${o.winner ? "" : `<button class="live-btn ${live ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${live}" title="${live ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${live ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${mi + 1}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
+    <div class="pm-mid m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="m:${m.id}">審判用紙を印刷</button>${pTallyHTML(e, o)}${inputs}</div>
+    ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes || gapNote ? `<div class="pm-extra pm-notes">${gapNote}${notes}</div>` : ""}${delAsk}</div>`;
   }
   function benchHTML(e, SC, r, ri, iss) {
     const placed = new Set(Core.pPlaced(r)),
@@ -1579,7 +1573,7 @@
       }
       ui.pPlayer = null;
       ui.tab = "rounds";
-      ui.pOpen = b.dataset.m;
+      ui.pOpen = null; // 点数の欄はいつも出ている(12/26)。前は開いた印にしていたが、ほかの試合の欄を押したときに描き直しが入るのでやめた
       render();
       const n = document.getElementById(`pm-${b.dataset.m}`);
       if (n) {
