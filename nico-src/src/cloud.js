@@ -612,7 +612,7 @@
   });
 
   /* ============ ログインの画面 ============ */
-  const LEGAL = "https://huangwox-prog.github.io/study-apps/loveall/";
+  const LEGAL = (location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/") /* 紹介ページ・規約: 前のアドレスで開いた人(学校のフィルター)は前の場所、ほかは nico-system.com/about/(12/26) */;
   const legalLinks = `<p class="auth-legal"><a href="${LEGAL}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${LEGAL}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${LEGAL}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
   /* ログインせずに使う入口は、ログイン画面のいちばん上に大きく出す(はじめての先生が、登録の手間で離れないように) */
   const GUEST_TOP = `<div class="auth-guest"><button type="button" class="btn" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div><div class="auth-or">または ログイン</div>`;

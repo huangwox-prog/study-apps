@@ -74,7 +74,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   }
   await P.fill("#sh-q", ""); await T();
   const mb = await P.evaluate(() => { const a = document.querySelector(".made-by a"); return a ? { t: a.innerText, h: a.href } : null; });
-  ok(mb && mb.t.includes("にこシステムで作成") && /loveall/.test(mb.h), "選手の画面のいちばん下に「にこシステムで作成」(紹介ページへ)");
+  ok(mb && mb.t.includes("にこシステムで作成") && /loveall|nico-system\.com\/about\//.test(mb.h), "選手の画面のいちばん下に「にこシステムで作成」(紹介ページへ)");
   await P.evaluate(() => document.querySelector(".made-by").scrollIntoView()); await P.screenshot({ path: "/tmp/madeby.png" });
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
   console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();

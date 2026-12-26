@@ -1,7 +1,8 @@
 // build.ps1 と同じ作り方を Node で行う(PowerShell が無い環境用)
 // 使い方: node build.mjs        → nico-new/index.html と nico-new/artifact.html を作る
 //         node build.mjs --root → ../nico/index.html(公開ページ)と ../clear/index.html(古いアドレスの転送)を直接上書きする(artifact.html は nico-new/ に作る)
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { execSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -98,7 +99,26 @@ if (isRoot) {
   /* 検索向け: ロボットへの案内・ページの一覧・共有したときの絵(ogp.png は ../nico/ にある) */
   writeFileSync(join(newRepo, "ogp.png"), readFileSync(join(root, "..", "nico", "ogp.png")));
   writeFileSync(join(newRepo, "robots.txt"), "User-agent: *\nAllow: /\n\nSitemap: https://nico-system.com/sitemap.xml\n");
-  writeFileSync(join(newRepo, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://nico-system.com/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>\n</urlset>\n`);
+  /* 紹介ページ(2026-12-26): ../loveall/ を nico-system.com/about/ にも置く(検索で nico-system.com の1つのサイトとして見てもらうため)。
+     元は ../loveall/ だけを直す(ここで写す)。前のアドレスの loveall/ も残す(学校のフィルター用)。どちらも canonical は nico-system.com/about/。
+     写すときに変えるのはアプリへのリンクだけ(../nico/ → /、選手の入口の ../../nico/?code= → /?code=) */
+  const intro = join(root, "..", "loveall"), about = join(newRepo, "about"), pages = [];
+  rmSync(about, { recursive: true, force: true });
+  const copyIntro = (rel) => {
+    const from = join(intro, rel), to = join(about, rel);
+    if (statSync(from).isDirectory()) { mkdirSync(to, { recursive: true }); for (const f of readdirSync(from)) copyIntro(join(rel, f)); return; }
+    if (!/\.html$/.test(rel)) { writeFileSync(to, readFileSync(from)); return; }
+    const h = readFileSync(from, "utf8").replace(/href="\.\.\/nico\/"/g, 'href="/"').replace(/"\.\.\/\.\.\/nico\/\?code="/g, '"/?code="');
+    if (/\.\.\/(\.\.\/)?nico\//.test(h)) throw new Error("紹介ページに前のアドレスへのリンクが残っています: " + rel);
+    writeFileSync(to, h);
+    if (!/noindex/.test(h)) pages.push(rel.replace(/\\/g, "/").replace(/(^|\/)index\.html$/, "$1"));
+  };
+  copyIntro("");
+  /* 更新日はそのファイルを最後に直した日(git)。分からなければ今日 */
+  const today = new Date().toISOString().slice(0, 10);
+  const changed = (f) => { try { return execSync(`git log -1 --format=%cs -- "${f}"`, { cwd: root, encoding: "utf8" }).trim() || today; } catch { return today; } };
+  const urls = [["https://nico-system.com/", today], ...pages.sort().map((r) => ["https://nico-system.com/about/" + r, changed(join(intro, r.endsWith("/") || r === "" ? r + "index.html" : r))])];
+  writeFileSync(join(newRepo, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `  <url><loc>${u}</loc><lastmod>${d}</lastmod></url>`).join("\n")}\n</urlset>\n`);
   writeFileSync(join(newRepo, ".nojekyll"), "");
   console.log("built (新しいアドレス) -> " + newRepo);
 } else writeFileSync(join(out, "old.html"), oldHtml);

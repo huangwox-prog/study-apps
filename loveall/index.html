@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Crect width='52' height='52' rx='13' fill='%233046e8'/%3E%3Cg transform='rotate%28-12 26 46%29 translate%287 0%29'%3E%3Cpath d='M3 2h34l-9 26H12z' fill='%23fff' opacity='.45'/%3E%3Cpath d='M11 27h18' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='38' r='12' fill='%23fff'/%3E%3Ccircle cx='15.6' cy='35.5' r='2' fill='%233046e8'/%3E%3Ccircle cx='24.4' cy='35.5' r='2' fill='%233046e8'/%3E%3Cpath d='M14 40.5c2.6 3.6 9.4 3.6 12 0' stroke='%233046e8' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>にこシステム｜バドミントン対戦表メーカー - 練習試合の組み合わせから大会運営まで</title>
-<meta name="description" content="バドミントン部の顧問・コーチ向けWebアプリ。練習試合・合同練習の組み合わせを、ランクと学校を見て回転ごとに自動作成。大会運営では、種目ごとのリーグ戦・トーナメント、シード、団体戦、試合の進行、審判用紙の印刷、結果の集計までできます。インストール不要で、iPad・スマホ・PCで使えます。">
+<title>にこシステム｜バドミントンの対戦表を自動作成 - 練習試合の組み合わせ・リーグ戦・トーナメント表・大会運営</title>
+<meta name="description" content="バドミントン部の顧問・コーチ向けの対戦表アプリ（いまは無料）。練習試合・合同練習の組み合わせを、ランクと学校を見て回転ごとに自動作成。大会運営では、種目ごとのリーグ戦・トーナメント、シード、団体戦、試合の進行、審判用紙の印刷、結果の集計までできます。インストール不要で、iPad・スマホ・PCで使えます。">
 <meta name="theme-color" content="#3046e8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
-<link rel="canonical" href="https://huangwox-prog.github.io/study-apps/loveall/">
+<link rel="canonical" href="https://nico-system.com/about/">
 <meta property="og:title" content="にこシステム｜バドミントン対戦表メーカー">
 <meta property="og:description" content="練習試合の組み合わせから大会運営まで。顧問・コーチの段取りを減らすWebアプリ。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://huangwox-prog.github.io/study-apps/loveall/">
-<meta property="og:image" content="https://huangwox-prog.github.io/study-apps/loveall/shot-rounds.png">
+<meta property="og:url" content="https://nico-system.com/about/">
+<meta property="og:image" content="https://nico-system.com/about/shot-rounds.png">
 <meta property="og:site_name" content="にこシステム">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"にこシステム","alternateName":"にこシステム バドミントン対戦表メーカー","url":"https://huangwox-prog.github.io/study-apps/loveall/","applicationCategory":"SportsApplication","operatingSystem":"Web","inLanguage":"ja","description":"バドミントンの合同練習・練習試合の組み合わせと、大会運営(リーグ戦・トーナメント・団体戦・審判用紙・結果の集計)を自動で行うWebアプリ。","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
+{"@context":"https://schema.org","@type":"WebApplication","name":"にこシステム","alternateName":"にこシステム バドミントン対戦表メーカー","url":"https://nico-system.com/about/","applicationCategory":"SportsApplication","operatingSystem":"Web","inLanguage":"ja","description":"バドミントンの合同練習・練習試合の組み合わせと、大会運営(リーグ戦・トーナメント・団体戦・審判用紙・結果の集計)を自動で行うWebアプリ。","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
 </script>
 <style>
 :root{--bg:#f1f0ec;--paper:#fbfaf7;--ink:#0f1014;--ink2:#17181e;--sub:#4a4c54;--faint:#6b6d76;--line:rgba(17,18,22,.12);--blue:#3046e8;--blue-d:#2235c4;--vio:#7c4dff;--teal:#0f9d8a;--pad:clamp(20px,5vw,72px);--font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,sans-serif;--round:"M PLUS Rounded 1c",var(--font);--ease:cubic-bezier(.2,.7,.2,1)}
@@ -67,6 +67,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .pill b{background:var(--blue);color:#fff;border-radius:999px;padding:2px 9px;font-size:.74rem;letter-spacing:.06em}
 .hero h1{font-size:clamp(2rem,.9rem + 2.8vw,3.3rem);line-height:1.28;margin:0 0 22px;word-break:keep-all;overflow-wrap:anywhere}
 .hero h1 .w{display:inline-block}
+.hero h1 .kw{display:block;font-size:clamp(.95rem,.85rem + .3vw,1.1rem);line-height:1.5;color:var(--sub);font-weight:700;letter-spacing:.02em;margin:0 0 10px}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--blue),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero .lead{margin-bottom:30px}
 .acts{display:flex;gap:12px;flex-wrap:wrap}
@@ -285,7 +286,7 @@ footer a{color:var(--faint)}
 @keyframes up{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv,.js .hero h1 .w{opacity:1!important;transform:none!important}.ticker .tr{transform:none}}
 </style>
-<script>document.documentElement.className+=" js";/* 訪問者数(nico-src/src/count.js と同じもの。コードなどURLの ? 以降は送らない) */(function(){try{var c=location.hostname;if(c!=="nico-system.com"&&c!=="huangwox-prog.github.io"||navigator.webdriver)return;var m="https://wcpksigsukcpljazeomp.supabase.co",p="sb_publishable_L9oVlsQcfcsvBp7u6igWlw_-dNfnobY",v="https://nico-system.goatcounter.com/count",u=["体験-開始","体験-完了"],a=new URLSearchParams(location.search),e=navigator.userAgent||"",h=location.pathname.replace(/index\.html$/,""),w=/\/loveall\//.test(h),n=w?"紹介ページ":a.has("code")||location.hash==="#join"?"選手":a.has("ref")?"審判":a.has("entry")?"Web申込":a.has("order")?"監督オーダー":a.has("coach")?"顧問・コーチ招待":"先生",y=/iPad/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"iPad":/iPhone|iPod/.test(e)?"iPhone":/Android/.test(e)?"Android":/Windows/.test(e)?"Windows":/Macintosh/.test(e)?"Mac":"ほか",d=/\bLine\//i.test(e),f=!1;try{f=navigator.standalone===!0||matchMedia("(display-mode: standalone)").matches}catch{}var b=d?"LINE":f?"ホーム画面":/Edg(e|A|iOS)?\//.test(e)?"Edge":/CriOS|Chrome\//.test(e)?"Chrome":/Safari\//.test(e)?"Safari":"ほか",o="";try{o=document.referrer?new URL(document.referrer).hostname:""}catch{}var i=a.get("from")==="qr"?"QR":d?"LINE":o===""?"直接":o===c?"サイト内":/(^|\.)(google|yahoo|bing|duckduckgo)\./.test(o)?"検索":/(^|\.)huangwox-prog\.github\.io$|(^|\.)nico-system\.com$/.test(o)?"前のアドレス":/(^|\.)line\.me$/.test(o)?"LINE":"ほかのサイト";if(window.NICO_LEAVING)return;var l=function(t,r){var P=r?t:h+(n==="先生"||n==="紹介ページ"?"":n),s={p:P,t:r?t:n,e:r?"true":"false",s:String(screen.width||0),b:"0",rnd:Math.random().toString(36).slice(2,8)};r||(i==="QR"||i==="LINE"?s.q="?ref="+i:i!=="直接"&&i!=="サイト内"&&(s.r="https://"+o+"/"));var g=new Image;g.referrerPolicy="no-referrer",g.src=v+"?"+new URLSearchParams(s).toString(),window.fetch&&fetch(m+"/rest/v1/rpc/count_visit",{method:"POST",referrerPolicy:"no-referrer",headers:{apikey:p,"Content-Type":"application/json"},body:JSON.stringify({p_page:r?t:n,p_src:r?"":i,p_dev:y,p_br:b})}).catch(function(){})};window.nicoCount=function(t){try{u.indexOf(t)>-1&&l(t,!0)}catch{}},l(null,!1)}catch{}})();</script>
+<script>document.documentElement.className+=" js";/* 訪問者数(nico-src/src/count.js と同じもの。コードなどURLの ? 以降は送らない) */(function(){try{var c=location.hostname;if(c!=="nico-system.com"&&c!=="huangwox-prog.github.io"||navigator.webdriver)return;var m="https://wcpksigsukcpljazeomp.supabase.co",p="sb_publishable_L9oVlsQcfcsvBp7u6igWlw_-dNfnobY",v="https://nico-system.goatcounter.com/count",u=["体験-開始","体験-完了"],a=new URLSearchParams(location.search),e=navigator.userAgent||"",h=location.pathname.replace(/index\.html$/,""),w=/\/(loveall|about)\//.test(h),n=w?"紹介ページ":a.has("code")||location.hash==="#join"?"選手":a.has("ref")?"審判":a.has("entry")?"Web申込":a.has("order")?"監督オーダー":a.has("coach")?"顧問・コーチ招待":"先生",y=/iPad/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"iPad":/iPhone|iPod/.test(e)?"iPhone":/Android/.test(e)?"Android":/Windows/.test(e)?"Windows":/Macintosh/.test(e)?"Mac":"ほか",d=/\bLine\//i.test(e),f=!1;try{f=navigator.standalone===!0||matchMedia("(display-mode: standalone)").matches}catch{}var b=d?"LINE":f?"ホーム画面":/Edg(e|A|iOS)?\//.test(e)?"Edge":/CriOS|Chrome\//.test(e)?"Chrome":/Safari\//.test(e)?"Safari":"ほか",o="";try{o=document.referrer?new URL(document.referrer).hostname:""}catch{}var i=a.get("from")==="qr"?"QR":d?"LINE":o===""?"直接":o===c?"サイト内":/(^|\.)(google|yahoo|bing|duckduckgo)\./.test(o)?"検索":/(^|\.)huangwox-prog\.github\.io$|(^|\.)nico-system\.com$/.test(o)?"前のアドレス":/(^|\.)line\.me$/.test(o)?"LINE":"ほかのサイト";if(window.NICO_LEAVING)return;var l=function(t,r){var P=r?t:h+(n==="先生"||n==="紹介ページ"?"":n),s={p:P,t:r?t:n,e:r?"true":"false",s:String(screen.width||0),b:"0",rnd:Math.random().toString(36).slice(2,8)};r||(i==="QR"||i==="LINE"?s.q="?ref="+i:i!=="直接"&&i!=="サイト内"&&(s.r="https://"+o+"/"));var g=new Image;g.referrerPolicy="no-referrer",g.src=v+"?"+new URLSearchParams(s).toString(),window.fetch&&fetch(m+"/rest/v1/rpc/count_visit",{method:"POST",referrerPolicy:"no-referrer",headers:{apikey:p,"Content-Type":"application/json"},body:JSON.stringify({p_page:r?t:n,p_src:r?"":i,p_dev:y,p_br:b})}).catch(function(){})};window.nicoCount=function(t){try{u.indexOf(t)>-1&&l(t,!0)}catch{}},l(null,!1)}catch{}})();</script>
 </head>
 <body>
 <header class="top" id="top"><div class="in">
@@ -304,7 +305,7 @@ footer a{color:var(--faint)}
 <section class="hero"><div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="in">
   <div>
     <a class="pill" href="#taikai"><b>NEW</b>大会運営ができるようになりました</a>
-    <h1><span class="w">ホワイトボードに</span><wbr><span class="w" style="animation-delay:.12s">組み合わせを</span><wbr><span class="w" style="animation-delay:.24s">書くのは、</span><wbr><em class="w" style="animation-delay:.36s">もう終わり。</em></h1>
+    <h1><span class="kw">バドミントンの練習試合・大会の対戦表を自動で作るWebアプリ</span><span class="w">ホワイトボードに</span><wbr><span class="w" style="animation-delay:.12s">組み合わせを</span><wbr><span class="w" style="animation-delay:.24s">書くのは、</span><wbr><em class="w" style="animation-delay:.36s">もう終わり。</em></h1>
     <p class="lead rv d2">練習試合は、名簿を貼ってボタンを押すだけ。ランクが近い人どうし、なるべく他校と、前と同じ相手にならないように組みます。大会では、種目ごとのリーグ戦・トーナメントから審判用紙、結果の集計まで。点数は選手がスマホで入れられます。</p>
     <div class="acts rv d3">
       <a class="btn main" href="../nico/">対戦表を作る（顧問・コーチ）<span class="ar">→</span></a>
@@ -495,6 +496,8 @@ footer a{color:var(--faint)}
     <details><summary>大会でも使えますか？</summary><p>使えます。アプリのはじめの画面で「大会運営」を選ぶと、種目ごとにリーグ戦かトーナメントを作れます。組み合わせ表・審判用紙の印刷、試合の進行、結果の入力までできます。はじめの画面の「大会運営の見本」で、結果入りの見本を見られます。</p></details>
     <details><summary>生徒の名前を入れても大丈夫ですか？</summary><p>データは、ログインした本人だけが読み書きできるように守られています。気になる場合は、名字だけやニックネームでも使えます。</p></details>
     <details><summary>選手が点数を入れられますか？</summary><p>入れられます。顧問・コーチが練習試合の「選手用コード」で8桁の番号を作り、選手に伝えます。選手は<a href="code/">試合コードのページ</a>で番号を入れると、対戦表を見て点数を入れられます。ランクは選手には見えません。</p></details>
+    <details><summary>リーグ戦（総当たり）の表やトーナメント表も作れますか？</summary><p>作れます。大会運営で種目ごとにリーグ戦かトーナメントを選ぶと、リーグ戦は星取表と対戦順、トーナメントはシード入りの組み合わせ表を自動で作ります。順位は勝ち数・直接対決・得失ゲーム差・得失点差で決まり、印刷やPDFにもできます。</p></details>
+    <details><summary>ダブルスのペアも組めますか？</summary><p>組めます。ペアを決めて登録するほか、同じ学校の中で自動でペアを作ることもできます。練習試合では、回転ごとにペアを組み替える使い方もできます。</p></details>
     <details><summary>バドミントン以外でも使えますか？</summary><p>いまはバドミントン専用です（点数のルールや順位の決め方をバドミントンに合わせています）。</p></details>
   </div>
 </div></section>

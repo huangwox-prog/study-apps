@@ -115,6 +115,16 @@ for (const f of ["index.html", "privacy.html", "terms.html", "tokushoho.html", "
   const rr = c.length === 1 ? visit(url, { code: c, ua: UA.win, w: 1280 }) : { gc: [], sb: [] };
   ok(c.length === 1 && rr.gc.length === 1 && rr.gc[0].p === "/study-apps/loveall/" + f.replace(/index\.html$/, "") && rr.sb[0] && rr.sb[0].p_page === "紹介ページ" && !/gc\.zgo\.at/.test(fs.readFileSync(path.join(ROOT, "loveall", f), "utf8")), "紹介ページ " + f + " " + JSON.stringify(rr.gc));
 }
+// 10b) 紹介ページを nico-system.com/about/ に写したもの(12/26)。紹介ページとして数え、アプリへのリンクは / になっている
+for (const f of ["index.html", "privacy.html", "terms.html", "tokushoho.html", "code/index.html", "guide/index.html", "guide/goudou.html", "guide/kumiawase.html", "guide/league-juni.html"]) {
+  const file = path.join(ROOT, "..", "nico-system", "about", f), html = fs.readFileSync(file, "utf8");
+  const c = scripts(file).filter((s) => /count_visit/.test(s));
+  const url = "https://nico-system.com/about/" + f.replace(/index\.html$/, "");
+  const rr = c.length === 1 ? visit(url, { code: c, ua: UA.win, w: 1280 }) : { gc: [], sb: [] };
+  ok(c.length === 1 && rr.gc.length === 1 && rr.gc[0].p === "/about/" + f.replace(/index\.html$/, "") && rr.sb[0] && rr.sb[0].p_page === "紹介ページ", "nico-system.com/about/" + f + " を紹介ページとして数える " + JSON.stringify(rr.gc));
+  ok(!/\.\.\/(\.\.\/)?nico\//.test(html) && html.includes('<link rel="canonical" href="' + url + '">'), "nico-system.com/about/" + f + ": 前のアドレスへのリンクなし・canonical が自分");
+}
+ok(visit("https://nico-system.com/about/", { code: [COUNT_NEW], ua: UA.win }).sb[0].p_page === "紹介ページ", "アプリの数えるコード(count.js)でも /about/ は紹介ページ");
 // 11) イベント(1分で体験など): 決めた名前だけ
 r = visit(N, { after: (w) => { w.nicoCount("体験-開始"); w.nicoCount("体験-完了"); w.nicoCount("ほかの名前"); } });
 const ev = r.gc.filter((g) => g.e === "true").map((g) => g.p);

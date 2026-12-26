@@ -18,7 +18,7 @@
     var q = new URLSearchParams(location.search),
       ua = navigator.userAgent || "",
       path = location.pathname.replace(/index\.html$/, "");
-    var intro = /\/loveall\//.test(path);
+    var intro = /\/(loveall|about)\//.test(path); /* 紹介ページ: 前のアドレス /study-apps/loveall/ と nico-system.com/about/(12/26 から) */
     /* 画面の種類 */
     var scr = intro
       ? "紹介ページ"

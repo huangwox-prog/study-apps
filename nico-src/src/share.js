@@ -508,7 +508,7 @@
       return;
     }
     if (S.data.kind === "taikai") {
-      root.innerHTML = `<div class="sh-wrap">${top}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      root.innerHTML = `<div class="sh-wrap">${top}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
       bind(root);
       bindTaikai(root);
       return;
@@ -686,7 +686,7 @@
           : `${nextBox()}${liveBox()}<section class="card"><p class="sh-none">${elseHint() ? (q || skOn ? `${sh ? `${esc(Core.sheetLabel(e, sh.day, sh.vn))}には、` : ""}${q ? `「${esc(q)}」の試合はありません。` : `${esc(S.sk)}の試合はありません。`}` : "") : rs.length && (q || skOn) ? notFound() : sh && rs.length ? `${esc(Core.sheetLabel(e, sh.day, sh.vn))}の対戦はまだありません。` : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p>${elseHint()}</section>`
       }</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}
-      <footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></main>`;
+      <footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></main>`;
     if (onlyList) return;
     bindPick(root);
     const sks = document.getElementById("sh-sk");

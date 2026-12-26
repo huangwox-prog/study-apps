@@ -4,6 +4,7 @@
 // ログインの部品(supabase-js、cdn.jsdelivr.net)だけは控えておき、電波がなくても開けるようにする。
 const CACHE = "nico-v2";
 const LIB = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/;
+const APP = new URL("./", location.href).pathname; // この sw.js がある場所 = アプリの画面(nico-system.com は "/"、前のアドレスは "/study-apps/nico/")
 const SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -33,6 +34,8 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (u.origin !== location.origin) return;
+  // アプリの画面のほかのページ(nico-system.com/about/ の紹介ページなど、12/26 から)には手を出さない(アプリの控えを上書きしないように)
+  if (r.mode === "navigate" && u.pathname !== APP && u.pathname !== APP + "index.html") return;
   if (r.mode === "navigate") {
     // 画面: ネットを先に。取れたら控えを更新。だめなら控え
     e.respondWith(

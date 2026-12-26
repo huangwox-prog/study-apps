@@ -236,10 +236,10 @@
   }
   /* 規約などへのリンク(はじめの画面のいちばん下) */
   function legalFooter() {
-    const u = "https://huangwox-prog.github.io/study-apps/loveall/";
+    const u = (location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/") /* 紹介ページ・規約: 前のアドレスで開いた人(学校のフィルター)は前の場所、ほかは nico-system.com/about/(12/26) */;
     /* 検索(Google など)向けに、このアプリが何かを短く書く。小さく目立たない字で */
     const about = `<section class="home-about"><h1>にこシステム(バドミントン対戦表メーカー)</h1><p>バドミントン部の顧問・コーチのための、対戦表づくりのWebアプリです。練習試合・合同練習の組み合わせを、ランクと学校を見て回転ごとに自動で作ります。大会のリーグ戦・トーナメント、審判用紙、成績の集計もできます。iPad・スマホ・パソコンで使えます。</p></section>`;
-    return `${about}<p class="legal-foot"><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望・アイデアを送る</button>` : ""}</p>`;
+    return `${about}<p class="legal-foot"><a href="${u}" target="_blank" rel="noopener">にこシステムの紹介</a><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望・アイデアを送る</button>` : ""}</p>`;
   }
   /* 紹介(拡散)ボタン: スマホ・iPad は「共有」の画面、パソコンはアドレスをコピー */
   const APP_URL = "https://nico-system.com/";

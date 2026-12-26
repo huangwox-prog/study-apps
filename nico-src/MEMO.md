@@ -12,6 +12,7 @@
 - **本番(どちらかのリポジトリの main)に出す前に、毎回しだに聞く**(2026-12-24 から。前の「確認なしで main へ」(12/4)は取り消し)。出すときは study-apps と nico-system の両方。
 - **DB(Supabase)を変えるときもしだのOKが先。** 変える SQL と、元に戻す SQL(backup-rollback.sql)を一緒に作る。順番は「DB を先 → 画面を出す」が基本(逆だと動かないものがある)。Supabase は無料プランのまま。
 - 同じリポジトリで別の作業が同時に動くことがある。出す直前に origin の main を取り込んでから作り直す。
+- 紹介ページ・読みもの・選手の入口・規約は `study-apps/loveall/` だけを直す。`node build.mjs --root` が nico-system.com/about/ に写す(アプリへのリンクだけ / に書き換え)。canonical はどちらも nico-system.com/about/。前のアドレスの loveall/ も消さない(学校のフィルター用)。(2026-12-26)
 
 **確かめ方**
 - 計算部: `node tests/core.cjs`(ブラウザなし)か `src/test.html`。画面: `node tests/prepare.mjs` → `tests/*.cjs`(Playwright。偽の Supabase で、本物にはつながない)。一覧は `tests/README.md`。直したら関係するテストを全部通してから出す。
@@ -611,3 +612,10 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 本番: 12/25 に両方のアドレスへ(しだOK)。`share_get` も同じ日に変えた(しだOK)。nico-system.com で、PC・iPad縦(820)・スマホ(390)の幅で見た。スマホの幅で行き先のボタンが縦に折れる直しは手元(ブランチ vn-phone)。
 - 練習試合の左のメニュー(しだ 12/25): 大会運営と同じ見た目で、1024px 以上の幅だけに出す(iPad縦・スマホは今までどおり)。**今の画面と操作は変えない**(しだの希望。先生たちがもう使っている): 上の「1 選手 2 対戦 3 成績」のタブも、選手のタブの「会場を分ける」の欄もそのまま。メニューは今あるボタンへ飛ぶだけ(選手・対戦・成績のタブ、「会場を分ける」= 選手のタブの欄を開いて動く、選手用コード、顧問・コーチ用コード、Excelに貼り付け、設定を変える)。`base/50-event.js` の `practiceShell`。
 
+## 検索対策: 紹介ページを nico-system.com へ(2026-12-26)
+- それまで紹介ページ・読みもの・規約は huangwox-prog.github.io/study-apps/loveall/ だけにあり、nico-system.com はアプリの1ページだけだった。検索では別のサイト扱いになるので、build で nico-system.com/about/ に写すようにした(`build.mjs` の copyIntro)。
+- loveall/ と sumatch/ の canonical・og:url・構造化データの url は nico-system.com/about/…。nico-system.com の sitemap.xml に about の10ページ(noindex は入れない)。study-apps/sitemap.xml から loveall/・nico/ を外した(canonical でないページは載せない)。
+- アプリの中の紹介ページ・規約へのリンク(はじめの画面の下・ログイン画面・選手の画面の「にこシステムで作成」)は、前のアドレスで開いたときは前の loveall/、ほかは nico-system.com/about/。はじめの画面の下に「にこシステムの紹介」のリンクを足した。
+- 訪問者数: /about/ も「紹介ページ」として数える(count.js と各ページの中の写し)。tests/count.cjs に about の確かめを足した。
+- sw.js: アプリの画面でないページ(/about/ など)を開いたときは手を出さない。前は開いたページを全部アプリの控えとして保存していたので、about を置くと電波がないときに紹介ページが出るところだった。tests/sw.cjs。
+- 紹介ページの題名・説明・h1(上に小さく「バドミントンの練習試合・大会の対戦表を自動で作るWebアプリ」)・よくある質問2つ(リーグ戦・トーナメント表、ダブルスのペア)を足した。検索語は「バドミントン 対戦表 作成」「練習試合 組み合わせ 自動」「リーグ戦 表」「トーナメント表 作成」などを想定(検索回数は調べていない)。
