@@ -364,8 +364,10 @@
     // 試合と試合のあいだ(試合中が0)でも消えないように、今日 点数などが変わっていれば、終わった試合でも「始まっている」と見る
     const u = new Date(Number(S.data.updatedAt) || 0),
       moved = u.getFullYear() * 10000 + (u.getMonth() + 1) * 100 + u.getDate() === Number(Core.today().replace(/-/g, ""));
-    const on = rs.filter((r) => (r.day || 1) > 1 && r.matches.some((m) => ((o) => liveOf(o, m) || (moved && !!o.winner))(Core.pOutcome(e, m))));
-    return on.length ? on[on.length - 1].day : 0;
+    const on = rs.filter((r) => (r.day || 1) > 1 && r.matches.some((m) => liveOf(Core.pOutcome(e, m), m)));
+    if (on.length) return on[on.length - 1].day;
+    // 今日だれも試合中でないが、今日 先生が直した・点数が入った: いちばん後の日が今日(12/27 朝、3日目の回転を作ってまだ始まる前に2日目で開いていた)
+    return moved ? last : 0;
   }
   /* 大会: 先生のタイムテーブル(目安)と同じ計算で、残りの試合を今の時刻から組み直す */
   function tkEtaOf(d, ms) {
@@ -524,7 +526,11 @@
       // 学校でしぼっているときは、その学校が出ている会場を先に
       const pm = Object.fromEntries(e.players.map((p) => [p.id, p]));
       const mine = S.sk && vs.find((v) => e.practice.rounds.some((r) => (r.day || 1) === day && Core.vnOf(e, r) === v.id && r.matches.some((m) => m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === S.sk))));
-      vn = (mine || vs[0]).id;
+      // 名前で探しているときはその人のいる会場、ほかは回転のある会場を先に(1つ目の会場がまだ0回転のとき、空のタブで開かないように)
+      const qn = !mine && (S.q || "").trim(),
+        me = qn && vs.find((v) => e.practice.rounds.some((r) => (r.day || 1) === day && Core.vnOf(e, r) === v.id && r.matches.some((m) => m.a.concat(m.b).some((id) => pm[id] && pm[id].name === qn)))),
+        withRv = vs.find((v) => e.practice.rounds.some((r) => (r.day || 1) === day && Core.vnOf(e, r) === v.id));
+      vn = (mine || me || withRv || vs[0]).id;
     }
     return { day, vn };
   }
