@@ -66,6 +66,8 @@
     q: "",
     sk: "", // 選手の画面: 学校でしぼる
     sview: "list", // 選手の画面: "list"(対戦・点数を入れる) / "sheet"(対戦結果の表)
+    sday: 0, // 日・会場のタブ(顧問・コーチの「対戦」と同じ2段)。0 はまだ選んでいない(今日か、いちばん後の日)
+    svn: "", // その日の会場(会場を分けた日だけ)
     edit: null, // { r, m, g:[[x,y],...] }
     ask: false, // 「よろしいですか？」を出している
     timer: null,
@@ -409,6 +411,58 @@
     if (S.data && S.data.kind === "taikai") (S.tkQ = v), (S.tkCat = "me");
     else S.q = v;
   }
+  /* ---------- 日・会場のタブ(にこ先生 12/26「選手用も1日目2日目みたいにタブを分けて」) ----------
+     顧問・コーチの「対戦」のタブと同じ形: 上の段は日、下の段は「N日目の会場」とその日の会場。足す・消すボタンはない */
+  const sDays = (e) => {
+    const ds = new Set(e.practice.rounds.map((r) => r.day || 1));
+    e.practice.venues.forEach((v) => ds.add(v.day));
+    return [...ds].sort((a, b) => a - b);
+  };
+  /* タブを出すのは、日が2つ以上か、会場を分けた日があるときだけ(1日だけの練習試合は今までどおり) */
+  const sTabsOn = (e) => sDays(e).length > 1 || e.practice.venues.length > 0;
+  function sSheet(e) {
+    const ds = sDays(e);
+    if (!ds.length) return { day: 1, vn: "" };
+    let day = ds.includes(S.sday) ? S.sday : 0;
+    if (!day) {
+      const t = practiceDay(S.data.date, e);
+      day = ds.includes(t) ? t : ds.filter((d) => e.practice.rounds.some((r) => (r.day || 1) === d)).pop() || ds[0];
+    }
+    const vs = Core.venuesOf(e, day);
+    let vn = vs.some((v) => v.id === S.svn) ? S.svn : "";
+    if (vs.length && !vn) {
+      // 学校でしぼっているときは、その学校が出ている会場を先に
+      const pm = Object.fromEntries(e.players.map((p) => [p.id, p]));
+      const mine = S.sk && vs.find((v) => e.practice.rounds.some((r) => (r.day || 1) === day && Core.vnOf(e, r) === v.id && r.matches.some((m) => m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === S.sk))));
+      vn = (mine || vs[0]).id;
+    }
+    return { day, vn };
+  }
+  const inSSheet = (e, r, sh) => Core.sameSheet(e, r, sh);
+  function sTabsHTML(e, sh) {
+    const rs = e.practice.rounds;
+    const dayTabs = sDays(e)
+      .map((d) => {
+        const n = rs.filter((r) => (r.day || 1) === d).length,
+          nv = Core.venuesOf(e, d).length,
+          on = d === sh.day;
+        return `<span class="day-wrap"><button role="tab" aria-selected="${on}" class="day-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-sh="sday" data-d="${d}">${d}日目${nv ? `<small class="vn-count-tag">${nv}会場</small>` : ""}${n ? `<small>${n}回転</small>` : ""}</button></span>`;
+      })
+      .join("");
+    const vs = Core.venuesOf(e, sh.day);
+    const vnRow = vs.length
+      ? `<p class="vn-row-label" id="sh-vn-label">${sh.day}日目の会場</p><div class="day-tabs vn-tabs" role="tablist" aria-labelledby="sh-vn-label">${vs
+          .map((v, i) => {
+            const n = rs.filter((r) => (r.day || 1) === sh.day && Core.vnOf(e, r) === v.id).length,
+              on = v.id === sh.vn,
+              nm = esc(Core.venueName(v, i));
+            return `<span class="day-wrap vn-wrap"><button role="tab" aria-selected="${on}" class="day-tab vn-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-sh="svn" data-d="${sh.day}" data-vn="${esc(v.id)}" title="${nm}"><span class="vn-name">${nm}</span>${n ? `<small>${n}回転</small>` : ""}</button></span>`;
+          })
+          .join("")}</div>`
+      : "";
+    return `<div class="sh-tabs stack" style="gap:10px"><div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}</div>${vnRow}</div>`;
+  }
+
   function drawNow(onlyList, into) {
     const root = into || app();
     if (!root) return;
@@ -456,7 +510,15 @@
       hasVn = e.practice.venues.length > 0,
       multi = rs.some((r) => r.day !== (rs[0] && rs[0].day)) || hasVn,
       ttl = (ri) => (multi ? Core.roundTitle(e, ri) : `${Core.roundNo(e, ri)}回転目`), // 「2日目(第1体育館) 3回転目」
-      q = S.q.trim();
+      q = S.q.trim(),
+      tabsOn = sTabsOn(e),
+      sh = tabsOn ? sSheet(e) : null,
+      inTab = (r) => !sh || inSSheet(e, r, sh);
+    // 一度出したタブは、そのまま覚えておく(学校のしぼりを外したり、20秒ごとに読み直したりしても、勝手に動かない)
+    if (sh) {
+      S.sday = sh.day;
+      S.svn = sh.vn;
+    }
     /* 顧問・コーチの対戦カードと同じ形(ランク・試合数・抜くボタンは出さない) */
     /* ほかの回転(同じ日)でまだ試合中の人(顧問・コーチの画面と同じしるし)。rounds が回転ごとに入れる */
     let liveElse = new Map();
@@ -558,6 +620,7 @@
     };
     const rounds = rs
       .map((r, ri) => {
+        if (!inTab(r)) return "";
         const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
         liveElse = Core.pLiveElsewhere(e, ri);
         const ms = r.matches.map((m, mi) => (hit(m) ? card(r, m, mi) : "")).join("");
@@ -566,9 +629,23 @@
           : "";
       })
       .join("");
+    /* 名前・学校でしぼったとき、いまのタブにはなくても、ほかの日・会場にある試合へ行けるように */
+    const elseHint = () => {
+      if (!sh || !(q || skOn)) return "";
+      const seen = new Map();
+      rs.forEach((r) => {
+        if (inTab(r) || !r.matches.some(hit)) return;
+        const k = `${r.day || 1}:${Core.vnOf(e, r) || ""}`;
+        if (!seen.has(k)) seen.set(k, { d: r.day || 1, vn: Core.vnOf(e, r) || "" });
+      });
+      if (!seen.size) return "";
+      return `<p class="faint sh-else">ほかの日・会場にもあります: ${[...seen.values()]
+        .map((x) => `<button class="link-btn" data-sh="${x.vn ? "svn" : "sday"}" data-d="${x.d}" data-vn="${esc(x.vn)}">${esc(Core.sheetLabel(e, x.d, x.vn))}</button>`)
+        .join(" ")}</p>`;
+    };
     /* 対戦結果の表(顧問・コーチの「成績 → 対戦結果」と同じ形)。ランクは絶対に出さない */
     const sheet = () =>
-      `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e)}</section>`;
+      `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e, sh)}</section>`;
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
     root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
@@ -583,7 +660,7 @@
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
       ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`}
       <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
-      <div id="sh-rounds" style="display:contents">${
+      <div id="sh-rounds" style="display:contents">${sh && !(S.sview === "win" && !S.coach) ? sTabsHTML(e, sh) : ""}${
         S.sview === "win" && !S.coach
           ? window.App && App.studentWinHTML
             ? App.studentWinHTML(e)
@@ -593,8 +670,8 @@
             ? sheet()
             : `<section class="card"><p class="faint" style="margin:0">まだ対戦がありません。顧問・コーチが組むまで待ってください。</p></section>`
           : rounds
-          ? (!qn && !S.coach && eta && eta.wait.size ? `<p class="faint sh-hint">自分の名前を入れると、次の試合${eta.courts ? "が何分後か" : "までの試合の数が"}上に大きく出ます。</p>` : "") + nextBox() + liveBox() + rounds
-          : `<section class="card"><p class="sh-none">${rs.length && (q || skOn) ? notFound() : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p></section>`
+          ? (!qn && !S.coach && eta && eta.wait.size ? `<p class="faint sh-hint">自分の名前を入れると、次の試合${eta.courts ? "が何分後か" : "までの試合の数が"}上に大きく出ます。</p>` : "") + nextBox() + liveBox() + elseHint() + rounds
+          : `${nextBox()}${liveBox()}<section class="card"><p class="sh-none">${elseHint() ? (q || skOn ? `${sh ? `${esc(Core.sheetLabel(e, sh.day, sh.vn))}には、` : ""}${q ? `「${esc(q)}」の試合はありません。` : `${esc(S.sk)}の試合はありません。`}` : "") : rs.length && (q || skOn) ? notFound() : sh && rs.length ? `${esc(Core.sheetLabel(e, sh.day, sh.vn))}の対戦はまだありません。` : "まだ対戦がありません。顧問・コーチが組むまで待ってください。"}</p>${elseHint()}</section>`
       }</div>`}
       ${S.edit && S.ask ? askHTML(e, pm) : ""}${S.coach && S.pick ? pickHTML() : ""}${S.coach && S.add ? addHTML() : ""}
       <footer class="made-by"><a href="https://huangwox-prog.github.io/study-apps/loveall/" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></main>`;
@@ -699,19 +776,22 @@
     <div class="row"><button class="btn btn-primary btn-sm" data-sh="add-open">選手を入れる(名前・学校・ランク)</button><button class="btn btn-secondary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
   }
   /* 対戦結果の表(押せるところなし・ランクなし)。名前の検索は対戦の一覧と同じ決まり(空白・全角半角・カタカナひらがなを気にしない) */
-  function sheetBody(e) {
+  function sheetBody(e, sh) {
     if (!(window.App && App.sheetHTML)) return "";
     const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
       qn = qNorm(S.q.trim()),
       sk = S.sk || "";
     // 名前でしぼるときも、試合を抜かずに「出す試合」だけ渡す(抜くと、試合番号が1から付け直される 12/25)
-    const all = e.practice.rounds.flatMap((r) => r.matches);
-    const only = qn
-      ? new Set(all.filter((m) => m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)))))
-      : null;
+    // 日・会場のタブで選んだところの試合だけ(番号はそのまま)
+    const all = e.practice.rounds.filter((r) => !sh || inSSheet(e, r, sh)).flatMap((r) => r.matches);
+    const only =
+      qn || sh
+        ? new Set(all.filter((m) => !qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)))))
+        : null;
     // PDFのとき(印刷用)は大会の結果表と同じ並びの表。画面では今までの表
     let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(e, { sk, ids: only }) : App.sheetHTML(e, { noRank: true, q: "", sk, only });
     const any = all.some((m) => (!only || only.has(m)) && (!sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
+    if (sh && !all.length) return `<p class="sh-none">${esc(Core.sheetLabel(e, sh.day, sh.vn))}の対戦はまだありません。</p>`;
     if ((qn || sk) && !any)
       return `<p class="sh-none">${qn ? `「${esc(S.q.trim())}」は見つかりませんでした。${sk ? `(${esc(sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。` : `${esc(sk)}の試合はまだありません。`}</p>`;
     html = html.replace(/ data-action="[^"]*"/g, "").replace(/<button class="plink([^"]*)"([^>]*)>([\s\S]*?)<\/button>/g, '<span class="plink$1">$3</span>');
@@ -723,11 +803,12 @@
   }
   function printSheet(e) {
     const d = S.data || {};
-    const html = `<div class="pp"><div class="pp-head"><b>${esc(d.name || "練習試合")}</b><span>対戦結果${S.sk ? ` · ${esc(S.sk)}` : ""}${S.q.trim() ? ` · 「${esc(S.q.trim())}」` : ""}</span><span>${esc(d.date || "")}</span></div>${(() => {
+    const sh = sTabsOn(e) ? sSheet(e) : null;
+    const html = `<div class="pp"><div class="pp-head"><b>${esc(d.name || "練習試合")}</b><span>対戦結果${sh ? ` · ${esc(Core.sheetLabel(e, sh.day, sh.vn))}` : ""}${S.sk ? ` · ${esc(S.sk)}` : ""}${S.q.trim() ? ` · 「${esc(S.q.trim())}」` : ""}</span><span>${esc(d.date || "")}</span></div>${(() => {
       // PDFのときだけ、名前のあとに学年を出す
       if (window.App) App.printing = true;
       try {
-        return sheetBody(e);
+        return sheetBody(e, sh);
       } finally {
         if (window.App) App.printing = false;
       }
@@ -1002,6 +1083,8 @@
       if (S.data) {
         S.data = null;
         S.code = "";
+        S.sday = 0;
+        S.svn = "";
         S.err = "";
         try {
           sessionStorage.removeItem("sumatch-code");
@@ -1018,6 +1101,15 @@
       return draw();
     }
     if (k === "pdf") return printSheet(ev());
+    if (k === "sday" || k === "svn") {
+      S.sday = Number(b.dataset.d) || 1;
+      S.svn = k === "svn" ? b.dataset.vn || "" : ""; // 日を選んだら、その日の会場は自動(学校でしぼっていれば、その学校の会場)
+      S.edit = null;
+      draw();
+      const t = document.querySelector(".sh-tabs");
+      if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" });
+      return;
+    }
     if (k === "edit") {
       const m = findMatch(b.dataset.r, b.dataset.m);
       if (!m) return;
