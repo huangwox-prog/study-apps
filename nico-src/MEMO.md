@@ -655,3 +655,4 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 成績 → 対戦結果(st-row)の勝った側を赤から緑(--success)に。
 - 大会の結果一覧(詳細)PDF(app-taikai.js detailHTML)の点数を「第1ゲーム 11 - 15」で縦に(.rs-gls/.rs-gl)。団体戦の箱と練習試合の対戦結果PDFはそのまま。
 - 確認: 前の版と同じ操作でデータが全く同じ(/mnt/project-files/nico-plk-1226/same.cjs・parts.cjs)。
+- 12/26 夜の続き: 練習試合のカードは 1240〜1679px では1列(2列だと名前が切れた)。選手の画面(.sh-page .pgrid)はその幅も前のまま2列。
