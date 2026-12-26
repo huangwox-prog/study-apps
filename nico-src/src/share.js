@@ -68,6 +68,7 @@
     sview: "list", // 選手の画面: "list"(対戦・点数を入れる) / "sheet"(対戦結果の表)
     sday: 0, // 日・会場のタブ(顧問・コーチの「対戦」と同じ2段)。0 はまだ選んでいない(今日か、いちばん後の日)
     svn: "", // その日の会場(会場を分けた日だけ)
+    spick: false, // 日のタブを自分で押したか(押していなければ、今日・いちばん後の日に自動で合わせる)
     edit: null, // { r, m, g:[[x,y],...] }
     ask: false, // 「よろしいですか？」を出している
     timer: null,
@@ -98,7 +99,8 @@
       players: d.players || [],
       // 回転の種類は届かないので、中身から決める(見出しの「シングルス」「ダブルス」を正しく)
       practice: {
-        rounds: (d.rounds || []).map((r) => (r.kind ? r : Object.assign({}, r, { kind: "mixed" }))),
+        // 古いデータで日が入っていない回転は1日目(見出しが「null日目」にならないように)
+        rounds: (d.rounds || []).map((r) => Object.assign({}, r, { kind: r.kind || "mixed", day: Number(r.day) || 1 })),
         // 会場(同じ日を会場ごとに分けた練習試合)。名前と日だけ届く
         venues: (Array.isArray(d.venues) ? d.venues : [])
           .filter((v) => v && typeof v.id === "string")
@@ -163,6 +165,12 @@
           })
         );
       } else S.flash = null;
+      if (!before || code !== S.code) {
+        // 別の練習試合に入ったら、日・会場のタブは選び直し
+        S.sday = 0;
+        S.svn = "";
+        S.spick = false;
+      }
       S.data = data;
       S.code = code;
       S.err = "";
@@ -413,20 +421,23 @@
   }
   /* ---------- 日・会場のタブ(にこ先生 12/26「選手用も1日目2日目みたいにタブを分けて」) ----------
      顧問・コーチの「対戦」のタブと同じ形: 上の段は日、下の段は「N日目の会場」とその日の会場。足す・消すボタンはない */
+  /* 先生の画面と同じく、1日目から最後の日まで(回転がない日も点線で出す) */
   const sDays = (e) => {
-    const ds = new Set(e.practice.rounds.map((r) => r.day || 1));
-    e.practice.venues.forEach((v) => ds.add(v.day));
-    return [...ds].sort((a, b) => a - b);
+    const last = Math.max(0, ...e.practice.rounds.map((r) => r.day || 1), ...e.practice.venues.map((v) => v.day));
+    return Array.from({ length: last }, (_, i) => i + 1);
   };
   /* タブを出すのは、日が2つ以上か、会場を分けた日があるときだけ(1日だけの練習試合は今までどおり) */
   const sTabsOn = (e) => sDays(e).length > 1 || e.practice.venues.length > 0;
   function sSheet(e) {
     const ds = sDays(e);
     if (!ds.length) return { day: 1, vn: "" };
-    let day = ds.includes(S.sday) ? S.sday : 0;
+    let day = S.spick && ds.includes(S.sday) ? S.sday : 0;
     if (!day) {
-      const t = practiceDay(S.data.date, e);
-      day = ds.includes(t) ? t : ds.filter((d) => e.practice.rounds.some((r) => (r.day || 1) === d)).pop() || ds[0];
+      const t = S.data.date ? practiceDay(S.data.date, e) : 0; // 日付がない練習試合は「今日」と見ない
+      const withR = ds.filter((d) => e.practice.rounds.some((r) => (r.day || 1) === d));
+      // まだ始まっていない練習試合(試合の日が先)は、最初の日から
+      const future = S.data.date && Date.parse(S.data.date) > Date.parse(Core.today());
+      day = ds.includes(t) ? t : (future ? withR[0] : withR.pop()) || ds[0];
     }
     const vs = Core.venuesOf(e, day);
     let vn = vs.some((v) => v.id === S.svn) ? S.svn : "";
@@ -509,7 +520,7 @@
       rs = e.practice.rounds,
       hasVn = e.practice.venues.length > 0,
       multi = rs.some((r) => r.day !== (rs[0] && rs[0].day)) || hasVn,
-      ttl = (ri) => (multi ? Core.roundTitle(e, ri) : `${Core.roundNo(e, ri)}回転目`), // 「2日目(第1体育館) 3回転目」
+      ttl = (ri) => (sTabsOn(e) ? `${Core.sheetLabel(e, rs[ri].day || 1, Core.vnOf(e, rs[ri]))} ${Core.roundNo(e, ri)}回転目` : multi ? Core.roundTitle(e, ri) : `${Core.roundNo(e, ri)}回転目`), // 「2日目(第1体育館) 3回転目」。タブがあるときは、いつも日(と会場)を付ける
       q = S.q.trim(),
       tabsOn = sTabsOn(e),
       sh = tabsOn ? sSheet(e) : null,
@@ -519,6 +530,7 @@
       S.sday = sh.day;
       S.svn = sh.vn;
     }
+    // 日を自分で選んでいないときは、次に描くときも今日・いちばん後の日に合わせる(先生が次の日の回転を作ったら、そちらへ)
     /* 顧問・コーチの対戦カードと同じ形(ランク・試合数・抜くボタンは出さない) */
     /* ほかの回転(同じ日)でまだ試合中の人(顧問・コーチの画面と同じしるし)。rounds が回転ごとに入れる */
     let liveElse = new Map();
@@ -567,7 +579,7 @@
       if (!lv.length) return "";
       return `<section class="card now-box"><h3>いま試合中</h3><ul>${lv
         .map((x) => {
-          return `<li><b class="now-ct${Core.ctCls(x.m.ct)}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${hasVn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${names(x.m.a)}<i>対</i>${names(x.m.b)}</span></span></li>`;
+          return `<li><b class="now-ct${Core.ctCls(x.m.ct)}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${hasVn || tabsOn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${names(x.m.a)}<i>対</i>${names(x.m.b)}</span></span></li>`;
         })
         .join("")}</ul></section>`;
     };
@@ -645,7 +657,7 @@
     };
     /* 対戦結果の表(顧問・コーチの「成績 → 対戦結果」と同じ形)。ランクは絶対に出さない */
     const sheet = () =>
-      `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e, sh)}</section>`;
+      `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e, sh)}${elseHint()}</section>`;
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
     root.innerHTML = `<nav class="nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
@@ -792,6 +804,11 @@
     let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(e, { sk, ids: only }) : App.sheetHTML(e, { noRank: true, q: "", sk, only });
     const any = all.some((m) => (!only || only.has(m)) && (!sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
     if (sh && !all.length) return `<p class="sh-none">${esc(Core.sheetLabel(e, sh.day, sh.vn))}の対戦はまだありません。</p>`;
+    const hitM = (m) =>
+      (!sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)) &&
+      (!qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn))));
+    if (sh && (qn || sk) && !any && e.practice.rounds.some((r) => !inSSheet(e, r, sh) && r.matches.some(hitM)))
+      return `<p class="sh-none">${esc(Core.sheetLabel(e, sh.day, sh.vn))}には、${qn ? `「${esc(S.q.trim())}」` : esc(sk)}の試合はありません。</p>`;
     if ((qn || sk) && !any)
       return `<p class="sh-none">${qn ? `「${esc(S.q.trim())}」は見つかりませんでした。${sk ? `(${esc(sk)}の中で探しています)` : ""}<br>登録されている名前と同じ書き方(漢字・ひらがな・カタカナ)で入れてみてください。` : `${esc(sk)}の試合はまだありません。`}</p>`;
     html = html.replace(/ data-action="[^"]*"/g, "").replace(/<button class="plink([^"]*)"([^>]*)>([\s\S]*?)<\/button>/g, '<span class="plink$1">$3</span>');
@@ -1085,6 +1102,7 @@
         S.code = "";
         S.sday = 0;
         S.svn = "";
+        S.spick = false;
         S.err = "";
         try {
           sessionStorage.removeItem("sumatch-code");
@@ -1104,10 +1122,12 @@
     if (k === "sday" || k === "svn") {
       S.sday = Number(b.dataset.d) || 1;
       S.svn = k === "svn" ? b.dataset.vn || "" : ""; // 日を選んだら、その日の会場は自動(学校でしぼっていれば、その学校の会場)
+      S.spick = true;
       S.edit = null;
       draw();
+      // 先生の画面と同じく、上の帯に隠れていたらタブを帯のすぐ下へ
       const t = document.querySelector(".sh-tabs");
-      if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" });
+      if (t && t.getBoundingClientRect().top < 70) t.scrollIntoView({ block: "start" });
       return;
     }
     if (k === "edit") {

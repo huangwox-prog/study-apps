@@ -7833,3 +7833,8 @@ html body .tkp-row {
 .vn-card {
   scroll-margin-top: 80px;
 }
+/* 選手の画面の日・会場のタブ(先生の画面と同じ間かく。押したとき上の帯に隠れない) */
+.sh-tabs {
+  gap: 20px !important;
+  scroll-margin-top: 80px;
+}
