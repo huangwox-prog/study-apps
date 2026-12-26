@@ -8083,5 +8083,12 @@ html body .tkp-row {
   .pm-lk .score { min-height: 40px; }
   .pm-lk .m-ss { min-height: 36px; }
 }
-/* iPad 縦など: 学校と試合数の行は「12試合目」の途中で折り返さない(折るときは「・」のあと) */
-.pm-lk .member .pschool { word-break: keep-all; overflow-wrap: anywhere; }
+/* iPad 縦など(641〜1000px): 番号・コート・試合開始・消すをカードの上の1行にして、左右の選手の幅を広くとる
+   (左の列のままだと選手の欄が細く、「12試合目」や「試合中」の印が折れていた) */
+@media (min-width: 641px) and (max-width: 1000px) {
+  .pmatch.pm-lk { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .pm-lk > .pm-num { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 10px; }
+  .pm-lk > .pm-num .pm-del { margin-top: 0; }
+  .pm-lk > .pm-notes { grid-column: 1 / -1; }
+}
+.pm-lk .member .pschool { word-break: keep-all; }
