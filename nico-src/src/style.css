@@ -8112,6 +8112,11 @@ html body .tkp-row {
   .pgrid { grid-template-columns: 1fr; }
   .sh-page .pgrid { grid-template-columns: 1fr 1fr; } /* 選手の画面のカードは前のまま2列(変えない) */
 }
-/* 選手用の画面も先生の画面と同じ見た目に(しだ 12/26): 学校の色はまっすぐな縦棒1本。操作は変えない */
+/* 選手用の画面も先生の画面と同じ見た目に(しだ 12/26): 学校の色はまっすぐな縦棒1本、勝ちは緑(しだ 12/26 夜OK)。操作は変えない */
 .sh-page .member[class*="lg-"] { box-shadow: none; border-left: 4px solid var(--lg); border-radius: 0 10px 10px 0; }
 .sh-page .team.b .member[class*="lg-"] { box-shadow: none; border-left: 0; border-right: 4px solid var(--lg); border-radius: 10px 0 0 10px; }
+.sh-page .pst .w { color: var(--success); }
+.sh-page .team.win .member .pname,
+.sh-page .team.win .member .tks-nb { color: var(--success); font-weight: 700; }
+.sh-page .team .pm-win { margin: 3px 0 0 6px; }
+.sh-page .team.b .pm-win { align-self: flex-end; margin: 3px 6px 0 0; }

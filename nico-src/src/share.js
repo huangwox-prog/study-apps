@@ -644,7 +644,7 @@
             at = open && p ? liveElse.get(id) : "";
           return `<div class="member ${p ? SC.cls(p.school) : ""}${at ? " is-else-live" : ""}"><span class="pname">${p ? `<button class="tks-nb" data-pq="${esc(p.name)}">${rbn(p)}</button>` : "?"}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}${at ? `<span class="else-live">${esc(at)}で試合中</span>` : ""}</div>`;
         })
-        .join("")}</div>`;
+        .join("")}${win ? `<span class="pm-win">○ 勝ち</span>` : ""}</div>`;
     /* 探す: 空白・全角半角・カタカナひらがなの違いは気にしない(「結城心春」でも「結城 心春」が出る) */
     const qn = qNorm(q);
     const skOn = !S.coach && S.sk;
