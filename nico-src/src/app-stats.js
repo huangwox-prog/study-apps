@@ -269,7 +269,13 @@
   /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
   App.studentWinHTML = (e) => {
     const strip = (h) => h.replace(/<button class="th-sort"[^>]*>([\s\S]*?)<\/button>/g, "$1").replace(/<button class="plink[^"]*"[^>]*>([\s\S]*?)<\/button>/g, "$1");
-    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${strip(singlesTableHTML(e, { print: true }))}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${strip(pairsTableHTML(e, { print: true }))}</section>`;
+    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${strip(singlesTableHTML(e, { print: true }))}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${strip(pairsTableHTML(e, { print: true }))}</section>${(() => {
+      // 選手の画面のデータには休みの人(rest)が届かないので、空でおぎなってから数える
+      const e2 = { ...e, practice: { ...e.practice, rounds: e.practice.rounds.map((r) => ({ ...r, rest: r.rest || [] })) } };
+      return Core.pStats(e2).days.length > 1
+        ? `<section class="card stack"><h2 style="margin:0">日ごとの勝率</h2><p class="faint" style="margin:0">シングルスとダブルスを合わせた、その日の勝率です。右上の数は、最初の日から最後の日で何ポイント変わったかです。</p>${strip(trendHTML(e2, { all: true }))}</section>`
+        : "";
+    })()}`;
   };
   App.coachStatsHTML = (e) =>
     `${sortBar(e, false)}${playersTableHTML(e)}<h3 style="margin:8px 0 0">ダブルスのペア</h3>${pairsTableHTML(e)}`;
@@ -396,7 +402,7 @@
     const st = Core.pStats(e),
       days = st.days,
       SC = App.schoolColors(e),
-      sk = schOf(e);
+      sk = opt.all ? "" : schOf(e);
     if (days.length < 2)
       return `<p class="faint" style="margin:0">2日目の回転を作ると、選手ごとの日ごとの勝率が折れ線グラフで出ます。</p>`;
     const rows = st.rows.filter((r) => !sk || (r.p.school || "").trim() === sk);
@@ -414,7 +420,7 @@
     const schHTML = schs.length > 1 || (schs.length && !sk)
       ? `<h3 class="tr-h">学校・チームごと</h3><div class="tr-list">${schs.map((x) => item(SC.cls(x.s), `<b>${esc(x.s)}</b>`, x.pts)).join("")}</div>`
       : "";
-    const shown = rows.filter((r) => has(r) && App.qMatch(r.p)),
+    const shown = rows.filter((r) => has(r) && (opt.all || App.qMatch(r.p))),
       none = rows.filter((r) => !has(r)).length;
     const groups = [...(sk ? [sk] : SC.list), ""]
       .map((s) => ({ s, rs: shown.filter((r) => (r.p.school || "").trim() === s) }))

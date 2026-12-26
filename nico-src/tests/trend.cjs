@@ -59,6 +59,14 @@ setTimeout(() => {
     // 1日だけの試合
     const one = JSON.parse(JSON.stringify(e)); one.practice.rounds = one.practice.rounds.filter((r) => r.day === st.days[0]);
     ok(App.views.pstats(one).includes("2日目の回転を作ると"), "1日だけなら案内");
+    // 選手の画面(選手用コード)の「勝率」: 届くデータの形(休み・ランクなし)でも出る。名前は押せない
+    const sd = JSON.parse(JSON.stringify(e)); sd.players.forEach((p) => delete p.level); sd.practice.rounds.forEach((r) => { delete r.rest; delete r.kind; });
+    let sh = ""; try { sh = App.studentWinHTML(sd); } catch (x) { console.log("share err", x.message); }
+    const box = w.document.createElement("div"); box.innerHTML = sh;
+    ok(sh.includes("日ごとの勝率") && box.querySelectorAll(".tr-item").length === items.length && !box.querySelector(".plink") && !sh.includes("ランク"), "選手の画面にも日ごとの勝率 " + box.querySelectorAll(".tr-item").length);
+    ok([...box.querySelectorAll("h2")].map((h) => h.textContent).join("/") === "シングルスの勝率/ダブルスの勝率/日ごとの勝率", "選手の画面: 前の2つはそのまま、下に足す");
+    const one2 = JSON.parse(JSON.stringify(sd)); one2.practice.rounds = one2.practice.rounds.filter((r) => r.day === st.days[0]);
+    ok(!App.studentWinHTML(one2).includes("日ごとの勝率"), "選手の画面: 1日だけなら出さない");
     // ほかのタブは前と同じ形
     ok(errs.length === 0, "エラーなし " + errs.join("|"));
     console.log(ng ? `NG ${ng}` : "ALL OK"); process.exit(ng ? 1 : 0);
