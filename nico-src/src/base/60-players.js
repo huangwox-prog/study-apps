@@ -8,12 +8,12 @@
   App.PREFS = PREFS;
   App.BLOCKS = BLOCKS;
   const detailLists = () =>
-    `<datalist id="prefs">${PREFS.map((s) => `<option value="${s}">`).join("")}</datalist><datalist id="blocks">${BLOCKS.map((s) => `<option value="${s}">`).join("")}</datalist>`;
+    `<datalist id="prefs">${PREFS.map((s) => `<option value="${esc(s)}">`).join("")}</datalist><datalist id="blocks">${BLOCKS.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>`;
   const gradeOptions = (v) => gradeOpts(v);
   const detailText = (p) => [Core.gradeLabel(p.grade), p.pref || "", p.block || ""].filter(Boolean).join("・");
   function detailFields(p, attr) {
     const f = (name, label, list, ph) =>
-      `<label class="field"><span>${label}</span><input class="input" ${attr(name)} list="${list}" maxlength="12" autocomplete="off" placeholder="${ph}" value="${esc(p[name] || "")}"></label>`;
+      `<label class="field"><span>${label}</span><input class="input" ${attr(name)} list="${esc(list)}" maxlength="12" autocomplete="off" placeholder="${esc(ph)}" value="${esc(p[name] || "")}"></label>`;
     return `<label class="field"><span>学年 ${gradeOrderBtn()}</span><select class="select" ${attr("grade")}>${gradeOptions(p.grade)}</select></label>${f("pref", "県", "prefs", "例: 山形県")}${f("block", "地区", "blocks", "例: 中央地区")}`;
   }
 
@@ -69,16 +69,16 @@
         const shead =
           bySchool && sk0 !== lastSk
             ? ((lastSk = sk0),
-              `<tr class="school-head ${SC.cls(p.school)}"><td colspan="${cols}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span>${(e.mode === "practice" || e.taikai) && sk0 ? markChk(e, sk0) : ""}</td></tr>`)
+              `<tr class="school-head ${esc(SC.cls(p.school))}"><td colspan="${esc(cols)}"><b>${esc(sk0 || "学校なし")}</b> <span class="faint">${schoolN[sk0]}人</span>${(e.mode === "practice" || e.taikai) && sk0 ? markChk(e, sk0) : ""}</td></tr>`)
             : "";
         const partner = Core.partnerOf(e, p.id);
-        return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${p.id}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
-      <td class="c-name ${SC.cls(p.school)}"><input class="cell-input kana-in" value="${esc(p.kana || "")}" data-change="p-kana" data-id="${p.id}" placeholder="ふりがな" maxlength="40" aria-label="ふりがな"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${p.id}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
-      <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${p.id}" aria-label="学校・チーム">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${p.id}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${p.id}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
-      ${noRk ? "" : `<td>${levelPicker(`data-action="set-level" data-id="${p.id}"`, p.level)}</td>`}
-      ${dbl ? `<td>${partner ? `<span class="pairtag">${pnr(e, partner)}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${p.id}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${p.id}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
-      ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${p.id}">${last[p.id] || 0}試合 ›</button></td>` : e.taikai ? `<td><button class="link-btn" data-action="tk-player" data-id="${p.id}">試合 ›</button></td>` : ""}
-      <td><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${cols}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${n}" data-id="${p.id}"`)}</div></td></tr>` : ""}`;
+        return `${shead}<tr class="${mine.has(p.id) ? "is-mine-row" : ""}">${dbl ? `<td><input type="checkbox" class="chk" data-action="sel" data-id="${esc(p.id)}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>` : ""}
+      <td class="c-name ${esc(SC.cls(p.school))}"><input class="cell-input kana-in" value="${esc(p.kana || "")}" data-change="p-kana" data-id="${esc(p.id)}" placeholder="ふりがな" maxlength="40" aria-label="ふりがな"><input class="cell-input" value="${esc(p.name)}" data-change="p-name" data-id="${esc(p.id)}" aria-label="名前">${dupNames[`${p.name}|${p.school}`] > 1 ? `<span class="chip chip-warn">重複</span>` : ""}</td>
+      <td><input class="cell-input" list="schools" value="${esc(p.school)}" data-change="p-school" data-id="${esc(p.id)}" aria-label="学校・チーム">${ui.detailMode ? `<button type="button" class="detail-btn ${ui.detailId === p.id ? "on" : ""}" data-action="p-detail" data-id="${esc(p.id)}" aria-expanded="${ui.detailId === p.id}">詳細<span data-detail="${esc(p.id)}">${detailText(p) ? ` ${esc(detailText(p))}` : ""}</span></button>` : ""}</td>
+      ${noRk ? "" : `<td>${levelPicker(`data-action="set-level" data-id="${esc(p.id)}"`, p.level)}</td>`}
+      ${dbl ? `<td>${partner ? `<span class="pairtag">${pnr(e, partner)}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${esc(p.id)}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${esc(p.id)}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
+      ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${esc(p.id)}">${last[p.id] || 0}試合 ›</button></td>` : e.taikai ? `<td><button class="link-btn" data-action="tk-player" data-id="${esc(p.id)}">試合 ›</button></td>` : ""}
+      <td><button class="icon-btn" data-action="del-player" data-id="${esc(p.id)}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${esc(cols)}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${esc(n)}" data-id="${esc(p.id)}"`)}</div></td></tr>` : ""}`;
       })
       .join("");
     const selNames = ui.sel.map((id) => pnr(e, id));
@@ -90,7 +90,7 @@
         ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off" required></label>
       ${noRk ? "" : `<div class="field rk"><span>ランク <em class="req">必須</em></span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div>`}<button class="btn btn-primary" type="submit">追加</button>
-      <div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${n}" id="new-${n}"`)}</div></div></form>`
+      <div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${esc(n)}" id="new-${n}"`)}</div></div></form>`
         : pasteHTML(e)
     }
     ${detailLists()}<datalist id="schools">${SC.list.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></section>
@@ -108,9 +108,9 @@
     ${e.players.length ? `<div class="table-wrap"><table class="ptable plist"><thead><tr>${dbl ? "<th>ペアに<br>する</th>" : ""}<th>名前</th><th>学校・チーム</th>${noRk ? "" : `<th class="rk">ランク</th>`}${dbl ? (e.mode === "practice" ? "<th>ペア / シングルス</th>" : "<th>ペア</th>") : ""}${e.mode === "practice" || e.taikai ? "<th>試合</th>" : ""}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">まだ選手がいません。上の欄から入れてください。</p>`}
     ${
       (e.mode === "practice" || e.taikai) && SC.list.length
-        ? `<div class="mark-box"><b>マーキング</b><span class="faint">${e.taikai ? "自分の学校・チームにチェックすると、この大会の全部の実施種目で、その学校の選手がトーナメント表・試合のカードで薄く塗られます(" : "自分の学校・チームにチェックすると、その選手全員が「対戦」「成績」で薄く塗られます("}自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
+        ? `<div class="mark-box"><b>マーキング</b><span class="faint">${e.taikai ? "自分の学校・チームにチェックすると、この大会の全部の実施種目で、その学校の選手がトーナメント表・試合のカードで薄く塗られます(" : "自分の学校・チームにチェックすると、その選手全員が「対戦」「成績」で薄く塗られます("}自分の画面だけ)。</span><div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${esc(SC.cls(s))}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>${markChk(e, s)}</span>`).join("")}</div></div>`
         : SC.list.length > 1
-          ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>`
+          ? `<div class="school-legend" style="margin-top:14px">${SC.list.map((s) => `<span class="chip ${esc(SC.cls(s))}">${esc(s)} ${e.players.filter((p) => canonSchool(p.school) === s).length}人</span>`).join("")}</div>`
           : ""
     }</section>
   ${dbl ? pairsCardHTML(e) : ""}${dbl && ui.sel.length ? pairBarHTML(e, selNames) : ""}`;
@@ -133,8 +133,8 @@
           lv = Core.pairLevel(e, pr),
           cross = Core.isCrossSchool(e, pr);
         return `<div class="pair-row"><div class="pname">${esc(A.name)}・${esc(B.name)}<span class="pschool">${esc(Core.schoolsOf(A, B))}${cross ? " (学校がちがう)" : ""} · ペアのランク</span></div>
-      <span class="pair-lv-pick">${levelPicker(`data-action="pair-level-set" data-pair="${pr.id}"`, Math.round(lv))}</span>
-      <button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${pr.id}">解除</button></div>`;
+      <span class="pair-lv-pick">${levelPicker(`data-action="pair-level-set" data-pair="${esc(pr.id)}"`, Math.round(lv))}</span>
+      <button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${esc(pr.id)}">解除</button></div>`;
       })
       .join("");
     return `<section class="card"><div class="card-head"><div><h2>ペア ${e.pairs.length}組</h2><p class="faint">${isDbl(e) ? "リーグ戦・トーナメントには、ペアが出ます。" : "毎回組み替えでも、ここに作ったペアは崩しません。固定のときは、このペアで組みます。"}</p></div>
@@ -401,7 +401,7 @@
     if (!imp.free) {
       const width = Math.max(...imp.rows.map((r) => r.length));
       const sel = (j) =>
-        `<select class="select imp-role ${imp.roles[j] === "skip" ? "is-skip" : ""}" data-change="imp-role" data-col="${j}" aria-label="${j + 1}列目は何か">${IMP_ROLES.map(([r, l]) => `<option value="${r}" ${imp.roles[j] === r ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+        `<select class="select imp-role ${imp.roles[j] === "skip" ? "is-skip" : ""}" data-change="imp-role" data-col="${esc(j)}" aria-label="${esc(j + 1)}列目は何か">${IMP_ROLES.map(([r, l]) => `<option value="${esc(r)}" ${imp.roles[j] === r ? "selected" : ""}>${l}</option>`).join("")}</select>`;
       const shown = imp.rows.slice(0, imp.header ? 7 : 6);
       table = `<div class="table-wrap"><table class="imp-table"><thead><tr>${Array.from({ length: width }, (_, j) => `<th>${sel(j)}</th>`).join("")}</tr></thead><tbody>${shown.map((r, i) => `<tr class="${imp.header && i === 0 ? "is-head" : ""}">${Array.from({ length: width }, (_, j) => `<td class="${imp.roles[j] === "skip" ? "is-skip" : ""}">${esc(r[j] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
       ${imp.rows.length > shown.length ? `<p class="faint" style="margin:0">ほか ${imp.rows.length - shown.length} 行</p>` : ""}<label class="check"><input type="checkbox" data-change="imp-header" ${imp.header ? "checked" : ""}>1行目は見出し(取り込まない)</label>`;

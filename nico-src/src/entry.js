@@ -196,17 +196,17 @@
           .join("");
         body_ = `${steps()}${hero}<section class="card en-card"><h2>この内容で送ります</h2><p class="en-sub">まちがいがないか確かめてから「送る」を押してください。</p><div class="en-who"><b>${esc(S.f.school)}</b><br>${esc(S.f.person)} ・ ${esc(S.f.email)}${S.f.note ? `<br><span class="faint">連絡: ${esc(S.f.note)}</span>` : ""}</div><ul class="en-sum">${list}</ul></section>${S.err ? `<p class="en-err">${esc(S.err)}</p>` : ""}<div class="en-act"><button class="btn btn-primary en-btn" data-e="send" ${S.busy ? "disabled" : ""}>${S.busy ? "送っています…" : "送る"}</button><button class="btn btn-secondary en-btn" data-e="back">直す</button></div>`;
       } else {
-        const fld = (k, label, type, ph, req) => `<label class="en-f"><span>${label}${req ? "<em>必須</em>" : ""}</span><input class="input" id="en-${k}" data-f="${k}" type="${type}" value="${esc(S.f[k])}" placeholder="${esc(ph)}" autocomplete="off"${type === "email" ? ' inputmode="email"' : ""}></label>`;
+        const fld = (k, label, type, ph, req) => `<label class="en-f"><span>${label}${req ? "<em>必須</em>" : ""}</span><input class="input" id="en-${esc(k)}" data-f="${esc(k)}" type="${esc(type)}" value="${esc(S.f[k])}" placeholder="${esc(ph)}" autocomplete="off"${type === "email" ? ' inputmode="email"' : ""}></label>`;
         const kids = (d.kids || [])
           .map((k) => {
             const person = (i, j, val, ph, inf) => {
-              const ids = `data-k="${esc(k.id)}" data-i="${i}" data-j="${j}"`;
-              return `<div class="en-p"><input class="input" id="en-${k.id}-${i}-${j}" ${ids} value="${esc(val)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><select class="select" id="en-${k.id}-${i}-${j}-g" ${ids} data-x="0" aria-label="学年"><option value="">学年</option>${GRADES.map((g) => `<option ${inf[0] === g ? "selected" : ""}>${g}</option>`).join("")}</select><select class="select" id="en-${k.id}-${i}-${j}-l" ${ids} data-x="1" aria-label="ランク(5がいちばん強い)"><option value="">ランク</option>${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${inf[1] === String(n) ? "selected" : ""}>ランク${n}</option>`).join("")}</select></div>`;
+              const ids = `data-k="${esc(k.id)}" data-i="${esc(i)}" data-j="${esc(j)}"`;
+              return `<div class="en-p"><input class="input" id="en-${esc(k.id)}-${esc(i)}-${esc(j)}" ${ids} value="${esc(val)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off"><select class="select" id="en-${esc(k.id)}-${esc(i)}-${esc(j)}-g" ${ids} data-x="0" aria-label="学年"><option value="">学年</option>${GRADES.map((g) => `<option ${inf[0] === g ? "selected" : ""}>${g}</option>`).join("")}</select><select class="select" id="en-${esc(k.id)}-${esc(i)}-${esc(j)}-l" ${ids} data-x="1" aria-label="ランク(5がいちばん強い)"><option value="">ランク</option>${[5, 4, 3, 2, 1].map((n) => `<option value="${esc(n)}" ${inf[1] === String(n) ? "selected" : ""}>ランク${n}</option>`).join("")}</select></div>`;
             };
             const rows = (S.rows[k.id] || [])
               .map((r, i) => {
                 const inf = infoOf(k, i);
-                return `<div class="en-row"><span class="en-no">${i + 1}</span><div class="en-ps">${person(i, 0, r[0], "選手の名前", inf[0])}${kindOf(k) === "dbl" ? person(i, 1, r[1], "ペアの名前", inf[1]) : ""}</div><button class="btn btn-ghost en-del" data-e="del" data-k="${esc(k.id)}" data-i="${i}" aria-label="この行を消す">×</button></div>`;
+                return `<div class="en-row"><span class="en-no">${i + 1}</span><div class="en-ps">${person(i, 0, r[0], "選手の名前", inf[0])}${kindOf(k) === "dbl" ? person(i, 1, r[1], "ペアの名前", inf[1]) : ""}</div><button class="btn btn-ghost en-del" data-e="del" data-k="${esc(k.id)}" data-i="${esc(i)}" aria-label="この行を消す">×</button></div>`;
               })
               .join("");
             const need = kindOf(k) === "team" ? `<span class="en-need">${esc(TEAM_LABEL[k.teamFmt] || "団体戦")}なので、${teamMin(k)}人以上入れてください。</span>` : "";

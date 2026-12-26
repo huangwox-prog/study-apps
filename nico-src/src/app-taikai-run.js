@@ -288,7 +288,7 @@
     const vs = (x) => `<b>${x.A ? App.tapNm(x.e, x.a, esc(x.A.name)) : ""}</b><small>${esc(sch(x.A))}</small> 対 <b>${x.B ? App.tapNm(x.e, x.b, esc(x.B.name)) : ""}</b><small>${esc(sch(x.B))}</small>`;
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
     // 試合中の行: 開始を取り消す(試合開始を取り消して「次に呼べる試合」へ戻す)・試合終了(勝った方を選ぶか、点数を入れる)・スコアシート
-    const dk = (x) => `data-id="${x.e.id}" data-k="${esc(x.k)}"`;
+    const dk = (x) => `data-id="${esc(x.e.id)}" data-k="${esc(x.k)}"`;
     const endHTML = (x) => {
       if (ui.tkEnd !== x.e.id + "|" + x.k) return "";
       const nm = (p) => (p ? (p.names || [p.name]).filter(Boolean).join("・") : "");
@@ -300,7 +300,7 @@
           sid = (x.e.id + "-" + x.k).replace(/[^\w-]/g, "_"),
           gin = Array.from({ length: x.e.games }, (_, i) => {
             const [p, q] = g[i] || [null, null];
-            return `<span class="game">${x.e.games > 1 ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="rc-${sid}-${i}-0" data-run-cg="${i}" data-s="0" inputmode="numeric" maxlength="2" autocomplete="off" value="${p ?? ""}" aria-label="${esc(nm(x.A))} 第${i + 1}ゲーム"><span>-</span><input class="score" id="rc-${sid}-${i}-1" data-run-cg="${i}" data-s="1" inputmode="numeric" maxlength="2" autocomplete="off" value="${q ?? ""}" aria-label="${esc(nm(x.B))} 第${i + 1}ゲーム"></span>`;
+            return `<span class="game">${x.e.games > 1 ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="rc-${esc(sid)}-${esc(i)}-0" data-run-cg="${esc(i)}" data-s="0" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(p ?? "")}" aria-label="${esc(nm(x.A))} 第${esc(i + 1)}ゲーム"><span>-</span><input class="score" id="rc-${esc(sid)}-${esc(i)}-1" data-run-cg="${esc(i)}" data-s="1" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(q ?? "")}" aria-label="${esc(nm(x.B))} 第${esc(i + 1)}ゲーム"></span>`;
           }).join("");
         const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${esc(nm(p))}の勝ち)</button>`).join("");
         cut = `<div class="run-cut"><b>打ち切りにする</b><span class="faint">そこまでの点数を入れて、勝ちにする方を選びます(${esc(nm(x.A))} から見た点数)。</span><span class="run-cut-g">${gin}</span><span class="row">${cbtn}</span></div>`;
@@ -313,7 +313,7 @@
     };
     const liveRows = live
       .map(
-        (x) => `<div class="run-row is-live"><span class="run-ct${Core.ctCls(x.court)}">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${liveRef(x)}</span><span class="row run-live-btns"><button class="btn btn-ghost btn-sm" data-action="run-stop" ${dk(x)}>開始を取り消す</button><button class="btn btn-primary btn-sm" data-action="run-end" ${dk(x)}>試合終了</button><button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" ${dk(x)}>審判用紙</button></span>${endHTML(x)}</div>`
+        (x) => `<div class="run-row is-live"><span class="run-ct${esc(Core.ctCls(x.court))}">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${liveRef(x)}</span><span class="row run-live-btns"><button class="btn btn-ghost btn-sm" data-action="run-stop" ${dk(x)}>開始を取り消す</button><button class="btn btn-primary btn-sm" data-action="run-end" ${dk(x)}>試合終了</button><button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" ${dk(x)}>審判用紙</button></span>${endHTML(x)}</div>`
       )
       .join("");
     // 呼べる試合と、休みが終わるのを待っている試合を分けて出す(休み待ちが後ろに隠れないように)
@@ -327,12 +327,12 @@
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${Core.ctCls(x.court)}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${x.e.id}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${x.e.id}" data-k="${esc(x.k)}">審判用紙</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${esc(Core.ctCls(x.court))}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">審判用紙</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
     return `<section class="card stack run">${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">空いたコートの番号を入れて、試合開始を押します。別の種目で試合中の選手がいると「かけもち中」、休みが終わっていない選手がいると「休み中」と、出られる時刻が出ます。</p></div></div>
-      <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間です。種目ごとに変えるときは、その種目の画面の上で変えられます。</span></label>
+      <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${esc(v)}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間です。種目ごとに変えるときは、その種目の画面の上で変えられます。</span></label>
       ${App.tkRefRuleHTML ? App.tkRefRuleHTML(t.id) : ""}
       ${App.tkVenueFilterHTML ? App.tkVenueFilterHTML(t.id) : ""}<h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
       <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
@@ -343,7 +343,7 @@
   App.tkKidRestHTML = (e) => {
     const all = restMinOf(e.taikai.id),
       cur = e.restMin == null ? "" : String(e.restMin);
-    return `<span class="tk-mb-l">試合のあとの休み</span><select class="input tk-rest" data-change="kid-rest" aria-label="この種目の試合のあとの休み"><option value="" ${cur === "" ? "selected" : ""}>大会と同じ(${all ? all + "分" : "なし"})</option>${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${cur === String(v) ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select>`;
+    return `<span class="tk-mb-l">試合のあとの休み</span><select class="input tk-rest" data-change="kid-rest" aria-label="この種目の試合のあとの休み"><option value="" ${cur === "" ? "selected" : ""}>大会と同じ(${all ? all + "分" : "なし"})</option>${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${esc(v)}" ${cur === String(v) ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select>`;
   };
   Ch["kid-rest"] = (b) => {
     const e = App.ev();

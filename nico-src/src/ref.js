@@ -163,7 +163,7 @@
         const rows = S.g
           .map(
             (g, i) =>
-              `<div class="rf-g"><b>第${i + 1}ゲーム</b><input class="input" id="rf-${i}-0" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${i}" data-s="0" value="${g[0] ?? ""}" aria-label="第${i + 1}ゲーム ${esc(m.A.name)}の点数"><span>-</span><input class="input" id="rf-${i}-1" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${i}" data-s="1" value="${g[1] ?? ""}" aria-label="第${i + 1}ゲーム ${esc(m.B.name)}の点数"></div>`
+              `<div class="rf-g"><b>第${i + 1}ゲーム</b><input class="input" id="rf-${esc(i)}-0" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${esc(i)}" data-s="0" value="${esc(g[0] ?? "")}" aria-label="第${esc(i + 1)}ゲーム ${esc(m.A.name)}の点数"><span>-</span><input class="input" id="rf-${esc(i)}-1" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-g="${esc(i)}" data-s="1" value="${esc(g[1] ?? "")}" aria-label="第${esc(i + 1)}ゲーム ${esc(m.B.name)}の点数"></div>`
           )
           .join("");
         const msg = check(pts, games, S.g, d.noDeuce);

@@ -38,7 +38,7 @@
     const sizeBtn = (k) => {
       const s = Core.groupSizesFor({ ...e, groupSize: k }, n);
       const over = s.some((x) => Core.dayCount(e, x) > 1);
-      return `<button class="size-b ${e.groupSize === k ? "cur" : ""} ${over ? "over" : ""}" data-action="gsize" data-k="${k}">${k}${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}<small>${s.length ? s.length + "リーグ" : "—"}</small></button>`;
+      return `<button class="size-b ${e.groupSize === k ? "cur" : ""} ${over ? "over" : ""}" data-action="gsize" data-k="${esc(k)}">${k}${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}<small>${s.length ? s.length + "リーグ" : "—"}</small></button>`;
     };
     const cards = e.leagues
       .map((l, li) => {
@@ -48,14 +48,14 @@
         sorted.forEach((p) => {
           if (p.school) dups[p.school] = (dups[p.school] || 0) + 1;
         });
-        return `<article class="card league-card ${lgClass(li)}" data-drop="member" data-drop-id="${li}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${sorted.length}${isDbl(e) ? "組" : "人"} · ${Core.matchCount(sorted.length)}試合</span></div></div>
+        return `<article class="card league-card ${esc(lgClass(li))}" data-drop="member" data-drop-id="${esc(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ</h3><span class="faint">${sorted.length}${isDbl(e) ? "組" : "人"} · ${Core.matchCount(sorted.length)}試合</span></div></div>
       <div class="league-meta">${dayInfo(l)}${[...schools].length ? `<span class="chip">${schools.size}校</span>` : ""}</div>
       <ul class="plist">${sorted
         .map(
           (
             p
-          ) => `<li data-drag="member" data-drag-id="${p.id}" data-drag-label="${esc(nameFlat(p))}"><div class="pname">⠿ ${tapNm(e, p.id, nameStack(p))}<span class="pschool ${dups[p.school] > 1 ? "dup" : ""}">${esc(p.school)}</span></div>${App.levelBar(p.level)}
-        <select class="select move-select" data-change="move" data-id="${p.id}" aria-label="移す先">${e.leagues.map((_, i) => `<option value="${i}" ${i === li ? "selected" : ""}>${letter(i)}</option>`).join("")}<option value="-1">外す</option></select></li>`
+          ) => `<li data-drag="member" data-drag-id="${esc(p.id)}" data-drag-label="${esc(nameFlat(p))}"><div class="pname">⠿ ${tapNm(e, p.id, nameStack(p))}<span class="pschool ${dups[p.school] > 1 ? "dup" : ""}">${esc(p.school)}</span></div>${App.levelBar(p.level)}
+        <select class="select move-select" data-change="move" data-id="${esc(p.id)}" aria-label="移す先">${e.leagues.map((_, i) => `<option value="${esc(i)}" ${i === li ? "selected" : ""}>${letter(i)}</option>`).join("")}<option value="-1">外す</option></select></li>`
         )
         .join("")}</ul></article>`;
       })
@@ -73,7 +73,7 @@
     ${unp.length ? `<div class="confirm"><b>ペアになっていない人が ${unp.length}人います。</b>選手の画面で、2人を選んでペアにしてください。</div>` : ""}
     ${ui.confirm === "reassign" ? `<div class="confirm"><b>いまのリーグ分けを消して、分け直します。</b>入れた結果は残りますが、組み合わせが変わると使われないものも出ます。<button class="btn btn-primary btn-sm" data-action="auto-yes">分け直す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : ""}
     <div class="row"><button class="btn btn-aurora" data-action="auto" ${n < 3 ? "disabled" : ""}>${e.leagues.length ? "分け直す" : "リーグに分ける"}</button>${n < 3 ? `<span class="faint">3${isDbl(e) ? "組" : "人"}以上で分けられます</span>` : ""}</div></section>
-    ${un.length ? `<section class="card" data-drop="member" data-drop-id="-1"><h3>どこにも入っていない</h3><div class="row" style="margin-top:8px">${un.map((p) => `<span class="chip" data-drag="member" data-drag-id="${p.id}" data-drag-label="${esc(nameFlat(p))}">⠿ ${esc(nameFlat(p))}</span>`).join("")}</div></section>` : ""}
+    ${un.length ? `<section class="card" data-drop="member" data-drop-id="-1"><h3>どこにも入っていない</h3><div class="row" style="margin-top:8px">${un.map((p) => `<span class="chip" data-drag="member" data-drag-id="${esc(p.id)}" data-drag-label="${esc(nameFlat(p))}">⠿ ${esc(nameFlat(p))}</span>`).join("")}</div></section>` : ""}
     ${e.leagues.length ? `<div class="league-grid">${cards}</div>` : ""}`;
   }
   /* ---------- 試合と結果 ---------- */
@@ -81,7 +81,7 @@
     return `<div class="league-switch"><span class="switch-label">リーグ</span><div class="league-pills">${e.leagues
       .map((l, i) => {
         const s = Core.standings(e, l);
-        return `<button class="league-pill ${lgClass(i)} ${ui.league === i ? "is-active" : ""}" data-action="pick-league" data-i="${i}"><span class="lp-letter">${letter(i)}</span><small>${s.finished}/${s.total}</small></button>`;
+        return `<button class="league-pill ${esc(lgClass(i))} ${ui.league === i ? "is-active" : ""}" data-action="pick-league" data-i="${esc(i)}"><span class="lp-letter">${letter(i)}</span><small>${s.finished}/${s.total}</small></button>`;
       })
       .join("")}</div></div>`;
   }
@@ -113,15 +113,15 @@
     return Array.from({ length: e.games }, (_, g) => {
       const [x, y] = games[g] || [null, null],
         bad = Core.gameWarn(e, x, y);
-      return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="sc-${ids}-${g}-0" inputmode="numeric" autocomplete="off" maxlength="2" data-input="score" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" ${wo ? "disabled" : ""} aria-label="${esc(pa)} 第${g + 1}ゲームの点数"><span>-</span><input class="score ${bad ? "bad" : ""}" id="sc-${ids}-${g}-1" inputmode="numeric" autocomplete="off" maxlength="2" data-input="score" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" ${wo ? "disabled" : ""} aria-label="${esc(pb)} 第${g + 1}ゲームの点数"></div>`;
+      return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="sc-${esc(ids)}-${esc(g)}-0" inputmode="numeric" autocomplete="off" maxlength="2" data-input="score" ${cur} data-g="${esc(g)}" data-s="0" value="${esc(x ?? "")}" ${wo ? "disabled" : ""} aria-label="${esc(pa)} 第${esc(g + 1)}ゲームの点数"><span>-</span><input class="score ${bad ? "bad" : ""}" id="sc-${esc(ids)}-${esc(g)}-1" inputmode="numeric" autocomplete="off" maxlength="2" data-input="score" ${cur} data-g="${esc(g)}" data-s="1" value="${esc(y ?? "")}" ${wo ? "disabled" : ""} aria-label="${esc(pb)} 第${esc(g + 1)}ゲームの点数"></div>`;
     }).join("");
   }
   const qwinBtn = (o, me, attrs) =>
-    `<button type="button" class="qwin ${o && o.winner === me ? "on" : ""}" ${attrs} data-w="${me}" aria-pressed="${!!(o && o.winner === me)}">${o && o.winner === me ? "○ 勝ち" : "勝ち"}</button>`;
+    `<button type="button" class="qwin ${o && o.winner === me ? "on" : ""}" ${attrs} data-w="${esc(me)}" aria-pressed="${!!(o && o.winner === me)}">${o && o.winner === me ? "○ 勝ち" : "勝ち"}</button>`;
   /* 棄権・打ち切りの欄。打ち切り(個人戦)は、そこまでの点数を残して本部が勝ちを決める(値は "cut:" + 勝った側の id)。団体戦の「打ち切り(勝ちなし)」と同じく「棄権なし」のすぐ下 */
   function woSelect(a, b, cur, na, nb, attrs, cut) {
     const on = cur || cut;
-    return `<select class="select wo-select ${on ? "is-on" : ""}" ${attrs} aria-label="棄権・打ち切り"><option value="">棄権なし</option><option value="cut:${a}" ${cut === a ? "selected" : ""}>打ち切り(${esc(na)} の勝ち)</option><option value="cut:${b}" ${cut === b ? "selected" : ""}>打ち切り(${esc(nb)} の勝ち)</option><option value="${a}" ${cur === a ? "selected" : ""}>${esc(na)} が棄権</option><option value="${b}" ${cur === b ? "selected" : ""}>${esc(nb)} が棄権</option></select>`;
+    return `<select class="select wo-select ${on ? "is-on" : ""}" ${attrs} aria-label="棄権・打ち切り"><option value="">棄権なし</option><option value="cut:${esc(a)}" ${cut === a ? "selected" : ""}>打ち切り(${esc(na)} の勝ち)</option><option value="cut:${esc(b)}" ${cut === b ? "selected" : ""}>打ち切り(${esc(nb)} の勝ち)</option><option value="${esc(a)}" ${cur === a ? "selected" : ""}>${esc(na)} が棄権</option><option value="${esc(b)}" ${cur === b ? "selected" : ""}>${esc(nb)} が棄権</option></select>`;
   }
   /* 終わり方がおかしい点数(15-14 など)には、どこがおかしいかを言葉で出す */
   function scoreWarnHTML(e, games) {
@@ -167,7 +167,7 @@
     // 相手の欄をタップした指がずれ、次の数字が入らなかった(12/24 本物のChromeで確認)
     if (!o.started) return `<div class="m-tally is-empty" aria-hidden="true"><b>0</b><span>−</span><b>0</b></div>`;
     const [ga, gb] = doneGames(e, games);
-    return `<div class="m-tally" aria-label="ゲーム数 ${ga}対${gb}"><b class="${ga > gb ? "lead" : ""}">${ga}</b><span>−</span><b class="${gb > ga ? "lead" : ""}">${gb}</b></div>`;
+    return `<div class="m-tally" aria-label="ゲーム数 ${esc(ga)}対${esc(gb)}"><b class="${ga > gb ? "lead" : ""}">${ga}</b><span>−</span><b class="${gb > ga ? "lead" : ""}">${gb}</b></div>`;
   }
   function statusChip(e, o, games) {
     if (o.wo) return `<span class="chip chip-warn">${o.ret ? "途中棄権" : "不戦勝"}</span>`;
@@ -185,7 +185,7 @@
   function courtLiveHTML(e, k, o, started, num) {
     const lv = liveOf(e, k, o, started),
       id = "ct-" + k.replace(/[^\w-]/g, "_");
-    return `<span class="pm-num lm-num">${num != null ? `<span class="lm-no">${num}</span>` : ""}<input class="court-in${Core.ctCls(ctOf(e, k))}" id="${id}" data-input="lcourt" data-change="lcourt" data-k="${esc(k)}" value="${esc(ctOf(e, k))}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="コート番号"><label class="court-lb" for="${id}">コート</label>${o && o.winner ? "" : `<button class="live-btn ${lv ? "on" : ""}" data-action="llive" data-k="${esc(k)}" data-on="${lv ? 1 : 0}" aria-pressed="${lv}">${lv ? "試合中" : "試合開始"}</button>`}</span>`;
+    return `<span class="pm-num lm-num">${num != null ? `<span class="lm-no">${num}</span>` : ""}<input class="court-in${esc(Core.ctCls(ctOf(e, k)))}" id="${esc(id)}" data-input="lcourt" data-change="lcourt" data-k="${esc(k)}" value="${esc(ctOf(e, k))}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="コート番号"><label class="court-lb" for="${esc(id)}">コート</label>${o && o.winner ? "" : `<button class="live-btn ${lv ? "on" : ""}" data-action="llive" data-k="${esc(k)}" data-on="${lv ? 1 : 0}" aria-pressed="${esc(lv)}">${lv ? "試合中" : "試合開始"}</button>`}</span>`;
   }
   function matchRowHTML(e, a, b) {
     const em = entryMap(e),
@@ -193,11 +193,11 @@
       B_ = em[b],
       o = Core.outcome(e, a, b),
       games = Core.gamesOf(e, a, b),
-      cur = `data-a="${a}" data-b="${b}"`;
+      cur = `data-a="${esc(a)}" data-b="${esc(b)}"`;
     const k = "l:" + keyOf(a, b),
       lv = liveOf(e, k, o, o.started);
     if (e.type === "team" && App.tieHTML) return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${App.tieHTML(e, a, b)}</div>`;
-    return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${o.winner || !App.busyChipHTML ? "" : `<div class="lm-busy">${App.busyChipHTML(e, a, b, k)}</div>`}<div class="match ${o.winner ? "is-done" : ""}" id="m-${keyOf(a, b)}"><div class="m-side a ${o.winner === a ? "win" : ""}" data-sch="${esc(A_.school || "")}"><span class="pname">${tapNm(e, a, nameStack(A_))}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
+    return `<div class="lmatch ${o.winner ? "is-done" : lv ? "is-live" : ""}">${courtLiveHTML(e, k, o, o.started)}${o.winner || !App.busyChipHTML ? "" : `<div class="lm-busy">${App.busyChipHTML(e, a, b, k)}</div>`}<div class="match ${o.winner ? "is-done" : ""}" id="m-${esc(keyOf(a, b))}"><div class="m-side a ${o.winner === a ? "win" : ""}" data-sch="${esc(A_.school || "")}"><span class="pname">${tapNm(e, a, nameStack(A_))}</span><span class="pschool">${esc(A_.school)}</span>${qwinBtn(o, a, `data-action="qwin" ${cur}`)}</div>
     <div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc("l:" + keyOf(a, b))}">審判用紙を印刷</button>${tallyHTML(e, o, games)}${scoreInputs(e, a, b, nameFlat(A_), nameFlat(B_), cur, o.wo, keyOf(a, b))}${scoreWarnHTML(e, games)}${woSelect(a, b, Core.woOf(e, a, b), nameFlat(A_), nameFlat(B_), `data-change="wo" ${cur}`, Core.cutOf(e, a, b))}</div>
     <div class="m-side b ${o.winner === b ? "win" : ""}" data-sch="${esc(B_.school || "")}"><span class="pname">${tapNm(e, b, nameStack(B_))}</span><span class="pschool">${esc(B_.school)}</span>${qwinBtn(o, b, `data-action="qwin" ${cur}`)}</div><div class="m-status">${statusChip(e, o, games)}</div></div></div>`;
   }
@@ -225,7 +225,7 @@
             .join("")}`
       )
       .join("");
-    return `${leaguePillsHTML(e)}<section class="card ${lgClass(li)}"><div class="card-head"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h2 style="color:var(--lg)">${letter(li)}リーグ 星取表</h2><p class="faint">○ 勝ち ● 負け。順位は BWF 一般競技規程 16.2 のとおり。</p></div></div></div>${hoshiHTML(e, li)}</section>
+    return `${leaguePillsHTML(e)}<section class="card ${esc(lgClass(li))}"><div class="card-head"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h2 style="color:var(--lg)">${letter(li)}リーグ 星取表</h2><p class="faint">○ 勝ち ● 負け。順位は BWF 一般競技規程 16.2 のとおり。</p></div></div></div>${hoshiHTML(e, li)}</section>
     <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">コート番号・点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">このリーグの審判用紙を印刷</button></div>
       <div class="stack">${dayBlocks}</div></section>`;
   }
@@ -257,7 +257,7 @@
         ? `<div class="confirm"><b>リーグの試合が ${e.leagues.reduce((t, l) => { const st = Core.standings(e, l); return t + Math.max(0, (st.total || 0) - (st.finished || 0)); }, 0)}試合 残っています。いまの順位で${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">あとで順位が変わったら、作り直しが要ります。タイムテーブルでは、リーグが終わってからの試合になります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの順位で作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
         : ""
     }
-      <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${k}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><div class="stack" style="gap:6px"><button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button><button class="btn btn-secondary btn-sm" data-action="make-lower" title="上位に入らなかった人で作る">下位トーナメントも作る</button></div></div></section>`;
+      <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${esc(k)}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><div class="stack" style="gap:6px"><button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button><button class="btn btn-secondary btn-sm" data-action="make-lower" title="上位に入らなかった人で作る">下位トーナメントも作る</button></div></div></section>`;
   }
   function makeFromLeague(lower) {
     const e = ev();
@@ -408,7 +408,7 @@
     return `${nextDayHTML(e)}${finalsHTML(e)}${App.tkLeaguePrintBtn && App.tkLeaguePrintBtn(e) ? `<div class="row" style="margin:0 0 12px">${App.tkLeaguePrintBtn(e)}</div>` : ""}<div class="overview">${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
-        return `<section class="card ${lgClass(li)}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ ${App.tkVenueChip ? App.tkVenueChip(e, l) : ""}</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
+        return `<section class="card ${esc(lgClass(li))}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ ${App.tkVenueChip ? App.tkVenueChip(e, l) : ""}</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
     <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${tapNm(e, r.p.id, nameRb(r.p))}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}</section>`;
       })
       .join("")}</div>`;
@@ -456,14 +456,14 @@
     let out = "",
       fg = ""; // 試合の番号と点数は線より上に描く(線が文字に重ならないように)
     const box = (n, x, y) =>
-      `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${n.mid}" role="button" aria-label="第${n.num}試合"><rect class="bhit" x="${x - 24}" y="${y - 20}" width="48" height="40" fill="transparent" stroke="none"/><rect class="bbg" x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${x}" y="${y + 4}">${n.num}</text></g>`;
+      `<g class="bnode ${n.o && n.o.winner ? "done" : ""} ${ui.bmatch === n.mid ? "sel" : ""}" data-action="bpick" data-mid="${esc(n.mid)}" role="button" aria-label="第${esc(n.num)}試合"><rect class="bhit" x="${x - 24}" y="${y - 20}" width="48" height="40" fill="transparent" stroke="none"/><rect class="bbg" x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><rect x="${x - 14}" y="${y - 10}" width="28" height="20" rx="7"/><text x="${esc(x)}" y="${esc(y + 4)}">${n.num}</text></g>`;
     // 点数: 1ゲームずつ(15-11 / 7-15 / 15-11)を線の上に縦に積む。上の人の点が先。one のときは1行に並べる(決勝・3位決定戦など)
     const scoreLabel = (n, x, y, one) => {
       const ts = gameTexts(e, n.o, n.g);
       if (!ts.length) return "";
-      if (one || ts.length === 1) return `<text class="bsc" x="${x}" y="${one ? y : y - 6}">${esc(ts.join(" "))}</text>`;
+      if (one || ts.length === 1) return `<text class="bsc" x="${esc(x)}" y="${esc(one ? y : y - 6)}">${esc(ts.join(" "))}</text>`;
       const lh = 11;
-      return `<text class="bsc bsc-g" x="${x}" y="${y - 6 - (ts.length - 1) * lh}">${ts.map((t, i) => `<tspan x="${x}"${i ? ` dy="${lh}"` : ""}>${esc(t)}</tspan>`).join("")}</text>`;
+      return `<text class="bsc bsc-g" x="${esc(x)}" y="${y - 6 - (ts.length - 1) * lh}">${ts.map((t, i) => `<tspan x="${esc(x)}"${i ? ` dy="${esc(lh)}"` : ""}>${esc(t)}</tspan>`).join("")}</text>`;
     };
     // 線を青くする: その試合に勝った側。不戦勝(相手のいない枠)の線は、勝ち上がった先の試合に勝っていれば青くする(線が途中で切れないように)
     const hl = (n, c) => {
@@ -485,9 +485,9 @@
         hx = h === 0 ? 0 : W - nameW + 4;
       // 名前を押すと、その人(ペア・チーム)の試合と勝ち負け
       const tap = " " + tapAttr(e, id);
-      out += `<g class="bslot" data-drag="slot" data-drag-id="${s}" data-drop="slot" data-drop-id="${s}" data-drag-label="${esc(nameFlat(em[id]))}" data-nm="${esc(em[id].name)}"${tap}><rect class="bhit" x="${hx}" y="${leafY[s] - rowH / 2 + 1}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${x}" y="${leafY[s] + 4}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs">${em[id].school && em[id].school !== em[id].name ? " " + esc(em[id].school) : ""}</tspan></text></g>`;
+      out += `<g class="bslot" data-drag="slot" data-drag-id="${esc(s)}" data-drop="slot" data-drop-id="${esc(s)}" data-drag-label="${esc(nameFlat(em[id]))}" data-nm="${esc(em[id].name)}"${tap}><rect class="bhit" x="${esc(hx)}" y="${esc(leafY[s] - rowH / 2 + 1)}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${esc(x)}" y="${esc(leafY[s] + 4)}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs">${em[id].school && em[id].school !== em[id].name ? " " + esc(em[id].school) : ""}</tspan></text></g>`;
       const kn = em[id].names ? (em[id].kanas || []).filter(Boolean).join("・") : em[id].kana;
-      if (kn) out += `<text class="bkana" x="${x}" y="${leafY[s] - 9}" text-anchor="${h === 0 ? "end" : "start"}">${esc(kn)}</text>`;
+      if (kn) out += `<text class="bkana" x="${esc(x)}" y="${leafY[s] - 9}" text-anchor="${h === 0 ? "end" : "start"}">${esc(kn)}</text>`;
     });
     for (let ri = 0; ri < K - 1; ri++) {
       const per = rounds[ri].length;
@@ -499,7 +499,7 @@
           const cy = n.childY[c];
           if (cy == null) return;
           const co = ri === 0 ? slots[2 * n.i + c] : rounds[ri - 1][2 * n.i + c].out;
-          out += `<path class="bl${hl(n, co) ? " hl" : ""}" d="M${X(h, ri)} ${cy}H${X(h, ri + 1)}V${y}"/>`;
+          out += `<path class="bl${hl(n, co) ? " hl" : ""}" d="M${esc(X(h, ri))} ${esc(cy)}H${esc(X(h, ri + 1))}V${esc(y)}"/>`;
         });
         if (n.real) {
           fg += box(n, X(h, ri + 1), y);
@@ -509,27 +509,27 @@
     }
     // 1回戦のほか(優勝・3位決定戦・5〜8位決定戦)の名前も押せるようにする(押せる広さを透明な四角で取る)
     const tapG = (id, x, y, w, txt) =>
-      id && id !== "?" && em[id] ? `<g class="btap" data-nm="${esc(em[id].name)}" ${tapAttr(e, id)}><rect class="bhit" x="${x}" y="${y}" width="${w}" height="26" rx="8"/>${txt}</g>` : txt;
-    const vsTxt = (id, y, h, nm) => tapG(id, h === 0 ? cx - 230 : cx + 66, y - 13, 164, `<text class="bt" x="${h === 0 ? cx - 70 : cx + 70}" y="${y + 4}" text-anchor="${h === 0 ? "end" : "start"}">${nm}</text>`);
+      id && id !== "?" && em[id] ? `<g class="btap" data-nm="${esc(em[id].name)}" ${tapAttr(e, id)}><rect class="bhit" x="${esc(x)}" y="${esc(y)}" width="${esc(w)}" height="26" rx="8"/>${txt}</g>` : txt;
+    const vsTxt = (id, y, h, nm) => tapG(id, h === 0 ? cx - 230 : cx + 66, y - 13, 164, `<text class="bt" x="${esc(h === 0 ? cx - 70 : cx + 70)}" y="${esc(y + 4)}" text-anchor="${h === 0 ? "end" : "start"}">${nm}</text>`);
     const f = st.final,
       fy = yOf[f.mid];
     [0, 1].forEach((c) => {
       const cy = f.childY[c];
       if (cy == null) return;
       const co = K === 1 ? slots[c] : rounds[K - 2][c].out;
-      out += `<path class="bl${hl(f, co) ? " hl" : ""}" d="M${X(c, K - 1)} ${cy}H${cx}V${fy}"/>`;
+      out += `<path class="bl${hl(f, co) ? " hl" : ""}" d="M${esc(X(c, K - 1))} ${esc(cy)}H${esc(cx)}V${esc(fy)}"/>`;
     });
     if (f.real) {
       fg += box(f, cx, fy);
-      out += `<text class="blabel" x="${cx}" y="22">決勝</text>`;
+      out += `<text class="blabel" x="${esc(cx)}" y="22">決勝</text>`;
       if (st.champion && st.champion !== "?")
-        out += tapG(st.champion, cx - 100, 27, 200, `<text class="bchamp" x="${cx}" y="40">優勝 ${esc(nameFlat(em[st.champion]))}</text>`);
+        out += tapG(st.champion, cx - 100, 27, 200, `<text class="bchamp" x="${esc(cx)}" y="40">優勝 ${esc(nameFlat(em[st.champion]))}</text>`);
       fg += scoreLabel(f, cx, fy + 24, true);
     }
     const t = st.third;
     if (t) {
       const nm = (id) => (id && id !== "?" ? esc(nameFlat(em[id])) : "(準決勝の敗者)");
-      out += `<text class="blabel" x="${cx}" y="${thirdY - 20}">3位決定戦</text>${vsTxt(t.a, thirdY, 0, nm(t.a))}${vsTxt(t.b, thirdY, 1, nm(t.b))}<path class="bl${hl(t, t.a) ? " hl" : ""}" d="M${cx - 64} ${thirdY}H${cx}"/><path class="bl${hl(t, t.b) ? " hl" : ""}" d="M${cx + 64} ${thirdY}H${cx}"/>${box(t, cx, thirdY)}`;
+      out += `<text class="blabel" x="${esc(cx)}" y="${thirdY - 20}">3位決定戦</text>${vsTxt(t.a, thirdY, 0, nm(t.a))}${vsTxt(t.b, thirdY, 1, nm(t.b))}<path class="bl${hl(t, t.a) ? " hl" : ""}" d="M${cx - 64} ${esc(thirdY)}H${esc(cx)}"/><path class="bl${hl(t, t.b) ? " hl" : ""}" d="M${esc(cx + 64)} ${esc(thirdY)}H${esc(cx)}"/>${box(t, cx, thirdY)}`;
       fg += scoreLabel(t, cx, thirdY + 26, true);
     }
     // 5〜8位決定戦
@@ -537,17 +537,17 @@
       const y = exY + k * 58,
         who = (c) => (c && c.num ? `(第${c.num}試合の${x.src === "winner" ? "勝者" : "敗者"})` : "(未定)"),
         nm = (id, c) => (id && id !== "?" && em[id] ? esc(nameFlat(em[id])) : who(c));
-      out += `<text class="blabel" x="${cx}" y="${y - 18}">${x.label}</text>${vsTxt(x.a, y, 0, nm(x.a, x.L))}${vsTxt(x.b, y, 1, nm(x.b, x.R))}<path class="bl${hl(x, x.a) ? " hl" : ""}" d="M${cx - 64} ${y}H${cx}"/><path class="bl${hl(x, x.b) ? " hl" : ""}" d="M${cx + 64} ${y}H${cx}"/>${box(x, cx, y)}`;
+      out += `<text class="blabel" x="${esc(cx)}" y="${y - 18}">${x.label}</text>${vsTxt(x.a, y, 0, nm(x.a, x.L))}${vsTxt(x.b, y, 1, nm(x.b, x.R))}<path class="bl${hl(x, x.a) ? " hl" : ""}" d="M${cx - 64} ${esc(y)}H${esc(cx)}"/><path class="bl${hl(x, x.b) ? " hl" : ""}" d="M${esc(cx + 64)} ${esc(y)}H${esc(cx)}"/>${box(x, cx, y)}`;
       fg += scoreLabel(x, cx, y + 26, true);
     });
     // 画面の幅いっぱいに広げる(小さい画面では元の大きさで横にスクロール。広げすぎないよう1.7倍まで)
-    return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${Math.round(W * 1.7)}px;height:auto" role="img" aria-label="トーナメント表">${out}${fg}</svg>`;
+    return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${esc(Math.round(W * 1.7))}px;height:auto" role="img" aria-label="トーナメント表">${out}${fg}</svg>`;
   }
   /* 組み方の優先順位(上ほど優先)。↑↓で並べかえる。変えたら「表を作り直す」で反映 */
   function drawPriHTML(e) {
     const pri = Core.drawPriOf(e).filter((k) => k !== "pair" || (e.taikai && !isDbl(e) && e.type !== "team"));
     return `<details class="seedbox drawpri" ${ui.priOpen ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><p class="faint" style="margin:.4rem 0">両方は守れないときに、上のものを先に守ります。シードの位置は協会の規程どおりで、ここでは動きません。変えたら「表を作り直す」を押してください。</p><ol class="pri-list">${pri
-      .map((k, i) => `<li><span class="pri-n">${i + 1}</span><span class="pri-t">${Core.DRAW_LABEL[k]}</span><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${k}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="上へ">↑</button><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${k}" data-d="1" ${i === pri.length - 1 ? "disabled" : ""} aria-label="下へ">↓</button></li>`)
+      .map((k, i) => `<li><span class="pri-n">${i + 1}</span><span class="pri-t">${Core.DRAW_LABEL[k]}</span><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${esc(k)}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="上へ">↑</button><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${esc(k)}" data-d="1" ${i === pri.length - 1 ? "disabled" : ""} aria-label="下へ">↓</button></li>`)
       .join("")}</ol></details>`;
   }
   A["pri-mv"] = (b) => {
@@ -677,7 +677,7 @@
     const land = Math.min(281 / W, 172 / h) >= Math.min(194 / W, 236 / h);
     return {
       land,
-      svg: svg.replace(/<svg [^>]*>/, `<svg class="bracket-svg" viewBox="${cut} 0 ${W} ${h}" style="max-width:${Math.round(W * 0.42)}mm" role="img" aria-label="トーナメント表">`),
+      svg: svg.replace(/<svg [^>]*>/, `<svg class="bracket-svg" viewBox="${esc(cut)} 0 ${W} ${esc(h)}" style="max-width:${esc(Math.round(W * 0.42))}mm" role="img" aria-label="トーナメント表">`),
     };
   };
   /* トーナメント表の印刷1枚分(大会の結果一覧のPDFと、種目のトーナメント表の印刷で同じもの)。t: 見出しの大会名・日付・会場 */
@@ -715,7 +715,7 @@
       cnt = (f) => matches.filter((n) => (f === "todo" ? !(n.o && n.o.winner) : f === "done" ? n.o && n.o.winner : true)).length;
     return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の審判用紙(スコアシート)を印刷できます。点数は下の「試合と点数」で入れます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
     <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">練習試合と同じように、コート番号・点数を入れるか「勝ち」を押します。棄権は右の欄で。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">審判用紙(スコアシート)を印刷</button></div>
-      <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${k}">${l} ${cnt(k)}</button>`).join("")}</div>
+      <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${esc(k)}">${l} ${cnt(k)}</button>`).join("")}</div>
       <div class="stack bm-cards">${shown.map((n) => (isReady(n) ? bcardHTML(e, st, n) : bwaitHTML(e, n))).join("") || `<p class="faint">ありません。</p>`}</div></section>${ranksHTML(e, st)}`;
   }
   function seedBoxHTML(e) {
@@ -729,7 +729,7 @@
     return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める<span class="seed-max">第1〜第${max}シードまで選べます</span>${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
     <p class="seed-lead"><b>シードは最大16人(第1〜第16シード)まで決められます。</b>${n < 16 ? `いまは${n}人なので、第${n}シードまでです。` : "名前の右の欄で、第何シードかを選んでください。"}</p>
     <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
-    <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${p.id}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${i + 1}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
+    <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${esc(p.id)}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${esc(i + 1)}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
   /* トーナメントの1試合(相手が決まっている): 練習試合と同じ形(番号・コート・試合開始・点数・勝ち・棄権) */
   function bcardHTML(e, st, n) {
@@ -739,19 +739,19 @@
     const res = e.bracket.results[n.mid],
       games = res && res.a === n.a && res.b === n.b ? res.g : [],
       o = n.o || {},
-      cur = `data-mid="${n.mid}"`,
+      cur = `data-mid="${esc(n.mid)}"`,
       k = "b:" + n.mid,
       started = (games || []).some((x) => x && (x[0] != null || x[1] != null)),
       lv = liveOf(e, k, o, started);
     const inputs = Array.from({ length: e.games }, (_, g) => {
       const [x, y] = games[g] || [null, null],
         bad = Core.gameWarn(e, x, y);
-      return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="0" value="${x ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(A_.text)} 第${g + 1}ゲーム"><span>-</span><input class="score ${bad ? "bad" : ""}" id="bs-${n.mid}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${g}" data-s="1" value="${y ?? ""}" ${o.wo ? "disabled" : ""} aria-label="${esc(B_.text)} 第${g + 1}ゲーム"></div>`;
+      return `<div class="game">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="bs-${esc(n.mid)}-${esc(g)}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${esc(g)}" data-s="0" value="${esc(x ?? "")}" ${o.wo ? "disabled" : ""} aria-label="${esc(A_.text)} 第${esc(g + 1)}ゲーム"><span>-</span><input class="score ${bad ? "bad" : ""}" id="bs-${esc(n.mid)}-${esc(g)}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="bscore" ${cur} data-g="${esc(g)}" data-s="1" value="${esc(y ?? "")}" ${o.wo ? "disabled" : ""} aria-label="${esc(B_.text)} 第${esc(g + 1)}ゲーム"></div>`;
     }).join("");
-    const side = (id, t, cls) => `<div class="m-side ${cls} ${o.winner === id ? "win" : ""}" data-sch="${em[id] ? esc(em[id].school || "") : ""}"><span class="pname">${em[id] ? tapNm(e, id, nameStack(em[id])) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
+    const side = (id, t, cls) => `<div class="m-side ${esc(cls)} ${o.winner === id ? "win" : ""}" data-sch="${em[id] ? esc(em[id].school || "") : ""}"><span class="pname">${em[id] ? tapNm(e, id, nameStack(em[id])) : esc(t.text)}</span><span class="pschool">${em[id] ? esc(em[id].school) : ""}</span>${qwinBtn(o, id, `data-action="bqwin" ${cur}`)}</div>`;
     if (e.type === "team" && App.tieHTML)
-      return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b, n.o || {})}</div></div>`;
-    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${n.mid}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${o.winner || !App.busyChipHTML ? "" : App.busyChipHTML(e, n.a, n.b, k)}<div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">審判用紙を印刷</button>${tallyHTML(e, o, games)}${inputs}${scoreWarnHTML(e, games)}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`, res && res.a === n.a && res.b === n.b ? res.cut || null : null)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
+      return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${esc(n.mid)}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${App.tieHTML(e, n.a, n.b, n.o || {})}</div></div>`;
+    return `<div class="lmatch bcard ${o.winner ? "is-done" : lv ? "is-live" : ""} ${ui.bmatch === n.mid ? "is-sel" : ""}" id="bm-${esc(n.mid)}">${courtLiveHTML(e, k, o, started, n.num)}<div class="bc-body"><div class="bc-round">${n.label}</div>${o.winner || !App.busyChipHTML ? "" : App.busyChipHTML(e, n.a, n.b, k)}<div class="match ${o.winner ? "is-done" : ""}">${side(n.a, A_, "a")}<div class="m-scores"><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(k)}">審判用紙を印刷</button>${tallyHTML(e, o, games)}${inputs}${scoreWarnHTML(e, games)}${woSelect(n.a, n.b, o.wo, A_.text, B_.text, `data-change="bwo" ${cur}`, res && res.a === n.a && res.b === n.b ? res.cut || null : null)}</div>${side(n.b, B_, "b")}<div class="m-status">${statusChip(e, o, games || [])}</div></div></div></div>`;
   }
   /* トーナメント表の試合を押したとき: その試合の審判用紙 / 点数を入れる */
   function bmenuHTML(e, st) {
@@ -761,15 +761,15 @@
     const ready = n.a && n.a !== "?" && n.b && n.b !== "?",
       done = n.o && n.o.winner;
     const nm = (s) => ((x) => (x.id ? tapNm(e, x.id, esc(x.text)) : esc(x.text)))(sideName(e, n, s));
-    return `<div class="bmenu-bg" data-action="bmenu-close"></div><div class="bmenu" role="dialog" aria-label="第${n.num}試合"><div class="bmenu-h"><b>第${n.num}試合</b><span class="faint">${n.label}</span><button class="bmenu-x" data-action="bmenu-close" aria-label="閉じる">×</button></div><div class="bmenu-vs"><b>${nm(0)}</b><span>対</span><b>${nm(1)}</b></div>${
+    return `<div class="bmenu-bg" data-action="bmenu-close"></div><div class="bmenu" role="dialog" aria-label="第${esc(n.num)}試合"><div class="bmenu-h"><b>第${n.num}試合</b><span class="faint">${n.label}</span><button class="bmenu-x" data-action="bmenu-close" aria-label="閉じる">×</button></div><div class="bmenu-vs"><b>${nm(0)}</b><span>対</span><b>${nm(1)}</b></div>${
       ready
-        ? `<div class="bmenu-acts"><button class="btn ${done ? "btn-secondary" : "btn-primary"}" data-action="print-scoresheet" data-k="b:${n.mid}">この試合の審判用紙を出す</button><button class="btn btn-secondary" data-action="bmenu-score" data-mid="${n.mid}">${done ? "点数を見る・直す" : "点数を入れる"}</button></div>${done ? `<p class="faint" style="margin:0">この試合は終わっています。</p>` : ""}`
+        ? `<div class="bmenu-acts"><button class="btn ${done ? "btn-secondary" : "btn-primary"}" data-action="print-scoresheet" data-k="b:${esc(n.mid)}">この試合の審判用紙を出す</button><button class="btn btn-secondary" data-action="bmenu-score" data-mid="${esc(n.mid)}">${done ? "点数を見る・直す" : "点数を入れる"}</button></div>${done ? `<p class="faint" style="margin:0">この試合は終わっています。</p>` : ""}`
         : `<p class="faint" style="margin:0">まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます。</p>`
     }</div>`;
   }
   /* 相手がまだ決まっていない試合 */
   function bwaitHTML(e, n) {
-    return `<div class="bm-row bwait" id="bm-${n.mid}"><span class="bm-num">${n.num}</span><span class="bm-round">${n.label}</span><span class="bm-vs">${[0, 1].map((s) => ((x) => (x.id ? tapNm(e, x.id, esc(x.text)) : esc(x.text)))(sideName(e, n, s))).join(" 対 ")}</span><span class="faint">相手が決まると入れられます</span></div>`;
+    return `<div class="bm-row bwait" id="bm-${esc(n.mid)}"><span class="bm-num">${n.num}</span><span class="bm-round">${n.label}</span><span class="bm-vs">${[0, 1].map((s) => ((x) => (x.id ? tapNm(e, x.id, esc(x.text)) : esc(x.text)))(sideName(e, n, s))).join(" 対 ")}</span><span class="faint">相手が決まると入れられます</span></div>`;
   }
   function ranksHTML(e, st) {
     const em = entryMap(e),

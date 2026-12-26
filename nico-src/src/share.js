@@ -395,7 +395,7 @@
     if (!lv.length) return "";
     const nm = (x) => (x ? `<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : "?");
     return `<div class="now-box"><h3>いま試合中</h3><ul>${lv
-      .map((m) => `<li><b class="now-ct${Core.ctCls(m.court)}">${m.court ? esc(m.court) : "−"}</b><span><span class="now-cat">${esc(m.cat)} · ${esc(tkNo(m.num))}</span><span class="now-vs">${nm(m.A)}<i>対</i>${nm(m.B)}</span></span></li>`)
+      .map((m) => `<li><b class="now-ct${esc(Core.ctCls(m.court))}">${m.court ? esc(m.court) : "−"}</b><span><span class="now-cat">${esc(m.cat)} · ${esc(tkNo(m.num))}</span><span class="now-vs">${nm(m.A)}<i>対</i>${nm(m.B)}</span></span></li>`)
       .join("")}</ul></div>`;
   }
   function taikaiHTML(d) {
@@ -403,7 +403,7 @@
       q = (S.tkQ || "").replace(/\s+/g, ""),
       cur = S.tkCat == null ? (q ? "me" : 0) : S.tkCat;
     tkEtaOf(d, ms);
-    const tabs = `<div class="tabs tk-tabs" role="tablist">${q ? `<button class="tab ${cur === "me" ? "is-active" : ""}" data-tk="me">見つかった試合</button>` : ""}${(d.kids || []).map((k, i) => `<button class="tab ${cur === i ? "is-active" : ""}" data-tk="${i}">${esc(k.cat || k.name)}</button>`).join("")}</div>`;
+    const tabs = `<div class="tabs tk-tabs" role="tablist">${q ? `<button class="tab ${cur === "me" ? "is-active" : ""}" data-tk="me">見つかった試合</button>` : ""}${(d.kids || []).map((k, i) => `<button class="tab ${cur === i ? "is-active" : ""}" data-tk="${esc(i)}">${esc(k.cat || k.name)}</button>`).join("")}</div>`;
     let body = "";
     if (cur === "me") {
       const mine = ms.filter((m) => [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q)));
@@ -542,7 +542,7 @@
         const n = rs.filter((r) => (r.day || 1) === d).length,
           nv = Core.venuesOf(e, d).length,
           on = d === sh.day;
-        return `<span class="day-wrap"><button role="tab" aria-selected="${on}" class="day-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-sh="sday" data-d="${d}">${d}日目${nv ? `<small class="vn-count-tag">${nv}会場</small>` : ""}${n ? `<small>${n}回転</small>` : ""}</button></span>`;
+        return `<span class="day-wrap"><button role="tab" aria-selected="${esc(on)}" class="day-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-sh="sday" data-d="${esc(d)}">${d}日目${nv ? `<small class="vn-count-tag">${nv}会場</small>` : ""}${n ? `<small>${n}回転</small>` : ""}</button></span>`;
       })
       .join("");
     const vs = Core.venuesOf(e, sh.day);
@@ -552,7 +552,7 @@
             const n = rs.filter((r) => (r.day || 1) === sh.day && Core.vnOf(e, r) === v.id).length,
               on = v.id === sh.vn,
               nm = esc(Core.venueName(v, i));
-            return `<span class="day-wrap vn-wrap"><button role="tab" aria-selected="${on}" class="day-tab vn-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-sh="svn" data-d="${sh.day}" data-vn="${esc(v.id)}" title="${nm}"><span class="vn-name">${nm}</span>${n ? `<small>${n}回転</small>` : ""}</button></span>`;
+            return `<span class="day-wrap vn-wrap"><button role="tab" aria-selected="${esc(on)}" class="day-tab vn-tab ${on ? "on" : ""} ${n ? "" : "empty-day"}" data-sh="svn" data-d="${esc(sh.day)}" data-vn="${esc(v.id)}" title="${nm}"><span class="vn-name">${nm}</span>${n ? `<small>${n}回転</small>` : ""}</button></span>`;
           })
           .join("")}</div>`
       : "";
@@ -635,14 +635,14 @@
     /* ほかの回転(同じ日)でまだ試合中の人(顧問・コーチの画面と同じしるし)。rounds が回転ごとに入れる */
     let liveElse = new Map();
     const team = (ids, s, win, open) =>
-      `<div class="team ${s} ${ids.length === 2 ? "pair" : ""} ${win ? "win" : ""}" style="padding-left:6px">${(
+      `<div class="team ${esc(s)} ${ids.length === 2 ? "pair" : ""} ${win ? "win" : ""}" style="padding-left:6px">${(
         ids || []
       )
         .filter(Boolean)
         .map((id) => {
           const p = pm[id],
             at = open && p ? liveElse.get(id) : "";
-          return `<div class="member ${p ? SC.cls(p.school) : ""}${at ? " is-else-live" : ""}"><span class="pname">${p ? `<button class="tks-nb" data-pq="${esc(p.name)}">${rbn(p)}</button>` : "?"}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}${at ? `<span class="else-live">${esc(at)}で試合中</span>` : ""}</div>`;
+          return `<div class="member ${esc(p ? SC.cls(p.school) : "")}${at ? " is-else-live" : ""}"><span class="pname">${p ? `<button class="tks-nb" data-pq="${esc(p.name)}">${rbn(p)}</button>` : "?"}</span>${p && p.school ? `<span class="pschool">${esc(p.school)}</span>` : ""}${at ? `<span class="else-live">${esc(at)}で試合中</span>` : ""}</div>`;
         })
         .join("")}${win ? `<span class="pm-win">○ 勝ち</span>` : ""}</div>`;
     /* 探す: 空白・全角半角・カタカナひらがなの違いは気にしない(「結城心春」でも「結城 心春」が出る) */
@@ -679,7 +679,7 @@
       if (!lv.length) return "";
       return `<section class="card now-box"><h3>いま試合中</h3><ul>${lv
         .map((x) => {
-          return `<li><b class="now-ct${Core.ctCls(x.m.ct)}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${hasVn || tabsOn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${names(x.m.a)}<i>対</i>${names(x.m.b)}</span></span></li>`;
+          return `<li><b class="now-ct${esc(Core.ctCls(x.m.ct))}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${hasVn || tabsOn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${names(x.m.a)}<i>対</i>${names(x.m.b)}</span></span></li>`;
         })
         .join("")}</ul></section>`;
     };
@@ -719,7 +719,7 @@
         ? `<div class="pm-extra" style="grid-column:1/-1">${S.edit.g
             .map(
               (g, i) =>
-                `<div class="game">${many ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="se-${i}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-g="${i}" data-s="0" value="${g[0] ?? ""}" aria-label="第${i + 1}ゲーム 左の点数"><span>-</span><input class="score" id="se-${i}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-g="${i}" data-s="1" value="${g[1] ?? ""}" aria-label="第${i + 1}ゲーム 右の点数"></div>`
+                `<div class="game">${many ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="se-${esc(i)}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-g="${esc(i)}" data-s="0" value="${esc(g[0] ?? "")}" aria-label="第${esc(i + 1)}ゲーム 左の点数"><span>-</span><input class="score" id="se-${esc(i)}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-g="${esc(i)}" data-s="1" value="${esc(g[1] ?? "")}" aria-label="第${esc(i + 1)}ゲーム 右の点数"></div>`
             )
             .join("")}
           <div class="note warn" id="sh-note" style="white-space:normal" ${!sameG(m.g, S.edit.base) ? "" : "hidden"}>${!sameG(m.g, S.edit.base) ? esc(`ほかの人がこの試合を記録しました(いま:${gTxt(m.g)})。このまま記録すると上書きします。`) : ""}</div>
@@ -731,7 +731,7 @@
         return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}${m.ct ? `<span class="court-lb">${esc(Core.courtLabel(m.ct))}</span>` : ""}${!o.winner && liveOf(o, m) ? `<span class="eta-chip">試合中</span>` : ""}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
       <div class="pm-mid" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">−</span>`}${tot}</div>
       ${team(m.b, "b", o.winner === "b", !o.winner)}</div>`;
-      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${Core.ctCls(m.ct)} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${mi + 1}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${liveOf(o, m)}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
+      return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${esc(Core.ctCls(m.ct))} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${esc(mi + 1)}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${esc(liveOf(o, m))}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
       <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
       ${team(m.b, "b", o.winner === "b", !o.winner)}${inputs}</div>`;
     };
@@ -757,7 +757,7 @@
       });
       if (!seen.size) return "";
       return `<p class="faint sh-else">ほかの日・会場にもあります: ${[...seen.values()]
-        .map((x) => `<button class="link-btn" data-sh="${x.vn ? "svn" : "sday"}" data-d="${x.d}" data-vn="${esc(x.vn)}">${esc(Core.sheetLabel(e, x.d, x.vn))}</button>`)
+        .map((x) => `<button class="link-btn" data-sh="${x.vn ? "svn" : "sday"}" data-d="${esc(x.d)}" data-vn="${esc(x.vn)}">${esc(Core.sheetLabel(e, x.d, x.vn))}</button>`)
         .join(" ")}</p>`;
     };
     /* 対戦結果の表(顧問・コーチの「成績 → 対戦結果」と同じ形)。ランクは絶対に出さない */
@@ -858,7 +858,7 @@
       .filter(Boolean)
       .join("<br>");
     const btn = (k, t) =>
-      `<button class="btn btn-primary" data-sh="${k}" ${S.busy ? "disabled" : ""}>${S.busy ? "記録しています…" : t}</button>`;
+      `<button class="btn btn-primary" data-sh="${esc(k)}" ${S.busy ? "disabled" : ""}>${S.busy ? "記録しています…" : t}</button>`;
     const err = S.sendErr ? `<div class="auth-msg err" role="alert">${esc(S.sendErr)}</div>` : "";
     const head = `<div class="sh-names"><span>${names(pm, m.a)}</span><span class="faint">vs</span><span>${names(pm, m.b)}</span></div>`;
     if (S.conflict)
@@ -970,7 +970,7 @@
     return `<div class="modal-bg"><form class="modal stack" id="sh-add"><div class="card-head" style="margin:0"><div><h2>選手を入れる</h2><p class="faint" style="margin:0">名前・学校・ランクを入れて「入れる」。続けて何人でも入れられます。</p></div><button type="button" class="btn btn-ghost btn-sm" data-sh="add-close">閉じる</button></div>
     <label class="field"><span>名前</span><input class="input" name="name" id="sh-add-name" maxlength="30" autocomplete="off" required></label>
     <label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(sc)}"></label>
-    <div class="field"><span>ランク(5がいちばん強い)</span><span class="lvpick">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === (S.addLv || 3) ? "cur" : ""}" data-sh="add-lv" data-lv="${i}">${i}</button>`).join("")}</span></div>
+    <div class="field"><span>ランク(5がいちばん強い)</span><span class="lvpick">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === (S.addLv || 3) ? "cur" : ""}" data-sh="add-lv" data-lv="${esc(i)}">${i}</button>`).join("")}</span></div>
     ${S.addMsg ? `<p class="note" style="margin:0">${esc(S.addMsg)}</p>` : ""}
     <button class="btn btn-primary" type="submit">入れる</button></form></div>`;
   }

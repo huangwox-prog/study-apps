@@ -619,7 +619,7 @@
 
   /* ============ ログインの画面 ============ */
   const LEGAL = (location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/") /* 紹介ページ・規約: 前のアドレスで開いた人(学校のフィルター)は前の場所、ほかは nico-system.com/about/(12/26) */;
-  const legalLinks = `<p class="auth-legal"><a href="${LEGAL}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${LEGAL}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${LEGAL}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
+  const legalLinks = `<p class="auth-legal"><a href="${esc(LEGAL)}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${esc(LEGAL)}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${esc(LEGAL)}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
   /* ログインせずに使う入口は、ログイン画面のいちばん上に大きく出す(はじめての先生が、登録の手間で離れないように) */
   const GUEST_TOP = `<div class="auth-guest"><button type="button" class="btn" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div><div class="auth-or">または ログイン</div>`;
   const COACH_MSG =
@@ -641,13 +641,13 @@
     draw() {
       const app = document.getElementById("app");
       if (!app) return;
-      const msg = this.msg ? `<div class="auth-msg ${this.msgKind}" role="alert">${esc(this.msg)}</div>` : "";
+      const msg = this.msg ? `<div class="auth-msg ${esc(this.msgKind)}" role="alert">${esc(this.msg)}</div>` : "";
       const email = `<label class="field"><span>メールアドレス</span><input class="input" type="email" name="email" autocomplete="email" required value="${esc(this.email)}"></label>`;
       const pass = (ac, label = "パスワード") =>
-        `<label class="field"><span>${label}</span><input class="input" type="password" name="password" autocomplete="${ac}" minlength="8" required></label>`;
+        `<label class="field"><span>${label}</span><input class="input" type="password" name="password" autocomplete="${esc(ac)}" minlength="8" required></label>`;
       const nick = `<label class="field"><span>ニックネーム(いっしょに練習試合を開くほかの顧問・コーチに見えます)</span><input class="input" name="nick" maxlength="20" autocomplete="nickname" required placeholder="例: 山田" value="${esc(this.nick || "")}"></label>`;
       const dis = this.busy ? "disabled" : "";
-      const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${to}">${t}</button>`;
+      const link = (to, t) => `<button type="button" class="link-btn" data-auth-go="${esc(to)}">${t}</button>`;
       let body = "";
       const capBox = TURNSTILE_SITE_KEY ? `<div class="auth-cap" id="auth-cap"></div>` : "";
       this.captcha = "";
@@ -662,7 +662,7 @@
       else if (this.mode === "sent")
         body = `<h2>メールを送りました</h2>${msg}<div class="auth-links">${link("login", "ログインへ")}</div>`;
       app.innerHTML = `<div class="auth-wrap"><form class="card auth-card" id="auth-form" novalidate>
-      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div><p class="auth-tag">バドミントン部の顧問・コーチ向け。練習試合・合同練習・リーグ戦・トーナメントの組み合わせを、ランクと学校を見て自動で作ります。<a href="${LEGAL}" target="_blank" rel="noopener">くわしく見る</a></p>${body}${legalLinks}</form></div>`;
+      <div class="auth-brand">${window.App && App.LOGO ? App.LOGO(80) : "<span>にこシステム</span>"}${window.App && App.trialBadge ? App.trialBadge() : ""}</div><p class="auth-tag">バドミントン部の顧問・コーチ向け。練習試合・合同練習・リーグ戦・トーナメントの組み合わせを、ランクと学校を見て自動で作ります。<a href="${esc(LEGAL)}" target="_blank" rel="noopener">くわしく見る</a></p>${body}${legalLinks}</form></div>`;
       const f = document.getElementById("auth-form");
       f.addEventListener("submit", (e) => {
         e.preventDefault();

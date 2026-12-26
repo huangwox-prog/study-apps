@@ -19,7 +19,7 @@
     const cells = "<td></td>".repeat(COLS),
       cols = "<col>".repeat(COLS);
     const top = `<table class="ss-grid"><colgroup><col class="ss-glab"><col class="ss-gname"><col class="ss-gsr">${cols}</colgroup><tbody>${sides
-      .map((names, i) => `<tr>${i === 0 ? `<th class="ss-glab" rowspan="${sides.length}"><span>第<br>${KANJI[g]}<br>ゲ<br>｜<br>ム</span></th>` : ""}<th class="ss-gn">${names.filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</th><td class="ss-sr"></td>${cells}</tr>`)
+      .map((names, i) => `<tr>${i === 0 ? `<th class="ss-glab" rowspan="${esc(sides.length)}"><span>第<br>${KANJI[g]}<br>ゲ<br>｜<br>ム</span></th>` : ""}<th class="ss-gn">${names.filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</th><td class="ss-sr"></td>${cells}</tr>`)
       .join("")}</tbody></table>`;
     // 続きの段は、上の段の「小さい欄」の下から始める(上の段と同じ位置からマスが並ぶように。前は1マス右から始まっていた)
     const cont = `<table class="ss-grid ss-cont"><colgroup><col class="ss-gsr">${cols}</colgroup><tbody>${sides.map(() => `<tr><td></td>${cells}</tr>`).join("")}</tbody></table>`;
@@ -61,9 +61,9 @@
     };
     const LA = lines(m.A, A_),
       LB = lines(m.B, B_);
-    const lr = (rs) => `<td class="ss-lr" rowspan="${rs}">L<br>・<br>R</td>`;
+    const lr = (rs) => `<td class="ss-lr" rowspan="${esc(rs)}">L<br>・<br>R</td>`;
     const scores = `<td class="ss-score" rowspan="2"><div class="ss-scs">${Array.from({ length: games }, () => `<i></i><b>—</b><i></i>`).join("")}</div></td>`;
-    const field = (l, v, cls = "") => `<div class="ss-f ${cls}"><span>${l}:</span><b>${v ? esc(v) : ""}</b></div>`;
+    const field = (l, v, cls = "") => `<div class="ss-f ${esc(cls)}"><span>${l}:</span><b>${v ? esc(v) : ""}</b></div>`;
     const ev_ = (t && e.cat) || (e.type === "team" ? "団体戦" : dbl ? "ダブルス" : "シングルス");
     const rule = `${e.points}点${e.noDeuce ? "・延長なし" : ""}${games === 3 ? "・3ゲーム" : "・1ゲーム"}`;
     const sides = [A_, B_].map((n, i) => (n.some((x) => x) ? n : [(i ? m.B : m.A).school || ""]));

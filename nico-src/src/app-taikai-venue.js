@@ -186,13 +186,13 @@
       units = unitsOf(t.id);
     const rows = vs
       .map(
-        (v, i) => `<div class="venue-row"><label class="field"><span>会場${i + 1}の名前</span><input class="input" value="${esc(v.name)}" maxlength="20" data-change="venue-name" data-v="${v.id}"></label><label class="field"><span>コートの数</span><input class="input" type="number" min="1" max="40" value="${v.courts || 1}" data-change="venue-courts" data-v="${v.id}"></label><button class="btn btn-ghost btn-sm" data-action="venue-del" data-v="${v.id}" aria-label="${esc(v.name)}を消す">消す</button></div>`
+        (v, i) => `<div class="venue-row"><label class="field"><span>会場${i + 1}の名前</span><input class="input" value="${esc(v.name)}" maxlength="20" data-change="venue-name" data-v="${esc(v.id)}"></label><label class="field"><span>コートの数</span><input class="input" type="number" min="1" max="40" value="${esc(v.courts || 1)}" data-change="venue-courts" data-v="${esc(v.id)}"></label><button class="btn btn-ghost btn-sm" data-action="venue-del" data-v="${esc(v.id)}" aria-label="${esc(v.name)}を消す">消す</button></div>`
       )
       .join("");
     let assign = "";
     if (vs.length >= 2) {
       const r = reportOf(t.id);
-      const opts = (cur) => `<option value="">未定</option>${vs.map((v) => `<option value="${v.id}" ${v.id === cur ? "selected" : ""}>${esc(v.name)}</option>`).join("")}`;
+      const opts = (cur) => `<option value="">未定</option>${vs.map((v) => `<option value="${esc(v.id)}" ${v.id === cur ? "selected" : ""}>${esc(v.name)}</option>`).join("")}`;
       assign = units.length
         ? `<div class="stack venue-assign"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">どこの会場でするか</h3><button class="btn btn-primary btn-sm" data-action="venue-auto">同じ学校は同じ会場に(自動で割り振る)</button></div>
       <p class="faint" style="margin:0">リーグ戦はリーグごと、トーナメントは種目ごとに会場を決めます。「自動で割り振る」は、同じ学校が出ているリーグをなるべく同じ会場に集め、試合の数もコートの数に合わせてならします。手でも直せます。</p>
@@ -200,7 +200,7 @@
       ${r.split.length ? `<p class="venue-warn">会場が分かれている学校: ${r.split.map(esc).join("・")}</p>` : r.none ? "" : `<p class="venue-ok">どの学校も、全部の試合が同じ会場です。</p>`}
       ${r.none ? `<p class="venue-warn">会場が決まっていないものが${r.none}つあります。</p>` : ""}
       <table class="venue-t"><thead><tr><th>リーグ・種目</th><th>学校</th><th>会場</th></tr></thead><tbody>${units
-        .map((u) => `<tr><td>${esc(u.label)}</td><td class="faint">${[...u.schools].map(esc).join("・")}</td><td><select class="input" data-change="venue-set" data-id="${u.e.id}" data-lid="${u.lid || ""}" aria-label="${esc(u.label)}の会場">${opts(getV(u))}</select></td></tr>`)
+        .map((u) => `<tr><td>${esc(u.label)}</td><td class="faint">${[...u.schools].map(esc).join("・")}</td><td><select class="input" data-change="venue-set" data-id="${esc(u.e.id)}" data-lid="${esc(u.lid || "")}" aria-label="${esc(u.label)}の会場">${opts(getV(u))}</select></td></tr>`)
         .join("")}</tbody></table></div>`
         : `<p class="faint" style="margin:0">リーグ分けやトーナメントを作ると、ここでどこの会場でするか決められます。</p>`;
     }
@@ -263,7 +263,7 @@
     const vs = venuesOf(tid);
     if (vs.length < 2) return "";
     const cur = (ui.tkVF || {})[tid] || "";
-    return `<div class="seg venue-f" role="group" aria-label="会場でしぼる"><button class="${!cur ? "on" : ""}" data-action="venue-f" data-v="" aria-pressed="${!cur}">全部の会場</button>${vs.map((v) => `<button class="${cur === v.id ? "on" : ""}" data-action="venue-f" data-v="${v.id}" aria-pressed="${cur === v.id}">${esc(v.name)}</button>`).join("")}</div>`;
+    return `<div class="seg venue-f" role="group" aria-label="会場でしぼる"><button class="${!cur ? "on" : ""}" data-action="venue-f" data-v="" aria-pressed="${!cur}">全部の会場</button>${vs.map((v) => `<button class="${cur === v.id ? "on" : ""}" data-action="venue-f" data-v="${esc(v.id)}" aria-pressed="${cur === v.id}">${esc(v.name)}</button>`).join("")}</div>`;
   };
   App.tkVenuePass = (tid, x) => {
     const cur = (ui.tkVF || {})[tid] || "";

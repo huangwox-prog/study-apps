@@ -191,7 +191,7 @@
       pc = (here && S.code && S.enabled ? S.code : null) || (r && r.code),
       cc = (here && S.coach) || (r && r.coach);
     const line = (label, url, copyK, makeAct) =>
-      `<div class="tk-inv-row"><span class="tk-inv-l">${label}</span>${url ? `<code class="tk-inv-url">${esc(url)}</code><button class="btn btn-secondary btn-sm" data-action="tk-inv-copy" data-k="${copyK}" data-url="${esc(url)}">コピー</button>` : `<button class="btn btn-secondary btn-sm" data-action="${makeAct}">URLを作る</button>`}</div>`;
+      `<div class="tk-inv-row"><span class="tk-inv-l">${label}</span>${url ? `<code class="tk-inv-url">${esc(url)}</code><button class="btn btn-secondary btn-sm" data-action="tk-inv-copy" data-k="${esc(copyK)}" data-url="${esc(url)}">コピー</button>` : `<button class="btn btn-secondary btn-sm" data-action="${esc(makeAct)}">URLを作る</button>`}</div>`;
     return `<div class="tk-invite">${line("選手用(見るだけ)", pc ? joinUrl(pc) : "", "p", "tk-share")}${line("顧問・コーチ用(共同開催)", cc ? coachUrl(cc) : "", "c", "tk-coach")}</div>`;
   };
   A["tk-inv-copy"] = async (b) => {
@@ -224,7 +224,7 @@
     return (C.hosted && C.hosted[id]) || 0;
   };
   const coachCard = (act) =>
-    `<button class="card rs-home rs-home-btn" data-action="${act}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
+    `<button class="card rs-home rs-home-btn" data-action="${esc(act)}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
   /* 招待のリンク(?coach=)をログインしていない端末で開いたとき: はじめの画面のいちばん上に、何をすればいいかを大きく出す。
      前は「顧問・コーチ用コードで参加」の下に小さな字で出ていて、iPad では画面の外だった(12/24 初めての人の流れの確認) */
   App.coachInviteTop = () => {
@@ -438,7 +438,7 @@
       unread = t.msgs.filter((m) => m.id > lastRead(e) && m.by !== me).length;
     const fab = t.open
       ? ""
-      : `<span data-part="chatbtn"><button class="chat-fab" data-action="chat-open" aria-label="顧問・コーチどうしの連絡を開く${unread ? `(未読 ${unread}件)` : ""}"><span class="chat-fab-ic" aria-hidden="true">💬</span><span class="chat-fab-t">顧問・コーチの連絡</span><span class="chat-fab-s">連絡</span>${unread ? `<span class="chat-badge">${unread}</span>` : ""}</button></span>`;
+      : `<span data-part="chatbtn"><button class="chat-fab" data-action="chat-open" aria-label="顧問・コーチどうしの連絡を開く${esc(unread ? `(未読 ${unread}件)` : "")}"><span class="chat-fab-ic" aria-hidden="true">💬</span><span class="chat-fab-t">顧問・コーチの連絡</span><span class="chat-fab-s">連絡</span>${unread ? `<span class="chat-badge">${unread}</span>` : ""}</button></span>`;
     return fab + chatHTML(e);
   };
   function chatHTML(e) {
@@ -458,7 +458,7 @@
             const mine = m.by === me,
               nm = m.name || "名前なし";
             return `${sep}<div class="chat-msg ${mine ? "mine" : ""} ${cont ? "cont" : ""}">${
-              mine ? "" : `<span class="chat-av" style="--h:${hueOf(m.by)}" aria-hidden="true">${esc([...nm][0])}</span>`
+              mine ? "" : `<span class="chat-av" style="--h:${esc(hueOf(m.by))}" aria-hidden="true">${esc([...nm][0])}</span>`
             }<div class="chat-col">${cont || mine ? "" : `<div class="chat-meta"><b>${esc(nm)}</b>${m.team ? `<span>${esc(m.team)}</span>` : ""}</div>`}<div class="chat-line"><div class="chat-body">${esc(m.body)}</div><time>${esc(hhmm(m.at))}</time></div></div></div>`;
           })
           .join("")
@@ -471,7 +471,7 @@
     ${
       window.Cloud.nickname && !window.Cloud.nickname()
         ? `<form class="chat-nick" data-form="chat-nick"><b>連絡するには、ニックネームをつけてください</b><span>ほかの顧問・コーチに、だれが書いたか分かるように表示されます(20文字まで・あとで変えられます)。</span><div class="chat-nick-row"><input class="input" name="nick" id="chat-nick" maxlength="20" required autocomplete="nickname" placeholder="例: 山田"><button class="chat-send" type="submit">決める</button></div></form>`
-        : `<div class="chat-quick">${quickOf(e).map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+        : `<div class="chat-quick">${quickOf(e).map((q, i) => `<button type="button" class="chip-btn" data-action="chat-quick" data-i="${esc(i)}">${esc(q)}</button>`).join("")}</div>
     <form class="add-form chat-form" data-form="chat"><textarea class="input" name="body" id="chat-body" rows="1" maxlength="300" placeholder="連絡を書く"></textarea><button class="chat-send" type="submit" ${t.busy ? "disabled" : ""} aria-label="送る">送る</button></form>`
     }</aside>`;
   }
@@ -835,14 +835,14 @@
   App.bellHTML = () => {
     if (!cloud()) return ""; // サーバーの用意がまだでも、ベルは出しておく(中は「まだありません」)
     const u = unreadN();
-    return `<span class="bell-wrap" data-part="bell"><button class="bell-btn" data-action="bell-open" aria-expanded="${N.open}" aria-label="お知らせ${u ? `(未読 ${u}件)` : ""}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>${u ? `<span class="bell-badge">${u > 99 ? "99+" : u}</span>` : ""}</button>${
+    return `<span class="bell-wrap" data-part="bell"><button class="bell-btn" data-action="bell-open" aria-expanded="${esc(N.open)}" aria-label="お知らせ${esc(u ? `(未読 ${u}件)` : "")}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>${u ? `<span class="bell-badge">${u > 99 ? "99+" : u}</span>` : ""}</button>${
       N.open
         ? `<span class="bell-pop" role="dialog" aria-label="お知らせ"><span class="bell-head"><b>お知らせ</b><button class="btn btn-ghost btn-sm" data-action="bell-close">閉じる</button></span>${
             N.list.length
               ? `<span class="bell-list">${N.list
                   .map(
                     (n) =>
-                      `<button class="bell-item${!n.read || (N.fresh && N.fresh.has(n.id)) ? " is-new" : ""}" data-action="bell-go" data-id="${n.id}"><span class="bell-ic" aria-hidden="true">${BELL_IC[n.kind] || "🔔"}</span><span class="bell-txt">${n.kind === "admin" ? `<b class="bell-admin">運営からのお知らせ</b>${esc(n.body.split("\n")[0])}` : esc(n.body)}<small>${esc(ago(n.at))}</small></span></button>`
+                      `<button class="bell-item${!n.read || (N.fresh && N.fresh.has(n.id)) ? " is-new" : ""}" data-action="bell-go" data-id="${esc(n.id)}"><span class="bell-ic" aria-hidden="true">${BELL_IC[n.kind] || "🔔"}</span><span class="bell-txt">${n.kind === "admin" ? `<b class="bell-admin">運営からのお知らせ</b>${esc(n.body.split("\n")[0])}` : esc(n.body)}<small>${esc(ago(n.at))}</small></span></button>`
                   )
                   .join("")}</span>`
               : `<span class="bell-empty faint">お知らせはまだありません。<br>ほかの顧問・コーチが練習試合に参加したり、連絡が来たりすると、ここに出ます。</span>`

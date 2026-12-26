@@ -711,7 +711,7 @@
       offline: ["is-offline", "電波なし(あとで送ります)"],
     };
     const [c, l] = m[saveState] || m.saved;
-    return `<span id="save-state" class="save-state ${c}">${l}</span>`;
+    return `<span id="save-state" class="save-state ${esc(c)}">${l}</span>`;
   }
   const commit = (App.commit = () => {
     const e = ev();

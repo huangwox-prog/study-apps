@@ -50,7 +50,7 @@
   const gradeOpts = (v) => {
     const L = Core.GRADE_HIGH_FIRST.slice();
     if (!gradeHigh()) L.reverse();
-    return `<option value="0">—</option>${L.map((g) => `<option value="${g}" ${Number(v) === g ? "selected" : ""}>${Core.gradeLabel(g)}</option>`).join("")}`;
+    return `<option value="0">—</option>${L.map((g) => `<option value="${esc(g)}" ${Number(v) === g ? "selected" : ""}>${Core.gradeLabel(g)}</option>`).join("")}`;
   };
   const gradeOrderBtn = () =>
     `<button type="button" class="grade-order" data-action="grade-order" title="学年の並びを逆にする">${gradeHigh() ? "高校が上" : "小学校が上"} ⇅</button>`;
@@ -65,7 +65,7 @@
   const levelBar = (lv) =>
     `<span class="lv"><span class="lv-bar">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= Math.round(lv) ? "on" : ""}"></i>`).join("")}</span>${lvTxt(lv)}</span>`;
   const levelPicker = (attrs, cur) =>
-    `<span class="lvpick" role="group" aria-label="ランク">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === cur ? "cur" : ""}" ${attrs} data-lv="${i}" aria-pressed="${i === cur}">${i}</button>`).join("")}</span>`;
+    `<span class="lvpick" role="group" aria-label="ランク">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === cur ? "cur" : ""}" ${attrs} data-lv="${esc(i)}" aria-pressed="${i === cur}">${i}</button>`).join("")}</span>`;
   /* 名簿の並び。ランクを変えても、行はその場から動かさない(押している行が飛ぶと、次に別の人を押してしまう)。
    並べ直すのは、画面を開き直したとき・並び順を切り替えたとき・人の増減や学校の変更があったときだけ */
   function keepOrder(key, list, cmp) {

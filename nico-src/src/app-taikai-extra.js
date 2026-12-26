@@ -133,7 +133,7 @@
       <div class="bd-courts">${
         live
           .map(
-            (x) => `<div class="bd-court"><div class="bd-no${Core.ctCls(x.court)}">${esc(x.court || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))} · ${esc(x.label)}</span><div class="bd-vs">${who(x, 0)}<i>対</i>${who(x, 1)}</div></div>${scoreOf(x)}</div>`
+            (x) => `<div class="bd-court"><div class="bd-no${esc(Core.ctCls(x.court))}">${esc(x.court || "−")}<small>コート</small></div><div class="bd-m"><span class="bd-cat">${esc(x.e.cat || "")} · ${esc(no(x))} · ${esc(x.label)}</span><div class="bd-vs">${who(x, 0)}<i>対</i>${who(x, 1)}</div></div>${scoreOf(x)}</div>`
           )
           .join("") || `<p class="bd-empty">いま試合中のコートはありません</p>`
       }</div>
@@ -547,7 +547,7 @@
   // 切り替えボタン(トーナメント/リーグ戦と同じ形)。今の値が選択肢にないとき(前に入れた 12分 など)はその値も出す
   const opSeg = (k, cur, items, label) => {
     const list = items.some(([v]) => v === cur) ? items : items.concat([[cur, typeof cur === "number" ? `${cur}${k === "per" ? "校" : "分"}` : String(cur)]]);
-    return `<div class="op-row"><span class="op-l">${label}</span><div class="seg op-seg" role="group" aria-label="${label}">${list.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="op-set" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join("")}</div></div>`;
+    return `<div class="op-row"><span class="op-l">${label}</span><div class="seg op-seg" role="group" aria-label="${esc(label)}">${list.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="op-set" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${cur === v}">${l}</button>`).join("")}</div></div>`;
   };
   function opHTML(tid, sh) {
     const op = opOf(sh),
@@ -562,7 +562,7 @@
     const mStart = (sh.plan && sh.plan.start) || "09:00";
     const slotSeg = opSeg("slot", op.auto ? "auto" : op.slotMin, [[5, "5分"], [10, "10分"], [15, "15分"], [20, "20分"], [30, "30分"], ["auto", "試合開始に合わせる"]], "1枠の時間");
     const nums = `<div class="row plan-in op-nums"><label class="field"><span>練習の開始</span><input class="input" type="time" value="${esc(op.start)}" data-change="plan-op" data-k="start"></label>${
-      multi ? `<span class="field"><span>使うコート</span><span class="faint" style="padding-top:8px">${pl.courts.length}面(「会場」の欄で会場ごとに)</span></span>` : `<label class="field"><span>使うコート(面)</span><input class="input" type="number" min="1" max="40" value="${op.courts}" data-change="plan-op" data-k="courts"></label>`
+      multi ? `<span class="field"><span>使うコート</span><span class="faint" style="padding-top:8px">${pl.courts.length}面(「会場」の欄で会場ごとに)</span></span>` : `<label class="field"><span>使うコート(面)</span><input class="input" type="number" min="1" max="40" value="${esc(op.courts)}" data-change="plan-op" data-k="courts"></label>`
     }</div>`;
     const orderSeg = `${opSeg("order", op.order, [["entry", "申込順"], ["kana", "学校名の順"], ["lot", "抽選"], ["manual", "手で並べる"]], "学校の順番")}${op.order === "lot" ? `<div class="op-row"><span class="op-l"></span><button class="btn btn-secondary btn-sm" data-action="op-relot">抽選をやり直す</button></div>` : ""}`;
     const sexSeg = sexesOf(tid) ? opSeg("sex", op.sex, [["all", "男女いっしょ"], ["split", "男女でコートを分ける"]], "男女") : "";
@@ -617,7 +617,7 @@
     return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)・公式練習</h2> <span class="faint">試合ごとの予定と、公式練習のコートの割り当て。印刷・PDFもここから</span></summary>${open ? `<div class="seg op-tabs" role="tablist" aria-label="タイムテーブルと公式練習"><button class="${tab === "plan" ? "on" : ""}" role="tab" aria-selected="${tab === "plan"}" data-action="plan-tab" data-v="plan">試合の予定</button><button class="${tab === "op" ? "on" : ""}" role="tab" aria-selected="${tab === "op"}" data-action="plan-tab" data-v="op">公式練習</button></div>` : ""}${
       tab === "op" && open
         ? `${printRow(sh, "op")}${opHTML(tid, sh)}`
-        : `      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${o.courts}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${o.matchMin}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${o.teamMin}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${o.lunchMin}" data-change="plan" data-k="lunchMin"></label></div>
+        : `      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${esc(o.courts)}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${esc(o.matchMin)}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${esc(o.teamMin)}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${esc(o.lunchMin)}" data-change="plan" data-k="lunchMin"></label></div>
             <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けて、トーナメントは前の回が終わってから入れています。昼休みの時間を入れると、その間は新しい試合を始めません。</p>${open ? printRow(sh, "plan") : ""}${body}`
     }</details>`;
   }

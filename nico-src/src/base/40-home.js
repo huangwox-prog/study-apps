@@ -18,7 +18,7 @@
     if (ui.createMode) return createHTML(ui.createMode);
     const makeGrid = `<div class="make-grid">${["practice", "taikai"]
       .map((k) => [k, MODES[k]])
-      .map(([k, [n]]) => `<button class="make-card mk-${k}" data-action="pick-mode" data-mode="${k}"><span class="mk-art" aria-hidden="true">${MAKE_ART[k] || ""}</span><b>${n}</b><span class="mk-desc">${MAKE_DESC[k] || ""}</span></button>`)
+      .map(([k, [n]]) => `<button class="make-card mk-${esc(k)}" data-action="pick-mode" data-mode="${esc(k)}"><span class="mk-art" aria-hidden="true">${MAKE_ART[k] || ""}</span><b>${n}</b><span class="mk-desc">${MAKE_DESC[k] || ""}</span></button>`)
       .join("")}</div>`;
     if (isGuest()) {
       const left = guestMakeLeft(),
@@ -326,7 +326,7 @@
     const u = (location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/") /* 紹介ページ・規約: 前のアドレスで開いた人(学校のフィルター)は前の場所、ほかは nico-system.com/about/(12/26) */;
     /* 検索(Google など)向けに、このアプリが何かを短く書く。小さく目立たない字で */
     const about = `<section class="home-about"><h1>にこシステム(バドミントン対戦表メーカー)</h1><p>バドミントン部の顧問・コーチのための、対戦表づくりのWebアプリです。練習試合・合同練習の組み合わせを、ランクと学校を見て回転ごとに自動で作ります。大会のリーグ戦・トーナメント、審判用紙、成績の集計もできます。iPad・スマホ・パソコンで使えます。</p></section>`;
-    return `${about}<p class="legal-foot"><a href="${u}" target="_blank" rel="noopener">にこシステムの紹介</a><a href="${u}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${u}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${u}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望・アイデアを送る</button>` : ""}</p>`;
+    return `${about}<p class="legal-foot"><a href="${esc(u)}" target="_blank" rel="noopener">にこシステムの紹介</a><a href="${esc(u)}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${esc(u)}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${esc(u)}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>${window.Cloud && window.Cloud.configured ? `<button class="link-btn" data-action="report-open">不具合・要望・アイデアを送る</button>` : ""}</p>`;
   }
   /* 紹介(拡散)ボタン: スマホ・iPad は「共有」の画面、パソコンはアドレスをコピー */
   const APP_URL = "https://nico-system.com/";
@@ -393,10 +393,10 @@
     const fo = Store.foreign(x.id);
     if (ui.confirmDel === x.id)
       return fo
-        ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の顧問・コーチの試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
-        : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${x.id}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
+        ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の顧問・コーチの試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
+        : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
     const t = Core.totals(x);
-    return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${x.id}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${x.id}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
+    return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${esc(x.id)}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${esc(x.id)}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
   }
   /* ホームの一覧: 大会運営の種目は、大会ごとに1枚のカードにまとめる */
   function cardsHTML(arr) {

@@ -119,7 +119,7 @@
           .map(
             (s) =>
               `<li class="${s.done ? "is-done" : ""}"><div class="en-m"><b>${esc(s.school)}</b><span class="faint">${esc(s.person)} · ${esc(s.email)} · ${fmtAt(s.at)}</span><span>${subSummary(t, s) || "(種目なし)"}</span>${s.note ? `<span class="faint">連絡: ${esc(s.note)}</span>` : ""}</div><div class="row">${
-                s.done ? `<span class="faint">名簿に入れました</span><button class="btn btn-ghost btn-sm" data-action="entry-undone" data-id="${s.id}">印を外す</button>` : `<button class="btn btn-secondary btn-sm" data-action="entry-import" data-id="${s.id}">名簿に入れる</button>`
+                s.done ? `<span class="faint">名簿に入れました</span><button class="btn btn-ghost btn-sm" data-action="entry-undone" data-id="${esc(s.id)}">印を外す</button>` : `<button class="btn btn-secondary btn-sm" data-action="entry-import" data-id="${esc(s.id)}">名簿に入れる</button>`
               }</div></li>`
           )
           .join("")}</ul>`
@@ -321,7 +321,7 @@
     const lists = `<datalist id="tks-prefs">${(App.PREFS || []).map((s) => `<option value="${esc(s)}">`).join("")}</datalist><datalist id="tks-blocks">${(App.BLOCKS || []).map((s) => `<option value="${esc(s)}">`).join("")}</datalist>`;
     const fld = (r, k, label, ph) => {
       const x = most(r[k]);
-      return `<label class="tks-f"><span>${label}${x.mixed ? ` <span class="chip chip-warn">ばらばら</span>` : ""}</span><input class="input" list="tks-${k}s" maxlength="12" autocomplete="off" placeholder="${ph}" value="${esc(x.v)}" data-change="tk-sch" data-k="${k}" data-school="${esc(r.school)}" aria-label="${esc(r.school)}の${label}"></label>`;
+      return `<label class="tks-f"><span>${label}${x.mixed ? ` <span class="chip chip-warn">ばらばら</span>` : ""}</span><input class="input" list="tks-${esc(k)}s" maxlength="12" autocomplete="off" placeholder="${esc(ph)}" value="${esc(x.v)}" data-change="tk-sch" data-k="${esc(k)}" data-school="${esc(r.school)}" aria-label="${esc(r.school)}の${esc(label)}"></label>`;
     };
     const body = rows.length
       ? `<div class="tks-list">${rows.map((r) => `<div class="tks-row"><div class="tks-name"><b>${esc(r.school)}</b><span class="faint">全種目で${r.names.size}人</span></div>${fld(r, "pref", "県", "例: 山形県")}${fld(r, "block", "地区", "例: 最上地区")}</div>`).join("")}</div>`

@@ -30,7 +30,7 @@
   function schoolRankHTML(e, t, locked) {
     const set = e.teamLv && e.teamLv[t.id],
       auto = Core.entries({ ...e, teamLv: {} }).find((x) => x.id === t.id).level;
-    return `<label class="tm-lv">学校ランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${locked ? "disabled" : ""} aria-label="${esc(t.name)} の学校ランク"><option value="">未設定${auto !== 3 ? `(${auto})` : ""}</option>${[5, 4, 3, 2, 1].map((v) => `<option value="${v}" ${set === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>${locked ? `<span class="faint tm-lv-note">組み合わせを作ったあとは変えられません</span>` : ""}`;
+    return `<label class="tm-lv">学校ランク <select class="select" data-change="tm-lv" data-id="${esc(t.id)}" ${locked ? "disabled" : ""} aria-label="${esc(t.name)} の学校ランク"><option value="">未設定${auto !== 3 ? `(${auto})` : ""}</option>${[5, 4, 3, 2, 1].map((v) => `<option value="${esc(v)}" ${set === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>${locked ? `<span class="faint tm-lv-note">組み合わせを作ったあとは変えられません</span>` : ""}`;
   }
   const origPlayers = App.views.players;
   App.views.players = (e) => (isTeam(e) ? origPlayers(e) + teamSummaryHTML(e) : origPlayers(e));
@@ -80,11 +80,11 @@
     const subs = Core.tieOf(e, a, b),
       o = oIn || Core.outcome(e, a, b),
       ng = e.subGames === 1 ? 1 : 3;
-    const cur = `data-a="${a}" data-b="${b}"`;
+    const cur = `data-a="${esc(a)}" data-b="${esc(b)}"`;
     const pick = (side, i, j, val, team) => {
       const mem = (team && team.members) || [];
       const opts = [...new Set([...mem, val].filter(Boolean))];
-      return `<select class="select tm-pick" data-change="tm-pick" ${cur} data-i="${i}" data-side="${side}" data-j="${j}" aria-label="選手"><option value="">(選手)</option>${opts.map((m) => `<option ${m === val ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
+      return `<select class="select tm-pick" data-change="tm-pick" ${cur} data-i="${esc(i)}" data-side="${esc(side)}" data-j="${esc(j)}" aria-label="選手"><option value="">(選手)</option>${opts.map((m) => `<option ${m === val ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
     };
     // 打ち切り: 対戦の勝ちが決まったら、まだ始めていない残りの試合はしない(大会ごとに「最後までやる」も選べる)
     const decided = subs.filter((s) => s.o.winner === "a").length >= Core.needOf(e) || subs.filter((s) => s.o.winner === "b").length >= Core.needOf(e);
@@ -101,10 +101,10 @@
         };
         const games = Array.from({ length: ng }, (_, g) => {
           const [x, y] = s.g[g] || [null, null];
-          return `<div class="game">${ng > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="0" value="${x ?? ""}" ${s.wo ? "disabled" : ""} aria-label="${esc(s.label)} 第${g + 1}ゲーム"><span>-</span><input class="score" id="ts-${Core.keyOf(a, b)}-${i}-${g}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${i}" data-g="${g}" data-s="1" value="${y ?? ""}" ${s.wo ? "disabled" : ""}></div>`;
+          return `<div class="game">${ng > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score" id="ts-${esc(Core.keyOf(a, b))}-${esc(i)}-${esc(g)}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${esc(i)}" data-g="${esc(g)}" data-s="0" value="${esc(x ?? "")}" ${s.wo ? "disabled" : ""} aria-label="${esc(s.label)} 第${esc(g + 1)}ゲーム"><span>-</span><input class="score" id="ts-${esc(Core.keyOf(a, b))}-${esc(i)}-${esc(g)}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="tscore" ${cur} data-i="${esc(i)}" data-g="${esc(g)}" data-s="1" value="${esc(y ?? "")}" ${s.wo ? "disabled" : ""}></div>`;
         }).join("");
         // 打ち切り(団体戦だけ): 試合の途中で止める。そこまでの点数は残し、勝ちはどちらにも付けない
-        const wo = `<select class="select wo-select ${s.wo || s.cut ? "is-on" : ""}" data-change="tm-wo" ${cur} data-i="${i}" aria-label="棄権・打ち切り"><option value="">棄権なし</option><option value="cut" ${s.cut ? "selected" : ""}>打ち切り(勝ちなし)</option><option value="a" ${s.wo === "a" ? "selected" : ""}>${esc(em[a].name)} が棄権</option><option value="b" ${s.wo === "b" ? "selected" : ""}>${esc(em[b].name)} が棄権</option></select>`;
+        const wo = `<select class="select wo-select ${s.wo || s.cut ? "is-on" : ""}" data-change="tm-wo" ${cur} data-i="${esc(i)}" aria-label="棄権・打ち切り"><option value="">棄権なし</option><option value="cut" ${s.cut ? "selected" : ""}>打ち切り(勝ちなし)</option><option value="a" ${s.wo === "a" ? "selected" : ""}>${esc(em[a].name)} が棄権</option><option value="b" ${s.wo === "b" ? "selected" : ""}>${esc(em[b].name)} が棄権</option></select>`;
         return `<div class="tm-sub ${w ? "is-done" : ""} ${s.cut ? "is-cutoff" : ""}"><div class="tm-lab">${esc(s.label)}${w ? `<span class="chip chip-ok">${w === "a" ? esc(em[a].name) : esc(em[b].name)}</span>` : ""}${s.cut ? `<span class="chip">打ち切り</span>` : ""}</div>${side(0)}<div class="tm-sc"><div class="tm-games">${games}</div>${wo}</div>${side(1)}</div>`;
       })
       .join("");

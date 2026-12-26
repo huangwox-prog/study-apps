@@ -63,7 +63,7 @@
     const x = r.day && r.day[Number(k.slice(1))];
     return x ? { w: x.w, l: x.l } : { w: 0, l: 0 };
   };
-  const cell = (x, on) => `<td class="num ${on ? "sorted" : ""}">${x.w + x.l ? `<b>${pct(x)}</b><small class="wr-wl">${wl(x)}</small><span class="st-bar wr-bar"><i style="width:${Math.round((x.w / (x.w + x.l)) * 100)}%"></i></span>` : `<span class="faint">—</span>`}</td>`;
+  const cell = (x, on) => `<td class="num ${on ? "sorted" : ""}">${x.w + x.l ? `<b>${pct(x)}</b><small class="wr-wl">${wl(x)}</small><span class="st-bar wr-bar"><i style="width:${esc(Math.round((x.w / (x.w + x.l)) * 100))}%"></i></span>` : `<span class="faint">—</span>`}</td>`;
   function sortRows(rows, k, getM) {
     const val = (r) => (k === "level" ? r.p.level : rateOf(getM(r, k)));
     rows.sort(
@@ -96,7 +96,7 @@
       .map((lv) => ({ lv, rows: sortRows(g.get(lv), k, getM) }));
   }
   const groupRow = (lv, cols, n) =>
-    `<tr class="rk-group"><td colspan="${cols}">${lv == null ? "ランクなし" : `ランク${lv}`}<span class="faint"> · ${n}人</span></td></tr>`;
+    `<tr class="rk-group"><td colspan="${esc(cols)}">${lv == null ? "ランクなし" : `ランク${lv}`}<span class="faint"> · ${n}人</span></td></tr>`;
   /* 選手の勝率の一覧。opt.level: ランクの列を出す(顧問・コーチの画面ではランクは届かないので出さない)。opt.print: 紙用(押せるところなし) */
   function playersTableHTML(e, opt = {}) {
     const sk = schOf(e),
@@ -112,14 +112,14 @@
       metric
     );
     const th = (key, label) =>
-      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="psort" data-k="${key}">${label}${k === key ? " ▼" : ""}</button></th>`;
+      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="psort" data-k="${esc(key)}">${label}${k === key ? " ▼" : ""}</button></th>`;
     return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>選手</th>${opt.level ? th("level", "ランク").replace("<th class=\"", "<th class=\"rk ") : ""}<th>試合</th>${th("all", "全体")}${th("s", "シングルス")}${th("d", "ダブルス")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
       rows
         .map(
           (r) =>
-            `<tr class="sch-row ${SC.cls(r.p.school)}"><td class="num rk-no">${r.no == null ? "—" : r.no}</td><td class="c-name">${opt.print ? `<b>${esc(r.p.name)}</b>` : `<button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button>`}<span class="pschool">${esc(r.p.school)}</span></td>${opt.level ? `<td class="num rk ${k === "level" ? "sorted" : ""}">${r.p.level}</td>` : ""}<td class="num">${r.w + r.l}</td>${cell(metric(r, "all"), k === "all")}${cell(r.k.s, k === "s")}${cell(r.k.d, k === "d")}${days.map((d) => cell(metric(r, "d" + d), k === "d" + d)).join("")}</tr>`
+            `<tr class="sch-row ${esc(SC.cls(r.p.school))}"><td class="num rk-no">${r.no == null ? "—" : r.no}</td><td class="c-name">${opt.print ? `<b>${esc(r.p.name)}</b>` : `<button class="plink" data-action="pplayer" data-id="${esc(r.p.id)}">${esc(r.p.name)}</button>`}<span class="pschool">${esc(r.p.school)}</span></td>${opt.level ? `<td class="num rk ${k === "level" ? "sorted" : ""}">${r.p.level}</td>` : ""}<td class="num">${r.w + r.l}</td>${cell(metric(r, "all"), k === "all")}${cell(r.k.s, k === "s")}${cell(r.k.d, k === "d")}${days.map((d) => cell(metric(r, "d" + d), k === "d" + d)).join("")}</tr>`
         )
-        .join("") || `<tr><td colspan="${6 + days.length + (opt.level ? 1 : 0)}" class="faint">見つかりませんでした</td></tr>`
+        .join("") || `<tr><td colspan="${esc(6 + days.length + (opt.level ? 1 : 0))}" class="faint">見つかりませんでした</td></tr>`
     }</tbody></table></div>`;
   }
   /* シングルスの勝率(1人ずつ)。シングルスの試合に出た人だけ。列: 全日・日ごと。勝率の高い順(同じなら勝ち数) */
@@ -155,16 +155,16 @@
     sortRows(rows, k, getM);
     const groups = opt.byRank ? byRankRows(rows, (x) => x.p.level || null, k, getM) : [{ lv: undefined, rows }];
     const th = (key, label) =>
-      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ssort" data-k="${key}">${label}${k === key ? " ▼" : ""}</button></th>`;
+      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ssort" data-k="${esc(key)}">${label}${k === key ? " ▼" : ""}</button></th>`;
     return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>選手</th><th>試合</th>${th("all", days.length ? "全日" : "勝率")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
       groups
         .map((G) => (opt.byRank ? groupRow(G.lv, 4 + days.length, G.rows.length) : "") + G.rows
         .map(
           (x) =>
-            `<tr class="sch-row ${SC.cls(x.p.school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b>${rbp(x.p)}</b>` : `<button class="plink" data-action="pplayer" data-id="${x.p.id}">${rbp(x.p)}</button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.games}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
+            `<tr class="sch-row ${esc(SC.cls(x.p.school))}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b>${rbp(x.p)}</b>` : `<button class="plink" data-action="pplayer" data-id="${esc(x.p.id)}">${rbp(x.p)}</button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.games}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
         .join(""))
-        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "終わったシングルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
+        .join("") || `<tr><td colspan="${esc(4 + days.length)}" class="faint">${map.size ? "見つかりませんでした" : "終わったシングルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
   /* ダブルスのペアの勝率の一覧(全体・日ごと)。勝率の高い順 */
@@ -201,16 +201,16 @@
     };
     const groups = opt.byRank ? byRankRows(rows, pairLv, k, getM) : [{ lv: undefined, rows }];
     const th = (key, label) =>
-      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ppsort" data-k="${key}">${label}${k === key ? " ▼" : ""}</button></th>`;
+      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ppsort" data-k="${esc(key)}">${label}${k === key ? " ▼" : ""}</button></th>`;
     return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>ペア</th><th>試合</th>${th("all", days.length ? "全日" : "勝率")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
       groups
         .map((G) => (opt.byRank ? groupRow(G.lv, 4 + days.length, G.rows.length).replace("人</span>", "組</span>") : "") + G.rows
         .map(
           (x) =>
-            `<tr class="sch-row ${SC.cls(pm[x.ids[0]].school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${opt.print ? x.ids.map((id) => `<span data-pid="${id}">${rbp(pm[id])}</span>`).join("・") : `<button class="plink pair-link" data-action="ppair" data-ids="${x.ids.join("+")}">${x.ids.map((id) => `<span data-pid="${id}">${rbp(pm[id])}</span>`).join("・")}</button>`}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
+            `<tr class="sch-row ${esc(SC.cls(pm[x.ids[0]].school))}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name"><b>${opt.print ? x.ids.map((id) => `<span data-pid="${esc(id)}">${rbp(pm[id])}</span>`).join("・") : `<button class="plink pair-link" data-action="ppair" data-ids="${esc(x.ids.join("+"))}">${x.ids.map((id) => `<span data-pid="${esc(id)}">${rbp(pm[id])}</span>`).join("・")}</button>`}</b><span class="pschool">${esc([...new Set(x.ids.map((id) => pm[id].school))].join("・"))}</span></td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
         .join(""))
-        .join("") || `<tr><td colspan="${4 + days.length}" class="faint">${map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
+        .join("") || `<tr><td colspan="${esc(4 + days.length)}" class="faint">${map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
   /* ダブルスの個人の勝率(1人ずつ): ペアを組み替えても、その人が出たダブルスの勝ち負けを全部まとめる(ペアの表の行を人ごとに足したもの)。
@@ -245,23 +245,23 @@
     sortRows(rows, k, getM);
     const groups = opt.byRank ? byRankRows(rows, (x) => x.p.level || null, k, getM) : [{ lv: undefined, rows }];
     const th = (key, label) =>
-      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="disort" data-k="${key}">${label}${k === key ? " ▼" : ""}</button></th>`;
+      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="disort" data-k="${esc(key)}">${label}${k === key ? " ▼" : ""}</button></th>`;
     const cols = 5 + days.length;
     return `<div class="table-wrap"><table class="stat-table rank-table wr-table di-table"><thead><tr><th>順位</th><th>選手</th><th>組んだ人</th><th>試合</th>${th("all", days.length ? "全日" : "勝率")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
       groups
         .map((G) => (opt.byRank ? groupRow(G.lv, cols, G.rows.length) : "") + G.rows
         .map(
           (x) =>
-            `<tr class="sch-row ${SC.cls(x.p.school)}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b><span data-pid="${x.p.id}">${rbp(x.p)}</span></b>` : `<button class="plink" data-action="pplayer" data-id="${x.p.id}"><span data-pid="${x.p.id}">${rbp(x.p)}</span></button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.mates.size}人</td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
+            `<tr class="sch-row ${esc(SC.cls(x.p.school))}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b><span data-pid="${esc(x.p.id)}">${rbp(x.p)}</span></b>` : `<button class="plink" data-action="pplayer" data-id="${esc(x.p.id)}"><span data-pid="${esc(x.p.id)}">${rbp(x.p)}</span></button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.mates.size}人</td><td class="num">${x.w + x.l}</td>${cell(x, k === "all")}${days.map((d) => cell(getM(x, "d" + d), k === "d" + d)).join("")}</tr>`
         )
         .join(""))
-        .join("") || `<tr><td colspan="${cols}" class="faint">${map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
+        .join("") || `<tr><td colspan="${esc(cols)}" class="faint">${map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
   const sortBar = (e, withLevel) => {
     const k = curSort(e, withLevel);
     return `<div class="row sort-bar"><span class="faint">並び順(勝率の高い順)</span><div class="seg">${[...sortKeys(e), ...(withLevel ? [["level", "ランク"]] : [])]
-      .map(([x, l]) => `<button class="${k === x ? "on" : ""}" data-action="psort" data-k="${x}">${l}</button>`)
+      .map(([x, l]) => `<button class="${k === x ? "on" : ""}" data-action="psort" data-k="${esc(x)}">${l}</button>`)
       .join("")}</div></div>`;
   };
   /* 顧問・コーチ(ほかの学校)の画面で出す成績: 選手とペアの勝率の一覧 */
@@ -343,7 +343,7 @@
           .map(([x, y]) => (s === "a" ? `${x ?? ""}-${y ?? ""}` : `${y ?? ""}-${x ?? ""}`))
           .join("<br>"); // 1ゲームずつ行を分ける(スマホで点数の途中で折り返さない)
         rows.push(
-          `<tr><td style="white-space:nowrap">${Core.roundTitle(e, ri)}</td><td>vs ${opp.map((x) => `<button class="plink" data-action="pplayer" data-id="${x}">${pnr(e, x)}</button>`).join("・") || `<span class="faint">(空き)</span>`}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num" style="white-space:nowrap">${score}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`
+          `<tr><td style="white-space:nowrap">${Core.roundTitle(e, ri)}</td><td>vs ${opp.map((x) => `<button class="plink" data-action="pplayer" data-id="${esc(x)}">${pnr(e, x)}</button>`).join("・") || `<span class="faint">(空き)</span>`}<br><span class="pschool">${esc(sideSch(e, opp))}</span></td><td class="num" style="white-space:nowrap">${score}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`
         );
       })
     );
@@ -369,25 +369,25 @@
     /* 縦軸はどの人も 0%〜100% で固定。0〜100% の枠と目もり(25%ごと)を全部のグラフに出して、
        人どうしで「どの高さにいるか」を見比べられるようにする(12/26 しだの頼み) */
     const grid =
-      `<rect class="tr-frame" x="${L}" y="${y(100)}" width="${W - R - L}" height="${y(0) - y(100)}"/>` +
+      `<rect class="tr-frame" x="${L}" y="${esc(y(100))}" width="${W - R - L}" height="${y(0) - y(100)}"/>` +
       [0, 25, 50, 75, 100]
-        .map((v) => `<line class="tr-grid${v % 50 ? " tr-grid-sub" : ""}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>${v % 50 ? "" : `<text class="tr-ylab" x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`}`)
+        .map((v) => `<line class="tr-grid${v % 50 ? " tr-grid-sub" : ""}" x1="${L}" x2="${W - R}" y1="${esc(y(v))}" y2="${esc(y(v))}"/>${v % 50 ? "" : `<text class="tr-ylab" x="${L - 5}" y="${esc(y(v) + 4)}" text-anchor="end">${v}%</text>`}`)
         .join("");
     const on = pts.map((q, i) => ({ ...q, i })).filter((q) => q.rate != null);
     let segs = "";
     for (let k = 1; k < on.length; k++) {
       const a = on[k - 1],
         b = on[k];
-      segs += `<line class="tr-line${b.i - a.i > 1 ? " tr-gap" : ""}" x1="${x(a.i)}" y1="${y(a.rate)}" x2="${x(b.i)}" y2="${y(b.rate)}"/>`;
+      segs += `<line class="tr-line${b.i - a.i > 1 ? " tr-gap" : ""}" x1="${esc(x(a.i))}" y1="${esc(y(a.rate))}" x2="${esc(x(b.i))}" y2="${esc(y(b.rate))}"/>`;
     }
     const dots = pts
       .map((q, i) =>
         q.rate == null
-          ? `<text class="tr-none" x="${x(i)}" y="${y(50) + 4}" text-anchor="middle">—</text>`
-          : `<circle class="tr-dot" cx="${x(i)}" cy="${y(q.rate)}" r="${big ? 4.5 : 3.6}"><title>${q.d}日目 ${q.rate}%(${q.w}勝${q.l}敗)</title></circle><text class="tr-val" x="${x(i)}" y="${y(q.rate) - 8}" text-anchor="middle">${q.rate}%</text>`
+          ? `<text class="tr-none" x="${esc(x(i))}" y="${esc(y(50) + 4)}" text-anchor="middle">—</text>`
+          : `<circle class="tr-dot" cx="${esc(x(i))}" cy="${esc(y(q.rate))}" r="${big ? 4.5 : 3.6}"><title>${q.d}日目 ${q.rate}%(${q.w}勝${q.l}敗)</title></circle><text class="tr-val" x="${esc(x(i))}" y="${y(q.rate) - 8}" text-anchor="middle">${q.rate}%</text>`
       )
       .join("");
-    const xl = pts.map((q, i) => `<text class="tr-xlab" x="${x(i)}" y="${H - 5}" text-anchor="middle">${q.d}日目</text>`).join("");
+    const xl = pts.map((q, i) => `<text class="tr-xlab" x="${esc(x(i))}" y="${H - 5}" text-anchor="middle">${q.d}日目</text>`).join("");
     return `<svg class="tr-svg${big ? " tr-big" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(pts.map((q) => `${q.d}日目 ${q.rate == null ? "なし" : q.rate + "%"}`).join("、"))}">${grid}${segs}${dots}${xl}</svg>`;
   }
   /* 最初の日と最後の日(勝敗がある日)の差。+ は上がった */
@@ -395,7 +395,7 @@
     const on = pts.filter((q) => q.rate != null);
     if (on.length < 2) return "";
     const d = on[on.length - 1].rate - on[0].rate;
-    return `<span class="tr-delta ${d > 0 ? "up" : d < 0 ? "down" : ""}" title="${on[0].d}日目から${on[on.length - 1].d}日目">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</span>`;
+    return `<span class="tr-delta ${d > 0 ? "up" : d < 0 ? "down" : ""}" title="${esc(on[0].d)}日目から${esc(on[on.length - 1].d)}日目">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</span>`;
   }
   const dayPts = (days, day) =>
     days.map((d) => {
@@ -420,7 +420,7 @@
         return { s, pts: dayPts(days, day) };
       })
       .filter((x) => x.pts.some((q) => q.rate != null));
-    const item = (cls, head, pts) => `<div class="tr-item ${cls}"><div class="tr-head">${head}${trendDelta(pts)}</div>${trendSVG(pts)}</div>`;
+    const item = (cls, head, pts) => `<div class="tr-item ${esc(cls)}"><div class="tr-head">${head}${trendDelta(pts)}</div>${trendSVG(pts)}</div>`;
     const schHTML = schs.length > 1 || (schs.length && !sk)
       ? `<h3 class="tr-h">学校・チームごと</h3><div class="tr-list">${schs.map((x) => item(SC.cls(x.s), `<b>${esc(x.s)}</b>`, x.pts)).join("")}</div>`
       : "";
@@ -432,11 +432,11 @@
     const pHTML = groups
       .map(
         (g) =>
-          `${g.s || groups.length > 1 ? `<h4 class="tr-sch ${SC.cls(g.s)}">${esc(g.s || "学校・チームなし")}<span class="faint"> · ${g.rs.length}人</span></h4>` : ""}<div class="tr-list">${g.rs
+          `${g.s || groups.length > 1 ? `<h4 class="tr-sch ${esc(SC.cls(g.s))}">${esc(g.s || "学校・チームなし")}<span class="faint"> · ${g.rs.length}人</span></h4>` : ""}<div class="tr-list">${g.rs
             .map((r) =>
               item(
                 SC.cls(r.p.school),
-                opt.print ? `<b>${rbp(r.p)}</b>` : `<button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button>`,
+                opt.print ? `<b>${rbp(r.p)}</b>` : `<button class="plink" data-action="pplayer" data-id="${esc(r.p.id)}">${esc(r.p.name)}</button>`,
                 dayPts(days, r.day)
               )
             )
@@ -464,7 +464,7 @@
   function nameCellHTML(e, ids, win, SC, side = "") {
     const pm = playerMap(e),
       list = ids.filter(Boolean);
-    return `<td class="sh-name ${side} ${win ? "sh-winname" : ""}">${win ? `<span class="sh-winmark">勝ち</span>` : ""}${list.map((id) => `<b><button class="plink ${SC.cls(pm[id].school)}" data-action="pplayer" data-id="${id}">${rbp(pm[id])}</button></b>`).join("")}<span class="pschool">${esc(sideSch(e, list))}</span></td>`;
+    return `<td class="sh-name ${esc(side)} ${win ? "sh-winname" : ""}">${win ? `<span class="sh-winmark">勝ち</span>` : ""}${list.map((id) => `<b><button class="plink ${esc(SC.cls(pm[id].school))}" data-action="pplayer" data-id="${esc(id)}">${rbp(pm[id])}</button></b>`).join("")}<span class="pschool">${esc(sideSch(e, list))}</span></td>`;
   }
   /* opt.noRank: ランクの列を出さない(PDF・選手の画面。保護者や選手に渡すので、絶対に出さない)
      opt.only: 出す試合(Set)。試合番号は、回転の中の番号のまま
@@ -529,7 +529,7 @@
     const pm = playerMap(e),
       list = ids.filter((id) => id && pm[id]);
     const one = list.length && !sideSch(e, list).includes("・") ? pm[list[0]] : null;
-    return `<div class="st-side ${cls} ${one ? SC.cls(one.school) : ""}"><div class="st-names">${list.map((id) => `<button class="plink" data-action="pplayer" data-id="${id}">${rbp(pm[id])}</button>`).join(`<i>・</i>`) || `<span class="faint">(空き)</span>`}</div><span class="st-meta">${esc(sideSch(e, list))}${list.length ? `<span class="st-extra"> · No.${list.map((id) => no[id]).join("・")} · ランク${rankCell(e, list)}</span>` : ""}${meta || ""}</span></div>`;
+    return `<div class="st-side ${esc(cls)} ${esc(one ? SC.cls(one.school) : "")}"><div class="st-names">${list.map((id) => `<button class="plink" data-action="pplayer" data-id="${esc(id)}">${rbp(pm[id])}</button>`).join(`<i>・</i>`) || `<span class="faint">(空き)</span>`}</div><span class="st-meta">${esc(sideSch(e, list))}${list.length ? `<span class="st-extra"> · No.${list.map((id) => no[id]).join("・")} · ランク${rankCell(e, list)}</span>` : ""}${meta || ""}</span></div>`;
   }
   // 「対戦」の画面の点数と同じ形: 上に1ゲームずつ(第1ゲーム 8 - 15)、線の下に取ったゲーム数を大きく(勝った方が赤)
   function stScoreHTML(e, ga, gb, lines, state) {
@@ -628,7 +628,7 @@
   const wrModeSeg = () =>
     App.hideRk
       ? `<div class="wr-mode"><button class="btn btn-primary btn-sm" data-action="print-practice">PDFにする</button></div>`
-      : `<div class="wr-mode"><span class="faint">並べ方</span><div class="seg">${[["rank", "ランク別"], ["rate", "勝率の順"]].map(([k, l]) => `<button class="${(wrM() === "rate" ? "rate" : "rank") === k ? "on" : ""}" data-action="wr-mode" data-m="${k}">${l}</button>`).join("")}</div><button class="btn btn-primary btn-sm" data-action="print-practice">この並べ方でPDFにする</button></div>`;
+      : `<div class="wr-mode"><span class="faint">並べ方</span><div class="seg">${[["rank", "ランク別"], ["rate", "勝率の順"]].map(([k, l]) => `<button class="${(wrM() === "rate" ? "rate" : "rank") === k ? "on" : ""}" data-action="wr-mode" data-m="${esc(k)}">${l}</button>`).join("")}</div><button class="btn btn-primary btn-sm" data-action="print-practice">この並べ方でPDFにする</button></div>`;
   /* PDFにする日(成績の「対戦結果」)。回転がある日だけ。選んだ日がなくなっていたら全日程 */
   const pdfDays = (e) => [...new Set(e.practice.rounds.map((r) => r.day || 1))].sort((a, b) => a - b);
   // 日の番号か、会場を分けた日の「日:会場id」
@@ -659,16 +659,16 @@
           ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">勝敗がついた試合だけで、ペアごとの勝ち負けを出します。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じペアは同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${pairsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
           : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけです。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じ人は同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: wrM() !== "rate" })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
-    <div class="view-switch seg pv-switch" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
+    <div class="view-switch seg pv-switch" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${esc(k)}">${l}</button>`).join("")}</div>
     ${ui.pView === "sheet" ? (() => {
       // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
       const ds = pdfDays(e),
         cur = pdfDayOf(e);
-      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${d}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
+      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${esc(d)}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
     })() : ""}
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
-    ${SC.list.length ? `<div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${SC.cls(s)}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>${App.markChk ? App.markChk(e, s) : ""}</span>`).join("")}</div><p class="faint" style="margin:0;font-size:.85rem">「マーキング」にチェックすると、その学校・チームの選手の名前が薄く塗られます(自分の画面だけ)。</p>` : ""}</section>
+    ${SC.list.length ? `<div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${esc(SC.cls(s))}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>${App.markChk ? App.markChk(e, s) : ""}</span>`).join("")}</div><p class="faint" style="margin:0;font-size:.85rem">「マーキング」にチェックすると、その学校・チームの選手の名前が薄く塗られます(自分の画面だけ)。</p>` : ""}</section>
     <div id="pstats-body" class="stack" data-part="pbody">${body}</div>${ui.pPlayer ? playerPageHTML(e, ui.pPlayer) : ""}${ui.pPair ? pairPageHTML(e, ui.pPair) : ""}`;
   }
   App.playerPageHTML = playerPageHTML;

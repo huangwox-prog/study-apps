@@ -288,7 +288,7 @@
         let tag = cnt[x.name] > 1 ? when(x) || `${nth[x.name]}つ目` : "";
         if (tag && used.has(x.name + tag)) tag += `・${nth[x.name]}つ目`;
         used.add(x.name + tag);
-        return `<option value="${x.id}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}${tag ? ` (${esc(tag)})` : ""}</option>`;
+        return `<option value="${esc(x.id)}" ${x.id === currentId ? "selected" : ""}>${esc(x.name)}${tag ? ` (${esc(tag)})` : ""}</option>`;
       })
       .join("");
   }
@@ -440,7 +440,7 @@
     return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
     ${intro}
     <div class="row report-kinds" role="radiogroup" aria-label="種類">${kinds
-      .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${v}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
+      .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${esc(v)}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
       .join("")}</div>
     <label class="field"><span>内容(2000文字まで)</span><textarea class="input" name="body" id="report-body" rows="6" maxlength="2000" required placeholder="例: 2回転目を作ると、同じ人が2回入ってしまう。&#10;どの操作をしたら、どうなったかを書いてもらえると助かります。">${esc(r.body || "")}</textarea></label>
     <p class="faint" style="margin:0;font-size:.85rem">名前などの個人情報は、なるべく書かないでください。</p>

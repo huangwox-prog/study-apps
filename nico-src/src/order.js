@@ -116,7 +116,7 @@
             return `<section class="card">${title}<p style="margin:6px 0 0">${mine ? `<b>出しました</b><span class="faint">(相手はまだ)</span>` : `<span class="faint">まだ出していません</span>`}</p><button class="btn ${mine ? "btn-secondary" : "btn-primary"} od-btn" data-o="open" data-key="${esc(t.key)}">${mine ? "オーダーを直す" : "オーダーを出す"}</button></section>`;
           const pk = pickOf(t.key, subs);
           const mem = (team && team.members) || [];
-          const sel = (i, j) => `<select class="select" data-o="pick" data-key="${esc(t.key)}" data-i="${i}" data-j="${j}" aria-label="${esc(subs[i].label)}の選手"><option value="">(選手)</option>${mem.map((m) => `<option ${pk[i][j] === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
+          const sel = (i, j) => `<select class="select" data-o="pick" data-key="${esc(t.key)}" data-i="${esc(i)}" data-j="${esc(j)}" aria-label="${esc(subs[i].label)}の選手"><option value="">(選手)</option>${mem.map((m) => `<option ${pk[i][j] === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>`;
           const form = subs.map((s, i) => `<div class="od-sub"><b>${esc(s.label)}</b><div class="od-ps">${Array.from({ length: s.n }, (_, j) => sel(i, j)).join("")}</div></div>`).join("");
           const w = warns(t, e, subs, pk),
             full = pk.every((x) => x.every(Boolean));
