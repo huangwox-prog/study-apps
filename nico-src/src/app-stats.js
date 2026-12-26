@@ -359,16 +359,20 @@
   function trendSVG(pts, big) {
     const n = pts.length,
       W = big ? Math.max(300, 90 * n) : Math.max(300, 80 * n),
-      H = big ? 150 : 100,
-      L = big ? 40 : 22,
+      H = big ? 160 : 112,
+      L = big ? 40 : 34,
       R = 22,
       T = 20,
       B = 22,
       x = (i) => (n === 1 ? (L + W - R) / 2 : L + ((W - L - R) * i) / (n - 1)),
       y = (v) => T + ((H - T - B) * (100 - v)) / 100;
-    const grid = [0, 50, 100]
-      .map((v) => `<line class="tr-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>${big ? `<text class="tr-ylab" x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${v}%</text>` : ""}`)
-      .join("");
+    /* 縦軸はどの人も 0%〜100% で固定。0〜100% の枠と目もり(25%ごと)を全部のグラフに出して、
+       人どうしで「どの高さにいるか」を見比べられるようにする(12/26 しだの頼み) */
+    const grid =
+      `<rect class="tr-frame" x="${L}" y="${y(100)}" width="${W - R - L}" height="${y(0) - y(100)}"/>` +
+      [0, 25, 50, 75, 100]
+        .map((v) => `<line class="tr-grid${v % 50 ? " tr-grid-sub" : ""}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>${v % 50 ? "" : `<text class="tr-ylab" x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`}`)
+        .join("");
     const on = pts.map((q, i) => ({ ...q, i })).filter((q) => q.rate != null);
     let segs = "";
     for (let k = 1; k < on.length; k++) {
