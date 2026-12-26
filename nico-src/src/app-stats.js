@@ -796,7 +796,8 @@
           n = m.a.filter(Boolean).length + m.b.filter(Boolean).length,
           done = !!w;
         const games = gs.length
-          ? gs.map(([x, y]) => `<span class="rs-g">${x ?? ""}-${y ?? ""}</span>`).join("")
+          ? /* 1ゲームずつ縦に「第1ゲーム 3 - 15」(大会の結果一覧(詳細)と同じ形。しだ 12/26: 横に並ぶと見にくい) */
+            `<span class="rs-gls">${gs.map(([x, y], i) => `<span class="rs-gl${e.games > 1 ? "" : " one"}">${e.games > 1 ? `<small>第${i + 1}ゲーム</small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`).join("")}</span>`
           : done
             ? `<span class="rs-g">${o0.wo ? "棄権" : "勝敗のみ"}</span>`
             : `<span class="rs-yet">未</span>`;
@@ -816,7 +817,7 @@
     } finally {
       App.printing = false;
     }
-    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${day ? ` · ${esc(selLabel(e, day))}` : ""}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${t}<p class="rs-note">単=シングルス 複=ダブルス。数字は取ったゲーム数、まん中は1ゲームずつの点数(左の選手から見た点)。太字が勝ち。</p></div>`;
+    return `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>対戦結果${day ? ` · ${esc(selLabel(e, day))}` : ""}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${t}<p class="rs-note">単=シングルス 複=ダブルス。数字は取ったゲーム数、まん中は1ゲームずつの点数(上から第1ゲーム。左の選手から見た点)。太字が勝ち。</p></div>`;
   }
   App.doPrint = () => {
     if (window.claude && typeof window.claude.use === "function") {
