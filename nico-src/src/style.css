@@ -7838,3 +7838,129 @@ html body .tkp-row {
   gap: 20px !important;
   scroll-margin-top: 80px;
 }
+/* 成績 → 日ごとの勝率(折れ線グラフ)。12/26 */
+.tr-h {
+  margin: 6px 0 0;
+  font-size: 1rem;
+}
+.tr-sch {
+  margin: 4px 0 0;
+  padding-left: 8px;
+  font-size: 0.92rem;
+  border-left: 5px solid var(--lg, var(--border));
+}
+.tr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.tr-item {
+  border: 1px solid var(--border-soft);
+  border-left: 5px solid var(--lg, var(--border));
+  border-radius: 10px;
+  padding: 6px 8px 2px;
+  background: color-mix(in srgb, var(--lg, transparent) 5%, var(--surface-strong));
+  min-width: 0;
+}
+.tr-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+.tr-head .plink,
+.tr-head b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.tr-delta {
+  margin-left: auto;
+  flex: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-tertiary);
+}
+.tr-delta.up {
+  color: var(--success);
+}
+.tr-delta.down {
+  color: var(--error);
+}
+.tr-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tr-svg .tr-grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+.tr-svg .tr-line {
+  stroke: var(--lg, var(--accent));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.tr-svg .tr-gap {
+  stroke-dasharray: 4 4;
+  stroke-width: 1.6;
+}
+.tr-svg .tr-dot {
+  fill: var(--surface-strong);
+  stroke: var(--lg, var(--accent));
+  stroke-width: 2.4;
+}
+.tr-svg text {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+.tr-svg .tr-val {
+  fill: var(--text);
+  font-weight: 700;
+  font-size: 12px;
+}
+.tr-svg .tr-none {
+  fill: var(--text-tertiary);
+}
+.tr-modal {
+  --lg: var(--accent);
+  max-width: 420px;
+}
+.tr-modal .tr-svg text {
+  font-size: 12px;
+}
+@media print {
+  #print-area .tr-list {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  #print-area .tr-item {
+    break-inside: avoid;
+    background: #fff;
+    border-color: #999;
+    padding: 3px 5px 0;
+  }
+  #print-area .tr-head {
+    font-size: 9pt;
+  }
+  #print-area .tr-svg text {
+    fill: #000;
+  }
+  #print-area .tr-svg .tr-dot {
+    fill: #fff;
+  }
+  #print-area .tr-h,
+  #print-area .tr-sch {
+    break-after: avoid;
+    font-size: 10pt;
+  }
+}
+/* 成績のタブが5つになったので、細いスマホ(480px以下)だけ字と横の余白を少しつめて1列に収める(12/26) */
+@media (max-width: 480px) {
+  .view-switch.seg.pv-switch button {
+    padding: 7px 1px;
+    font-size: 0.72rem;
+  }
+}

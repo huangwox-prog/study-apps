@@ -305,7 +305,7 @@
               (d) =>
                 `${d}日目 ${st.day[d].rate == null ? "—" : st.day[d].rate + "%"}${st.day[d].delta != null ? ` (${st.day[d].delta > 0 ? "+" : ""}${st.day[d].delta})` : ""}`
             )
-            .join(" / ")}</div>`
+            .join(" / ")}</div><div class="tr-modal">${trendSVG(dayPts(Core.pStats(e).days, st.day), true)}</div>`
         : ""
     }
     <div class="table-wrap"><table><tbody>${rows || `<tr><td class="faint">まだ回転がありません</td></tr>`}</tbody></table></div></div></div>`;
@@ -345,6 +345,95 @@
     return `<div class="modal-bg" data-action="ppair-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${ids.map((id) => rbp(pm[id])).join("・")}</h2><p class="faint">${esc([...new Set(ids.map((id) => pm[id].school).filter(Boolean))].join("・"))}</p></div><button class="btn btn-ghost btn-sm" data-action="ppair-close">閉じる</button></div>
     <div class="row"><span class="chip">${games}試合${w + l !== games ? `(終わった ${w + l})` : ""}</span><span class="chip chip-ok">${w}勝</span><span class="chip">${l}敗</span><span class="chip chip-live">勝率 ${rate}</span></div>
     <div class="table-wrap"><table><tbody>${rows.join("") || `<tr><td class="faint">このペアの試合はまだありません</td></tr>`}</tbody></table></div></div></div>`;
+  }
+
+  /* ============ 日ごとの勝率(折れ線グラフ) 12/26 しだの頼み ============
+     シングルスとダブルスを合わせた、その日の勝率(Core.pStats の day。勝敗がついた試合だけ・会場はまとめる)。
+     その日に勝敗のついた試合がない日は点を打たず、前後の点は点線でつなぐ。ランクは出さない */
+  function trendSVG(pts, big) {
+    const n = pts.length,
+      W = big ? Math.max(300, 90 * n) : Math.max(220, 64 * n),
+      H = big ? 150 : 104,
+      L = big ? 34 : 14,
+      R = 14,
+      T = 20,
+      B = 22,
+      x = (i) => (n === 1 ? (L + W - R) / 2 : L + ((W - L - R) * i) / (n - 1)),
+      y = (v) => T + ((H - T - B) * (100 - v)) / 100;
+    const grid = [0, 50, 100]
+      .map((v) => `<line class="tr-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>${big ? `<text class="tr-ylab" x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${v}%</text>` : ""}`)
+      .join("");
+    const on = pts.map((q, i) => ({ ...q, i })).filter((q) => q.rate != null);
+    let segs = "";
+    for (let k = 1; k < on.length; k++) {
+      const a = on[k - 1],
+        b = on[k];
+      segs += `<line class="tr-line${b.i - a.i > 1 ? " tr-gap" : ""}" x1="${x(a.i)}" y1="${y(a.rate)}" x2="${x(b.i)}" y2="${y(b.rate)}"/>`;
+    }
+    const dots = pts
+      .map((q, i) =>
+        q.rate == null
+          ? `<text class="tr-none" x="${x(i)}" y="${y(50) + 4}" text-anchor="middle">—</text>`
+          : `<circle class="tr-dot" cx="${x(i)}" cy="${y(q.rate)}" r="${big ? 4.5 : 3.6}"><title>${q.d}日目 ${q.rate}%(${q.w}勝${q.l}敗)</title></circle><text class="tr-val" x="${x(i)}" y="${y(q.rate) - 8}" text-anchor="middle">${q.rate}%</text>`
+      )
+      .join("");
+    const xl = pts.map((q, i) => `<text class="tr-xlab" x="${x(i)}" y="${H - 5}" text-anchor="middle">${q.d}日目</text>`).join("");
+    return `<svg class="tr-svg${big ? " tr-big" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(pts.map((q) => `${q.d}日目 ${q.rate == null ? "なし" : q.rate + "%"}`).join("、"))}">${grid}${segs}${dots}${xl}</svg>`;
+  }
+  /* 最初の日と最後の日(勝敗がある日)の差。+ は上がった */
+  function trendDelta(pts) {
+    const on = pts.filter((q) => q.rate != null);
+    if (on.length < 2) return "";
+    const d = on[on.length - 1].rate - on[0].rate;
+    return `<span class="tr-delta ${d > 0 ? "up" : d < 0 ? "down" : ""}" title="${on[0].d}日目から${on[on.length - 1].d}日目">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</span>`;
+  }
+  const dayPts = (days, day) =>
+    days.map((d) => {
+      const x = day[d] || { w: 0, l: 0 };
+      return { d, w: x.w, l: x.l, rate: rateOf(x) };
+    });
+  function trendHTML(e, opt = {}) {
+    const st = Core.pStats(e),
+      days = st.days,
+      SC = App.schoolColors(e),
+      sk = schOf(e);
+    if (days.length < 2)
+      return `<p class="faint" style="margin:0">2日目の回転を作ると、選手ごとの日ごとの勝率が折れ線グラフで出ます。</p>`;
+    const rows = st.rows.filter((r) => !sk || (r.p.school || "").trim() === sk);
+    const has = (r) => days.some((d) => r.day[d].w + r.day[d].l);
+    // 学校・チームごと: その学校の選手の勝ち負けを日ごとに足す
+    const schs = (sk ? [sk] : SC.list)
+      .map((s) => {
+        const day = {};
+        days.forEach((d) => (day[d] = { w: 0, l: 0 }));
+        rows.filter((r) => (r.p.school || "").trim() === s).forEach((r) => days.forEach((d) => ((day[d].w += r.day[d].w), (day[d].l += r.day[d].l))));
+        return { s, pts: dayPts(days, day) };
+      })
+      .filter((x) => x.pts.some((q) => q.rate != null));
+    const item = (cls, head, pts) => `<div class="tr-item ${cls}"><div class="tr-head">${head}${trendDelta(pts)}</div>${trendSVG(pts)}</div>`;
+    const schHTML = schs.length > 1 || (schs.length && !sk)
+      ? `<h3 class="tr-h">学校・チームごと</h3><div class="tr-list">${schs.map((x) => item(SC.cls(x.s), `<b>${esc(x.s)}</b>`, x.pts)).join("")}</div>`
+      : "";
+    const shown = rows.filter((r) => has(r) && App.qMatch(r.p)),
+      none = rows.filter((r) => !has(r)).length;
+    const groups = [...(sk ? [sk] : SC.list), ""]
+      .map((s) => ({ s, rs: shown.filter((r) => (r.p.school || "").trim() === s) }))
+      .filter((g) => g.rs.length);
+    const pHTML = groups
+      .map(
+        (g) =>
+          `${g.s || groups.length > 1 ? `<h4 class="tr-sch ${SC.cls(g.s)}">${esc(g.s || "学校・チームなし")}<span class="faint"> · ${g.rs.length}人</span></h4>` : ""}<div class="tr-list">${g.rs
+            .map((r) =>
+              item(
+                SC.cls(r.p.school),
+                opt.print ? `<b>${rbp(r.p)}</b>` : `<button class="plink" data-action="pplayer" data-id="${r.p.id}">${esc(r.p.name)}</button>`,
+                dayPts(days, r.day)
+              )
+            )
+            .join("")}</div>`
+      )
+      .join("");
+    return `${schHTML}<h3 class="tr-h">選手ごと</h3>${pHTML || `<p class="faint" style="margin:0">見つかりませんでした</p>`}${none ? `<p class="faint" style="margin:0;font-size:.85rem">まだ勝敗のついた試合がない${none}人は出していません。</p>` : ""}`;
   }
 
   /* ---------- 成績 ---------- */
@@ -544,6 +633,7 @@
         ["singles", "シングルス<wbr>の勝率"],
         ["doubles", "ダブルス<wbr>(ペア)"],
         ["dindiv", "ダブルス<wbr>(個人)"],
+        ["trend", "日ごとの<wbr>勝率"],
       ];
     if (ui.pView === "players") ui.pView = "sheet";
     if (!views.some(([k]) => k === ui.pView)) ui.pView = "sheet";
@@ -551,13 +641,15 @@
     const body =
       ui.pView === "sheet"
         ? sheetViewHTML(e)
+        : ui.pView === "trend"
+          ? `<section class="card st-card"><div class="card-head"><div><h2>日ごとの勝率</h2><p class="faint">シングルスとダブルスを合わせた、その日の勝率です。勝敗がついた試合だけ数えます。右上の数は、最初の日から最後の日で勝率が何ポイント変わったかです。名前を押すと試合の一覧です。</p></div></div>${trendHTML(e)}</section>`
         : ui.pView === "dindiv"
           ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの個人の勝率</h2><p class="faint">ペアを組み替えても、1人ずつの勝ち負けをまとめます。組んだ人は、組んだ相手の人数です。名前を押すと試合の一覧、見出しを押すと並べ替えです。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${doublesIndivTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
           : ui.pView === "doubles"
           ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">勝敗がついた試合だけで、ペアごとの勝ち負けを出します。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じペアは同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${pairsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
           : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけです。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じ人は同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: wrM() !== "rate" })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
-    <div class="view-switch seg" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
+    <div class="view-switch seg pv-switch" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${k}">${l}</button>`).join("")}</div>
     ${ui.pView === "sheet" ? (() => {
       // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
       const ds = pdfDays(e),
@@ -641,7 +733,7 @@
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
         App.printing = true;
         try {
-          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : ui.pView === "dindiv" ? doublesIndivTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : singlesTableHTML(e, { print: true, byRank: wrM() !== "rate" })}</div>`;
+          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "trend" ? trendHTML(e, { print: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : ui.pView === "dindiv" ? doublesIndivTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : singlesTableHTML(e, { print: true, byRank: wrM() !== "rate" })}</div>`;
         } finally {
           App.printing = false;
         }
@@ -655,7 +747,7 @@
           return;
         }
         const sk = schOf(e),
-          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "doubles" ? "ダブルスの勝率(ペア)" : ui.pView === "dindiv" ? "ダブルスの個人の勝率" : "シングルスの勝率") + (ui.pView !== "sheet" ? (wrM() === "rate" ? "(勝率の順)" : "(ランク別)") : "");
+          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "trend" ? "日ごとの勝率" : ui.pView === "doubles" ? "ダブルスの勝率(ペア)" : ui.pView === "dindiv" ? "ダブルスの個人の勝率" : "シングルスの勝率") + (ui.pView !== "sheet" && ui.pView !== "trend" ? (wrM() === "rate" ? "(勝率の順)" : "(ランク別)") : "");
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.firstElementChild.innerHTML}</div>`; // 包み(#x)は外す: ダブルスは表が2つ(ペア・個人)あり、Safari で紙ごとに区切るときに中の表を行ごとに分けられるように
       }
     }
