@@ -139,6 +139,7 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
       ins[0].value = "15"; ins[0].dispatchEvent(new w.Event("input", { bubbles: true }));
       ins[1].value = "3"; ins[1].dispatchEvent(new w.Event("input", { bubbles: true }));
       click(w, D.querySelector('.pm-extra [data-sh="save"]'));
+      await until(() => D.querySelector('.sh-confirm [data-sh="yes"]')); // 確かめの画面は少しあとに出ることがある(電波なしの点数の確認のあと)
       click(w, D.querySelector('.sh-confirm [data-sh="yes"]'));
       ok(await until(() => w.__rpc.includes("share_score") && /記録しました/.test(D.getElementById("toast").textContent)), "いつもどおり: 点数を記録できる(share_score)");
     }
