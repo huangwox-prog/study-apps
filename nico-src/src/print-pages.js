@@ -157,11 +157,13 @@
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const br = ios ? "Safari" : "Chrome",
       where = kind === "line" ? "LINEの中" : "アプリの中",
-      go = outUrl(kind);
+      go = outUrl(kind),
+      /* 選手用ページ(試合コードで開いた画面)は、作った試合を持たない。アドレスにコードが付くので、ブラウザを替えても同じ試合が出る */
+      player = !!document.querySelector(".sh-page");
     const bg = document.createElement("div");
     bg.className = "modal-bg";
     bg.id = "inapp-print";
-    bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="印刷・PDFができません"><h3 style="margin:0">${where}のブラウザでは、印刷・PDFが使えません</h3><p style="margin:0">${go ? `「${br}で開く」を押して開き直してから、もう一度PDFのボタンを押してください。` : `右上(または右下)のメニューの「ブラウザで開く」「${br}で開く」で開き直してから、もう一度PDFのボタンを押してください。`}</p><p class="faint" style="margin:0;font-size:.85rem">ログインせずに使っている場合、ブラウザを替えると、この端末で作った試合は見えません(ログインしていれば同じものが出ます)。</p><div class="row">${go ? `<a class="btn btn-primary" href="${go.replace(/"/g, "&quot;")}" ${kind === "line" ? "" : 'target="_blank" rel="noopener"'}>${br}で開く</a>` : ""}<button type="button" class="btn btn-secondary" data-ia="copy">アドレスをコピー</button><button type="button" class="btn btn-ghost" data-ia="close">閉じる</button></div></div>`;
+    bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="印刷・PDFができません"><h3 style="margin:0">${where}のブラウザでは、印刷・PDFが使えません</h3><p style="margin:0">${go ? `「${br}で開く」を押して開き直してから、もう一度PDFのボタンを押してください。` : `右上(または右下)のメニューの「ブラウザで開く」「${br}で開く」で開き直してから、もう一度PDFのボタンを押してください。`}</p>${player ? "" : `<p class="faint" style="margin:0;font-size:.85rem">ログインせずに使っている場合、ブラウザを替えると、この端末で作った試合は見えません(ログインしていれば同じものが出ます)。</p>`}<div class="row">${go ? `<a class="btn btn-primary" href="${go.replace(/"/g, "&quot;")}" ${kind === "line" ? "" : 'target="_blank" rel="noopener"'}>${br}で開く</a>` : ""}<button type="button" class="btn btn-secondary" data-ia="copy">アドレスをコピー</button><button type="button" class="btn btn-ghost" data-ia="close">閉じる</button></div></div>`;
     bg.addEventListener("click", (ev) => {
       const b = ev.target.closest("[data-ia]");
       if (ev.target === bg || (b && b.dataset.ia === "close")) return bg.remove();
