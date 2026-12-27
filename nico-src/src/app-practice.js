@@ -981,6 +981,26 @@
       <label class="field"><span>ゲーム</span><select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label></div></details>
     <div class="row"><button class="btn btn-aurora btn-lg" data-action="first-round" ${nPair + nSingle ? "" : "disabled"}>${nRound}回転目を作成</button>${nPair + nSingle ? "" : `<span class="faint">ダブルスかシングルスで出る人を、1人以上決めてください</span>`}</div></section>`;
   }
+  /* 回転を作る前の確かめ(組み忘れ防止、しだ 12/27): 「出場しない」の人を名前つきで出す。
+     同じ日(会場)の前の回転と同じ顔ぶれなら聞かない(毎回聞かないように)。その日の最初の回転と、新しく「出場しない」になった人がいるときだけ聞く */
+  function outOk(e, outIds) {
+    const pm = playerMap(e),
+      out = (outIds || []).filter((id) => pm[id]);
+    if (!out.length) return true;
+    const prev = e.practice.rounds.filter((r) => r.kind === "mixed" && inSheet(e, r)),
+      last = prev[prev.length - 1],
+      before = new Set(last ? last.out || [] : []);
+    if (last && out.every((id) => before.has(id))) return true;
+    const played = new Set();
+    e.practice.rounds.forEach((r) => (r.matches || []).forEach((m) => [...(m.a || []), ...(m.b || [])].forEach((id) => played.add(id))));
+    const order = out.slice().sort((a, b) => played.has(b) - played.has(a)),
+      MAX = 12,
+      line = (id) => `・${pm[id].name}${pm[id].school ? `(${pm[id].school})` : ""}${played.has(id) ? " ※前の回転で試合に出ていた人" : ""}`;
+    const list = order.slice(0, MAX).map(line).join("\n") + (order.length > MAX ? `\n・ほか ${order.length - MAX}人` : "");
+    return App.askOk(
+      `「出場しない」の人が ${out.length}人います。この人たちは、この回転の試合に入りません。\n\n${list}\n\nこのまま作りますか？\n(出す人は、名簿で「ダブルス」か「シングルス」を選んでください)`
+    );
+  }
   /* 1回転目の対戦表: 番号 ①〜 / 種目 / 対戦カード / 学校名。シングルスとダブルスが同じ表に並ぶ。休みの人は、表の枠の外 */
   function mixedTableHTML(e, r, ri) {
     const nm = (ids) =>
@@ -1149,6 +1169,7 @@
         );
         return;
       }
+      if (!outOk(e, g.out)) return;
 
       const r = {
         id: uid(),
