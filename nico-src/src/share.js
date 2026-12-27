@@ -17,6 +17,8 @@
 .sh-code{font-size:1.6rem;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
 .sh-names{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;font-weight:650;font-size:1.35rem;line-height:1.35}
 .sh-confirm{border:2px solid var(--error);}
+.ob-chip{display:block;margin-top:3px;font-size:.66rem;font-weight:700;color:var(--warn,#b26a00);letter-spacing:.02em}
+.ob-chip.is-clash{color:var(--error)}
 .sh-confirm h3{color:var(--error);margin:0}
 .sh-sum{padding:10px 12px;border-radius:18px;background:var(--surface-soft);font-variant-numeric:tabular-nums;font-size:1.15rem}
 .sh-flash{animation:shflash 3s ease-out 1}@keyframes shflash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
@@ -98,6 +100,73 @@
     } catch (e) {}
   };
   const app = () => document.getElementById("app");
+  /* 電波がないときの点数(しだ 12/27): 「はい」で送れなかった点数を、この端末(localStorage)にためておき、つながったら自動で送る。
+     1試合1件(あとの方で置きかえ)。送るときも「開いたときの点数」(base)をつけるので、ほかの人が先に記録していたら上書きせずに知らせる */
+  const OB_KEY = (code) => "nico-outbox:" + code;
+  function obRead(code) {
+    if (!code) return [];
+    try {
+      const v = JSON.parse(localStorage.getItem(OB_KEY(code)) || "[]");
+      return Array.isArray(v) ? v.filter((x) => x && typeof x.r === "string" && typeof x.m === "string" && Array.isArray(x.g)) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function obWrite(code, l) {
+    try {
+      if (l.length) localStorage.setItem(OB_KEY(code), JSON.stringify(l));
+      else localStorage.removeItem(OB_KEY(code));
+    } catch (e) {}
+  }
+  const obOf = (mid) => (S.seen ? null : obRead(S.code).find((x) => x.m === mid) || null);
+  function obPut(it) {
+    obWrite(S.code, [...obRead(S.code).filter((x) => x.m !== it.m), it]);
+  }
+  function obDrop(mid) {
+    const l = obRead(S.code);
+    if (l.some((x) => x.m === mid)) obWrite(S.code, l.filter((x) => x.m !== mid));
+  }
+  const isNet = (err) => !!err && /Failed to fetch|NetworkError|network/i.test(err.message || "");
+  async function obFlush() {
+    if (S.obBusy || S.seen || !S.code || !S.data) return;
+    const code = S.code,
+      todo = obRead(code).filter((x) => !x.conflict);
+    if (!todo.length) return;
+    S.obBusy = true;
+    let sent = 0,
+      clash = 0;
+    const gone = [];
+    try {
+      for (const it of todo) {
+        const { data, error } = await call("share_score", { p_code: code, p_round: it.r, p_mid: it.m, p_g: it.g, p_base: it.base });
+        if (S.code !== code) return;
+        if (isNet(error)) break; // まだつながらない: 残りはそのまま
+        if (error && /conflict/.test(error.message || "")) {
+          obPut({ ...it, conflict: true });
+          clash++;
+          continue;
+        }
+        obDrop(it.m);
+        if (error || !data) {
+          gone.push(error ? jaErr(error) : DEAD);
+          continue;
+        }
+        S.data = data;
+        sent++;
+      }
+    } finally {
+      S.obBusy = false;
+    }
+    if (S.code !== code) return;
+    if (clash) await load(code, true);
+    const msg = [
+      sent ? `ためていた点数を${sent}試合送りました` : "",
+      clash ? `${clash}試合は、ほかの人が先に記録していました。「確かめる」の試合を押してください` : "",
+      gone.length ? `送れなかった点数があります(${gone[0]})` : "",
+    ].filter(Boolean);
+    if (msg.length) toast(msg.join("。"));
+    if (!S.edit && !S.ask) draw();
+  }
   function toast(t) {
     const el = document.getElementById("toast");
     if (!el) return;
@@ -249,6 +318,7 @@
       S.data = data;
       S.loadedKey = key;
       S.err = "";
+      if (!seen) setTimeout(obFlush, 0); // つながった: ためていた点数を送る
       if (seen) meLoad(key); // 見るだけ: コードも URL も残さない(開き直しは #seen と控えで)
       else {
         S.code = code;
@@ -609,6 +679,12 @@
       return;
     }
     const roNote = S.seen ? `<div class="note warn sh-ro" role="note" style="white-space:normal">${esc(SEEN_RO)}</div>` : "";
+    const obN = S.seen ? [] : obRead(S.code),
+      obWait = obN.filter((x) => !x.conflict).length,
+      obClash = obN.length - obWait,
+      obNote = obN.length
+        ? `<div class="note warn sh-ob" role="status" style="white-space:normal">${obWait ? esc(`電波がないので、${obWait}試合の点数をこの端末にためています。つながると自動で送ります。`) : ""}${obClash ? esc(`${obWait ? " " : ""}${obClash}試合は、ほかの人が先に記録していました。「確かめる」の試合を押して、どちらにするか選んでください。`) : ""}</div>`
+        : "";
     if (S.data.kind === "taikai") {
       root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
       bind(root);
@@ -710,7 +786,8 @@
       const o = Core.pOutcome(e, m),
         open = S.edit && S.edit.m === m.id && S.edit.r === r.id,
         many = e.games > 1;
-      const gs = (m.g || []).slice(0, e.games);
+      const qd = obOf(m.id),
+        gs = ((qd ? qd.g : m.g) || []).slice(0, e.games);
       const gtxt = gs
         .map(([x, y], g) =>
           x != null || y != null
@@ -739,7 +816,7 @@
       <div class="pm-mid" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">−</span>`}${tot}</div>
       ${team(m.b, "b", o.winner === "b", !o.winner)}</div>`;
       return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${esc(Core.ctCls(m.ct))} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${esc(mi + 1)}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${esc(liveOf(o, m))}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}${!o.winner && !liveOf(o, m) && etaOf(m) ? `<span class="eta-chip">${esc(etaOf(m))}</span>` : ""}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
-      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${tot}</button>
+      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${qd ? "" : tot}${qd ? `<span class="ob-chip ${qd.conflict ? "is-clash" : ""}">${qd.conflict ? "確かめる" : "送信待ち"}</span>` : ""}</button>
       ${team(m.b, "b", o.winner === "b", !o.winner)}${inputs}</div>`;
     };
     /* 回転のタブ(しだ 12/27: 7・8回転目まで進むと縦に長くなって迷う)。
@@ -813,7 +890,7 @@
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点${e.noDeuce ? "(延長なし)" : ""}・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
       <div class="hero-stats"><div><span class="stat-value num">${rs.length}</span><span class="stat-label">${new Set(rs.map((r) => r.day)).size > 1 ? `回転(${new Set(rs.map((r) => r.day)).size}日の合計)` : "回転"}</span></div><div><span class="stat-value num">${fin}/${all.length}</span><span class="stat-label">試合 終了/全体</span></div></div></section>
-      ${roNote}${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search">${
+      ${roNote}${obNote}${msg}${S.coach ? coachBarHTML() : ""}${S.coach && S.view === "stats" ? coachStatsHTML(e) : `<section class="card stack sh-search">${
         !S.coach && SC.list.length > 1
           ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
@@ -1292,6 +1369,7 @@
     }
     if (S.coach && /^(view|pick-|add-)/.test(k)) return coachAct(k, b);
     if ((k === "home" || k === "leave") && !okToDrop("この画面を出る", "この画面を出")) return;
+    if ((k === "home" || k === "leave") && !S.seen && obRead(S.code).length && !confirm(`まだ送っていない点数が${obRead(S.code).length}試合あります。この端末に残るので、同じコードでまた開いて電波がつながると送られます。この画面を出ますか？`)) return;
     if (k === "live") return saveLive(b);
     if (k === "home") {
       /* はじめの画面(ログインしていればいつもの画面、していなければログインの画面)へ */
@@ -1368,18 +1446,27 @@
       const n = ev().games;
       /* 別の試合を開くとき、打ちかけの数字はとっておく(戻ってきたら続きから) */
       if (S.edit) S.drafts[S.edit.m] = S.edit;
-      S.edit = S.drafts[b.dataset.m] || {
+      const qd = obOf(b.dataset.m),
+        from = qd ? qd.g : m.g;
+      S.edit = (!qd && S.drafts[b.dataset.m]) || {
         r: b.dataset.r,
         m: b.dataset.m,
-        base: JSON.parse(JSON.stringify(m.g || [])),
+        base: JSON.parse(JSON.stringify(qd ? qd.base || [] : m.g || [])),
         g: Array.from({ length: n }, (_, i) => {
-          const g = (m.g || [])[i] || [null, null];
+          const g = (from || [])[i] || [null, null];
           return [g[0] ?? null, g[1] ?? null];
         }),
       };
       delete S.drafts[b.dataset.m];
       S.edit.err = "";
       S.ask = false;
+      /* ためていた点数が、ほかの人の記録とぶつかった: いつもの「ほかの人が先に記録しました」で選んでもらう */
+      if (qd && qd.conflict) {
+        S.ask = true;
+        S.conflict = JSON.parse(JSON.stringify(m.g || []));
+        S.sendErr = "";
+        return draw();
+      }
       draw();
       const f = app().querySelector(".pm-extra .score");
       if (f) f.focus();
@@ -1387,6 +1474,7 @@
     }
     if (k === "cancel") {
       if (S.edit && !S.conflict && editDirty() && !confirm("記録していない点数があります。閉じると消えます。閉じますか？")) return;
+      if (S.edit && S.conflict) obDrop(S.edit.m); // ためていた点数より、いまの点数を残すと決めた
       S.edit = null;
       S.conflict = null;
       draw();
@@ -1431,10 +1519,15 @@
         draw();
         return;
       }
-      if (error && /Failed to fetch|NetworkError|network/i.test(error.message || "")) {
-        /* 電波:確認画面のまま、もう一度押せるようにする(打った数字はそのまま) */
-        S.sendErr = "送れませんでした。電波を確かめて、もう一度「はい」を押してください。";
+      if (isNet(error)) {
+        /* 電波: この端末にためて、つながったら自動で送る(しだ 12/27)。開いたときの点数(base)もいっしょに残す */
+        obPut({ r: S.edit.r, m: S.edit.m, g, base: k === "force" && S.conflict ? S.conflict : S.edit.base, at: Date.now() });
+        S.ask = false;
+        S.conflict = null;
+        S.sendErr = "";
+        S.edit = null;
         draw();
+        toast("電波がないので、この端末にためました。つながったら自動で送ります");
         return;
       }
       S.ask = false;
@@ -1456,6 +1549,7 @@
         draw();
         return;
       }
+      obDrop(S.edit.m);
       S.data = data;
       S.edit = null;
       S.flash = null;
@@ -1544,6 +1638,10 @@
         document.head.appendChild(st);
       }
       document.title = "試合コードで参加 | にこシステム";
+      if (!S.onlineHooked) {
+        S.onlineHooked = true;
+        window.addEventListener("online", () => S.on && S.code && !S.seen && load(S.code, true));
+      }
       let saved = "";
       try {
         saved = sessionStorage.getItem("sumatch-code") || "";
