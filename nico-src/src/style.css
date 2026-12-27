@@ -8195,3 +8195,17 @@ html body .tkp-row {
 .rv-kind {
   margin-bottom: -4px;
 }
+/* 相手のランク別(スマホ): 格上・同格・格下の3つを横にスライドしないで並べて見られるように(選手の画面の勝率の表と同じ詰め方) */
+@media (max-width: 640px) {
+  .rv-table { font-size: 0.78rem; table-layout: auto; width: 100%; }
+  .wr-table.rv-table th,
+  .wr-table.rv-table td { padding: 5px 4px; font-size: 0.78rem; }
+  .wr-table.rv-table td.c-name { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; position: static; }
+  .wr-table.rv-table td.c-name * { white-space: normal !important; }
+  .wr-table.rv-table thead th:nth-child(2) { position: static; }
+  .wr-table.rv-table .pschool { display: block; font-size: 0.7rem; margin: 0; }
+  .wr-table.rv-table small { font-size: 0.68rem; }
+  .wr-table.rv-table .rk-no { min-width: 0; }
+  .wr-table.rv-table .wr-bar { min-width: 0; }
+  .rv-kind .seg button { font-size: 0.88rem; padding: 6px 12px; white-space: nowrap; }
+}
