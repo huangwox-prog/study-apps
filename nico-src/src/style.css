@@ -8120,3 +8120,46 @@ html body .tkp-row {
 .sh-page .team.win .member .tks-nb { color: var(--success); font-weight: 700; }
 .sh-page .team .pm-win { margin: 3px 0 0 6px; }
 .sh-page .team.b .pm-win { align-self: flex-end; margin: 3px 6px 0 0; }
+/* 選手用の画面: 日・会場と回転を切り替えるバー。スクロールしても上に残る(しだ 12/27) */
+.sh-bar { position: sticky; top: 0; z-index: 8; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 6px; border-radius: 18px; background: var(--bg); border: 1px solid var(--border-soft); box-shadow: 0 10px 18px -14px rgba(0, 0, 0, 0.45); }
+.sh-bar .sh-tabs { gap: 6px !important; }
+.sh-bar .day-tabs { padding: 0 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none; gap: 6px; }
+.sh-bar .day-wrap { flex: 0 0 auto; }
+.sh-bar .day-tab { min-height: 40px; min-width: 52px; padding: 3px 12px; font-size: 0.95rem; }
+.sh-bar .day-tab small { font-size: 0.66rem; }
+.sh-bar .vn-row-label { margin: 0 0 -2px 4px; font-size: 0.75rem; }
+.sh-bar .vn-row-label .faint { font-weight: 600; margin-left: 6px; }
+.sh-rtabs .day-tab.is-now:not(.on) { border-color: var(--accent); color: var(--accent); }
+.sh-bar + * { scroll-margin-top: 200px; }
+.sh-bar .sh-rnote { margin: 0 0 2px 4px; font-size: 0.72rem; }
+.sh-page > #sh-barbox + .hero { margin-top: 0; }
+/* バーの中は1行で横にスクロール(スマホでも折り返さない。バーが高くなると画面がふさがるので) */
+.sh-bar .day-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sh-bar .day-wrap { flex: 0 0 auto; min-width: auto; max-width: none; }
+.sh-bar .day-tab { flex: 0 0 auto; min-width: 56px; max-width: none; min-height: 38px; padding: 2px 12px; line-height: 1.2; }
+@media (max-width: 640px) {
+  .sh-bar { padding: 6px 6px 4px; gap: 4px; margin: 0 -4px; }
+  .sh-bar .day-tab { font-size: 0.88rem; padding: 2px 10px; }
+}
+/* 選手用の画面の「いま試合中」: 試合中のオレンジの線もまっすぐに。名前の脇に学校の色の縦棒(しだ 12/27) */
+.sh-page .now-box li { box-shadow: none; border-left: 4px solid rgb(255, 138, 0); border-radius: 0 14px 14px 0; }
+.sh-page .now-vs { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.sh-page .now-vs i { margin: 0 0 0 10px; }
+.sh-page .now-tm { display: block; padding-left: 8px; }
+.sh-page .now-tm[class*="lg-"] { border-left: 4px solid var(--lg); }
+/* 選手用の画面の上の帯(ロゴ): 1行に、高さは前の半分以下に(しだ 12/27「上のバーがデカすぎ」「2行になってんのが訳分からん」) */
+.nav.sh-nav { min-height: 0; padding-top: 3px; padding-bottom: 3px; gap: 6px; flex-wrap: nowrap; }
+.nav.sh-nav .lockup { flex: none; }
+.nav.sh-nav .lockup svg, .nav.sh-nav .lockup img { height: 24px !important; width: auto; }
+.nav.sh-nav .trial-badge { flex: none; font-size: 0.62rem; padding: 1px 6px; margin-left: 0; white-space: nowrap; }
+.nav.sh-nav .nav-right { gap: 0; flex-wrap: nowrap; min-width: 0; }
+.nav.sh-nav .nav-right .btn { font-size: 0.7rem; padding: 3px 6px; min-height: 0; line-height: 1.3; white-space: nowrap; }
+/* 切り替えのバーも小さめに */
+.sh-bar { padding: 4px 6px 3px; gap: 3px; }
+.sh-bar .day-tabs { gap: 4px; padding-bottom: 1px; }
+.sh-bar .day-tab { min-height: 32px; min-width: 48px; padding: 1px 9px; font-size: 0.82rem; line-height: 1.15; border-width: 1.5px; }
+.sh-bar .day-tab small { font-size: 0.6rem; }
+@media (max-width: 640px) {
+  .sh-bar { padding: 4px 5px 3px; gap: 3px; }
+  .sh-bar .day-tab { font-size: 0.8rem; padding: 1px 8px; }
+}

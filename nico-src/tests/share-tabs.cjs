@@ -41,7 +41,10 @@ setTimeout(async () => {
     ok(q(".vn-row-label") && q(".vn-row-label").textContent === "1日目の会場", "1日目を押すと「1日目の会場」の見出し");
     const vts = qa(".sh-tabs .vn-tabs .vn-tab").map((t) => t.textContent);
     ok(vts.length === 2 && /北体育館/.test(vts[0]) && /2回転/.test(vts[0]) && /南体育館/.test(vts[1]) && /1回転/.test(vts[1]), "下の段は会場: " + vts.join(" / "));
-    ok(heads().length === 2 && heads().every((h) => /北体育館/.test(h)), "北体育館の回転だけ: " + heads().join(" | "));
+    // 12/27 から回転のタブ: 北体育館は2回転なので「1回転目・2回転目・全部」、出るのはいまの回転1つ。全部を押すと2回転とも
+    ok(qa(".sh-rtabs .day-tab").length === 3 && heads().length === 1 && heads().every((h) => /北体育館/.test(h)), "北体育館の回転だけ(回転のタブでいまの1回転): " + heads().join(" | "));
+    click(qa(".sh-rtabs .day-tab").find((t) => t.dataset.r === "all")); await sleep(50);
+    ok(heads().length === 2 && heads().every((h) => /北体育館/.test(h)), "全部を押すと北体育館の2回転: " + heads().join(" | "));
     click(qa(".sh-tabs .vn-tab").find((t) => t.dataset.vn === vB.id)); await sleep(50);
     ok(heads().length === 1 && /南体育館\) 1回転目/.test(heads()[0]), "南体育館を押すと南の回転だけ: " + heads().join(" | "));
     // 名前で探す: いまのタブにない人は、ほかの日・会場へのボタン
