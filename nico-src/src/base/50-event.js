@@ -22,19 +22,16 @@
   /* はじめての人だけ: 練習試合の中で「名簿 → ランク → 回転」の今いる場所と、次にやることを1つだけ出す。
      ほかに回転を作ったことがある人には出さない。回転を作り終えるか、× で、もう出ない */
   const guideShown = new Set();
-  const veteranOf = (e) =>
-    Object.values(events).some(
-      (x) => x && x.id !== e.id && !Store.foreign(x.id) && !App.isSampleEv(x) && ((x.practice && x.practice.rounds.length) || Core.totals(x).total > 0)
-    );
-  /* 道しるべが出ているか(出しているときは、選手の画面の「次は対戦へ」の案内を重ねて出さない) */
-  App.guideOn = (e) => !!e && e.mode === "practice" && !Store.foreign(e.id) && !App.lsGet("nico-guide-off") && !e.practice.rounds.length && !veteranOf(e);
   function guideHTML(e) {
     if (e.mode !== "practice" || Store.foreign(e.id) || App.lsGet("nico-guide-off")) return "";
     if (e.practice.rounds.length) {
       if (guideShown.has(e.id)) App.lsSet("nico-guide-off", "1");
       return "";
     }
-    if (veteranOf(e)) return "";
+    const veteran = Object.values(events).some(
+      (x) => x && x.id !== e.id && !Store.foreign(x.id) && !App.isSampleEv(x) && ((x.practice && x.practice.rounds.length) || Core.totals(x).total > 0)
+    );
+    if (veteran) return "";
     guideShown.add(e.id);
     const step = e.players.length < 2 ? 1 : App.lsGet("nico-guide-rank:" + e.id) ? 3 : 2;
     const dot = (k, name) =>

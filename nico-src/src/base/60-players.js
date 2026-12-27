@@ -94,7 +94,6 @@
         : pasteHTML(e)
     }
     ${detailLists()}<datalist id="schools">${SC.list.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></section>
-  ${e.mode === "practice" && !e.taikai && !Store.foreign(e.id) && e.players.length >= 2 && !e.practice.rounds.length && !(App.guideOn && App.guideOn(e)) ? `<div class="note next-hint" role="note"><span>選手が入りました。次は「2 対戦(回転ごと)」で、1回転目を作ります。</span><button class="btn btn-primary btn-sm" data-action="tab" data-tab="rounds">対戦へ進む</button></div>` : ""}
   ${App.venueCardHTML ? App.venueCardHTML(e) : ""}<section class="card"><div class="card-head"><div><h2>登録 ${e.players.length}人</h2></div>
       ${noRk || App.hideRk ? "" : `<div class="seg"><button class="${ui.plSort === "level" ? "on" : ""}" data-action="plsort" data-k="level">ランク順</button><button class="${ui.plSort === "school" ? "on" : ""}" data-action="plsort" data-k="school">学校順</button></div>`}</div>
     ${

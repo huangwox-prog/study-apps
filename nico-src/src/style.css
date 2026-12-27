@@ -8217,5 +8217,3 @@ html body .tkp-row {
 @media (max-width: 640px) {
   .add-form[data-form="add-player"] > button[type="submit"] { justify-self: stretch; }
 }
-/* 名簿を入れたあと、回転がまだないとき: 次は対戦へ(しだ 12/27) */
-.next-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; white-space: normal; }
