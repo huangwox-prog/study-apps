@@ -8176,3 +8176,22 @@ html body .tkp-row {
   .sh-bar { padding: 4px 5px 3px; gap: 3px; }
   .sh-bar .day-tab { font-size: 0.8rem; padding: 1px 8px; }
 }
+/* 成績のタブが6つ(相手のランク別を足した 12/27)。細いスマホ(480px以下)では1列に収まらないので、3つずつ2段に並べる。字は前の .72rem より大きく戻す */
+@media (max-width: 480px) {
+  .view-switch.seg.pv-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .view-switch.seg.pv-switch button {
+    padding: 7px 2px;
+    font-size: 0.78rem;
+  }
+}
+/* 相手のランク別: 学校でしぼったときの合計の行 */
+.rv-table tfoot td {
+  border-top: 2px solid var(--border);
+  font-weight: 650;
+}
+.rv-kind {
+  margin-bottom: -4px;
+}

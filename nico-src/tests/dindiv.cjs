@@ -11,9 +11,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.evaluate(() => { App.ui.tab = "pstats"; App.ui.pView = "sheet"; App.render(); }); await p.waitForTimeout(200);
     // 1. タブ: 4つ。ダブルス(ペア)はペアの表だけ、ダブルス(個人)は個人の表だけ
     const tabs = await p.evaluate(() => [...document.querySelectorAll('.view-switch [data-action="pview"]')].map((b) => b.innerText.replace(/\s+/g, "")).join("/"));
-    ok(tabs === "対戦結果/シングルスの勝率/ダブルス(ペア)/ダブルス(個人)/勝率グラフ", `${w}: タブ ${tabs}`);
+    ok(tabs === "対戦結果/シングルスの勝率/ダブルス(ペア)/ダブルス(個人)/勝率グラフ/相手のランク別", `${w}: タブ ${tabs}`);
     const tb = await p.evaluate(() => { const r = [...document.querySelectorAll('.view-switch [data-action="pview"]')].map((b) => b.getBoundingClientRect()); const s = document.querySelector(".view-switch").getBoundingClientRect(); return { top: Math.max(...r.map((x) => x.top)) - Math.min(...r.map((x) => x.top)), right: Math.max(...r.map((x) => x.right)) - Math.min(s.right, innerWidth) }; });
-    ok(tb.top < 2 && tb.right <= 1, `${w}: タブは1列で、はみ出さない(${JSON.stringify(tb)})`);
+    ok((w <= 480 ? tb.top > 10 : tb.top < 2) && tb.right <= 1, `${w}: タブは${w <= 480 ? "3つずつ2段" : "1列"}で、はみ出さない(${JSON.stringify(tb)})`); // 6つになった 12/27 から、480px以下は2段
     await p.click('[data-action="pview"][data-view="doubles"]'); await p.waitForSelector(".wr-table");
     const pairRows = await p.evaluate(() => { const num = (t) => { const m = t.match(/(\d+)勝(\d+)敗/); return m ? [+m[1], +m[2]] : [0, 0]; }; return { di: document.querySelectorAll(".di-table").length, h: [...document.querySelectorAll("#pstats-body h2")].map((h) => h.innerText).join("/"), rows: [...document.querySelectorAll(".wr-table tbody tr.sch-row")].map((tr) => ({ ids: tr.querySelector(".pair-link").dataset.ids.split("+"), wl: num(tr.children[3].innerText) })) }; });
     ok(pairRows.di === 0 && pairRows.h === "ダブルスの勝率" && pairRows.rows.length > 0, `${w}: ダブルス(ペア)はペアの表だけ(${pairRows.rows.length}組)`);

@@ -258,6 +258,65 @@
         .join("") || `<tr><td colspan="${esc(cols)}" class="faint">${map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)"}</td></tr>`
     }</tbody></table></div>`;
   }
+  /* 相手のランク別の勝率(作った先生の画面とPDFだけ。顧問・コーチ・選手の画面には出さない。「ランクを隠す」のときはタブごと出さない)。
+     試合ごとに、自分の側と相手の側のランクをくらべる(Core.sideLevel: シングルスは選手のランク、ダブルスはペアのランク。組む計算と同じ値)。
+     相手のほうが0.5以上上 = 格上、0.5以上下 = 格下、それ以外 = 同格(その回転だけのペアは2人の平均なので 3.5 などになる)。
+     数えるのは勝敗がついた・両方そろった試合だけ(ほかの勝率の表と同じ)。ランクは「いまの値」で数える(試合のときのランクは残っていない) */
+  const RV = [["up", "格上"], ["eq", "同格"], ["down", "格下"]];
+  const rvKindOf = () => (ui.rvKind === "s" || ui.rvKind === "d" ? ui.rvKind : "all");
+  function rankVsTableHTML(e, opt = {}) {
+    const sk = schOf(e),
+      pm = playerMap(e),
+      SC = App.schoolColors(e),
+      kind = rvKindOf();
+    const map = new Map(),
+      W0 = () => ({ w: 0, l: 0 });
+    e.practice.rounds.forEach((r) =>
+      r.matches.forEach((m) => {
+        const o = Core.pOutcome(e, m);
+        if (!o.winner || !Core.pFull(m)) return;
+        const a = m.a.filter(Boolean),
+          b = m.b.filter(Boolean),
+          isD = a.length === 2 || b.length === 2;
+        if ((kind === "s" && isD) || (kind === "d" && !isD)) return;
+        const la = Core.sideLevel(e, a),
+          lb = Core.sideLevel(e, b);
+        [["a", a, lb - la], ["b", b, la - lb]].forEach(([sd, ids, diff]) => {
+          const g = diff >= 0.5 ? "up" : diff <= -0.5 ? "down" : "eq";
+          ids.forEach((id) => {
+            if (!pm[id]) return;
+            const x = map.get(id) || { p: pm[id], w: 0, l: 0, up: W0(), eq: W0(), down: W0() };
+            const won = o.winner === sd;
+            x[g][won ? "w" : "l"]++;
+            won ? x.w++ : x.l++;
+            map.set(id, x);
+          });
+        });
+      })
+    );
+    const rows = [...map.values()].filter((x) => App.qMatch(x.p) && (!sk || (x.p.school || "").trim() === sk));
+    const k = RV.some(([x]) => x === ui.rvSort) ? ui.rvSort : "up";
+    const getM = (x, kk) => x[kk] || x;
+    sortRows(rows, k, getM);
+    const groups = opt.byRank ? byRankRows(rows, (x) => x.p.level || null, k, getM) : [{ lv: undefined, rows }];
+    const th = (key, label) =>
+      opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="rvsort" data-k="${esc(key)}">${label}${k === key ? " ▼" : ""}</button></th>`;
+    const cols = 3 + RV.length;
+    const sum = (kk) => rows.reduce((s, x) => ({ w: s.w + x[kk].w, l: s.l + x[kk].l }), W0());
+    const foot = sk && rows.length ? `<tfoot><tr class="rv-sum"><td></td><td class="c-name"><b>${esc(sk)}の合計</b></td><td class="num">${rows.reduce((s, x) => s + x.w + x.l, 0)}</td>${RV.map(([kk]) => cell(sum(kk), false)).join("")}</tr></tfoot>` : "";
+    return `<div class="table-wrap"><table class="stat-table rank-table wr-table rv-table"><thead><tr><th>順位</th><th>選手</th><th>試合</th>${RV.map(([kk, l]) => th(kk, l)).join("")}</tr></thead><tbody>${
+      groups
+        .map((G) => (opt.byRank ? groupRow(G.lv, cols, G.rows.length) : "") + G.rows
+        .map(
+          (x) =>
+            `<tr class="sch-row ${esc(SC.cls(x.p.school))}"><td class="num rk-no">${x.no == null ? "—" : x.no}</td><td class="c-name">${opt.print ? `<b><span data-pid="${esc(x.p.id)}">${rbp(x.p)}</span></b>` : `<button class="plink" data-action="pplayer" data-id="${esc(x.p.id)}"><span data-pid="${esc(x.p.id)}">${rbp(x.p)}</span></button>`}<span class="pschool">${esc(x.p.school)}</span></td><td class="num">${x.w + x.l}</td>${RV.map(([kk]) => cell(x[kk], k === kk)).join("")}</tr>`
+        )
+        .join(""))
+        .join("") || `<tr><td colspan="${esc(cols)}" class="faint">${map.size ? "見つかりませんでした" : "終わった試合は、まだありません(点数を入れると出ます)"}</td></tr>`
+    }</tbody>${foot}</table></div>`;
+  }
+  const rvKindSeg = () =>
+    `<div class="wr-mode rv-kind"><span class="faint">試合</span><div class="seg">${[["all", "全部"], ["s", "シングルス"], ["d", "ダブルス"]].map(([kk, l]) => `<button class="${rvKindOf() === kk ? "on" : ""}" data-action="rv-kind" data-k="${esc(kk)}">${l}</button>`).join("")}</div></div>`;
   const sortBar = (e, withLevel) => {
     const k = curSort(e, withLevel);
     return `<div class="row sort-bar"><span class="faint">並び順(勝率の高い順)</span><div class="seg">${[...sortKeys(e), ...(withLevel ? [["level", "ランク"]] : [])]
@@ -644,6 +703,7 @@
         ["doubles", "ダブルス<wbr>(ペア)"],
         ["dindiv", "ダブルス<wbr>(個人)"],
         ["trend", "勝率<wbr>グラフ"],
+        ...(App.hideRk ? [] : [["rankvs", "相手の<wbr>ランク別"]]),
       ];
     if (ui.pView === "players") ui.pView = "sheet";
     if (!views.some(([k]) => k === ui.pView)) ui.pView = "sheet";
@@ -653,6 +713,8 @@
         ? sheetViewHTML(e)
         : ui.pView === "trend"
           ? `<section class="card st-card"><div class="card-head"><div><h2>日ごとの勝率</h2><p class="faint">シングルスとダブルスを合わせた、その日の勝率です。勝敗がついた試合だけ数えます。右上の数は、最初の日から最後の日で勝率が何ポイント変わったかです。名前を押すと試合の一覧です。</p></div></div>${trendHTML(e)}</section>`
+        : ui.pView === "rankvs"
+          ? `<section class="card st-card"><div class="card-head"><div><h2>相手のランク別の勝率</h2><p class="faint">相手のランクが自分より上(格上)・同じ(同格)・下(格下)の試合に分けた勝率です。ダブルスはペアのランクどうしでくらべます。ランクはいまの値で数えます。名前を押すと試合の一覧、見出しを押すと並べ替えです。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまは自分のランクのグループ順です。"}この表は、選手やほかの先生には見えません。</p></div></div>${rvKindSeg()}${wrModeSeg()}${rankVsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
         : ui.pView === "dindiv"
           ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの個人の勝率</h2><p class="faint">ペアを組み替えても、1人ずつの勝ち負けをまとめます。組んだ人は、組んだ相手の人数です。名前を押すと試合の一覧、見出しを押すと並べ替えです。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${doublesIndivTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
           : ui.pView === "doubles"
@@ -708,6 +770,14 @@
       ui.diSort = b.dataset.k;
       render();
     },
+    rvsort: (b) => {
+      ui.rvSort = b.dataset.k;
+      render();
+    },
+    "rv-kind": (b) => {
+      ui.rvKind = b.dataset.k;
+      render();
+    },
     "print-practice": () => App.doPrint(),
   });
 
@@ -743,7 +813,7 @@
         // PDF・印刷には、ランクを絶対に出さない(保護者や選手に渡すため)。学年は、PDF・印刷のときだけ名前のあとに出す
         App.printing = true;
         try {
-          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "trend" ? trendHTML(e, { print: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : ui.pView === "dindiv" ? doublesIndivTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : singlesTableHTML(e, { print: true, byRank: wrM() !== "rate" })}</div>`;
+          box.innerHTML = `<div id="x">${ui.pView === "sheet" ? sheetHTML(e, { noRank: true }) : ui.pView === "trend" ? trendHTML(e, { print: true }) : ui.pView === "doubles" ? pairsTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : ui.pView === "dindiv" ? doublesIndivTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : ui.pView === "rankvs" ? rankVsTableHTML(e, { print: true, byRank: wrM() !== "rate" }) : singlesTableHTML(e, { print: true, byRank: wrM() !== "rate" })}</div>`;
         } finally {
           App.printing = false;
         }
@@ -757,7 +827,7 @@
           return;
         }
         const sk = schOf(e),
-          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "trend" ? "日ごとの勝率" : ui.pView === "doubles" ? "ダブルスの勝率(ペア)" : ui.pView === "dindiv" ? "ダブルスの個人の勝率" : "シングルスの勝率") + (ui.pView !== "sheet" && ui.pView !== "trend" ? (wrM() === "rate" ? "(勝率の順)" : "(ランク別)") : "");
+          ttl = (ui.pView === "sheet" ? "対戦結果" : ui.pView === "trend" ? "日ごとの勝率" : ui.pView === "doubles" ? "ダブルスの勝率(ペア)" : ui.pView === "dindiv" ? "ダブルスの個人の勝率" : ui.pView === "rankvs" ? "相手のランク別の勝率" + ({ s: "・シングルス", d: "・ダブルス" }[rvKindOf()] || "") : "シングルスの勝率") + (ui.pView !== "sheet" && ui.pView !== "trend" ? (wrM() === "rate" ? "(勝率の順)" : "(ランク別)") : "");
         html = `<div class="pp"><div class="pp-head"><b>${esc(e.name)}</b><span>${ttl}${sk ? ` · ${esc(sk)}` : ""}</span><span>${esc(e.date || "")}</span></div>${box.firstElementChild.innerHTML}</div>`; // 包み(#x)は外す: ダブルスは表が2つ(ペア・個人)あり、Safari で紙ごとに区切るときに中の表を行ごとに分けられるように
       }
     }
