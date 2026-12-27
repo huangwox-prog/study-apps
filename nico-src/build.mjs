@@ -87,7 +87,9 @@ if (isRoot) {
    学校用の入口(2026-12-22): ?school=1 を付けて開いた端末は nico-stay を覚え、新しいアドレスへ移らない。
    学校のフィルターが新しいアドレスを止めるとき用。window.NICO_STAY が立つ */
 const GATE = `<script>/* 前のアドレス用: 運ぶものがなければ新しいアドレスへ(?code= や #access_token もそのまま渡す) */(function(){try{var s=localStorage;if(/[?&]school=1(&|$)/.test(location.search))s.setItem("nico-stay","1");if(s.getItem("nico-stay")==="1"){window.NICO_STAY=true;return}if(s.getItem("nico-moved")!=="1"){var d=JSON.parse(s.getItem("arca-league-v1")||"{}")||{};for(var k in d)if(d[k]&&!d[k].guestSample)return;var r=JSON.parse(s.getItem("arca-league-v1#roster")||"null");if(r&&r.players&&r.players.length)return;for(var i=0;i<s.length;i++)if(/^sb-[a-z0-9]+-auth-token$/.test(s.key(i)))return}}catch(e){return}window.NICO_LEAVING=1;location.replace("https://nico-system.com/"+location.search+location.hash)})();</script>`;
-const oldHtml = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + GATE);
+/* 前のアドレスは検索に出さない(2026-12-27、しだ: 「にこシステム バドミントン」で前のアドレスが nico-system.com より上に出ていた)。
+   canonical(nico-system.com)は12/20から入っているが、Google がまだ前のアドレスを出していたので noindex も付ける。見た目・動き・ログインは変わらない */
+const oldHtml = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">\n' + GATE);
 writeFileSync(target, isRoot ? oldHtml : html);
 console.log("built " + Buffer.byteLength(html) + " bytes -> " + target);
 const newRepo = join(root, "..", "..", "nico-system");
