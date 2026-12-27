@@ -8209,3 +8209,11 @@ html body .tkp-row {
   .wr-table.rv-table .wr-bar { min-width: 0; }
   .rv-kind .seg button { font-size: 0.88rem; padding: 6px 12px; white-space: nowrap; }
 }
+/* iPad・スマホ: 選手を入れる欄の「追加」を、学年・県・地区のあと(いちばん下)に(しだ 12/27。前は学年の前にはさまっていた)。広い画面は1行のまま */
+@media (max-width: 1024px) {
+  .add-form[data-form="add-player"] > .add-more { order: 1; }
+  .add-form[data-form="add-player"] > button[type="submit"] { order: 2; grid-column: 1 / -1; justify-self: start; min-width: 160px; }
+}
+@media (max-width: 640px) {
+  .add-form[data-form="add-player"] > button[type="submit"] { justify-self: stretch; }
+}
