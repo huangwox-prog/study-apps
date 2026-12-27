@@ -665,3 +665,9 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - iPad・スマホ(1024px以下)で、選手を入れる欄の「追加」を学年・県・地区のあとに(style.css の order)。
 - 実機の確認表: nico-src/実機確認表.md(合同練習の前の日に15分)。
 - 作ったが出していないもの: 名簿を入れたあと回転がないときの「次は対戦へ」の案内(ブランチ claude/out-check-1227)。組み忘れの確かめ(出場しないの人を名前つきで聞く)は、しだの判断で入れない。
+
+## 選手コードで見た試合: 止めても一覧に残す(2026-12-27、しだ「先生がコードを止めたとき、一覧からも消える。これちょっと良くない」)
+- 止める(enabled=false): 新しく入れない・点数も入れられない。前にログインしてそのコードで入った人は、一覧に残り見るだけで開ける(30日すぎと同じ)。
+- 新しいコードにする: 前のコードで入った人は一覧にも出ず見られない(security-1226 のまま)。だれにも見せないときはこちら、と先生の画面・確かめ・プライバシーポリシーに書いた。
+- DB: seen_get / seen_list から sh.enabled を外しただけ(sh.code = v.code は残す)。SQL は /mnt/project-files/nico-seen-stop-1227/db/change.sql、戻しは backup-rollback.sql。手元の PG16 で 85 項目。
+- テスト: tests/seen.cjs の「止めた」と「作り直した」の役を入れかえ、mock の seen_* も同じ決まりに。
