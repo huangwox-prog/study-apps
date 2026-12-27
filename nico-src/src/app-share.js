@@ -885,7 +885,12 @@
     const before = unreadN();
     N.ok = true;
     N.list = list;
-    if (N.open && unreadN()) readNotices();
+    // ベルを開いたあとに届いた分も「新しい」の色を付けてから既読にする
+    if (N.open && unreadN()) {
+      N.fresh = N.fresh || new Set();
+      list.forEach((n) => !n.read && N.fresh.add(n.id));
+      readNotices();
+    }
     if (changed) {
       if (document.querySelector('[data-part="bell"]')) App.renderPart();
       else App.render();
@@ -917,6 +922,9 @@
     };
     N.timer = setTimeout(tick, 300);
     addEventListener("focus", () => !N.dead && loadNotices());
+    // スマホ・iPad: アプリに戻ってきたとき(focus が来ないことがある)にすぐ読み直し、赤い丸を出す
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && !N.dead && loadNotices());
+    addEventListener("pageshow", () => !N.dead && loadNotices());
   }
   // ベルの外を押したら閉じる
   document.addEventListener(
