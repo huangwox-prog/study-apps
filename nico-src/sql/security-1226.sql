@@ -1,4 +1,4 @@
--- 12/26 セキュリティ点検2回目の直し(2・3・4)。表は変えない、関数を3つ(4つ)置きかえるだけ。戻しは /mnt/project-files/nico-security-1226/backup-rollback.sql
+-- 12/26 セキュリティ点検2回目の直し(2・3・4)。12/27 本番に適用済み(migration security_1226_seen_report_visit + count_visit_cap_300、しだOK 12/27)。戻し: /mnt/project-files/nico-security-1226/backup-rollback.sql
 -- 2 選手コードで見た試合: 先生がコードを作り直したら、前のコードで見ていた人は見られなくなる(新しいコードで入り直せばまた出る)。止めたときは今までどおり見られない。30日すぎは今までどおり見られる
 CREATE OR REPLACE FUNCTION public.seen_get(p_owner uuid, p_event text)
  RETURNS jsonb
@@ -80,7 +80,7 @@ begin
 end;
 $function$;
 
--- 4 訪問者数: 同じ場所(IP)から1時間に100回より多くは数えない(水増しを減らす)。search_path をほかの関数と同じ '' に
+-- 4 訪問者数: 同じ場所(IP)から1時間に300回より多くは数えない(水増しを減らす。学校のWi-Fiは全員同じIPなので多めに)。search_path をほかの関数と同じ '' に
 CREATE OR REPLACE FUNCTION public.count_visit(p_page text, p_src text, p_dev text, p_br text)
  RETURNS void
  LANGUAGE plpgsql
@@ -96,7 +96,7 @@ begin
   if s not in ('', 'QR', 'LINE', '直接', 'サイト内', '検索', '前のアドレス', 'ほかのサイト') then return; end if;
   if p_dev is null or p_dev not in ('iPhone', 'iPad', 'Android', 'Windows', 'Mac', 'ほか') then return; end if;
   if p_br is null or p_br not in ('Safari', 'Chrome', 'Edge', 'LINE', 'ホーム画面', 'ほか') then return; end if;
-  if (select count(*) from public.share_tries where ip = me and at > now() - interval '1 hour') >= 100 then return; end if;
+  if (select count(*) from public.share_tries where ip = me and at > now() - interval '1 hour') >= 300 then return; end if;
   insert into public.share_tries (ip) values (me);
   insert into public.visit_daily (day, page, src, dev, br, n)
   values (d, p_page, s, p_dev, p_br, 1)
