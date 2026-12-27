@@ -165,15 +165,15 @@
           if (localStorage.getItem("__noseen")) return { data: null, error: { code: "PGRST202", message: "Could not find the function public." + fn } };
           if (!session) throw new Error("login required"); const me = uidNow(); DB.seen = DB.seen || []; window.__seenCalls = (window.__seenCalls || []).concat([fn]);
           const evOf = (o, e) => DB.events.find((r) => r.user_id === o && r.id === e);
-          // コードを止めた(その試合の shares の行がない・enabled でない)試合は出さない・読ませない。作り直したコードは数える。30日の期限は見ない
-          const alive = (o, e) => DB.shares.some((y) => y.user_id === o && y.event_id === e && y.enabled);
+          // 覚えたコードが今もその試合のコードのときだけ(作り直したら出さない・読ませない。止めた・30日すぎは見るだけで出す。12/27)
+          const alive = (x) => !!x && DB.shares.some((y) => y.user_id === x.owner && y.event_id === x.event_id && y.code === x.code);
           const mineOrCoach = (o, e) => o === me || DB.event_coaches.some((y) => y.owner === o && y.event_id === e && y.coach === me);
-          if (fn === "seen_list") return { data: DB.seen.filter((x) => x.user_id === me && !mineOrCoach(x.owner, x.event_id) && alive(x.owner, x.event_id)).sort((x, y) => y.at - x.at).map((x) => { const r = evOf(x.owner, x.event_id), d = r && r.data; if (!d || (!d.tkShell && d.mode !== "practice")) return null;
+          if (fn === "seen_list") return { data: DB.seen.filter((x) => x.user_id === me && !mineOrCoach(x.owner, x.event_id) && alive(x)).sort((x, y) => y.at - x.at).map((x) => { const r = evOf(x.owner, x.event_id), d = r && r.data; if (!d || (!d.tkShell && d.mode !== "practice")) return null;
               const sh = DB.shares.find((y) => y.code === x.code && y.user_id === x.owner && y.event_id === x.event_id && y.enabled && !y.expired);
               const o = { owner: x.owner, event: x.event_id, kind: d.tkShell ? "taikai" : "practice", name: d.tkShell ? d.taikai.name : d.name, date: d.date, seenCode: x.code };
               if (d.tkShell) o.cats = DB.events.filter((k) => k.user_id === x.owner && k.data.taikai && k.data.taikai.id === d.taikai.id && !k.data.tkShell).length; else o.players = (d.players || []).length;
               if (sh) o.code = sh.code; return JSON.parse(JSON.stringify(o)); }).filter(Boolean), error: null };
-          if (fn === "seen_get") { if (!DB.seen.some((x) => x.user_id === me && x.owner === a.p_owner && x.event_id === a.p_event) || !evOf(a.p_owner, a.p_event) || !alive(a.p_owner, a.p_event)) return { data: null, error: null }; return { data: view({ user_id: a.p_owner, event_id: a.p_event }), error: null }; }
+          if (fn === "seen_get") { if (!alive(DB.seen.find((x) => x.user_id === me && x.owner === a.p_owner && x.event_id === a.p_event)) || !evOf(a.p_owner, a.p_event)) return { data: null, error: null }; return { data: view({ user_id: a.p_owner, event_id: a.p_event }), error: null }; }
           if (fn === "seen_forget") { DB.seen = DB.seen.filter((x) => !(x.user_id === me && x.owner === a.p_owner && x.event_id === a.p_event)); persist(); return { data: null, error: null }; }
         }
         if (fn === "share_score") { const s = find(a.p_code); if (!s) return { data: null, error: null }; const ev = DB.events.find((r) => r.user_id === s.user_id && r.id === s.event_id);
