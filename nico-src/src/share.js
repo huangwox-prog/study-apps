@@ -1159,7 +1159,7 @@
     // 練習試合: 名前を押すと、その人で探したとき(次の試合・その人の試合と点数)と同じ画面。もう一度押すと全部に戻る
     // 「結果の表」「勝率」の名前も同じ(勝率の表からは、試合が並ぶ「対戦・点数」へ動く)
     if (!S.coach)
-      root.querySelectorAll(".sh-sheet .plink, .wr-table .c-name [data-pid], .wr-table .c-name > b").forEach((n) => {
+      root.querySelectorAll(".sh-sheet .plink, .wr-table .c-name [data-pid], .wr-table .c-name > b, .wl-name [data-pid], .wl-name > b").forEach((n) => {
         if (n.querySelector("[data-pid]")) return; // ペアは1人ずつ
         const c = n.cloneNode(true);
         c.querySelectorAll("rt").forEach((x) => x.replaceWith(""));

@@ -60,14 +60,14 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   if (process.env.SHOTS) await P.screenshot({ path: `${process.env.SHOTS}/${W}_sheet.png` });
   // 勝率(選手も見られる・ランクは絶対に出さない)
   await P.click('[data-sh="sview"][data-v="win"]'); await T();
-  const win = await P.evaluate(() => ({ t: document.querySelector("#sh-rounds").innerText, rows: document.querySelectorAll("#sh-rounds .wr-table tbody tr").length, grp: document.querySelectorAll("#sh-rounds tr.rk-group").length }));
+  const win = await P.evaluate(() => ({ t: document.querySelector("#sh-rounds").innerText, rows: document.querySelectorAll("#sh-rounds .wl-list .wl-row").length, grp: document.querySelectorAll("#sh-rounds tr.rk-group").length }));
   ok(win.t.includes("シングルスの勝率") && win.t.includes("ダブルスの勝率") && win.rows > 20, `選手の画面に「勝率」がある(${win.rows}行)`);
   ok(!/ランク/.test(win.t) && win.grp === 0, "勝率: ランクは出ない(ランク別にもしない)");
   if (process.env.DBGW) { console.log(await P.evaluate(() => [...document.querySelectorAll("#sh-rounds .table-wrap")].map((w) => w.scrollWidth + "/" + w.clientWidth))); await P.screenshot({ path: "/tmp/win390.png", fullPage: false }); }
   ok(!(await over()), "勝率: 横にスライドしなくても見える");
   // 名前を押すと、その人の試合(勝率・結果の表・対戦の一覧のどこからでも)
   const only = (n) => P.evaluate((n) => { const m = [...document.querySelectorAll("#sh-rounds .pmatch, #sh-rounds tr.sh-m")]; return m.length > 0 && m.every((x) => x.innerText.replace(/\s/g, "").includes(n.replace(/\s/g, ""))) && document.querySelector("#sh-q").value === n; }, n);
-  for (const [v, sel] of [["win", ".wr-table .c-name [data-pq]"], ["sheet", ".sh-sheet [data-pq]"], ["list", ".pmatch .pname [data-pq]"]]) {
+  for (const [v, sel] of [["win", ".wl-name [data-pq]"], ["sheet", ".sh-sheet [data-pq]"], ["list", ".pmatch .pname [data-pq]"]]) {
     await P.fill("#sh-q", ""); await P.click(`[data-sh="sview"][data-v="${v}"]`); await T();
     const n = await P.getAttribute(sel, "data-pq"); await P.click(sel); await T(700);
     ok(await only(n), `名前を押すと、その人の試合だけ(${v}: ${n})`);

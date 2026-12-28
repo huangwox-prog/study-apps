@@ -122,6 +122,29 @@
         .join("") || `<tr><td colspan="${esc(6 + days.length + (opt.level ? 1 : 0))}" class="faint">見つかりませんでした</td></tr>`
     }</tbody></table></div>`;
   }
+  /* 選手の画面の「勝率」をスマホで読みやすく(12/28 しだ): 表ではなく1人(1組)ずつの行。
+     左に順位、名前と学校、右に大きく勝率と○勝○敗、下にバー。日が2つ以上なら日ごとの勝率を小さく並べる。ランクは出さない */
+  function winListHTML(groups, getM, days, nameOf, schOfRow, clsOf, empty) {
+    const pctN = (x) => (rateOf(x) == null ? "—" : rateOf(x));
+    const items = groups
+      .flatMap((G) => G.rows)
+      .map((x) => {
+        const m = getM(x, "all"),
+          r = rateOf(m);
+        return `<li class="wl-row ${esc(clsOf(x))}"><span class="wl-rk ${x.no != null && x.no <= 3 ? "wl-top" + x.no : ""}">${x.no == null ? "—" : x.no}</span><div class="wl-main"><div class="wl-name">${nameOf(x)}</div><div class="wl-rate"><b class="num">${pctN(m)}${r == null ? "" : "<small>%</small>"}</b><span class="wl-wl">${wl(m)}</span></div><span class="wl-sch">${esc(schOfRow(x))}</span><span class="st-bar wl-bar"><i style="width:${esc(r || 0)}%"></i></span>${
+          days.length
+            ? `<div class="wl-days">${days
+                .map((d) => {
+                  const y = getM(x, "d" + d);
+                  return `<span>${d}日目 <b>${y.w + y.l ? pct(y) : "—"}</b></span>`;
+                })
+                .join("")}</div>`
+            : ""
+        }</div></li>`;
+      })
+      .join("");
+    return items ? `<ol class="wl-list">${items}</ol>` : `<p class="faint" style="margin:0">${empty}</p>`;
+  }
   /* シングルスの勝率(1人ずつ)。シングルスの試合に出た人だけ。列: 全日・日ごと。勝率の高い順(同じなら勝ち数) */
   function singlesTableHTML(e, opt = {}) {
     const sk = schOf(e),
@@ -154,6 +177,8 @@
     const getM = (x, kk) => (kk === "all" ? x : x.day[Number(kk.slice(1))] || { w: 0, l: 0 });
     sortRows(rows, k, getM);
     const groups = opt.byRank ? byRankRows(rows, (x) => x.p.level || null, k, getM) : [{ lv: undefined, rows }];
+    if (opt.list)
+      return winListHTML(groups, getM, days, (x) => `<b>${rbp(x.p)}</b>`, (x) => x.p.school || "", (x) => SC.cls(x.p.school) + " sch-row", map.size ? "見つかりませんでした" : "終わったシングルスの試合は、まだありません(点数を入れると出ます)");
     const th = (key, label) =>
       opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ssort" data-k="${esc(key)}">${label}${k === key ? " ▼" : ""}</button></th>`;
     return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>選手</th><th>試合</th>${th("all", days.length ? "全日" : "勝率")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
@@ -200,6 +225,8 @@
       return v != null ? Math.round(v) : Math.min(5, Math.max(1, Math.round(((pm[x.ids[0]].level || 3) + (pm[x.ids[1]].level || 3)) / 2)));
     };
     const groups = opt.byRank ? byRankRows(rows, pairLv, k, getM) : [{ lv: undefined, rows }];
+    if (opt.list)
+      return winListHTML(groups, getM, days, (x) => `<b>${x.ids.map((id) => `<span data-pid="${esc(id)}">${rbp(pm[id])}</span>`).join("・")}</b>`, (x) => [...new Set(x.ids.map((id) => pm[id].school))].join("・"), (x) => SC.cls(pm[x.ids[0]].school) + " sch-row", map.size ? "見つかりませんでした" : "終わったダブルスの試合は、まだありません(点数を入れると出ます)");
     const th = (key, label) =>
       opt.print ? `<th class="${k === key ? "sorted" : ""}">${label}</th>` : `<th class="${k === key ? "sorted" : ""}"><button class="th-sort" data-action="ppsort" data-k="${esc(key)}">${label}${k === key ? " ▼" : ""}</button></th>`;
     return `<div class="table-wrap"><table class="stat-table rank-table wr-table"><thead><tr><th>順位</th><th>ペア</th><th>試合</th>${th("all", days.length ? "全日" : "勝率")}${days.map((d) => th("d" + d, d + "日目")).join("")}</tr></thead><tbody>${
@@ -328,7 +355,7 @@
   /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
   App.studentWinHTML = (e) => {
     const strip = (h) => h.replace(/<button class="th-sort"[^>]*>([\s\S]*?)<\/button>/g, "$1").replace(/<button class="plink[^"]*"[^>]*>([\s\S]*?)<\/button>/g, "$1");
-    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${strip(singlesTableHTML(e, { print: true }))}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${strip(pairsTableHTML(e, { print: true }))}</section>${(() => {
+    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${singlesTableHTML(e, { print: true, list: true })}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${pairsTableHTML(e, { print: true, list: true })}</section>${(() => {
       // 選手の画面のデータには休みの人(rest)が届かないので、空でおぎなってから数える
       const e2 = { ...e, practice: { ...e.practice, rounds: e.practice.rounds.map((r) => ({ ...r, rest: r.rest || [] })) } };
       return Core.pStats(e2).days.length > 1

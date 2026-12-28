@@ -8212,3 +8212,34 @@ html body .tkp-row {
 @media (max-width: 640px) {
   .add-form[data-form="add-player"] > button[type="submit"] { justify-self: stretch; }
 }
+
+/* 選手の画面の「勝率」(12/28): 表をやめて1人(1組)ずつの行。スマホで横に詰まらない */
+.wl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wl-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--lg, transparent) 7%, var(--surface-strong)); box-shadow: inset 4px 0 0 var(--lg, var(--border)), 0 0 0 1px var(--hairline); }
+.wl-rk { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.95rem; background: var(--surface-soft); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.wl-rk.wl-top1 { background: #f2c230; color: #3a2a00; }
+.wl-rk.wl-top2 { background: #c9ced6; color: #23262d; }
+.wl-rk.wl-top3 { background: #d99a62; color: #2e1600; }
+.wl-main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+.wl-name { font-size: 1.02rem; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.wl-rate { grid-row: 1 / 3; grid-column: 2; text-align: right; white-space: nowrap; }
+.wl-rate b { display: block; font-size: 1.55rem; line-height: 1.05; font-weight: 800; }
+.wl-rate small { font-size: 0.8rem; margin-left: 1px; }
+.wl-wl { font-size: 0.78rem; color: var(--text-tertiary); }
+.wl-sch { grid-column: 1; font-size: 0.78rem; color: var(--text-tertiary); }
+.wl-bar { grid-column: 1 / -1; margin-top: 8px; height: 8px; }
+.wl-bar, .wl-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wl-days { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 0.78rem; color: var(--text-tertiary); }
+.wl-days b { color: var(--text); font-variant-numeric: tabular-nums; }
+/* ぎゅっと版(1人2行。たくさん並ぶとき用) */
+.wl-list.wl-dense { gap: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--hairline); }
+.wl-dense .wl-row { border-radius: 0; padding: 8px 12px; gap: 10px; box-shadow: inset 4px 0 0 var(--lg, var(--border)); border-top: 1px solid var(--hairline); align-items: center; }
+.wl-dense .wl-row:first-child { border-top: 0; }
+.wl-dense .wl-rk { width: 24px; height: auto; background: none; border-radius: 0; font-size: 1rem; }
+.wl-dense .wl-rk.wl-top1, .wl-dense .wl-rk.wl-top2, .wl-dense .wl-rk.wl-top3 { background: none; color: var(--text); }
+.wl-dense .wl-name { font-size: 0.95rem; }
+.wl-dense .wl-rate b { display: inline; font-size: 1.15rem; margin-right: 6px; }
+.wl-dense .wl-rate { grid-row: 1; }
+.wl-dense .wl-sch { grid-column: 1; }
+.wl-dense .wl-bar { grid-column: 2; grid-row: 2; margin: 0; height: 4px; width: 96px; justify-self: end; align-self: center; }
+.wl-dense .wl-days { margin-top: 2px; font-size: 0.72rem; }
