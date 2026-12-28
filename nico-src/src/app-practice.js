@@ -206,8 +206,23 @@
           .join("")}<span class="day-adds">${addVn}</span></div>`
       : "";
     const tabs = `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}<span class="day-adds">${addDay}${cvs.length ? "" : addVn}</span></div>${vnRow}`;
-    /* 日が2つ以上か会場を分けた日は、日・会場のタブを上に残すバーに(選手用の画面の切り替えバーと同じ。しだ 12/28) */
-    return `${shown > 1 || cvs.length ? `<div class="p-dbar">${tabs}</div>` : tabs}${ask}${venueBarHTML(e, cur)}`;
+    /* その日(会場)の回転が2つ以上なら、回転へ飛ぶボタンの列を足す。押すとその回転の始まりへ。いまいる回転が青くなる(スクロールで付け替え)。
+       いちばん後ろの回転に「いま」。最後に「＋ 次の回転」(作るところへ)。選手用の画面の回転のバーと同じ見た目(しだ 12/28「3OK」) */
+    const sheetRis = e.practice.rounds.map((r, ri) => ri).filter((ri) => inSheet(e, e.practice.rounds[ri]));
+    const rRow =
+      sheetRis.length >= 2
+        ? `<div class="day-tabs p-rtabs" role="navigation" aria-label="回転へ移る">${sheetRis
+            .map((ri, k) => {
+              const r = e.practice.rounds[ri],
+                n = r.matches.length,
+                dn = r.matches.filter((m) => Core.pOutcome(e, m).winner).length,
+                now = k === sheetRis.length - 1;
+              return `<span class="day-wrap"><button type="button" class="day-tab ${now ? "is-now" : ""}" data-action="p-rjump" data-r="${esc(r.id)}">${Core.roundNo(e, ri)}回転目<small>${now ? "いま · " : ""}${dn}/${n}終了</small></button></span>`;
+            })
+            .join("")}<span class="day-wrap"><button type="button" class="day-tab p-rnew" data-action="p-rjump" data-r="">＋ 次の回転<small>作る</small></button></span></div>`
+        : "";
+    /* 日が2つ以上か会場を分けた日か回転が2つ以上は、上に残すバーに(選手用の画面の切り替えバーと同じ。しだ 12/28) */
+    return `${shown > 1 || cvs.length || rRow ? `<div class="p-dbar">${tabs}${rRow}</div>` : tabs}${ask}${venueBarHTML(e, cur)}`;
   }
   /* 会場を分けた日: いま見ている会場の名前を、対戦のタブでも変えられる。行き先は選手のタブの欄で */
   function venueBarHTML(e, day) {
@@ -1575,6 +1590,15 @@
       }
       const n = $(".day-tabs");
       if (n && n.getBoundingClientRect().top < 70) n.scrollIntoView({ block: "start", behavior: "instant" });
+    },
+    /* 回転へ飛ぶ(上のバーの「○回転目」「＋ 次の回転」)。その回転の始まりを、バーのすぐ下に出す */
+    "p-rjump": (b) => {
+      const n = b.dataset.r ? document.getElementById(`round-${b.dataset.r}`) : document.getElementById("first-round");
+      if (!n) return;
+      const bar = $(".p-dbar");
+      const top = n.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().bottom + 8 : 80);
+      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+      App.pRtabsMark && App.pRtabsMark();
     },
     pjump: (b) => {
       {

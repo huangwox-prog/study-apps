@@ -157,8 +157,39 @@
   };
   let drag = null,
     raf = 0;
+  /* 上のバーの「○回転目」: いま画面のいちばん上(バーのすぐ下)にある回転を青く(.on) */
+  App.pRtabsMark = () => {
+    const row = document.querySelector(".p-rtabs");
+    if (!row) return;
+    const bar = document.querySelector(".p-dbar"),
+      y = (bar ? bar.getBoundingClientRect().bottom : 0) + 40;
+    let cur = "";
+    document.querySelectorAll('[id^="round-"]').forEach((n) => {
+      if (n.getBoundingClientRect().top < y) cur = n.id.slice(6);
+    });
+    if (!cur) {
+      const f = document.querySelector('[id^="round-"]');
+      cur = f ? f.id.slice(6) : "";
+    }
+    const fr = document.getElementById("first-round");
+    if (fr && fr.getBoundingClientRect().top < y) cur = "";
+    row.querySelectorAll("[data-action='p-rjump']").forEach((b) => {
+      const on = b.dataset.r === cur;
+      if (b.classList.contains("on") !== on) {
+        b.classList.toggle("on", on);
+        if (on) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+        if (on && row.scrollWidth > row.clientWidth) {
+          const br = b.getBoundingClientRect(),
+            rr = row.getBoundingClientRect();
+          if (br.left < rr.left || br.right > rr.right) row.scrollLeft += br.left - rr.left - (rr.width - br.width) / 2;
+        }
+      }
+    });
+  };
   function place() {
     raf = 0;
+    App.pRtabsMark();
     const x = els();
     if (!x) return;
     const H = x.bar.clientHeight,
