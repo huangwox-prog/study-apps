@@ -8294,3 +8294,22 @@ html body .tkp-row {
 @media (max-width: 640px) {
   .guide .gd-x { position: static; order: -1; margin: -4px -4px 0 auto; height: 36px; }
 }
+/* スマホ: 上のバーのアイコンだけのボタンの下に、何のボタンか字で出す(しだ 12/28) */
+@media (max-width: 640px) {
+  .nav:not(.sh-nav) .nav-right { column-gap: 10px; }
+  .nav:not(.sh-nav) .nav-right .report-btn[data-cap],
+  .nav:not(.sh-nav) .nav-right .theme-btn[data-cap],
+  .nav:not(.sh-nav) .nav-right .bell-btn[data-cap],
+  .nav.is-event .nav-right .acct[data-cap] { position: relative; overflow: visible; margin-bottom: 15px; }
+  .nav:not(.sh-nav) .nav-right .report-btn[data-cap]::after,
+  .nav:not(.sh-nav) .nav-right .theme-btn[data-cap]::after,
+  .nav:not(.sh-nav) .nav-right .bell-btn[data-cap]::after,
+  .nav.is-event .nav-right .acct[data-cap]::after { content: attr(data-cap); position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; line-height: 1.1; letter-spacing: 0; color: var(--text-secondary); white-space: nowrap; pointer-events: none; }
+}
+/* 大会運営の種目のタブ・トーナメント表など、横にはみ出すところ: 続きがある側をうすくして、続きがあるとわかるように(しだ 12/28) */
+.xs-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.xs-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.xs-l.xs-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+.xs-hint { margin: 0 0 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+/* 選手用の画面: 上に残るバーの中の「対戦・点数/結果の表/勝率」 */
+.sh-bar .sh-views { margin: 0; }

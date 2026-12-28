@@ -776,9 +776,11 @@
           .join("")}<span class="day-wrap"><button role="tab" aria-selected="${rSel === "all"}" class="day-tab ${rSel === "all" ? "on" : ""}" data-sh="sround" data-r="all">全部<small>${tabRis.length}回転</small></button></span></div></div>`
       : "";
     /* 切り替えのバー(しだ 12/27): 日・会場と回転のタブを、画面のいちばん上(ナビのすぐ下)に。スクロールしても残る */
+    /* 見かた(対戦・点数/結果の表/勝率)は、上に残るバーの中に(下のほうからでも切り替えられるように。しだ 12/28) */
+    const views = S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`;
     const barHTML = (() => {
       const dt = sh && !(S.sview === "win" && !S.coach) ? sTabsHTML(e, sh) : "";
-      return dt || rTabs ? `<div class="sh-bar">${dt}${rTabs}</div>` : "";
+      return dt || rTabs || views ? `<div class="sh-bar">${views}${dt}${rTabs}</div>` : "";
     })();
     const rounds0 = rs
       .map((r, ri) => {
@@ -822,7 +824,6 @@
           ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
-      ${S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`}
       <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
         S.sview === "win" && !S.coach
@@ -881,6 +882,19 @@
     bind(root);
   }
 
+  /* 上に残るバー(.sh-bar)の、貼りついたときの下のはし */
+  function barBottom() {
+    const bar = document.querySelector(".sh-bar");
+    return bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 0;
+  }
+  /* el の上のはしを、バーのすぐ下に出す(もう見えていれば動かさない) */
+  function showUnderBar(el) {
+    if (!el) return;
+    const r = el.getBoundingClientRect(),
+      b = barBottom() + 8;
+    if (r.top >= b && r.top < innerHeight * 0.6) return;
+    window.scrollTo({ top: Math.max(0, r.top + window.scrollY - b), behavior: "instant" });
+  }
   function qNorm(s) {
     return String(s || "")
       .normalize("NFKC")
@@ -1339,7 +1353,11 @@
       if (!okToDrop("見かたを切り替える", "見かたを切り替え")) return;
       S.sview = b.dataset.v === "sheet" || b.dataset.v === "win" ? b.dataset.v : "list";
       S.edit = null;
-      return draw();
+      draw();
+      /* 上のバーで切り替えたとき: 下のほうにいたら、切り替えた中身の始まりへ(しだ 12/28) */
+      const top = app().querySelector("#sh-rounds > *");
+      if (top && top.getBoundingClientRect().top < barBottom()) showUnderBar(top);
+      return;
     }
     if (k === "pdf") return printSheet(ev());
     if (k === "sday" || k === "svn") {
@@ -1396,7 +1414,11 @@
       }
       draw();
       const f = app().querySelector(".pm-extra .score");
-      if (f) f.focus();
+      if (f) {
+        /* 開いた試合の番号と名前が、上に残るバーの下に隠れないように(しだ 12/28) */
+        f.focus({ preventScroll: true });
+        showUnderBar(f.closest(".pmatch"));
+      }
       return;
     }
     if (k === "cancel") {
