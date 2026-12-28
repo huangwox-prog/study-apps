@@ -1596,7 +1596,9 @@
       const n = b.dataset.r ? document.getElementById(`round-${b.dataset.r}`) : document.getElementById("first-round");
       if (!n) return;
       const bar = $(".p-dbar");
-      const top = n.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().bottom + 8 : 80);
+      // バーが上に貼りついたときの下のはし(まだ貼りついていないときも、貼りついたあとの位置で数える)
+      const stuck = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 70;
+      const top = n.getBoundingClientRect().top + window.scrollY - stuck - 8;
       window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
       App.pRtabsMark && App.pRtabsMark();
     },
