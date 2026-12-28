@@ -79,6 +79,20 @@
     void c.offsetWidth;
     c.classList.add("gd-flash");
   };
+  /* 下の「選手・対戦・成績」: タブを切り替えて、そのタブの始まり(上のタブの列)を画面の上に出す */
+  App.A["p-bnav"] = (b) => {
+    const same = ui.tab === b.dataset.tab;
+    ui.tab = b.dataset.tab;
+    ui.orders = {};
+    ui.sel = [];
+    ui.confirm = null;
+    render();
+    const row = document.querySelector(".page .tabs[role=tablist]:not(.tk-tabs)");
+    if (!row) return;
+    const nav = document.querySelector("nav.nav"),
+      top = row.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 8;
+    if (same || window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+  };
   App.A["guide-off"] = () => {
     App.lsSet("nico-guide-off", "1");
     render();
@@ -122,7 +136,13 @@
       b("settings", "設定を変える", 'data-action="side-settings"', !!ui.showSettings),
     ].join("");
     const side = `<nav class="tk-side pr-side" aria-label="練習試合のメニュー"><div class="tk-side-g">${items}</div><div class="tk-side-h">ほかの操作</div><div class="tk-side-g">${tools}</div></nav>`;
-    return `<div class="tk-shell pr-shell" data-cur="${esc(ui.tab)}">${side}<div class="tk-main">${inner}</div></div>`;
+    /* スマホ・iPad縦(左のメニューが出ない幅): 下に「選手・対戦・成績」を固定。上のタブはそのまま残す(しだ 12/28「他は本番へ」) */
+    const t = Core.totals(e),
+      cnt = { players: `${e.players.length}人`, rounds: `${e.practice.rounds.length}回転`, pstats: `${t.finished}/${t.total}試合` };
+    const bnav = `<nav class="p-bnav" aria-label="練習試合の切り替え">${tabs
+      .map(([k, n]) => `<button type="button" class="p-bnav-b${ui.tab === k ? " on" : ""}" data-action="p-bnav" data-tab="${esc(k)}" ${ui.tab === k ? 'aria-current="page"' : ""}>${k === "rounds" ? "対戦" : esc(n)}<small>${esc(cnt[k] || "")}</small></button>`)
+      .join("")}</nav>`;
+    return `<div class="tk-shell pr-shell" data-cur="${esc(ui.tab)}">${side}<div class="tk-main">${inner}</div></div>${bnav}`;
   }
   /* メニューの「会場を分ける」: 選手のタブの「会場を分ける」の欄を開いて、そこまで動く */
   App.A["side-venues"] = () => {

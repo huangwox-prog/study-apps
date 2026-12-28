@@ -8265,3 +8265,24 @@ html body .tkp-row {
 .p-rtabs .day-tab.is-now:not(.on) { border-color: var(--accent); color: var(--accent); }
 .p-rtabs .day-tab.p-rnew:not(.on) { border-style: dashed; }
 .p-dbar .p-rtabs .day-tab { min-height: 40px; }
+/* 練習試合: スマホ・iPad縦の下の「選手・対戦・成績」(左のメニューが出ない1023px以下だけ。しだ 12/28) */
+.p-bnav { display: none; }
+@media (max-width: 1023px) {
+  .p-bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; gap: 6px; padding: 6px max(10px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -8px 20px -14px rgba(0, 0, 0, 0.45); }
+  .p-bnav-b { flex: 1; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 6px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; font-weight: 800; line-height: 1.15; cursor: pointer; touch-action: manipulation; }
+  .p-bnav-b small { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+  .p-bnav-b.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
+  .p-bnav-b.on small { color: inherit; opacity: 0.9; }
+  body:has(.p-bnav) #app { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body:has(.p-bnav) .toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
+  body:has(.p-bnav) .chat-fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body:has(.p-bnav) #pick-bar { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body:has(.p-bnav) .pairbar { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body:has(.p-bnav) .p-scroll { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  /* 字を打っている間は出さない(iPhone のキーボードの上にのって、欄が隠れないように) */
+  body:has(input:focus, textarea:focus, select:focus) .p-bnav { display: none; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .p-bnav { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); bottom: calc(12px + env(safe-area-inset-bottom)); padding: 6px; border: 1px solid var(--border); border-radius: 20px; }
+}
+@media print { .p-bnav { display: none !important; } }
