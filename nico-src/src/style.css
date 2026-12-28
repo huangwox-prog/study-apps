@@ -8290,3 +8290,7 @@ html body .tkp-row {
 .chat-x, .bmenu-x, .gd-x { width: auto; min-width: 44px; height: 40px; padding: 0 14px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; line-height: 1; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
 .del-txt { min-height: 36px; padding: 4px 12px; color: var(--error); font-weight: 700; white-space: nowrap; }
 .day-add.day-del-txt { color: var(--error); border-color: color-mix(in srgb, var(--error) 45%, transparent); }
+/* スマホ: 道しるべの「× 閉じる」は字が入って幅が出るので、角に重ねず、いちばん上の右に1行で */
+@media (max-width: 640px) {
+  .guide .gd-x { position: static; order: -1; margin: -4px -4px 0 auto; height: 36px; }
+}
