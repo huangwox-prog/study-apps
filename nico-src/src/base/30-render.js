@@ -308,7 +308,7 @@
         ? `<select class="select" id="ev-switch" data-change="switch-event" aria-label="作ったものを切り替える">${swOptions()}</select>`
         : "";
     return `<button class="lockup" data-action="home" aria-label="はじめの画面へ">${LOGO(46)}</button>${App.trialBadge()}${sel}
-    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-action="report-open" aria-label="不具合・要望・アイデアを送る" title="不具合・要望・アイデアを送る">✉<span class="tt"> 不具合・要望・アイデア</span><span class="ts">要望</span></button>` : ""}<button class="theme-btn share-btn" data-action="app-share" aria-label="にこシステムを紹介する(共有)" title="にこシステムを紹介する"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg></button><button class="theme-btn" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span><span class="ts">ライト</span>` : `☾<span class="tt"> ダークにする</span><span class="ts">ダーク</span>`}</button></div>`;
+    <div class="nav-right">${App.bellHTML ? App.bellHTML() : ""}${acctHTML()}${window.Cloud && (window.Cloud.guest || !window.Cloud.user) && saveState === "local" ? "" : saveHTML()}${window.Cloud && window.Cloud.configured ? `<button class="report-btn" data-cap="要望" data-action="report-open" aria-label="不具合・要望・アイデアを送る" title="不具合・要望・アイデアを送る">✉<span class="tt"> 不具合・要望・アイデア</span><span class="ts">要望</span></button>` : ""}<button class="theme-btn share-btn" data-cap="共有" data-action="app-share" aria-label="にこシステムを紹介する(共有)" title="にこシステムを紹介する"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg></button><button class="theme-btn" data-cap="${isDark() ? "ライト" : "ダーク"}" data-action="theme" aria-label="ライト/ダークの切り替え">${isDark() ? `☀<span class="tt"> ライトにする</span><span class="ts">ライト</span>` : `☾<span class="tt"> ダークにする</span><span class="ts">ダーク</span>`}</button></div>`;
   }
   /* ログインしているか、上にいつも大きく出す。押すと メール・ログアウト(ログイン中)/ログイン画面(未ログイン) */
   /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
@@ -320,11 +320,11 @@
     const C = window.Cloud;
     if (!C) return "";
     if (C.guest || !C.user)
-      return `<button class="acct acct-off" data-action="go-login" title="ログインすると、PCとスマホで同じデータを使えます"><span class="acct-ic" aria-hidden="true">!</span><span><b>ログインしていません</b><small>この端末だけに保存</small></span></button>`;
+      return `<button class="acct acct-off" data-cap="ログイン" data-action="go-login" title="ログインすると、PCとスマホで同じデータを使えます"><span class="acct-ic" aria-hidden="true">!</span><span><b>ログインしていません</b><small>この端末だけに保存</small></span></button>`;
     const em = C.user.email || "",
       nn = C.nickname ? C.nickname() : "",
       tm = C.team ? C.team() : "";
-    return `<span class="acct-wrap"><button class="acct acct-on" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中${nn ? `<span class="acct-nick">${esc(nn)}</span>` : ""}</b><small>${esc(em)}</small></span></button>${
+    return `<span class="acct-wrap"><button class="acct acct-on" data-cap="ログイン中" data-action="acct-menu" aria-expanded="${!!ui.acctOpen}"><span class="acct-ic" aria-hidden="true">✓</span><span><b>ログイン中${nn ? `<span class="acct-nick">${esc(nn)}</span>` : ""}</b><small>${esc(em)}</small></span></button>${
       ui.acctOpen
         ? `<span class="acct-pop"><span class="faint">ログイン中のアカウント</span><b>${esc(nn || "ニックネームなし")}${tm ? `<small class="acct-team">${esc(tm)}</small>` : ""}</b><span class="faint">${esc(em)}</span><button class="btn btn-ghost btn-sm" data-action="acct-settings">アカウントの設定(ニックネーム・チーム名)</button><span class="faint">データはアカウントに保存され、PCとスマホで同じものが見られます。</span>${billingHTML(C)}<button class="btn btn-secondary btn-sm" data-action="logout">ログアウト</button></span>`
         : ""
