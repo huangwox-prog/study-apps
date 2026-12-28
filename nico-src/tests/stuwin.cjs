@@ -37,7 +37,7 @@ setTimeout(() => {
     same(rowsOf(lists[1]), tdb, "ダブルス");
     ok(rowsOf(lists[0])[0].days.length === days.length, "日が2つ以上: 日ごとの勝率が " + days.length + "つ");
     ok(!/ランク/.test(box.textContent) && !box.querySelector(".plink, .th-sort, button"), "ランクなし・押すボタンなし");
-    ok(box.querySelectorAll(".wl-rk.wl-top1").length >= 2, "1位に色");
+    ok(lists[0].classList.contains("wl-dense") && lists[1].classList.contains("wl-dense"), "案B(ぎゅっと: 1人2行)");
     const sel = box.querySelectorAll(".wl-name [data-pid], .wl-name > b");
     ok(sel.length > 0 && [...lists[1].querySelectorAll(".wl-name [data-pid]")].length === tdb.length * 2, "名前を押す印の場所(シングルスは名前、ペアは1人ずつ)");
     const src = fs.readFileSync(require("path").join(__dirname, "../src/share.js"), "utf8");

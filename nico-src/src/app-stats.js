@@ -143,7 +143,7 @@
         }</div></li>`;
       })
       .join("");
-    return items ? `<ol class="wl-list">${items}</ol>` : `<p class="faint" style="margin:0">${empty}</p>`;
+    return items ? `<ol class="wl-list wl-dense">${items}</ol>` : `<p class="faint" style="margin:0">${empty}</p>`;
   }
   /* シングルスの勝率(1人ずつ)。シングルスの試合に出た人だけ。列: 全日・日ごと。勝率の高い順(同じなら勝ち数) */
   function singlesTableHTML(e, opt = {}) {
