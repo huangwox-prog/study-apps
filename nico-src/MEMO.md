@@ -672,3 +672,8 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 新しいコードにする: 前のコードで入った人は一覧にも出ず見られない(security-1226 のまま)。だれにも見せないときはこちら、と先生の画面・確かめ・プライバシーポリシーに書いた。
 - DB: seen_get / seen_list から sh.enabled を外しただけ(sh.code = v.code は残す)。SQL は /mnt/project-files/nico-seen-stop-1227/db/change.sql(12/27 本番に migration seen_stop_keep_1227、しだOK「全部出していいよ」)、戻しは backup-rollback.sql。手元の PG16 で 85 項目。
 - テスト: tests/seen.cjs の「止めた」と「作り直した」の役を入れかえ、mock の seen_* も同じ決まりに。
+
+## 読みものを4本足した(2026-12-28、しだ「1・2だけやろう」)
+- 大会運営の検索語向け: guide/tournament.html(トーナメント表・シード・不戦勝)、dantai-order.html(団体戦のオーダー)、shinpan-youshi.html(審判用紙の書き方。協会の審判員の手引き2026に沿う)、timetable.html(タイムテーブル)。旧名は入れない(しだ)。
+- 読みものの一覧と紹介ページの「読みもの」に足した。sitemap は build の copyIntro で自動で入る。
+- 本番に出す前にしだに聞く。
