@@ -78,7 +78,7 @@
       ${noRk ? "" : `<td>${levelPicker(`data-action="set-level" data-id="${esc(p.id)}"`, p.level)}</td>`}
       ${dbl ? `<td>${partner ? `<span class="pairtag">${pnr(e, partner)}</span>` : e.mode === "practice" ? (p.single ? `<button type="button" class="chip chip-live" data-action="single-toggle" data-id="${esc(p.id)}" title="シングルスで出るのをやめる">シングルスで出る ×</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-action="single-toggle" data-id="${esc(p.id)}">シングルスで出る</button>`) : `<span class="faint">—</span>`}</td>` : ""}
       ${e.mode === "practice" ? `<td><button class="link-btn" data-action="pplayer" data-id="${esc(p.id)}">${last[p.id] || 0}試合 ›</button></td>` : e.taikai ? `<td><button class="link-btn" data-action="tk-player" data-id="${esc(p.id)}">試合 ›</button></td>` : ""}
-      <td><button class="icon-btn" data-action="del-player" data-id="${esc(p.id)}" aria-label="${esc(p.name)} を削除">${TRASH}</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${esc(cols)}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${esc(n)}" data-id="${esc(p.id)}"`)}</div></td></tr>` : ""}`;
+      <td><button class="btn btn-ghost btn-sm del-txt" data-action="del-player" data-id="${esc(p.id)}" aria-label="${esc(p.name)} を消す">消す</button></td></tr>${ui.detailMode && ui.detailId === p.id ? `<tr class="detail-row"><td colspan="${esc(cols)}"><div class="detail-grid">${detailFields(p, (n) => `id="pd-${n}" data-change="p-extra" data-field="${esc(n)}" data-id="${esc(p.id)}"`)}</div></td></tr>` : ""}`;
       })
       .join("");
     const selNames = ui.sel.map((id) => pnr(e, id));

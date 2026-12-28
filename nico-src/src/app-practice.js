@@ -179,10 +179,6 @@
     const ask = del
       ? `<div class="confirm"><b>${del}日目を消します。</b><span>${delN ? `この日の回転 ${delN}つと、入れた結果も消えます。` : ""}${Core.venuesOf(e, del).length ? "この日の会場の分け方も消えます。" : ""}${lastDay(e) > del ? `${del + 1}日目から後は、1つ前の日にくり上がります。` : ""}</span><button class="btn btn-del btn-sm" data-action="day-del-yes" data-d="${esc(del)}">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
       : "";
-    const x = (d) =>
-      d > 1
-        ? `<button type="button" class="day-x" data-action="day-del" data-d="${esc(d)}" aria-label="${esc(d)}日目を消す" title="${esc(d)}日目を消す">×</button>`
-        : "";
     const cvn = curVn(e),
       cvs = Core.venuesOf(e, cur),
       canVn = e.players.length && cvs.length < Core.VENUE_MAX;
@@ -191,7 +187,7 @@
       .map((d) => {
         const n = e.practice.rounds.filter((r) => r.day === d).length,
           nv = Core.venuesOf(e, d).length;
-        return `<span class="day-wrap"><button role="tab" aria-selected="${d === cur}" class="day-tab ${d === cur ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${esc(d)}">${d}日目${nv ? `<small class="vn-count-tag">${nv}会場</small>` : ""}${n ? `<small>${n}回転</small>` : ""}</button>${x(d)}</span>`;
+        return `<span class="day-wrap"><button role="tab" aria-selected="${d === cur}" class="day-tab ${d === cur ? "on" : ""} ${n ? "" : "empty-day"}" data-action="day-sel" data-d="${esc(d)}">${d}日目${nv ? `<small class="vn-count-tag">${nv}会場</small>` : ""}${n ? `<small>${n}回転</small>` : ""}</button></span>`;
       })
       .join("");
     const addDay = shown < DAY_TABS ? `<button class="day-add day-add-txt" data-action="day-add" aria-label="${esc(shown + 1)}日目を追加" title="${esc(shown + 1)}日目を追加">＋ ${shown + 1}日目</button>` : "";
@@ -205,7 +201,9 @@
           })
           .join("")}<span class="day-adds">${addVn}</span></div>`
       : "";
-    const tabs = `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}<span class="day-adds">${addDay}${cvs.length ? "" : addVn}</span></div>${vnRow}`;
+    /* 日を消すのは、いま選んでいる日だけ。チップの角の小さな「×」ではなく、字のボタン(しだ 12/28 言葉をそろえる) */
+    const delDay = cur > 1 ? `<button class="day-add day-add-txt day-del-txt" data-action="day-del" data-d="${esc(cur)}">${esc(cur)}日目を消す</button>` : "";
+    const tabs = `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}<span class="day-adds">${addDay}${cvs.length ? "" : addVn}${delDay}</span></div>${vnRow}`;
     /* その日(会場)の回転が2つ以上なら、回転へ飛ぶボタンの列を足す。押すとその回転の始まりへ。いまいる回転が青くなる(スクロールで付け替え)。
        いちばん後ろの回転に「いま」。最後に「＋ 次の回転」(作るところへ)。選手用の画面の回転のバーと同じ見た目(しだ 12/28「3OK」) */
     const sheetRis = e.practice.rounds.map((r, ri) => ri).filter((ri) => inSheet(e, e.practice.rounds[ri]));
@@ -813,10 +811,10 @@
       ui.confirm === `preg:${r.id}`
         ? `<div class="confirm"><b>組み直します。</b>${r.matches.some((m) => m.win || !Core.isEmptyGames(m.g)) ? "入れた結果は消えます。" : ""}<button class="btn btn-primary btn-sm" data-action="preg-yes" data-r="${esc(r.id)}">組み直す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
         : ui.confirm === `pdel:${r.id}`
-          ? `<div class="confirm"><b>${Core.roundTitle(e, ri)}を削除します。</b>結果も消えます。<button class="btn btn-del btn-sm" data-action="pdel-yes" data-r="${esc(r.id)}">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
+          ? `<div class="confirm"><b>${Core.roundTitle(e, ri)}を消します。</b>結果も消えます。<button class="btn btn-del btn-sm" data-action="pdel-yes" data-r="${esc(r.id)}">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>`
           : "";
     return `<section class="card" id="round-${esc(r.id)}"><div class="card-head"><div><h2>${Core.roundNo(e, ri)}回転目</h2><p class="faint">${kindLabel(r)} · ${r.matches.length}試合 · ${done}/${r.matches.length} 終了${hasDup ? ` · <span class="chip" style="background:var(--arc-2-soft);color:var(--arc-2)">かぶり ${hasDup}</span>` : ""}</p></div>
-      <div class="row"><button class="btn btn-secondary btn-sm" data-action="print-round" data-r="${esc(r.id)}">印刷・PDF</button><button class="btn btn-secondary btn-sm" data-action="print-scoresheet" data-k="p:${esc(r.id)}">審判用紙</button><button class="btn btn-secondary btn-sm" data-action="preg" data-r="${esc(r.id)}">組み直す</button><button class="btn btn-ghost btn-sm btn-danger" data-action="pdel" data-r="${esc(r.id)}">削除</button></div></div>
+      <div class="row"><button class="btn btn-secondary btn-sm" data-action="print-round" data-r="${esc(r.id)}">印刷・PDF</button><button class="btn btn-secondary btn-sm" data-action="print-scoresheet" data-k="p:${esc(r.id)}">審判用紙</button><button class="btn btn-secondary btn-sm" data-action="preg" data-r="${esc(r.id)}">組み直す</button><button class="btn btn-ghost btn-sm btn-danger" data-action="pdel" data-r="${esc(r.id)}">消す</button></div></div>
     ${askMsg}${dup ? `<div class="confirm perr"><b>同じ人が同じ回転に2回入っています。</b>直してください。</div>` : ""}
     ${r.kind === "mixed" ? mixedTableHTML(e, r, ri) + `<div class="cards-box"><h3 class="cards-head">点数の入力・入れ替え(試合カード)</h3>` : ""}
     <div class="pgrid">${r.matches.map((_, mi) => pMatchHTML(e, SC, r, ri, mi, iss, cum)).join("")}</div>${r.kind === "mixed" ? mixedBenchHTML(e, SC, r, ri, iss) : benchHTML(e, SC, r, ri, iss)}${r.kind === "mixed" ? "</div>" : ""}</section>`;
@@ -1351,7 +1349,7 @@
       ui.confirm = null;
       commit();
       render();
-      toast("削除しました");
+      toast("消しました");
     },
     "prio-mv": (b) => {
       const l = prioShown(ev().practice),

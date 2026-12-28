@@ -735,7 +735,7 @@
             .join("")}
           <div class="note warn" id="sh-note" style="white-space:normal" ${!sameG(m.g, S.edit.base) ? "" : "hidden"}>${!sameG(m.g, S.edit.base) ? esc(`ほかの人がこの試合を記録しました(いま:${gTxt(m.g)})。このまま記録すると上書きします。`) : ""}</div>
           ${S.edit.err ? `<div class="note err" style="white-space:normal">${esc(S.edit.err)}</div>` : ""}
-          <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">閉じる</button></div></div>`
+          <div class="row"><button class="btn btn-primary btn-sm" data-sh="save">記録する</button><button class="btn btn-ghost btn-sm" data-sh="cancel">× 閉じる</button></div></div>`
         : "";
       /* 見るだけ: コートは字だけ、試合開始のボタンなし、点数は押せない */
       if (S.seen)
@@ -1020,7 +1020,7 @@
   function addHTML() {
     const R = window.App && App.Roster && App.Roster.get ? App.Roster.get() : null,
       sc = S.addSchool ?? ((R && R.school) || "");
-    return `<div class="modal-bg"><form class="modal stack" id="sh-add"><div class="card-head" style="margin:0"><div><h2>選手を入れる</h2><p class="faint" style="margin:0">名前・学校・ランクを入れて「入れる」。続けて何人でも入れられます。</p></div><button type="button" class="btn btn-ghost btn-sm" data-sh="add-close">閉じる</button></div>
+    return `<div class="modal-bg"><form class="modal stack" id="sh-add"><div class="card-head" style="margin:0"><div><h2>選手を入れる</h2><p class="faint" style="margin:0">名前・学校・ランクを入れて「入れる」。続けて何人でも入れられます。</p></div><button type="button" class="btn btn-ghost btn-sm" data-sh="add-close">× 閉じる</button></div>
     <label class="field"><span>名前</span><input class="input" name="name" id="sh-add-name" maxlength="30" autocomplete="off" required></label>
     <label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" autocomplete="off" value="${esc(sc)}"></label>
     <div class="field"><span>ランク(5がいちばん強い)</span><span class="lvpick">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="lv-b ${i === (S.addLv || 3) ? "cur" : ""}" data-sh="add-lv" data-lv="${esc(i)}">${i}</button>`).join("")}</span></div>

@@ -394,9 +394,9 @@
     if (ui.confirmDel === x.id)
       return fo
         ? `<div class="card event-card is-confirm"><b>「${esc(x.name)}」から抜けますか？</b><span class="faint">主催の顧問・コーチの試合は消えません。もう一度入るには、顧問・コーチ用コードが要ります。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">抜ける</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`
-        : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を削除しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">削除する</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
+        : `<div class="card event-card is-confirm"><b>「${esc(x.name)}」を消しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">消す</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div></div>`;
     const t = Core.totals(x);
-    return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${esc(x.id)}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${esc(x.id)}">${fo ? "抜ける" : `${TRASH} 削除`}</button></div>`;
+    return `<div class="card event-card${fo ? " is-cohost" : ""}"><button class="event-open" data-action="open-event" data-id="${esc(x.id)}"><span class="chip chip-live">${modeName(x)}${x.type === "doubles" ? "・ダブルス" : ""}</span>${hostTag(x)}<b class="event-name">${esc(x.name)}</b><span class="faint">${esc(x.date || "")} · ${x.players.length}人 · 試合 ${t.finished}/${t.total}</span></button><button class="event-del" data-action="del-home" data-id="${esc(x.id)}">${fo ? "抜ける" : `${TRASH} 消す`}</button></div>`;
   }
   /* ホームの一覧: 大会運営の種目は、大会ごとに1枚のカードにまとめる */
   function cardsHTML(arr) {

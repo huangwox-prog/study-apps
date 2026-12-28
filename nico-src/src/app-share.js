@@ -87,11 +87,11 @@
     }
     S.ev = e.id;
     if (S.bigCoach && S.coach)
-      return `<div class="share-full" data-action="coach-small"><div class="share-full-in"><b>にこシステム 顧問・コーチ用コード</b><div class="share-qr big">${qrSvg(S.coach, coachUrl(S.coach))}</div><div class="share-code num coach">${spaced(S.coach)}</div><span>ほかの学校の顧問・コーチの方: カメラで読み取ってログインすると参加できます</span><button class="btn btn-secondary" data-action="coach-small">閉じる</button></div></div>`;
+      return `<div class="share-full" data-action="coach-small"><div class="share-full-in"><b>にこシステム 顧問・コーチ用コード</b><div class="share-qr big">${qrSvg(S.coach, coachUrl(S.coach))}</div><div class="share-code num coach">${spaced(S.coach)}</div><span>ほかの学校の顧問・コーチの方: カメラで読み取ってログインすると参加できます</span><button class="btn btn-secondary" data-action="coach-small">× 閉じる</button></div></div>`;
     if (S.onlyCoach && cloud())
-      return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>${coachHTML(true)}</div></div>`;
+      return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">× 閉じる</button></div>${coachHTML(true)}</div></div>`;
     if (!cloud())
-      return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
+      return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">× 閉じる</button></div>
       <p style="margin:0">選手が自分のスマホで点数を入れる「選手用コード・QRコード」は、ログインすると使えます。点数をインターネット上で受け渡すためです。</p>
       <p class="faint" style="margin:0">いまの試合はこの端末だけに保存されています。ログインしたあと、はじめの画面の下の「アカウントに取り込む」を押すと、この試合もそのまま使えます。</p>
       <button class="btn btn-primary" data-action="go-login">ログイン・新規登録</button></div></div>`;
@@ -112,8 +112,8 @@
       <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
       ${fo ? "" : `<div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`}`;
     if (S.big && S.code && S.enabled)
-      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム ${e.tkShell ? "閲覧用コード" : "試合コード"}</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">閉じる</button></div></div>`;
-    return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${e.tkShell ? "閲覧用コード" : "選手用コード"}</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">閉じる</button></div>
+      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム ${e.tkShell ? "閲覧用コード" : "試合コード"}</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">× 閉じる</button></div></div>`;
+    return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${e.tkShell ? "閲覧用コード" : "選手用コード"}</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">× 閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
     <p class="faint" style="margin:0;font-size:.8rem">${e.tkShell ? "コードを知っている人は、この大会の選手の名前・学校と組み合わせ・結果を見られます。点数を入れる・組み合わせを変えることはできません。ランクやメモは見えません。" : "コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。"}</p>
     ${fo || e.tkShell ? "" : coachHTML()}</div></div>`;
@@ -256,7 +256,7 @@
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close" aria-label="閉じる">× 閉じる</button></div>
       <p class="faint" style="margin:0">主催の顧問・コーチからもらった、8桁の顧問・コーチ用コードを入れてください(選手用コードとは別の番号です)。</p>
       ${C.err ? `<div class="confirm perr">${esc(C.err)}</div>` : ""}
-      ${C.own ? `<button type="button" class="btn btn-primary" data-action="coach-join-close">閉じる</button>` : `<input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
+      ${C.own ? `<button type="button" class="btn btn-primary" data-action="coach-join-close">× 閉じる</button>` : `<input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
       <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button>`}</form></div>`
         : ""
     }`;
@@ -339,7 +339,7 @@
     const me = c.user.id,
       mine = m.owner === me;
     const chip = (x) =>
-      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.team ? `<small>${esc(x.team)}</small>` : ""}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-ev="${esc(e.id)}" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">×</button>` : ""}</span>`;
+      `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.team ? `<small>${esc(x.team)}</small>` : ""}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-ev="${esc(e.id)}" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">外す</button>` : ""}</span>`;
     return `<div class="members"><span class="faint">参加している顧問・コーチ ${list.filter((x) => x.role !== "owner").length}人</span>${list.map(chip).join("")}</div>`;
   };
 
@@ -465,7 +465,7 @@
       : `<div class="chat-empty">${t.loaded ? "<b>まだ連絡はありません</b><span>下のボタンを押すと、よく使う連絡をすぐ送れます。</span>" : "読み込み中…"}</div>`;
     const n = (M[e.id] && M[e.id].list && M[e.id].list.length) || 0;
     return `<div class="chat-back" data-action="chat-close-bg"></div><aside class="chat-panel" role="dialog" aria-label="顧問・コーチどうしの連絡">
-    <header class="chat-head"><div><b>顧問・コーチどうしの連絡</b><span>${n}人 · 選手には見えません</span></div><button class="chat-x" data-action="chat-close" aria-label="閉じる">×</button></header>
+    <header class="chat-head"><div><b>顧問・コーチどうしの連絡</b><span>${n}人 · 選手には見えません</span></div><button class="chat-x" data-action="chat-close" aria-label="閉じる">× 閉じる</button></header>
     <div class="chat-msgs" data-part="chat">${msgs}</div>
     ${t.err ? `<div class="chat-err">${esc(t.err)}</div>` : ""}
     ${
@@ -837,7 +837,7 @@
     const u = unreadN();
     return `<span class="bell-wrap" data-part="bell"><button class="bell-btn" data-action="bell-open" aria-expanded="${esc(N.open)}" aria-label="お知らせ${esc(u ? `(未読 ${u}件)` : "")}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>${u ? `<span class="bell-badge">${u > 99 ? "99+" : u}</span>` : ""}</button>${
       N.open
-        ? `<span class="bell-pop" role="dialog" aria-label="お知らせ"><span class="bell-head"><b>お知らせ</b><button class="btn btn-ghost btn-sm" data-action="bell-close">閉じる</button></span>${
+        ? `<span class="bell-pop" role="dialog" aria-label="お知らせ"><span class="bell-head"><b>お知らせ</b><button class="btn btn-ghost btn-sm" data-action="bell-close">× 閉じる</button></span>${
             N.list.length
               ? `<span class="bell-list">${N.list
                   .map(
@@ -966,7 +966,7 @@
         App.render();
         const bg = document.createElement("div");
         bg.className = "modal-bg admin-note";
-        bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="運営からのお知らせ"><div class="card-head" style="margin:0"><div><p class="faint" style="margin:0">📣 運営からのお知らせ · ${esc(ago(n.at))}</p></div><button class="btn btn-ghost btn-sm" data-close>閉じる</button></div><div class="admin-body">${esc(n.body)}</div></div>`;
+        bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="運営からのお知らせ"><div class="card-head" style="margin:0"><div><p class="faint" style="margin:0">📣 運営からのお知らせ · ${esc(ago(n.at))}</p></div><button class="btn btn-ghost btn-sm" data-close>× 閉じる</button></div><div class="admin-body">${esc(n.body)}</div></div>`;
         bg.addEventListener("click", (ev) => {
           if (ev.target === bg || (ev.target.closest && ev.target.closest("[data-close]"))) bg.remove();
         });

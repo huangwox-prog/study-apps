@@ -53,7 +53,7 @@
             ? ["最後に、1回転目を作ります", "下の「同じ学校でペアを自動作成」を押すと、出る人が決まります。そのあと、いちばん下の「1回転目を作成」を押してください。", `<button class="btn btn-primary" data-action="guide-rounds">作るところへ</button>`]
             : ["最後に、1回転目を作ります", "「対戦(回転ごと)」を開いて、「1回転目を作る」を押してください。", `<button class="btn btn-primary" data-action="guide-rounds">対戦を開く</button>`];
     return `<section class="guide" aria-label="はじめての方への道しるべ"><ol class="gd-steps">${dot(1, "選手登録")}<li class="gd-line${step > 1 ? " is-done" : ""}" aria-hidden="true"></li>${dot(2, "ランク")}<li class="gd-line${step > 2 ? " is-done" : ""}" aria-hidden="true"></li>${dot(3, "回転")}</ol>
-    <div class="gd-msg"><b>${msg[0]}</b><span>${msg[1]}</span></div>${msg[2]}<button class="gd-x" data-action="guide-off" aria-label="道しるべを閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>`;
+    <div class="gd-msg"><b>${msg[0]}</b><span>${msg[1]}</span></div>${msg[2]}<button class="gd-x" data-action="guide-off" aria-label="道しるべを閉じる">× 閉じる</button></section>`;
   }
   App.A["guide-rank"] = () => {
     const e = ev();
@@ -78,6 +78,20 @@
     c.classList.remove("gd-flash");
     void c.offsetWidth;
     c.classList.add("gd-flash");
+  };
+  /* 下の「選手・対戦・成績」: タブを切り替えて、そのタブの始まり(上のタブの列)を画面の上に出す */
+  App.A["p-bnav"] = (b) => {
+    const same = ui.tab === b.dataset.tab;
+    ui.tab = b.dataset.tab;
+    ui.orders = {};
+    ui.sel = [];
+    ui.confirm = null;
+    render();
+    const row = document.querySelector(".page .tabs[role=tablist]:not(.tk-tabs)");
+    if (!row) return;
+    const nav = document.querySelector("nav.nav"),
+      top = row.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 8;
+    if (same || window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
   };
   App.A["guide-off"] = () => {
     App.lsSet("nico-guide-off", "1");
@@ -122,7 +136,13 @@
       b("settings", "設定を変える", 'data-action="side-settings"', !!ui.showSettings),
     ].join("");
     const side = `<nav class="tk-side pr-side" aria-label="練習試合のメニュー"><div class="tk-side-g">${items}</div><div class="tk-side-h">ほかの操作</div><div class="tk-side-g">${tools}</div></nav>`;
-    return `<div class="tk-shell pr-shell" data-cur="${esc(ui.tab)}">${side}<div class="tk-main">${inner}</div></div>`;
+    /* スマホ・iPad縦(左のメニューが出ない幅): 下に「選手・対戦・成績」を固定。上のタブはそのまま残す(しだ 12/28「他は本番へ」) */
+    const t = Core.totals(e),
+      cnt = { players: `${e.players.length}人`, rounds: `${e.practice.rounds.length}回転`, pstats: `${t.finished}/${t.total}試合` };
+    const bnav = `<nav class="p-bnav" aria-label="練習試合の切り替え">${tabs
+      .map(([k, n]) => `<button type="button" class="p-bnav-b${ui.tab === k ? " on" : ""}" data-action="p-bnav" data-tab="${esc(k)}" ${ui.tab === k ? 'aria-current="page"' : ""}>${k === "rounds" ? "対戦" : esc(n)}<small>${esc(cnt[k] || "")}</small></button>`)
+      .join("")}</nav>`;
+    return `<div class="tk-shell pr-shell" data-cur="${esc(ui.tab)}">${side}<div class="tk-main">${inner}</div></div>${bnav}`;
   }
   /* メニューの「会場を分ける」: 選手のタブの「会場を分ける」の欄を開いて、そこまで動く */
   App.A["side-venues"] = () => {
@@ -188,8 +208,8 @@
           ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>この練習試合から抜けます(主催の顧問・コーチの試合は消えません)。</b><button class="btn btn-del btn-sm" data-action="del-event">抜ける</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
           : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">この練習試合から抜ける</button>`
         : ui.confirm === "del-event"
-          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>削除します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">削除する</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
-          : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを削除</button>`
+          ? `<span class="confirm" style="background:var(--error-soft);color:var(--ink-text)"><b>消します。元に戻せません。</b><button class="btn btn-del btn-sm" data-action="del-event">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></span>`
+          : `<button class="btn btn-ghost btn-sm btn-danger" data-action="ask-del-event">${TRASH} このデータを消す</button>`
     }</div>`;
   }
 

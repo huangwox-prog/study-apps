@@ -22,11 +22,11 @@
   App.blocks = [];
   function exportHTML(e) {
     const blocks = exportBlocks(e);
-    return `<section class="card"><div class="card-head"><div><h2>Excelに貼り付け</h2><p class="faint">押すとコピーされます。Excel で貼りたいセルを選んで Ctrl+V。スコアは日付に化けません。</p></div><button class="btn btn-ghost btn-sm" data-action="toggle-export">閉じる</button></div>
+    return `<section class="card"><div class="card-head"><div><h2>Excelに貼り付け</h2><p class="faint">押すとコピーされます。Excel で貼りたいセルを選んで Ctrl+V。スコアは日付に化けません。</p></div><button class="btn btn-ghost btn-sm" data-action="toggle-export">× 閉じる</button></div>
     ${blocks.length ? `<p class="muted" style="margin:0 0 12px">${blocks.map((b) => esc(b.title)).join(" / ")}</p><button class="btn btn-excel" data-action="x-copy">Excelにコピー</button>` : `<p class="muted" style="margin:0">まだコピーできる表がありません。</p>`}</section>`;
   }
   function copyBoxHTML() {
-    return `<section class="card copybox"><div class="card-head"><div><h3>コピー用テキスト</h3><p class="faint">自動でコピーできなかったので、下を全部選んでコピーし、Excel に貼り付けてください。</p></div><button class="btn btn-ghost btn-sm" data-action="close-copy">閉じる</button></div><textarea class="input" id="copy-area" readonly>${esc(ui.copyText)}</textarea></section>`;
+    return `<section class="card copybox"><div class="card-head"><div><h3>コピー用テキスト</h3><p class="faint">自動でコピーできなかったので、下を全部選んでコピーし、Excel に貼り付けてください。</p></div><button class="btn btn-ghost btn-sm" data-action="close-copy">× 閉じる</button></div><textarea class="input" id="copy-area" readonly>${esc(ui.copyText)}</textarea></section>`;
   }
   function copyTables(blocks, what) {
     const e = ev(),

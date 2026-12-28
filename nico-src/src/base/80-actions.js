@@ -263,7 +263,7 @@
       const fo = Store.foreign(id);
       Store.remove(id);
       render();
-      toast(fo ? "抜けました" : "削除しました");
+      toast(fo ? "抜けました" : "消しました");
     },
     "pick-mode": (b) => {
       if (isGuest() && !guestMakeLeft()) {
@@ -295,7 +295,7 @@
       const fo = Store.foreign(id);
       Store.remove(id);
       render();
-      toast(fo ? "抜けました" : "削除しました");
+      toast(fo ? "抜けました" : "消しました");
     },
     cancel: () => {
       ui.confirm = null;
@@ -371,7 +371,7 @@
         Object.keys(e.results).some((k) => k.split("__").includes(id));
       if (
         used &&
-        !askOk(`${p.name} は試合に入っています。削除すると、その試合の組み合わせや結果も消えます。削除しますか？`)
+        !askOk(`${p.name} は試合に入っています。消すと、その試合の組み合わせや結果も消えます。消しますか？`)
       )
         return;
       e.players = e.players.filter((x) => x.id !== id);
