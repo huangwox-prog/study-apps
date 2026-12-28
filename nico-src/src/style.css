@@ -8265,6 +8265,3 @@ html body .tkp-row {
 .p-rtabs .day-tab.is-now:not(.on) { border-color: var(--accent); color: var(--accent); }
 .p-rtabs .day-tab.p-rnew:not(.on) { border-style: dashed; }
 .p-dbar .p-rtabs .day-tab { min-height: 40px; }
-/* 選手用の画面のコート番号: 16pxより小さいと、LINE などアプリの中のブラウザで押したとき画面が拡大されたままになる(しだ 12/28「1は本番へ」) */
-.sh-page .court-in,
-.sh-page .court-in.ct-long { font-size: 16px; }
