@@ -206,7 +206,7 @@
             const rows = (S.rows[k.id] || [])
               .map((r, i) => {
                 const inf = infoOf(k, i);
-                return `<div class="en-row"><span class="en-no">${i + 1}</span><div class="en-ps">${person(i, 0, r[0], "選手の名前", inf[0])}${kindOf(k) === "dbl" ? person(i, 1, r[1], "ペアの名前", inf[1]) : ""}</div><button class="btn btn-ghost en-del" data-e="del" data-k="${esc(k.id)}" data-i="${esc(i)}" aria-label="この行を消す">×</button></div>`;
+                return `<div class="en-row"><span class="en-no">${i + 1}</span><div class="en-ps">${person(i, 0, r[0], "選手の名前", inf[0])}${kindOf(k) === "dbl" ? person(i, 1, r[1], "ペアの名前", inf[1]) : ""}</div><button class="btn btn-ghost en-del" data-e="del" data-k="${esc(k.id)}" data-i="${esc(i)}" aria-label="この行を消す">消す</button></div>`;
               })
               .join("");
             const need = kindOf(k) === "team" ? `<span class="en-need">${esc(TEAM_LABEL[k.teamFmt] || "団体戦")}なので、${teamMin(k)}人以上入れてください。</span>` : "";

@@ -129,7 +129,7 @@
       const [ga, gb] = App.doneGames ? App.doneGames(x.e, g) : [o.ga || 0, o.gb || 0];
       return pts.length ? `<div class="bd-sc"><b>${ga}−${gb}</b><span>${esc(pts.join("  "))}</span></div>` : "";
     };
-    return `<div class="bd-in"><header class="bd-head"><b>${esc(t.name)}</b><span class="bd-clock">${hm(Date.now())}</span><button class="bd-x" data-action="board-close" aria-label="閉じる">閉じる ✕</button></header>
+    return `<div class="bd-in"><header class="bd-head"><b>${esc(t.name)}</b><span class="bd-clock">${hm(Date.now())}</span><button class="bd-x" data-action="board-close" aria-label="閉じる">× 閉じる</button></header>
       <div class="bd-courts">${
         live
           .map(
@@ -883,7 +883,7 @@
             `<li class="${x.seen ? "" : "is-new"}"><span class="inlog-t">${hm(x.at)}</span><span class="inlog-m"><span class="faint">${esc(x.cat)} · ${esc(x.no)} · ${esc(x.label)}</span><span>${esc(x.a)} 対 ${esc(x.b)}</span><b>${x.win ? `${esc(x.win)} の勝ち ` : "途中 "}${esc(x.res && x.res !== "" && !/^\d/.test(x.res) ? x.res : "")} ${esc(x.sc)}</b></span><button class="btn btn-ghost btn-sm" data-action="run-open" data-id="${esc(x.id)}" data-k="${esc(x.k)}">表で見る</button></li>`
         ).join("")
       : `<li class="faint">まだありません。ほかの端末や、一緒に開いている顧問・コーチが入れた点数がここに出ます。</li>`;
-    return `<div class="inlog"><div class="row" style="justify-content:space-between"><b>届いた点数</b><span class="row">${L.length ? `<button class="btn btn-ghost btn-sm" data-action="inlog-clear">全部消す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="inlog-close">閉じる</button></span></div><p class="faint" style="margin:0">審判(用紙のQR)や、ほかの先生・ほかの端末から入った点数です。この端末にだけ残ります。</p><ul>${rows}</ul></div>`;
+    return `<div class="inlog"><div class="row" style="justify-content:space-between"><b>届いた点数</b><span class="row">${L.length ? `<button class="btn btn-ghost btn-sm" data-action="inlog-clear">全部消す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="inlog-close">× 閉じる</button></span></div><p class="faint" style="margin:0">審判(用紙のQR)や、ほかの先生・ほかの端末から入った点数です。この端末にだけ残ります。</p><ul>${rows}</ul></div>`;
   };
   A["inlog-open"] = () => {
     ui.tkInlog = !ui.tkInlog;

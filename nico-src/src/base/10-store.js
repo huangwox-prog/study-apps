@@ -527,7 +527,7 @@
       try {
         await this.db.collection("events").doc(id).delete();
       } catch (e) {
-        toast("削除を保存できませんでした");
+        toast("消したことを保存できませんでした");
       }
     },
     /* サーバーから読んだ形を画面に入れる。こちらが新しければ、選手が入れた点数・コートだけ取り込む。入れたら true */

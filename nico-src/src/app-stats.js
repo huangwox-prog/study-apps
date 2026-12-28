@@ -384,7 +384,7 @@
           .join("<br>")}</td><td>${o.winner ? (o.winner === s ? `<span class="chip chip-ok">勝ち</span>` : `<span class="chip">負け</span>`) : ""}</td></tr>`;
       })
       .join("");
-    return `<div class="modal-bg" data-action="pplayer-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${rbp(p)}</h2><p class="faint">${esc(p.school)}<span class="rk"> · ランク ${p.level}</span></p></div><button class="btn btn-ghost btn-sm" data-action="pplayer-close">閉じる</button></div>
+    return `<div class="modal-bg" data-action="pplayer-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${rbp(p)}</h2><p class="faint">${esc(p.school)}<span class="rk"> · ランク ${p.level}</span></p></div><button class="btn btn-ghost btn-sm" data-action="pplayer-close">× 閉じる</button></div>
     <div class="row"><span class="chip">${st.games}試合${st.w + st.l !== st.games ? `(終わった ${st.w + st.l})` : ""}</span><span class="chip chip-ok">${st.w}勝</span><span class="chip">${st.l}敗</span><span class="chip chip-live">勝率 ${st.rate == null ? "—" : st.rate + "%"}</span></div>
     ${(() => {
       const k = kindStats(e)[id] || KS0;
@@ -434,7 +434,7 @@
       })
     );
     const rate = w + l ? Math.round((w / (w + l)) * 100) + "%" : "—";
-    return `<div class="modal-bg" data-action="ppair-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${ids.map((id) => rbp(pm[id])).join("・")}</h2><p class="faint">${esc([...new Set(ids.map((id) => pm[id].school).filter(Boolean))].join("・"))}</p></div><button class="btn btn-ghost btn-sm" data-action="ppair-close">閉じる</button></div>
+    return `<div class="modal-bg" data-action="ppair-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${ids.map((id) => rbp(pm[id])).join("・")}</h2><p class="faint">${esc([...new Set(ids.map((id) => pm[id].school).filter(Boolean))].join("・"))}</p></div><button class="btn btn-ghost btn-sm" data-action="ppair-close">× 閉じる</button></div>
     <div class="row"><span class="chip">${games}試合${w + l !== games ? `(終わった ${w + l})` : ""}</span><span class="chip chip-ok">${w}勝</span><span class="chip">${l}敗</span><span class="chip chip-live">勝率 ${rate}</span></div>
     <div class="table-wrap"><table><tbody>${rows.join("") || `<tr><td class="faint">このペアの試合はまだありません</td></tr>`}</tbody></table></div></div></div>`;
   }

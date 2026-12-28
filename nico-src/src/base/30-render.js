@@ -354,7 +354,7 @@
     const C = window.Cloud,
       b = ui.billInv;
     if (!b || !C || !C.user) return "";
-    const head = `<div class="card-head" style="margin:0"><div><h2>請求書で払う(学校の経費・部費)</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="bill-inv-close">閉じる</button></div>`;
+    const head = `<div class="card-head" style="margin:0"><div><h2>請求書で払う(学校の経費・部費)</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="bill-inv-close">× 閉じる</button></div>`;
     if (b.done) {
       const pdf = stripeUrl(b.done.pdf),
         page = stripeUrl(b.done.page);
@@ -381,7 +381,7 @@
     const C = window.Cloud,
       d = ui.billDocs;
     if (!d || !C || !C.user) return "";
-    const head = `<div class="card-head" style="margin:0"><div><h2>領収書・請求書</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="bill-docs-close">閉じる</button></div>`;
+    const head = `<div class="card-head" style="margin:0"><div><h2>領収書・請求書</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="bill-docs-close">× 閉じる</button></div>`;
     let body;
     if (d.loading) body = `<p class="faint" style="margin:0">読み込んでいます…</p>`;
     else if (d.err) body = `<p style="margin:0">読み込めませんでした。電波の状態を確かめて、もう一度開いてください。</p>`;
@@ -447,7 +447,7 @@
       ["idea", "要望(こうしてほしい)"],
       ["other", "その他"],
     ];
-    return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">閉じる</button></div>
+    return `<div class="modal-bg" data-action="report-bg"><form class="modal stack report-form" data-form="report"><div class="card-head" style="margin:0"><div><h2>不具合・要望・アイデアを送る</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="report-close">× 閉じる</button></div>
     ${intro}
     <div class="row report-kinds" role="radiogroup" aria-label="種類">${kinds
       .map(([v, t]) => `<label class="report-kind"><input type="radio" name="kind" value="${esc(v)}" ${r.kind === v ? "checked" : ""}> ${t}</label>`)
@@ -475,7 +475,7 @@
   function acctSetHTML() {
     const C = window.Cloud;
     if (!ui.acctSet || !C || !C.user) return "";
-    return `<div class="modal-bg" data-action="acct-set-bg"><form class="modal stack acct-set" data-form="acct-set"><div class="card-head" style="margin:0"><div><h2>アカウントの設定</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="acct-set-close">閉じる</button></div>
+    return `<div class="modal-bg" data-action="acct-set-bg"><form class="modal stack acct-set" data-form="acct-set"><div class="card-head" style="margin:0"><div><h2>アカウントの設定</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="acct-set-close">× 閉じる</button></div>
     <label class="field"><span>ニックネーム(必須・20文字まで)</span><input class="input" name="nick" id="set-nick" maxlength="20" required autocomplete="nickname" placeholder="例: 山田" value="${esc(C.nickname())}"></label>
     <label class="field"><span>チーム・学校名(なくてもOK・30文字まで)</span><input class="input" name="team" id="set-team" maxlength="30" autocomplete="organization" placeholder="例: 西高校 バドミントン部" value="${esc(C.team())}"></label>
     <p class="faint" style="margin:0;font-size:.85rem">一緒に練習試合や大会を開くほかの顧問・コーチに見えます。選手には見えません。</p>

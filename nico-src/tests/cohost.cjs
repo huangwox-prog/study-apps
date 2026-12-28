@@ -214,7 +214,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok((await P.textContent(".chat-msgs")).includes("追加できました"), "コーチ: 主催の返事が見える");
   await P.click('[data-action="chat-close"]');
   await P.click('[data-action="toggle-settings"]');
-  ok((await P.textContent(".hero-settings")).includes("この練習試合から抜ける") && !(await P.textContent(".hero-settings")).includes("このデータを削除"), "コーチ: 設定に『削除』は無く『抜ける』がある");
+  ok((await P.textContent(".hero-settings")).includes("この練習試合から抜ける") && !(await P.textContent(".hero-settings")).includes("このデータを消す"), "コーチ: 設定に『消す』は無く『抜ける』がある");
 
   // 主催がコーチを外す → コーチの画面から消える
   await login("t@example.com", "password1");

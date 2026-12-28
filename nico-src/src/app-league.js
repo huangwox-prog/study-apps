@@ -761,7 +761,7 @@
     const ready = n.a && n.a !== "?" && n.b && n.b !== "?",
       done = n.o && n.o.winner;
     const nm = (s) => ((x) => (x.id ? tapNm(e, x.id, esc(x.text)) : esc(x.text)))(sideName(e, n, s));
-    return `<div class="bmenu-bg" data-action="bmenu-close"></div><div class="bmenu" role="dialog" aria-label="第${esc(n.num)}試合"><div class="bmenu-h"><b>第${n.num}試合</b><span class="faint">${n.label}</span><button class="bmenu-x" data-action="bmenu-close" aria-label="閉じる">×</button></div><div class="bmenu-vs"><b>${nm(0)}</b><span>対</span><b>${nm(1)}</b></div>${
+    return `<div class="bmenu-bg" data-action="bmenu-close"></div><div class="bmenu" role="dialog" aria-label="第${esc(n.num)}試合"><div class="bmenu-h"><b>第${n.num}試合</b><span class="faint">${n.label}</span><button class="bmenu-x" data-action="bmenu-close" aria-label="閉じる">× 閉じる</button></div><div class="bmenu-vs"><b>${nm(0)}</b><span>対</span><b>${nm(1)}</b></div>${
       ready
         ? `<div class="bmenu-acts"><button class="btn ${done ? "btn-secondary" : "btn-primary"}" data-action="print-scoresheet" data-k="b:${esc(n.mid)}">この試合の審判用紙を出す</button><button class="btn btn-secondary" data-action="bmenu-score" data-mid="${esc(n.mid)}">${done ? "点数を見る・直す" : "点数を入れる"}</button></div>${done ? `<p class="faint" style="margin:0">この試合は終わっています。</p>` : ""}`
         : `<p class="faint" style="margin:0">まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます。</p>`
