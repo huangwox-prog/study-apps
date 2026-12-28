@@ -179,7 +179,7 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     const qi = D.getElementById("sh-q"); qi.value = p0; qi.dispatchEvent(new w.Event("input", { bubbles: true }));
     const shown = [...D.querySelectorAll(".pmatch")];
     ok(shown.length > 0 && shown.every((m) => m.textContent.replace(/\s+/g, "").includes(p0.replace(/\s+/g, ""))), `名前で探せる(${p0}: ${shown.length}試合)`);
-    ok(w.localStorage.getItem(`nico-me:s:u-1:${pe.id}`) === p0, "探した名前は主催と試合ごとに覚える(コードなし)");
+    ok(!Object.keys(w.localStorage).some((k) => k.startsWith("nico-me:")), "探した名前は端末に覚えない(12/28 待ち時間の目安を消した)");
     // 20秒ごとの読み直しも seen_get。主催が点数を入れたら映る
     {
       const r0 = w.__mockdb.events.find((r) => r.id === pe.id).data.practice.rounds.slice(-1)[0], m0 = r0.matches[0], keep = JSON.stringify(m0);
@@ -205,7 +205,7 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     w = open({ url: href, db, sess: PLAYER, ss: { "nico-seen": ss }, ls: { [`nico-me:s:u-1:${pe.id}`]: p0 } }); // 端末の控え(localStorage)は読み込み直しでも残る
     ok(await until(() => w.document.querySelector(".pmatch") && w.document.querySelector(".sh-ro")), "読み込み直しても見るだけの画面に戻る");
     ok(!w.document.querySelector(".sh-court") && !w.document.querySelector('[data-sh="edit"]'), "読み込み直しても点数・コートは入れられない");
-    ok(w.document.getElementById("sh-q").value === p0, "探した名前も戻る");
+    ok(w.document.getElementById("sh-q").value === "", "前に覚えた名前が端末に残っていても、名前の欄には入れない");
     // はじめの画面へ → 控えを消す
     click(w, w.document.querySelector('.nav [data-sh="home"]'));
     ok(!w.sessionStorage.getItem("nico-seen"), "「はじめの画面へ」で控えを消す");
