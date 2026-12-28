@@ -8296,7 +8296,7 @@ html body .tkp-row {
 }
 /* スマホ: 上のバーのアイコンだけのボタンの下に、何のボタンか字で出す(しだ 12/28) */
 @media (max-width: 640px) {
-  .nav:not(.sh-nav) .nav-right { column-gap: 10px; }
+  .nav:not(.sh-nav) .nav-right { column-gap: 18px; }
   .nav:not(.sh-nav) .nav-right .report-btn[data-cap],
   .nav:not(.sh-nav) .nav-right .theme-btn[data-cap],
   .nav:not(.sh-nav) .nav-right .bell-btn[data-cap],
