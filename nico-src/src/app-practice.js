@@ -205,7 +205,9 @@
           })
           .join("")}<span class="day-adds">${addVn}</span></div>`
       : "";
-    return `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}<span class="day-adds">${addDay}${cvs.length ? "" : addVn}</span></div>${ask}${vnRow}${venueBarHTML(e, cur)}`;
+    const tabs = `<div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}<span class="day-adds">${addDay}${cvs.length ? "" : addVn}</span></div>${vnRow}`;
+    /* 日が2つ以上か会場を分けた日は、日・会場のタブを上に残すバーに(選手用の画面の切り替えバーと同じ。しだ 12/28) */
+    return `${shown > 1 || cvs.length ? `<div class="p-dbar">${tabs}</div>` : tabs}${ask}${venueBarHTML(e, cur)}`;
   }
   /* 会場を分けた日: いま見ている会場の名前を、対戦のタブでも変えられる。行き先は選手のタブの欄で */
   function venueBarHTML(e, day) {
@@ -1563,6 +1565,14 @@
       ui.pOpen = null;
       ui.confirm = null;
       render();
+      const bar = $(".p-dbar");
+      if (bar) {
+        // 上に残るバーのとき: 選んだ日・会場の始まりを、バーのすぐ下に出す(選手用の画面と同じ)
+        const nx = bar.nextElementSibling,
+          d = nx ? nx.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 10 : 0;
+        if (d < 0) window.scrollBy(0, d);
+        return;
+      }
       const n = $(".day-tabs");
       if (n && n.getBoundingClientRect().top < 70) n.scrollIntoView({ block: "start", behavior: "instant" });
     },

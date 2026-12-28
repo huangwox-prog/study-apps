@@ -87,6 +87,15 @@
   };
   // 生徒用ページ(試合コードで参加)を出している間は描かない(ログイン中だと、お知らせの読み込みのあとで元の画面に戻ってしまっていた)
   const shareOn = () => !!(window.Share && window.Share.isOn && window.Share.isOn());
+  /* 上の帯(ナビ)の高さを --nav-h に。練習試合の日・会場のバー(.p-dbar)を、その真下に貼りつけるため(しだ 12/28) */
+  function navH() {
+    const n = document.querySelector("#app .nav");
+    const h = n && getComputedStyle(n).position === "sticky" ? n.offsetHeight : 0;
+    document.documentElement.style.setProperty("--nav-h", h + "px");
+  }
+  addEventListener("resize", () => {
+    if (!shareOn()) navH();
+  });
   function render() {
     if (shareOn()) return;
     const app = root();
@@ -154,6 +163,7 @@
     scrollTo(0, keepY);
     markMine();
     fitNames();
+    navH();
     const cm = document.querySelector(".chat-msgs");
     if (cm) cm.scrollTop = cm.scrollHeight;
     syncHistory();
