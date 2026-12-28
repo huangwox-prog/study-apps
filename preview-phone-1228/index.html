@@ -8381,6 +8381,7 @@ html body .tkp-row {
 /* 練習試合の対戦: 上のバーの回転へ飛ぶボタン(選手用の画面の回転のバーと同じ見た目。しだ 12/28「3OK」) */
 .p-rtabs .day-tab.is-now:not(.on) { border-color: var(--accent); color: var(--accent); }
 .p-rtabs .day-tab.p-rnew:not(.on) { border-style: dashed; }
+.p-dbar .p-rtabs .day-tab { min-height: 40px; }
 /* 選手用の画面のコート番号: 16pxより小さいと、LINE などアプリの中のブラウザで押したとき画面が拡大されたままになる(しだ 12/28「1は本番へ」) */
 .sh-page .court-in,
 .sh-page .court-in.ct-long { font-size: 16px; }
@@ -21284,7 +21285,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const n = b.dataset.r ? document.getElementById(`round-${b.dataset.r}`) : document.getElementById("first-round");
       if (!n) return;
       const bar = $(".p-dbar");
-      const top = n.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().bottom + 8 : 80);
+      // バーが上に貼りついたときの下のはし(まだ貼りついていないときも、貼りついたあとの位置で数える)
+      const stuck = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 70;
+      const top = n.getBoundingClientRect().top + window.scrollY - stuck - 8;
       window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
       App.pRtabsMark && App.pRtabsMark();
     },
