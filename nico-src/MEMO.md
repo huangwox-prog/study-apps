@@ -690,3 +690,4 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - ページのパスワードはしだが最初に画面で決める(`admin_set_password`)。DB には bcrypt のハッシュだけ(`admin_secret`)。15分に5回まちがえると15分待ち(`admin_tries`)。パスワードは画面に保存しない。
 - 使った日: ログインして顧問・コーチの画面を開いた日を `touch_active()` で1日1行(`active_days`、人と日だけ。cloud.js の finish)。選手用コード・審判などは記録しない。12/29 より前は events の時刻・refresh_tokens・event_coaches から数える。
 - SQL: `sql/usage-admin.sql`、戻すとき `sql/usage-admin-rollback.sql`。
+- 12/29 追加: 管理画面に分析(上に「7日・30日・全部」、タブ8つ: 登録者数/開いた回数/使っている先生/端末と開き方/どこから来たか/大会の動き/名簿/お金)。数は admin_usage が reg・visits・act・weeks・events・paid も返す(`sql/usage-admin-stats.sql`、戻すとき `usage-admin-stats-rollback.sql`)。グラフは外の部品なしの SVG。動きを減らす設定では動かさない。DB の関数に条件のない DELETE/UPDATE を書かない(画面からの呼び出しは safeupdate で止まる)。
