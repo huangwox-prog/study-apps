@@ -684,3 +684,9 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 言葉: 消すボタンは「消す」(アカウントだけ「削除」のまま)。アイコンだけの消すボタン(名簿のゴミ箱・日の×・マイ選手の項目の×・Web申込の行の×)を字に。日を消すのは、選んでいる日の「○日目を消す」(日のバーの右はし)。共同開催の人の×は「外す」。閉じるボタンは全部「× 閉じる」。「選手用コード」「顧問・コーチ用コード」の呼び方は変えない(しだ)。
 - 点検で分かったこと: 指で触る端末では style.css の `@media (pointer: coarse)` で入力欄が全部16px以上(パソコンの Chrome で見ると小さく見える)。点検の一覧は /mnt/project-files/.task-notes/cmsg_01NCiPzpsC1XaRNnP6bYWbaC235cLK1A1UZkenLebLHY1Q/working-notes.md。
 - 2026-12-28 続き(しだ「1いらない それ以外はだしていいよ」): 選手用の画面の「対戦・点数/結果の表/勝率」を上に残るバー(.sh-bar)の中に。点数を開くと、その試合の番号と名前をバーのすぐ下に出す(share.js `showUnderBar`)。見かたを変えたとき下のほうにいたら中身の始まりへ。横にはみ出すところ(大会の種目のタブ・トーナメント表・日や回転のバー)は、続きがある側をうすく(.xs-l/.xs-r、90-boot.js)、トーナメント表の上に「横にずらすと続きが見えます →」。スマホの上のバーのアイコンに字を出す案は入れない(しだ)。
+
+## 2026-12-29 しだ専用の使われ方の画面(/admin/)
+- nico-system.com/admin/(元は `nico-src/admin/index.html`、`build.mjs --root` が写す。noindex)。数字は DB の `admin_usage(p_pw)` がしだのアカウント3つにだけ返す。ほかの人は 42501。
+- ページのパスワードはしだが最初に画面で決める(`admin_set_password`)。DB には bcrypt のハッシュだけ(`admin_secret`)。15分に5回まちがえると15分待ち(`admin_tries`)。パスワードは画面に保存しない。
+- 使った日: ログインして顧問・コーチの画面を開いた日を `touch_active()` で1日1行(`active_days`、人と日だけ。cloud.js の finish)。選手用コード・審判などは記録しない。12/29 より前は events の時刻・refresh_tokens・event_coaches から数える。
+- SQL: `sql/usage-admin.sql`、戻すとき `sql/usage-admin-rollback.sql`。
