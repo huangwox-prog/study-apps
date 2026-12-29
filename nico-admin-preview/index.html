@@ -176,7 +176,7 @@ tr:last-child td{border-bottom:0}
     if (RM) { el.textContent = fmt(to); return; }
     var t0 = performance.now(), dur = 900;
     (function step(now) {
-      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      var k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
       el.textContent = fmt(to * e);
       if (k < 1) requestAnimationFrame(step);
     })(t0);
