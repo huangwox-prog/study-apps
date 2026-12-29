@@ -13327,7 +13327,7 @@ if (typeof module !== "undefined") module.exports = Core;
         ? `<div class="note warn sh-ob" role="status" style="white-space:normal">${obWait ? esc(`電波がないので、${obWait}試合の点数をこの端末にためています。つながると自動で送ります。`) : ""}${obClash ? esc(`${obWait ? " " : ""}${obClash}試合は、ほかの人が先に記録していました。「確かめる」の試合を押して、どちらにするか選んでください。`) : ""}</div>`
         : "";
     if (S.data.kind === "taikai") {
-      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}<main class="page sh-page sh-tk">${taikaiHTML(S.data)}</main><footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}<div class="sh-page sh-tk" style="display:contents">${taikaiHTML(S.data)}</div><footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
       bind(root);
       bindTaikai(root);
       return;
