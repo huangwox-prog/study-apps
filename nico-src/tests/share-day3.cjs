@@ -41,6 +41,11 @@ setTimeout(async () => {
     d = data(); d.rounds[2].matches[0].g = [[3, 2]]; w.Share.open("12345678"); await sleep(400);
     ok((q(".sh-tabs .day-tab.on") || {}).dataset?.d === "3", "3日目の点数が入ったあとは3日目");
     ok(!!q(".now-box"), "いま試合中の欄が出る");
+    ok(!!q(".now-box.is-closed") && !q(".now-box li") && /1試合/.test(q(".now-box .now-n").textContent), "いま試合中は はじめ たたんである(「1試合」と数だけ。12/29 案1)");
+    q(".now-box [data-sh=nowtg]").click(); await sleep(100);
+    ok(!q(".now-box.is-closed") && w.document.querySelectorAll(".now-box li").length === 1 && /閉じる/.test(q(".now-tg").textContent), "押すと開いて試合が出る");
+    q(".now-box [data-sh=nowtg]").click(); await sleep(100);
+    ok(!!q(".now-box.is-closed"), "もう一度押すと たたむ");
     // 2日目の途中で、先生が3日目を先に作っておいたとき(日付は今日が2日目)は2日目のまま
     d = data({ date: iso(new Date(Date.now() - 86400000)) }); d.rounds[1].matches[0].g = [[3, 2]]; w.Share.open("12345678"); await sleep(400);
     ok((q(".sh-tabs .day-tab.on") || {}).dataset?.d === "2", "日付どおりなら今日=2日目のまま");

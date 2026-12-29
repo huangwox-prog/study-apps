@@ -498,13 +498,21 @@
   }
   /* いま試合中のコート: 「コート」の字を上に。まだ決まっていなければ「未定」(初心者の点検 12/29: 「−」だけでは何の印かわからない) */
   const nowCt = (ct) => `<small class="now-ctl">コート</small>${ct ? esc(ct) : `<span class="now-tbd">未定</span>`}`;
+  /* いま試合中の欄の見出し: 選手の画面でははじめ たたんで「いま試合中 8試合 開く」の1行だけ。押すと開く(初心者の点検 12/29、しだが案1を選んだ)。
+     顧問・コーチの画面は今までどおり開いたまま */
+  const nowOpen = () => !!(S.coach || S.nowOpen);
+  const nowHead = (n) =>
+    S.coach
+      ? `<h3>いま試合中</h3>`
+      : `<h3 class="now-h"><button type="button" class="now-tg-row" data-sh="nowtg" aria-expanded="${S.nowOpen ? "true" : "false"}"><span>いま試合中</span><span class="now-n">${n}試合</span><span class="now-tg">${S.nowOpen ? "閉じる ▲" : "開く ▼"}</span></button></h3>`;
   /* いま試合中の試合(コートの名前順) */
   const byCourt = (a, b) => String(a.court || "~").localeCompare(String(b.court || "~"), "ja", { numeric: true });
   function tkLiveHTML(ms) {
     const lv = ms.filter((m) => m.live).sort(byCourt);
     if (!lv.length) return "";
     const nm = (x) => (x ? `<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : "?");
-    return `<div class="now-box"><h3>いま試合中</h3><ul>${lv
+    if (!nowOpen()) return `<div class="now-box is-closed">${nowHead(lv.length)}</div>`;
+    return `<div class="now-box">${nowHead(lv.length)}<ul>${lv
       .map((m) => `<li><b class="now-ct${esc(Core.ctCls(m.court))}">${nowCt(m.court)}</b><span><span class="now-cat">${esc(m.cat)} · ${esc(tkNo(m.num))}</span><span class="now-vs">${nm(m.A)}<i>vs</i>${nm(m.B)}</span></span></li>`)
       .join("")}</ul></div>`;
   }
@@ -801,7 +809,8 @@
     const liveBox = () => {
       const lv = eta ? eta.live.slice().sort((a, b) => String(a.m.ct || "~").localeCompare(String(b.m.ct || "~"), "ja", { numeric: true })) : [];
       if (!lv.length) return "";
-      return `<section class="card now-box"><h3>いま試合中</h3><ul>${lv
+      if (!nowOpen()) return `<section class="card now-box is-closed">${nowHead(lv.length)}</section>`;
+      return `<section class="card now-box">${nowHead(lv.length)}<ul>${lv
         .map((x) => {
           return `<li><b class="now-ct${esc(Core.ctCls(x.m.ct))}">${nowCt(x.m.ct)}</b><span><span class="now-cat">${hasVn || tabsOn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${nowSide(x.m.a)}<i>vs</i>${nowSide(x.m.b)}</span></span></li>`;
         })
@@ -1463,6 +1472,11 @@
     return confirm(`記録していない点数があります。${verb}と、入れかけの点数は消えます。${stem}ますか？`);
   }
   async function act(k, b) {
+    if (k === "nowtg") {
+      S.nowOpen = !S.nowOpen;
+      draw();
+      return;
+    }
     /* 見るだけ: 点数・コート・試合開始は何もしない。「コードを入れ直す」は出さないが、来たら はじめの画面へ */
     if (S.seen && /^(edit|save|yes|force|no|cancel|live)$/.test(k)) return;
     if (S.seen && k === "leave") k = "home";
@@ -1794,7 +1808,7 @@
       S.view = "list";
       S.pick = null;
       S.seen = { owner, event };
-      Object.assign(S, { data: null, code: "", err: "", busy: false, q: "", tkQ: "", tkCat: null, tkF: "all", sk: "", sview: "list", sday: 0, svn: "", spick: false, sround: "", edit: null, ask: false, drafts: {}, conflict: null, sendErr: "", flash: null, meFor: null, loadedKey: "" });
+      Object.assign(S, { data: null, code: "", err: "", busy: false, q: "", tkQ: "", tkCat: null, tkF: "all", nowOpen: false, sk: "", sview: "list", sday: 0, svn: "", spick: false, sround: "", edit: null, ask: false, drafts: {}, conflict: null, sendErr: "", flash: null, meFor: null, loadedKey: "" });
       if (!document.getElementById("sh-css")) {
         const st = document.createElement("style");
         st.id = "sh-css";
