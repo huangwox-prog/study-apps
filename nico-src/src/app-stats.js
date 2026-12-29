@@ -353,15 +353,18 @@
   /* 顧問・コーチ(ほかの学校)の画面で出す成績: 選手とペアの勝率の一覧 */
   App.sheetHTML = sheetHTML;
   /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
-  App.studentWinHTML = (e) => {
+  /* 選手の画面のデータには休みの人(rest)が届かないので、空でおぎなってから数える */
+  const stuEv = (e) => ({ ...e, practice: { ...e.practice, rounds: e.practice.rounds.map((r) => ({ ...r, rest: r.rest || [] })) } });
+  /* 選手の画面に「勝率グラフ」のタブを出すか(日が2つ以上のときだけ) */
+  App.studentHasGraph = (e) => Core.pStats(stuEv(e)).days.length > 1;
+  /* part が "graph" のときは、日ごとの勝率(折れ線グラフ)だけ。勝率の隣のタブで出す(下までスクロールしないで済むように。しだ 12/29) */
+  App.studentWinHTML = (e, part) => {
     const strip = (h) => h.replace(/<button class="th-sort"[^>]*>([\s\S]*?)<\/button>/g, "$1").replace(/<button class="plink[^"]*"[^>]*>([\s\S]*?)<\/button>/g, "$1");
-    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${singlesTableHTML(e, { print: true, list: true })}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${pairsTableHTML(e, { print: true, list: true })}</section>${(() => {
-      // 選手の画面のデータには休みの人(rest)が届かないので、空でおぎなってから数える
-      const e2 = { ...e, practice: { ...e.practice, rounds: e.practice.rounds.map((r) => ({ ...r, rest: r.rest || [] })) } };
-      return Core.pStats(e2).days.length > 1
-        ? `<section class="card stack"><h2 style="margin:0">日ごとの勝率</h2><p class="faint" style="margin:0">シングルスとダブルスを合わせた、その日の勝率です。右上の数は、最初の日から最後の日で何ポイント変わったかです。</p>${strip(trendHTML(e2, { all: true }))}</section>`
-        : "";
-    })()}`;
+    if (part === "graph")
+      return App.studentHasGraph(e)
+        ? `<section class="card stack"><h2 style="margin:0">日ごとの勝率</h2><p class="faint" style="margin:0">シングルスとダブルスを合わせた、その日の勝率です。右上の数は、最初の日から最後の日で何ポイント変わったかです。</p>${strip(trendHTML(stuEv(e), { all: true }))}</section>`
+        : `<section class="card"><p class="faint" style="margin:0">2日目の試合が始まると、日ごとの勝率がグラフで出ます。</p></section>`;
+    return `<section class="card stack"><h2 style="margin:0">シングルスの勝率</h2>${singlesTableHTML(e, { print: true, list: true })}</section><section class="card stack"><h2 style="margin:0">ダブルスの勝率</h2>${pairsTableHTML(e, { print: true, list: true })}</section>`;
   };
   App.coachStatsHTML = (e) =>
     `${sortBar(e, false)}${playersTableHTML(e)}<h3 style="margin:8px 0 0">ダブルスのペア</h3>${pairsTableHTML(e)}`;

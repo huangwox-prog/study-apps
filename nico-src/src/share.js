@@ -846,7 +846,7 @@
       const after = tabRis.filter((ri) => ri > act);
       return rs[act].matches.every((m) => Core.pOutcome(e, m).winner) && after.length ? after[0] : act;
     })();
-    const rOn = tabRis.length >= 2 && !(S.sview === "sheet" || S.sview === "win") || (S.coach && tabRis.length >= 2);
+    const rOn = tabRis.length >= 2 && !(S.sview === "sheet" || S.sview === "win" || S.sview === "graph") || (S.coach && tabRis.length >= 2);
     const rSel = !rOn || q ? "all" : S.sround === "all" ? "all" : tabRis.some((ri) => rs[ri].id === S.sround) ? S.sround : curRi != null ? rs[curRi].id : "all";
     const inRound = (r) => rSel === "all" || r.id === rSel;
     const rTabs = rOn
@@ -863,9 +863,12 @@
       : "";
     /* 切り替えのバー(しだ 12/27): 日・会場と回転のタブを、画面のいちばん上(ナビのすぐ下)に。スクロールしても残る */
     /* 見かた(対戦・点数/結果の表/勝率)は、上に残るバーの中に(下のほうからでも切り替えられるように。しだ 12/28) */
-    const views = S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button></div>`;
+    /* 勝率グラフのタブは、日が2つ以上のときだけ(しだ 12/29) */
+    const hasGraph = !S.coach && window.App && App.studentHasGraph && App.studentHasGraph(e);
+    if (S.sview === "graph" && !hasGraph) S.sview = "win";
+    const views = S.coach ? "" : `<div class="seg sh-views" role="group" aria-label="見かた"><button class="${S.sview !== "sheet" && S.sview !== "win" && S.sview !== "graph" ? "on" : ""}" data-sh="sview" data-v="list">対戦・点数</button><button class="${S.sview === "sheet" ? "on" : ""}" data-sh="sview" data-v="sheet">結果の表</button><button class="${S.sview === "win" ? "on" : ""}" data-sh="sview" data-v="win">勝率</button>${hasGraph ? `<button class="${S.sview === "graph" ? "on" : ""}" data-sh="sview" data-v="graph">勝率グラフ</button>` : ""}</div>`;
     const barHTML = (() => {
-      const dt = sh && !(S.sview === "win" && !S.coach) ? sTabsHTML(e, sh) : "";
+      const dt = sh && !((S.sview === "win" || S.sview === "graph") && !S.coach) ? sTabsHTML(e, sh) : "";
       return dt || rTabs || views ? `<div class="sh-bar">${views}${dt}${rTabs}</div>` : "";
     })();
     const rounds0 = rs
@@ -910,11 +913,11 @@
           ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
-      <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。勝率と勝ち数が同じ人は同じ順位です。「—」はその日に試合がなかったしるしです。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
+      <p class="faint" style="margin:0">${S.sview === "graph" && !S.coach ? "選手ごとの、日ごとの勝率のグラフです。" : S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。勝率と勝ち数が同じ人は同じ順位です。「—」はその日に試合がなかったしるしです。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
-        S.sview === "win" && !S.coach
+        (S.sview === "win" || S.sview === "graph") && !S.coach
           ? window.App && App.studentWinHTML
-            ? App.studentWinHTML(e)
+            ? App.studentWinHTML(e, S.sview === "graph" ? "graph" : "")
             : ""
           : S.sview === "sheet" && !S.coach
           ? rs.length
@@ -1332,8 +1335,8 @@
       });
     root.querySelectorAll("[data-pq]").forEach((b) =>
       b.addEventListener("click", () => {
-        S.q = S.q === b.dataset.pq && S.sview !== "win" ? "" : b.dataset.pq;
-        if (S.sview === "win") S.sview = "list";
+        S.q = S.q === b.dataset.pq && S.sview !== "win" && S.sview !== "graph" ? "" : b.dataset.pq;
+        if (S.sview === "win" || S.sview === "graph") S.sview = "list";
         drawNow();
         const box = document.querySelector(".sh-search");
         if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1501,7 +1504,7 @@
     }
     if (k === "sview") {
       if (!okToDrop("見かたを切り替える", "見かたを切り替え")) return;
-      S.sview = b.dataset.v === "sheet" || b.dataset.v === "win" ? b.dataset.v : "list";
+      S.sview = b.dataset.v === "sheet" || b.dataset.v === "win" || b.dataset.v === "graph" ? b.dataset.v : "list";
       S.edit = null;
       draw();
       /* 上のバーで切り替えたとき: 下のほうにいたら、切り替えた中身の始まりへ(しだ 12/28) */

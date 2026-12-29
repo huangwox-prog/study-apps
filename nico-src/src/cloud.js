@@ -91,7 +91,7 @@
 .auth-links{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}
 .auth-msg{font-size:.86rem;padding:8px 12px;border-radius:18px;background:var(--surface-soft);color:var(--text-secondary)}
 .auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}
-.auth-guest{display:flex;flex-direction:column;gap:6px;text-align:center}.auth-guest .btn{min-height:48px;font-size:1rem;white-space:normal;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}.auth-guest .btn:hover{background:var(--accent);color:var(--accent-text)}.auth-card .input{border-width:1.5px;border-color:var(--text-tertiary);border-color:color-mix(in srgb,var(--text-tertiary) 55%,transparent)}.auth-card .input:hover{border-color:var(--text-tertiary)}.auth-card .input:focus{border-color:var(--accent)}.auth-guest-note{font-size:.84rem;line-height:1.6;color:var(--text-secondary)}.auth-or{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:.8rem;color:var(--text-tertiary)}.auth-or::before,.auth-or::after{content:"";flex:1;border-top:1px solid var(--hairline)}
+.auth-guest{display:flex;flex-direction:column;gap:6px;text-align:center}.auth-guest .btn{min-height:48px;font-size:1rem;white-space:normal;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}.auth-guest .btn:hover{background:var(--accent);color:var(--accent-text)}.auth-card .input{border-width:1.5px;border-color:var(--text-tertiary);border-color:color-mix(in srgb,var(--text-tertiary) 55%,transparent)}.auth-card .input:hover{border-color:var(--text-tertiary)}.auth-card .input:focus{border-color:var(--accent)}.auth-guest-note{font-size:.84rem;line-height:1.6;color:var(--text-secondary)}.auth-pjoin{display:flex;flex-direction:column;gap:8px;text-align:center;margin-top:6px;padding:12px 14px;border:1px solid var(--success);border-radius:18px;background:var(--success-soft)}.auth-pjoin>b{font-size:1rem;color:var(--success)}.auth-pjoin-row{display:flex;gap:8px}.auth-pjoin-row .input{flex:1;min-width:0;min-height:46px;text-align:center;font-size:1.25rem;letter-spacing:.18em;font-variant-numeric:tabular-nums;border-color:color-mix(in srgb,var(--success) 45%,transparent)}.auth-pjoin-row .input:focus{border-color:var(--success)}.auth-pjoin-row .btn{min-height:46px;padding:0 20px;background:var(--success);color:#fff;border:1px solid var(--success)}.auth-pjoin-row .btn:hover{filter:brightness(1.08)}.auth-pjoin .auth-msg{margin:0;text-align:left}.auth-cap-wait{opacity:.55;cursor:wait}.auth-or{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:.8rem;color:var(--text-tertiary)}.auth-or::before,.auth-or::after{content:"";flex:1;border-top:1px solid var(--hairline)}
 .auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}
 .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 0;font-size:.78rem}.auth-legal a{color:var(--text-tertiary)}
 .account-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
@@ -627,7 +627,12 @@
   const LEGAL = (location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/") /* 紹介ページ・規約: 前のアドレスで開いた人(学校のフィルター)は前の場所、ほかは nico-system.com/about/(12/26) */;
   const legalLinks = `<p class="auth-legal"><a href="${esc(LEGAL)}terms.html" target="_blank" rel="noopener">利用規約</a><a href="${esc(LEGAL)}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="${esc(LEGAL)}tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>`;
   /* ログインせずに使う入口は、ログイン画面のいちばん上に大きく出す(はじめての先生が、登録の手間で離れないように) */
-  const GUEST_TOP = `<div class="auth-guest"><button type="button" class="btn" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div><div class="auth-or">または ログイン</div>`;
+  /* 選手用コードの入口も、ログインせずに使うのすぐ下に同じ大きさで(8桁を入れて「入る」で、そのまま選手用画面へ。しだ 12/29) */
+  const PJOIN = () =>
+    window.Share
+      ? `<div class="auth-pjoin"><b>選手用コードで参加</b><div class="auth-pjoin-row"><input class="input" name="pcode" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]*" placeholder="8桁の数字" aria-label="選手用コード(8桁)"><button type="button" class="btn" data-auth-pgo>入る</button></div>${UI.pjErr ? `<div class="auth-msg err" role="alert">${esc(UI.pjErr)}</div>` : ""}<span class="auth-guest-note">顧問・コーチから聞いた8桁の数字を入れてください。</span></div>`
+      : "";
+  const GUEST_TOP = () => `<div class="auth-guest"><button type="button" class="btn" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div>${PJOIN()}<div class="auth-or">または ログイン</div>`;
   const COACH_MSG =
     "顧問・コーチ用コードで参加するには、ログインしてください。はじめての方は「新規登録」から。ログインすると、コードを入れる画面が出ます。";
   const UI = {
@@ -642,6 +647,7 @@
       this.msg = msg;
       this.msgKind = kind;
       this.busy = false;
+      this.pjErr = "";
       this.draw();
     },
     draw() {
@@ -658,7 +664,7 @@
       const capBox = TURNSTILE_SITE_KEY ? `<div class="auth-cap" id="auth-cap"></div>` : "";
       this.captcha = "";
       if (this.mode === "login")
-        body = `${ALLOW_GUEST ? GUEST_TOP : "<h2>ログイン</h2>"}${msg}${email}${pass("current-password")}${capBox}<button class="btn ${ALLOW_GUEST ? "btn-secondary" : "btn-primary"}" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>選手用コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>`;
+        body = `${ALLOW_GUEST ? GUEST_TOP() : "<h2>ログイン</h2>"}${msg}${email}${pass("current-password")}${capBox}<button class="btn ${ALLOW_GUEST ? "btn-secondary" : "btn-primary"}" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>選手用コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>`;
       else if (this.mode === "signup")
         body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p>${capBox}<button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
@@ -689,9 +695,41 @@
         });
       const j = f.querySelector("[data-auth-join]");
       if (j) j.addEventListener("click", () => window.Share.open(""));
+      const pc = f.elements.pcode,
+        pg = f.querySelector("[data-auth-pgo]");
+      if (pc && pg) {
+        const goP = () => {
+          const v = pc.value.normalize("NFKC").replace(/\D/g, "");
+          if (v.length !== 8) {
+            this.pjErr = "8桁の数字を入れてください。";
+            const em = f.elements.email;
+            if (em) this.email = em.value.trim();
+            this.draw();
+            const p2 = document.querySelector("#auth-form [name=pcode]");
+            if (p2) ((p2.value = v), p2.focus());
+            return;
+          }
+          this.pjErr = "";
+          window.Share.open(v);
+        };
+        pc.addEventListener("input", () => (pc.value = pc.value.normalize("NFKC").replace(/\D/g, "").slice(0, 8)));
+        pc.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") (ev.preventDefault(), goP());
+        });
+        pg.addEventListener("click", goP);
+      }
       const g = f.querySelector("[data-auth-guest]");
       if (g) g.addEventListener("click", () => this.guest && this.guest());
-      if (capBox) this.mountCaptcha();
+      this.capFail = false;
+      clearTimeout(this.capT);
+      if (capBox) {
+        this.mountCaptcha();
+        /* 20秒たっても確認が終わらない(読み込めないなど)ときは、押せないまま固まらないように押せるようにもどす */
+        this.capT = setTimeout(() => {
+          if (!this.captcha) ((this.capFail = true), this.capBtn());
+        }, 20000);
+      }
+      this.capBtn();
       const first = f.querySelector("input");
       /* ログインせずに使う入口があるときは、メール欄に自動で入らない(スマホで下に動いて、上の入口が見えなくなるため) */
       if (this.mode === "login" && ALLOW_GUEST && !this.msg) {
@@ -714,9 +752,9 @@
         this.capId = window.turnstile.render(box, {
           sitekey: TURNSTILE_SITE_KEY,
           language: "ja",
-          callback: (t) => (this.captcha = t),
-          "expired-callback": () => (this.captcha = ""),
-          "error-callback": () => (this.captcha = ""),
+          callback: (t) => ((this.captcha = t), (this.capFail = false), this.capBtn()),
+          "expired-callback": () => ((this.captcha = ""), this.capBtn()),
+          "error-callback": () => ((this.captcha = ""), (this.capFail = true), this.capBtn()),
         });
       };
       if (window.turnstile) return go();
@@ -726,8 +764,20 @@
         sc.id = "ts-script";
         sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsReady";
         sc.async = true;
+        sc.onerror = () => ((this.capFail = true), this.capBtn());
         document.head.appendChild(sc);
       }
+    },
+    /* ロボットでないかの確認が終わるまで、送るボタン(ログイン・登録する・リンクを送る)を押せなくする(しだ 12/29)。
+       確認がうまくいかなかったときは押せるようにもどし、押したら案内を出す */
+    capBtn() {
+      const b = document.querySelector("#auth-form button[type=submit]");
+      if (!b || !TURNSTILE_SITE_KEY || !["login", "signup", "reset"].includes(this.mode)) return;
+      if (!b.dataset.label) b.dataset.label = b.textContent;
+      const wait = !this.captcha && !this.capFail;
+      b.disabled = !!this.busy || wait;
+      b.textContent = wait ? "ロボットでないかを確認中…" : b.dataset.label;
+      b.classList.toggle("auth-cap-wait", wait);
     },
     capOpts() {
       return TURNSTILE_SITE_KEY ? { captchaToken: this.captcha } : {};
@@ -753,7 +803,7 @@
         return;
       }
       if (TURNSTILE_SITE_KEY && ["login", "signup", "reset"].includes(this.mode) && !this.captcha) {
-        this.show(this.mode, "ロボットでないかの確認が終わるまで、少し待ってからもう一度押してください", "err");
+        this.show(this.mode, this.capFail ? "ロボットでないかの確認がうまくいきませんでした。ページを読み込み直してから、もう一度ためしてください" : "ロボットでないかの確認が終わるまで、少し待ってからもう一度押してください", "err");
         return;
       }
       this.busy = true;
