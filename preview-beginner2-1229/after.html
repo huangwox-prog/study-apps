@@ -8495,7 +8495,7 @@ html body .tkp-row {
 .sh-page .pmatch .sh-court::placeholder { color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; opacity: 1; }
 .sh-page .pmatch .sh-court:placeholder-shown + .court-lb { display: none; }
 /* 選手が点数を入れているとき: 上のゲームごとの点数は出さない(下の入力欄と二重にならないように) */
-.sh-page .pmatch.is-edit > .pm-mid .glines { display: none; }
+.sh-page .pmatch.pmatch.is-edit > .pm-mid .glines { display: none !important; }
 /* 選手画面の学校・チームのチップ(コーチ用の学校チップと同じ形。押すとしぼる) */
 .sh-sch { margin-top: 2px; }
 .sh-sch .sh-skc { border: 0; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; touch-action: manipulation; min-height: 32px; }
@@ -8509,6 +8509,15 @@ html body .tkp-row {
 @media (max-width: 1023px) {
   .pr-shell .tk-main > .tabs[role="tablist"] { display: none; }
 }
+/* スマホで字が切れていた所(初心者の点検 12/29): 大会の種目のタブと、コーチ用の日・回転のバーは2段に折り返して全部見せる。上の切り替えの字は少し小さく */
+@media (max-width: 600px) {
+  .tk-tabs { flex-wrap: wrap; overflow-x: visible; }
+  .p-dbar .day-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 4px; }
+  #ev-switch { font-size: 0.88rem; text-overflow: ellipsis; }
+}
+/* 表は左の名前の列が残るので、うすくするのは右はしだけ */
+.table-wrap.xs-l { -webkit-mask-image: none; mask-image: none; }
+.table-wrap.xs-l.xs-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 
 </style></head>
 <body>
@@ -18972,7 +18981,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* 横にはみ出すところ(大会の種目のタブ・トーナメント表・日や回転のバー)に、続きの合図(しだ 12/28)。
      続きがある側をうすくする(.xs-l / .xs-r)。トーナメント表には「横にずらすと続きが見えます」も */
   (() => {
-    const SEL = ".tk-tabs, .bracket-wrap, .p-dbar .day-tabs, .sh-bar .day-tabs";
+    const SEL = ".tk-tabs, .bracket-wrap, .p-dbar .day-tabs, .sh-bar .day-tabs, .table-wrap"; // 成績の表も(右に続きがあるとうすく。初心者の点検 12/29)
     const mark = (el) => {
       const over = el.scrollWidth > el.clientWidth + 4,
         l = over && el.scrollLeft > 4,
@@ -19653,8 +19662,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     (root || document).querySelectorAll(".bracket-wrap svg.bracket-svg:not([data-trim])").forEach((svg) => {
       try {
         svg.setAttribute("data-trim", "1");
-        const bb = svg.getBBox();
-        if (!(bb.width > 0)) return;
+        // 押すための透明な四角(bhit)は表の幅いっぱいにあるので、字と線と番号の枠だけで幅を測る
+        let x0 = Infinity,
+          x1 = -Infinity;
+        svg.querySelectorAll("text, path, line, rect:not(.bhit)").forEach((n) => {
+          const b = n.getBBox();
+          if (!(b.width > 0)) return;
+          x0 = Math.min(x0, b.x);
+          x1 = Math.max(x1, b.x + b.width);
+        });
+        const bb = { x: x0, width: x1 - x0 };
+        if (!(bb.width > 0) || !isFinite(bb.x)) return;
         const pad = 10,
           vb = svg.viewBox.baseVal,
           x = Math.max(vb.x, bb.x - pad),
