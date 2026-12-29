@@ -8475,7 +8475,9 @@ html body .tkp-row {
 @media (max-width: 380px) { .nav.sh-nav .nav-right .btn { padding: 4px 7px; font-size: 0.72rem; } }
 /* 大会の選手画面: 種目のタブを上に残す・試合の一覧の見出しとしぼり込み */
 .sh-tk .tk-tabs { position: sticky; z-index: 8; background: var(--bg); border-radius: 18px; }
-.tks-mh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 8px; }
+.tks-mh { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 14px 0 8px; }
+.tks .tks-f { display: inline-flex; flex-direction: row; flex-wrap: nowrap; width: auto; }
+.tks .tks-f button { display: inline-flex; align-items: center; gap: 4px; width: auto; white-space: nowrap; }
 .tks-mh h3 { margin: 0; font-size: 1.05rem; }
 .tks-f button .num { font-weight: 800; }
 .sh-tk-wrap { padding-top: 8px; }
