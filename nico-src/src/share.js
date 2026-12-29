@@ -472,7 +472,7 @@
         ? `<span class="gtotal"><span class="pst"><span class="${o.winner === m.aId ? "w" : ""}">${o.ga}</span><i class="pst-d">−</i><span class="${o.winner === m.bId ? "w" : ""}">${o.gb}</span></span></span>`
         : "";
     const mid = gtxt || tot || word ? `${word ? `<span class="tks-word">${esc(word)}</span>` : ""}${gtxt ? `<span class="glines num">${gtxt}</span>` : ""}${tot}` : `<span class="faint" style="font-size:.72rem">まだ</span>`;
-    return `<div class="pmatch tks-m ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${hit ? "is-hit" : ""}"><span class="pm-num" title="${esc(tkNo(m.num))}">${esc(String(m.num))}<span class="tks-lbl">${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(m.label)}</span>${m.court && (m.live || !o.winner) ? `<span class="court-lb">${esc(Core.courtLabel(m.court))}</span>` : ""}${!o.winner && m.live ? `<span class="eta-chip">試合中</span>` : ""}</span>${side(m.A, m.aId, "a")}
+    return `<div class="pmatch tks-m ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${hit ? "is-hit" : ""}"><span class="pm-num" title="${esc(tkNo(m.num))}">${esc(String(m.num))}<span class="tks-lbl">${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(m.label)}</span>${m.court ? `<span class="court-lb">${esc(Core.courtLabel(m.court))}</span>` : ""}${!o.winner && m.live ? `<span class="eta-chip">試合中</span>` : ""}</span>${side(m.A, m.aId, "a")}
       <div class="pm-mid" style="text-align:center;min-width:64px">${mid}</div>
       ${side(m.B, m.bId, "b")}</div>`;
   }
