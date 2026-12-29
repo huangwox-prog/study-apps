@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>使われ方 | にこシステム</title>
+<!-- しだ専用の管理画面(2026-12-29)。数字は Supabase の admin_usage() が返す。しだのアカウント以外が呼ぶと関数がエラーを返すので、ほかの人には何も出ない。
+     ログインはアプリ(nico-system.com/)と同じ保存場所を使うので、アプリでログインしていればそのまま開ける -->
+<style>
+:root{--paper:#f1f0ec;--card:#fff;--ink:#1d1d1f;--sub:#6b6b70;--line:#e2e0da;--green:#1f8a4c;--green-l:#e3f3e9;--amber:#b46a00;--amber-l:#fbefdb;--blue:#2f55c8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;font-size:15px;line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:20px;margin:0 0 2px}
+.when{color:var(--sub);font-size:13px;margin:0 0 16px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.num{background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:12px 14px}
+.num b{display:block;font-size:28px;line-height:1.1}
+.num span{color:var(--sub);font-size:13px}
+.num small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.bar button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.bar button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bar .cnt{color:var(--sub);font-size:13px;margin-left:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+th{font-size:12px;color:var(--sub);font-weight:600;background:#faf9f6}
+td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+.nm{white-space:normal;font-weight:600}
+.nm small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;font-weight:600}
+.t-keep{background:var(--green-l);color:var(--green)}
+.t-new{background:#e8eefc;color:var(--blue)}
+.t-gone{background:var(--amber-l);color:var(--amber)}
+.t-quiet{background:#eeedea;color:var(--sub)}
+.wk{display:inline-flex;gap:3px}
+.wk i{width:12px;height:12px;border-radius:3px;background:#e6e4de;display:inline-block}
+.wk i.on{background:var(--green)}
+.mine td{color:var(--sub)}
+.sec{margin:22px 0 8px;font-size:14px;color:var(--sub);font-weight:600}
+.note{color:var(--sub);font-size:12.5px;margin-top:14px;line-height:1.7}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:30px}
+.msg a{color:var(--blue)}
+@media (max-width:720px){
+  .nums{grid-template-columns:repeat(2,1fr)}
+  table,tbody,tr,td{display:block;border:0;background:none}
+  thead{display:none}
+  table{border:0}
+  tr{background:var(--card);border:1px solid var(--line);border-radius:12px 12px 12px 4px;margin-bottom:8px;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+  td{padding:0;white-space:normal}
+  td.nm{grid-column:1/2;margin-bottom:2px}
+  td.st{grid-column:2/3;grid-row:1/2;text-align:right}
+  td.m{color:var(--ink);font-size:13px;text-align:left}
+  td.m.r{text-align:left}
+  td.m::before{content:attr(data-l) " ";color:var(--sub)}
+  td.wkc{grid-column:1/3;margin-top:4px}
+  td.wkc::before{content:"6週間 ";font-size:12px;color:var(--sub)}
+}
+</style></head>
+<body><main id="m"><p class="when">読み込んでいます…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script>
+(function () {
+  var M = document.getElementById("m");
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var md = function (d) { if (!d) return "—"; var p = String(d).split("-"); return +p[1] + "/" + +p[2]; };
+  var ago = function (d, today) { if (!d) return ""; var n = Math.round((new Date(today) - new Date(d)) / 864e5); return n === 0 ? "今日" : n === 1 ? "きのう" : n + "日前"; };
+  var msg = function (h) { M.innerHTML = '<h1>使われ方</h1><div class="msg">' + h + "</div>"; };
+  var show = "made";
+  var data = null;
+  /* 状態: 2週続けて / 今週から / しばらく来ていない(14日以上) / 静か */
+  var state = function (r, today) {
+    var w = r.wk || [];
+    if (w.indexOf(0) >= 0 && w.indexOf(1) >= 0) return ["t-keep", "続けて使用"];
+    if (w.indexOf(0) >= 0) return ["t-new", "今週使った"];
+    if (r.last && (new Date(today) - new Date(r.last)) / 864e5 >= 14) return ["t-gone", "来ていない"];
+    return ["t-quiet", "先週まで"];
+  };
+  var row = function (r, today) {
+    var s = state(r, today), w = "";
+    for (var i = 5; i >= 0; i--) w += '<i class="' + ((r.wk || []).indexOf(i) >= 0 ? "on" : "") + '" title="' + (i === 0 ? "この1週間" : i + "週前") + '"></i>';
+    return '<tr class="' + (r.mine ? "mine" : "") + '">' +
+      '<td class="nm">' + esc(r.name) + "<small>" + (r.team ? esc(r.team) + " ・ " : "") + "登録 " + md(r.reg) + "</small></td>" +
+      '<td class="st"><span class="tag ' + s[0] + '">' + s[1] + "</span></td>" +
+      '<td class="m" data-l="最後:">' + md(r.last) + (r.last ? ' <small style="color:var(--sub)">' + ago(r.last, today) + "</small>" : "") + "</td>" +
+      '<td class="m r" data-l="使った日:">' + r.days + "日<small style=\"color:var(--sub)\">（この1週間 " + r.d7 + "日）</small></td>" +
+      '<td class="m r" data-l="大会:">' + r.ev + "<small style=\"color:var(--sub)\">（今週保存 " + r.ev7 + "）</small></td>" +
+      '<td class="m r" data-l="コーチで参加:">' + r.coach + "</td>" +
+      '<td class="wkc"><span class="wk">' + w + "</span></td></tr>";
+  };
+  var table = function (rows, today) {
+    return '<table><thead><tr><th>名前</th><th></th><th>最後に使った日</th><th class="r">使った日数</th><th class="r">作った大会</th><th class="r">コーチで参加</th><th>6週間（左が古い）</th></tr></thead><tbody>' +
+      rows.map(function (r) { return row(r, today); }).join("") + "</tbody></table>";
+  };
+  var render = function () {
+    var D = data, t = D.today;
+    var others = D.rows.filter(function (r) { return !r.mine; }), mine = D.rows.filter(function (r) { return r.mine; });
+    var list = show === "made" ? others.filter(function (r) { return r.ev > 0 || r.coach > 0; }) : others;
+    M.innerHTML = "<h1>使われ方</h1>" +
+      '<p class="when">' + md(t) + " 時点・しださんのアカウント3つは数に入れていません</p>" +
+      '<div class="nums">' +
+      '<div class="num"><b>' + D.active7m + "</b><span>この1週間に使った先生</span><small>登録だけの人も入れると " + D.active7 + "人</small></div>" +
+      '<div class="num"><b>' + D.keepm + "</b><span>2週続けて使った先生</span><small>登録だけの人も入れると " + D.keep + "人</small></div>" +
+      '<div class="num"><b>' + D.made + "</b><span>大会を作った人</span><small>登録 " + D.total + "人のうち</small></div>" +
+      '<div class="num"><b>' + D.gone + "</b><span>14日以上来ていない人</span><small>一度は使ったことがある人</small></div>" +
+      "</div>" +
+      '<div class="bar"><button data-s="made" aria-pressed="' + (show === "made") + '">大会を作った・コーチで入った人</button><button data-s="all" aria-pressed="' + (show === "all") + '">全員</button><span class="cnt">' + list.length + "人</span></div>" +
+      table(list, t) +
+      '<div class="sec">しださんのアカウント</div>' + table(mine, t) +
+      '<p class="note">「使った日」は、ログインして顧問・コーチの画面を開いた日、大会を保存した日、コーチとして入った日を足したものです。選手用コードや審判の画面は人ごとには数えていません。12月29日より前の分は、残っている記録から数えたので少なめに出ることがあります。<br>「2週続けて」は、この1週間とその前の1週間の両方で使った人です。</p>';
+    Array.prototype.forEach.call(M.querySelectorAll(".bar button"), function (b) { b.onclick = function () { show = b.getAttribute("data-s"); render(); }; });
+  };
+  if (window.ADMIN_DEMO) { data = window.ADMIN_DEMO; render(); return; }
+  if (!window.supabase || !window.supabase.createClient) { msg("読み込めませんでした。電波を確かめて、開き直してください。"); return; }
+  var sb = window.supabase.createClient("https://wcpksigsukcpljazeomp.supabase.co", "sb_publishable_L9oVlsQcfcsvBp7u6igWlw_-dNfnobY", { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  sb.auth.getSession().then(function (s) {
+    if (!s.data || !s.data.session) { msg('ログインしていません。<a href="/">にこシステム</a>でしださんのアカウントにログインしてから、もう一度開いてください。'); return; }
+    return sb.rpc("admin_usage").then(function (res) {
+      if (res.error) { msg(res.error.code === "42501" ? "このページは開けません。" : "読み込めませんでした。少し待って開き直してください。"); return; }
+      data = res.data; render();
+    });
+  }).catch(function () { msg("読み込めませんでした。少し待って開き直してください。"); });
+})();
+</script>
+</body></html>
