@@ -41,6 +41,16 @@ tr:last-child td{border-bottom:0}
 .note{color:var(--sub);font-size:12.5px;margin-top:14px;line-height:1.7}
 .msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:30px}
 .msg a{color:var(--blue)}
+.form{background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:20px;margin-top:24px;max-width:420px}
+.form h2{font-size:16px;margin:0 0 6px}
+.form p{color:var(--sub);font-size:13px;margin:0 0 12px}
+.form label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+.form input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.form .go{margin-top:14px;width:100%;border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-weight:600;padding:11px;cursor:pointer}
+.form .go:disabled{opacity:.5}
+.form .err{color:#b3261e;font-size:13px;margin-top:10px;min-height:1em}
+.form .ok{color:var(--green)}
+.link{background:none;border:0;color:var(--blue);font:inherit;font-size:13px;padding:0;cursor:pointer;text-decoration:underline}
 @media (max-width:720px){
   .nums{grid-template-columns:repeat(2,1fr)}
   table,tbody,tr,td{display:block;border:0;background:none}
@@ -58,7 +68,7 @@ tr:last-child td{border-bottom:0}
 }
 </style></head>
 <body><div style="background:#fff3cd;padding:6px 12px;font-size:13px;text-align:center">確認用の見本です。名前と数字は架空です</div><main id="m"><p class="when">読み込んでいます…</p></main>
-<script>window.ADMIN_DEMO={"today":"2026-12-29","total":11,"active7":8,"keep":4,"made":8,"active7m":6,"keepm":4,"gone":2,"rows":[{"name":"山田 一郎(東高)","team":null,"reg":"2026-12-01","last":"2026-12-29","days":22,"d7":5,"wk":[0,1,2,3,4],"ev":38,"ev7":8,"coach":2,"mine":false},{"name":"佐藤(西高)","team":null,"reg":"2026-12-05","last":"2026-12-29","days":12,"d7":4,"wk":[0,1,2,3],"ev":6,"ev7":2,"coach":1,"mine":false},{"name":"鈴木 花子(南高)","team":null,"reg":"2026-12-12","last":"2026-12-28","days":7,"d7":3,"wk":[0,1,2],"ev":5,"ev7":1,"coach":0,"mine":false},{"name":"高橋(北高)","team":null,"reg":"2026-12-18","last":"2026-12-29","days":5,"d7":4,"wk":[0,1],"ev":2,"ev7":1,"coach":1,"mine":false},{"name":"田中 誠","team":"中央高","reg":"2026-12-25","last":"2026-12-28","days":3,"d7":3,"wk":[0],"ev":2,"ev7":2,"coach":1,"mine":false},{"name":"伊藤(港高)","team":null,"reg":"2026-12-23","last":"2026-12-27","days":2,"d7":2,"wk":[0],"ev":1,"ev7":1,"coach":0,"mine":false},{"name":"渡辺","team":null,"reg":"2026-12-10","last":"2026-12-21","days":3,"d7":0,"wk":[1],"ev":1,"ev7":0,"coach":0,"mine":false},{"name":"中村(丘高)","team":null,"reg":"2026-12-08","last":"2026-12-13","days":2,"d7":0,"wk":[2],"ev":1,"ev7":0,"coach":2,"mine":false},{"name":"小林","team":null,"reg":"2026-12-23","last":"2026-12-29","days":4,"d7":4,"wk":[0],"ev":0,"ev7":0,"coach":0,"mine":false},{"name":"加藤","team":null,"reg":"2026-12-23","last":"2026-12-26","days":2,"d7":2,"wk":[0],"ev":0,"ev7":0,"coach":0,"mine":false},{"name":"吉田","team":null,"reg":"2026-12-26","last":null,"days":0,"d7":0,"wk":[],"ev":0,"ev7":0,"coach":0,"mine":false},{"name":"しだ","team":null,"reg":"2026-11-27","last":"2026-12-29","days":17,"d7":6,"wk":[0,1,2,3,4],"ev":175,"ev7":73,"coach":0,"mine":true},{"name":"テスト用しだ","team":null,"reg":"2026-12-24","last":"2026-12-24","days":1,"d7":1,"wk":[0],"ev":10,"ev7":10,"coach":3,"mine":true},{"name":"シダサブ","team":null,"reg":"2026-11-27","last":"2026-12-02","days":2,"d7":0,"wk":[3,4],"ev":4,"ev7":0,"coach":1,"mine":true}]}</script>
+<script>window.ADMIN_DEMO={"today":"2026-12-29","total":11,"active7":8,"keep":4,"made":8,"active7m":6,"keepm":4,"gone":2,"rows":[{"name":"山田 一郎(東高)","team":null,"reg":"2026-12-01","last":"2026-12-29","days":22,"d7":5,"wk":[0,1,2,3,4],"ev":38,"ev7":8,"coach":2,"mine":false},{"name":"佐藤(西高)","team":null,"reg":"2026-12-05","last":"2026-12-29","days":12,"d7":4,"wk":[0,1,2,3],"ev":6,"ev7":2,"coach":1,"mine":false},{"name":"鈴木 花子(南高)","team":null,"reg":"2026-12-12","last":"2026-12-28","days":7,"d7":3,"wk":[0,1,2],"ev":5,"ev7":1,"coach":0,"mine":false},{"name":"高橋(北高)","team":null,"reg":"2026-12-18","last":"2026-12-29","days":5,"d7":4,"wk":[0,1],"ev":2,"ev7":1,"coach":1,"mine":false},{"name":"田中 誠","team":"中央高","reg":"2026-12-25","last":"2026-12-28","days":3,"d7":3,"wk":[0],"ev":2,"ev7":2,"coach":1,"mine":false},{"name":"伊藤(港高)","team":null,"reg":"2026-12-23","last":"2026-12-27","days":2,"d7":2,"wk":[0],"ev":1,"ev7":1,"coach":0,"mine":false},{"name":"渡辺","team":null,"reg":"2026-12-10","last":"2026-12-21","days":3,"d7":0,"wk":[1],"ev":1,"ev7":0,"coach":0,"mine":false},{"name":"中村(丘高)","team":null,"reg":"2026-12-08","last":"2026-12-13","days":2,"d7":0,"wk":[2],"ev":1,"ev7":0,"coach":2,"mine":false},{"name":"小林","team":null,"reg":"2026-12-23","last":"2026-12-29","days":4,"d7":4,"wk":[0],"ev":0,"ev7":0,"coach":0,"mine":false},{"name":"加藤","team":null,"reg":"2026-12-23","last":"2026-12-26","days":2,"d7":2,"wk":[0],"ev":0,"ev7":0,"coach":0,"mine":false},{"name":"吉田","team":null,"reg":"2026-12-26","last":null,"days":0,"d7":0,"wk":[],"ev":0,"ev7":0,"coach":0,"mine":false},{"name":"しだ","team":null,"reg":"2026-11-27","last":"2026-12-29","days":17,"d7":6,"wk":[0,1,2,3,4],"ev":175,"ev7":73,"coach":0,"mine":true},{"name":"テスト用しだ","team":null,"reg":"2026-12-24","last":"2026-12-24","days":1,"d7":1,"wk":[0],"ev":10,"ev7":10,"coach":3,"mine":true},{"name":"シダサブ","team":null,"reg":"2026-11-27","last":"2026-12-02","days":2,"d7":0,"wk":[3,4],"ev":4,"ev7":0,"coach":1,"mine":true}]};(function(q){var f=/[?&]form=(w+)/.exec(q),e=/[?&]err=(w+)/.exec(q);if(f)ADMIN_DEMO.form=f[1];if(e)ADMIN_DEMO.err=e[1]})(location.search)</script>
 <script>
 (function () {
   var M = document.getElementById("m");
@@ -107,18 +117,75 @@ tr:last-child td{border-bottom:0}
       '<div class="bar"><button data-s="made" aria-pressed="' + (show === "made") + '">大会を作った・コーチで入った人</button><button data-s="all" aria-pressed="' + (show === "all") + '">全員</button><span class="cnt">' + list.length + "人</span></div>" +
       table(list, t) +
       '<div class="sec">しださんのアカウント</div>' + table(mine, t) +
-      '<p class="note">「使った日」は、ログインして顧問・コーチの画面を開いた日、大会を保存した日、コーチとして入った日を足したものです。選手用コードや審判の画面は人ごとには数えていません。12月29日より前の分は、残っている記録から数えたので少なめに出ることがあります。<br>「2週続けて」は、この1週間とその前の1週間の両方で使った人です。</p>';
+      (flash ? '<p class="note" style="color:var(--green)">' + esc(flash) + "</p>" : "") + '<p class="note">「使った日」は、ログインして顧問・コーチの画面を開いた日、大会を保存した日、コーチとして入った日を足したものです。選手用コードや審判の画面は人ごとには数えていません。12月29日より前の分は、残っている記録から数えたので少なめに出ることがあります。<br>「2週続けて」は、この1週間とその前の1週間の両方で使った人です。</p>' + '<p class="note"><button type="button" class="link" id="chg">パスワードを変える</button></p>';
+    flash = "";
+    M.querySelector("#chg").onclick = function () { form("change"); };
     Array.prototype.forEach.call(M.querySelectorAll(".bar button"), function (b) { b.onclick = function () { show = b.getAttribute("data-s"); render(); }; });
   };
-  if (window.ADMIN_DEMO) { data = window.ADMIN_DEMO; render(); return; }
+  /* パスワード(ページのパスワード)。この画面を開いているあいだだけ覚える。保存はしない */
+  var PW = "", sb = null;
+  var SAY = {
+    wrong: "パスワードがちがいます。15分のうちに5回まちがえると、15分待つことになります。",
+    wait: "まちがいが続いたので、15分ほど待ってからもう一度入れてください。",
+    too_short: "パスワードは8文字以上にしてください。",
+    need_pw: "今のパスワードを入れてください。",
+    net: "読み込めませんでした。電波を確かめて、もう一度押してください。"
+  };
+  var form = function (kind, err) {
+    /* kind: setup(はじめて決める) / login(入れる) / change(変える) */
+    var f = {
+      setup: ["管理画面のパスワードを決める", "この画面を開くためのパスワードです。にこシステムのログインとは別のものを、8文字以上で決めてください。", [["n1", "新しいパスワード", "new-password"], ["n2", "もう一度", "new-password"]], "決める"],
+      login: ["パスワード", "この画面を開くためのパスワードを入れてください。", [["p", "パスワード", "current-password"]], "開く"],
+      change: ["パスワードを変える", "今のパスワードと、新しいパスワード(8文字以上)を入れてください。", [["p", "今のパスワード", "current-password"], ["n1", "新しいパスワード", "new-password"], ["n2", "もう一度", "new-password"]], "変える"]
+    }[kind];
+    M.innerHTML = '<h1>使われ方</h1><form class="form" autocomplete="on"><h2>' + f[0] + "</h2><p>" + f[1] + "</p>" +
+      '<input type="text" name="username" value="nico-admin" autocomplete="username" hidden>' +
+      f[2].map(function (x) { return '<label for="' + x[0] + '">' + x[1] + '</label><input id="' + x[0] + '" type="password" autocomplete="' + x[2] + '" maxlength="72">'; }).join("") +
+      '<button class="go" type="submit">' + f[3] + '</button><div class="err">' + esc(err || "") + "</div>" +
+      (kind === "change" ? '<p style="margin-top:12px"><button type="button" class="link" id="back">やめて戻る</button></p>' : "") + "</form>";
+    var F = M.querySelector("form"), E = F.querySelector(".err"), B = F.querySelector(".go");
+    var v = function (id) { var el = F.querySelector("#" + id); return el ? el.value : ""; };
+    F.querySelector("input[type=password]").focus();
+    if (kind === "change") F.querySelector("#back").onclick = function () { render(); };
+    F.onsubmit = function (ev) {
+      ev.preventDefault();
+      E.textContent = "";
+      if (kind !== "login") {
+        if (v("n1").length < 8) { E.textContent = SAY.too_short; return; }
+        if (v("n1") !== v("n2")) { E.textContent = "新しいパスワードが2つでちがっています。"; return; }
+      } else if (!v("p")) { E.textContent = SAY.need_pw; return; }
+      B.disabled = true;
+      if (kind === "login") { PW = v("p"); load(); return; }
+      if (window.ADMIN_DEMO) { E.innerHTML = '<span class="ok">見本なので保存はしません。</span>'; B.disabled = false; return; }
+      sb.rpc("admin_set_password", { p_old: kind === "change" ? v("p") : null, p_new: v("n1") }).then(function (res) {
+        B.disabled = false;
+        if (res.error) { E.textContent = res.error.code === "42501" ? "このページは開けません。" : SAY.net; return; }
+        if (res.data !== "ok") { E.textContent = SAY[res.data] || SAY.net; return; }
+        PW = v("n1"); load(kind === "change" ? "パスワードを変えました。" : "");
+      }, function () { B.disabled = false; E.textContent = SAY.net; });
+    };
+  };
+  var flash = "";
+  var load = function (note) {
+    if (note) flash = note;
+    if (window.ADMIN_DEMO) {
+      if (window.ADMIN_DEMO.form) { form(window.ADMIN_DEMO.form, SAY[window.ADMIN_DEMO.err] || ""); window.ADMIN_DEMO.form = null; return; }
+      data = window.ADMIN_DEMO; render(); return;
+    }
+    sb.rpc("admin_usage", { p_pw: PW || null }).then(function (res) {
+      if (res.error) { msg(res.error.code === "42501" ? "このページは開けません。" : "読み込めませんでした。少し待って開き直してください。"); return; }
+      var d = res.data || {};
+      if (d.error === "need_setup") { form("setup"); return; }
+      if (d.error) { var had = !!PW; PW = ""; form("login", d.error === "need_pw" && !had ? "" : SAY[d.error] || SAY.net); return; }
+      data = d; render();
+    }, function () { form("login", SAY.net); });
+  };
+  if (window.ADMIN_DEMO) { load(); return; }
   if (!window.supabase || !window.supabase.createClient) { msg("読み込めませんでした。電波を確かめて、開き直してください。"); return; }
-  var sb = window.supabase.createClient("https://wcpksigsukcpljazeomp.supabase.co", "sb_publishable_L9oVlsQcfcsvBp7u6igWlw_-dNfnobY", { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  sb = window.supabase.createClient("https://wcpksigsukcpljazeomp.supabase.co", "sb_publishable_L9oVlsQcfcsvBp7u6igWlw_-dNfnobY", { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   sb.auth.getSession().then(function (s) {
     if (!s.data || !s.data.session) { msg('ログインしていません。<a href="/">にこシステム</a>でしださんのアカウントにログインしてから、もう一度開いてください。'); return; }
-    return sb.rpc("admin_usage").then(function (res) {
-      if (res.error) { msg(res.error.code === "42501" ? "このページは開けません。" : "読み込めませんでした。少し待って開き直してください。"); return; }
-      data = res.data; render();
-    });
+    load();
   }).catch(function () { msg("読み込めませんでした。少し待って開き直してください。"); });
 })();
 </script>
