@@ -15,6 +15,8 @@
   // 顧問・コーチ用のURLは、LINEで送られて開かれることが多い。LINEの中のブラウザでは印刷・PDFが使えず、ログインも残らないので、
   // LINEで押したときは Safari・Chrome で開くようにする(openExternalBrowser=1。LINE以外では何もしない。開いたらアドレスから消える)
   const coachUrl = (c) => location.origin + location.pathname + "?coach=" + c + SCH() + "&openExternalBrowser=1";
+  // 画面に見せるときは、LINE用の印(openExternalBrowser=1)を外す(先生には意味が分からないので。コピーするURLには付ける)
+  const coachShow = (c) => coachUrl(c).replace("&openExternalBrowser=1", "");
   /* 顧問・コーチ用コードのURL(?coach=)で開いたら覚えておき、ログインしたあとのはじめの画面で、参加の画面を出す */
   /* 新規登録の確認メールのリンクは、別のタブ(別のブラウザのことも)で開く。sessionStorage はタブごとなので、
      この端末の localStorage にも2日だけ控えておく(確認メールのリンク自体にも ?coach= を付ける: cloud.js の coachQ) */
@@ -101,7 +103,7 @@
     else if (S.code && S.coach && S.code === S.coach)
       body = `<div class="confirm perr">コードを読み込めませんでした。閉じて、もう一度開いてください。</div>`;
     else if (!S.code && fo)
-      body = `<p style="margin:0">主催の顧問・コーチが${e.tkShell ? "閲覧用コード" : "選手用コード"}を止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
+      body = `<p style="margin:0">主催の顧問・コーチが選手用コードを止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
     else if (!S.code)
       body = `<p style="margin:0">${e.tkShell ? "コードを作ると、選手が自分のスマホで、この大会の全部の実施種目の組み合わせ・自分の試合・結果を見られるようになります(点数は入れられません)。" : "コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。"}</p>
       <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
@@ -109,13 +111,14 @@
       body = `${S.enabled && qrSvg(S.code) ? `<button class="share-qr" data-action="share-big" aria-label="QRコードを大きく表示">${qrSvg(S.code)}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">スマホのカメラで読み取ると入れます。押すと大きく表示します。</p>` : ""}
       <div class="share-code num ${S.enabled ? "" : "off"}">${spaced(S.code)}</div>
       ${S.enabled ? "" : `<div class="confirm"><b>止めています。</b>このコードでは今は入れません。${e.tkShell ? "" : "点数も入れられません。"}ログインして入ったことのある選手は、見るだけで見られます。だれにも見せないときは「新しいコードにする」を押してください。</div>`}${S.enabled && shareOld(e) ? `<div class="confirm"><b>試合の日から1か月たったので、このコードはもう使えません。</b>また使うときは、日付を今日に直してください。</div>` : ""}
+      ${S.enabled ? `
       <div class="share-url faint">${esc(joinUrl(S.code))}</div>
       <p class="faint" style="margin:0;font-size:.82rem">試合の日から1か月たつと、このコードは自動で使えなくなります。${e.tkShell ? "ログインして入ったことのある選手は、そのあとも見られます。" : "ログインして入ったことのある選手は、そのあとも見るだけで見られます(点数は入れられません)。"}</p>
-      <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>
+      <div class="row"><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="code">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="share-copy" data-k="url">URLをコピー</button></div>` : ""}
       ${fo ? "" : `<div class="row"><button class="btn btn-ghost btn-sm" data-action="share-toggle">${S.enabled ? "止める" : "また使えるようにする"}</button><button class="btn btn-ghost btn-sm" data-action="share-new">新しいコードにする</button></div>`}`;
     if (S.big && S.code && S.enabled)
-      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム ${e.tkShell ? "閲覧用コード" : "試合コード"}</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、「にこシステム 試合コード」で検索して番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">× 閉じる</button></div></div>`;
-    return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${e.tkShell ? "閲覧用コード" : "選手用コード"}</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">× 閉じる</button></div>
+      return `<div class="share-full" data-action="share-small"><div class="share-full-in"><b>にこシステム 選手用コード</b><div class="share-qr big">${qrSvg(S.code)}</div><div class="share-code num">${spaced(S.code)}</div><span>カメラで読み取るか、${esc(location.host)} の「選手用コードで参加」に番号を入れてください</span><button class="btn btn-secondary" data-action="share-small">× 閉じる</button></div></div>`;
+    return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>選手用コード</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">× 閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
     <p class="faint" style="margin:0;font-size:.8rem">${e.tkShell ? "コードを知っている人は、この大会の選手の名前・学校と組み合わせ・結果を見られます。点数を入れる・組み合わせを変えることはできません。ランクやメモは見えません。" : "コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。"}</p>
   </div></div>`;
@@ -124,11 +127,11 @@
   function coachHTML(alone) {
     if (S.loading) return "";
     return `<div class="${alone ? "" : "coach-box "}stack">${alone ? "" : `<h3 style="margin:0">顧問・コーチ用コード(ほかの学校の顧問・コーチ用)</h3>`}
-    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、${App.ev() && App.ev().tkShell ? `<b>あなたと同じように</b>この大会の実施種目を全部使えます(あとから追加した種目も。選手を入れる・組み合わせ・点数・審判用紙印刷)。大会を消す・実施種目を追加する・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。` : `<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。`}</p>
+    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、${App.ev() && App.ev().tkShell ? `<b>あなたと同じように</b>この大会の実施種目を全部使えます(あとから追加した種目も。選手を入れる・組み合わせ・点数・審判用紙印刷)。大会を消す・実施種目を追加する・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。` : `<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。`}</p>
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach
-        ? `${qrSvg(S.coach, coachUrl(S.coach)) ? `<button class="share-qr" data-action="coach-big" aria-label="QRコードを大きく表示">${qrSvg(S.coach, coachUrl(S.coach))}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">カメラで読み取ると、ログインのあと参加の画面が出ます。押すと大きく表示します。</p>` : ""}<div class="share-code num coach">${spaced(S.coach)}</div><div class="share-url faint">${esc(coachUrl(S.coach))}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="coach-copy" data-k="url">URLをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
+        ? `${qrSvg(S.coach, coachUrl(S.coach)) ? `<button class="share-qr" data-action="coach-big" aria-label="QRコードを大きく表示">${qrSvg(S.coach, coachUrl(S.coach))}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">カメラで読み取ると、ログインのあと参加の画面が出ます。押すと大きく表示します。</p>` : ""}<div class="share-code num coach">${spaced(S.coach)}</div><div class="share-url faint">${esc(coachShow(S.coach))}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="coach-copy" data-k="url">URLをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
         : `<button class="btn btn-secondary" data-action="coach-new">顧問・コーチ用コードを作る</button>`
     }</div>`;
   }
@@ -180,6 +183,7 @@
     r.loading = false;
     r.at = Date.now();
     r.code = a.data && a.data.enabled ? a.data.code : null;
+    r.off = !!(a.data && !a.data.enabled); // 止めている(コードはある)
     r.coach = b.data ? b.data.code : null;
     App.render();
   }
@@ -190,16 +194,17 @@
     // いまコードの画面で作ったばかりなら、それを使う
     const cur = App.ev && App.ev(),
       here = cur && cur.id === e.id,
-      pc = (here && S.code && S.enabled ? S.code : null) || (r && r.code),
+      pc = here && S.code ? (S.enabled ? S.code : null) : r && r.code,
+      off = here && S.code ? !S.enabled : !!(r && r.off),
       cc = (here && S.coach) || (r && r.coach);
-    const line = (label, url, copyK, makeAct) =>
-      `<div class="tk-inv-row"><span class="tk-inv-l">${label}</span>${url ? `<code class="tk-inv-url">${esc(url)}</code><button class="btn btn-secondary btn-sm" data-action="tk-inv-copy" data-k="${esc(copyK)}" data-url="${esc(url)}">コピー</button>` : `<button class="btn btn-secondary btn-sm" data-action="${esc(makeAct)}">URLを作る</button>`}</div>`;
-    return `<div class="tk-invite">${line("選手用(見るだけ)", pc ? joinUrl(pc) : "", "p", "tk-share")}${line("顧問・コーチ用(共同開催)", cc ? coachUrl(cc) : "", "c", "tk-coach")}</div>`;
+    const line = (label, url, copyK, makeAct, show, stopped) =>
+      `<div class="tk-inv-row"><span class="tk-inv-l">${label}</span>${url ? `<code class="tk-inv-url">${esc(show || url)}</code><button class="btn btn-secondary btn-sm" data-action="tk-inv-copy" data-k="${esc(copyK)}" data-url="${esc(url)}">コピー</button>` : stopped ? `<span class="faint">止めています</span><button class="btn btn-secondary btn-sm" data-action="${esc(makeAct)}">開く</button>` : `<button class="btn btn-secondary btn-sm" data-action="${esc(makeAct)}">URLを作る</button>`}</div>`;
+    return `<div class="tk-invite">${line("選手用コード(見るだけ)", pc ? joinUrl(pc) : "", "p", "tk-share", "", off)}${line("顧問・コーチ用コード(共同開催)", cc ? coachUrl(cc) : "", "c", "tk-coach", cc ? coachShow(cc) : "")}</div>`;
   };
   A["tk-inv-copy"] = async (b) => {
     try {
       await navigator.clipboard.writeText(b.dataset.url);
-      App.toast && App.toast(b.dataset.k === "p" ? "選手用URLをコピーしました" : "顧問・コーチ用URLをコピーしました");
+      App.toast && App.toast(b.dataset.k === "p" ? "選手用コードのURLをコピーしました" : "顧問・コーチ用コードのURLをコピーしました");
     } catch (_) {
       App.toast && App.toast("コピーできませんでした。URLを長押しして選んでください");
     }
@@ -256,7 +261,7 @@
     ${
       C.open
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close" aria-label="閉じる">× 閉じる</button></div>
-      <p class="faint" style="margin:0">主催の顧問・コーチからもらった、8桁の顧問・コーチ用コードを入れてください(選手用コードとは別の番号です)。</p>
+      <p class="faint" style="margin:0">主催の顧問・コーチからもらった、8桁の顧問・コーチ用コードを入れてください(選手用コードとは別の番号です)。入れると主催に申請が届き、主催が「許可する」を押すと開けるようになります。</p>
       ${C.err ? `<div class="confirm perr">${esc(C.err)}</div>` : ""}
       ${C.own ? `<button type="button" class="btn btn-primary" data-action="coach-join-close">× 閉じる</button>` : `<input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
       <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button>`}</form></div>`
@@ -342,7 +347,7 @@
       mine = m.owner === me;
     const chip = (x) =>
       `<span class="mem ${x.role === "owner" ? "mem-owner" : ""}"><small>${x.role === "owner" ? "主催" : "顧問・コーチ"}</small>${esc(x.name || "名前なし")}${x.team ? `<small>${esc(x.team)}</small>` : ""}${x.id === me ? "<small>(あなた)</small>" : ""}${mine && x.role === "coach" ? `<button class="mem-x" data-action="member-remove" data-ev="${esc(e.id)}" data-uid="${esc(x.id)}" aria-label="${esc(x.name || "")} を外す">外す</button>` : ""}</span>`;
-    return `<div class="members"><span class="faint">参加している顧問・コーチ ${list.filter((x) => x.role !== "owner").length}人</span>${list.map(chip).join("")}</div>`;
+    return `<div class="members"><span class="faint">${e.tkShell ? "この大会" : "この試合"}の顧問・コーチ ${list.length}人(主催をふくむ)</span>${list.map(chip).join("")}</div>`;
   };
 
   /* ============ 顧問・コーチどうしの連絡(チャット) ============ */
@@ -467,7 +472,7 @@
       : `<div class="chat-empty">${t.loaded ? "<b>まだ連絡はありません</b><span>下のボタンを押すと、よく使う連絡をすぐ送れます。</span>" : "読み込み中…"}</div>`;
     const n = (M[e.id] && M[e.id].list && M[e.id].list.length) || 0;
     return `<div class="chat-back" data-action="chat-close-bg"></div><aside class="chat-panel" role="dialog" aria-label="顧問・コーチどうしの連絡">
-    <header class="chat-head"><div><b>顧問・コーチどうしの連絡</b><span>${n}人 · 選手には見えません</span></div><button class="chat-x" data-action="chat-close" aria-label="閉じる">× 閉じる</button></header>
+    <header class="chat-head"><div><b>顧問・コーチどうしの連絡</b><span>${n}人(主催をふくむ) · 選手には見えません</span></div><button class="chat-x" data-action="chat-close" aria-label="閉じる">× 閉じる</button></header>
     <div class="chat-msgs" data-part="chat">${msgs}</div>
     ${t.err ? `<div class="chat-err">${esc(t.err)}</div>` : ""}
     ${

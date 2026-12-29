@@ -119,7 +119,7 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     ok(!/ランク|レベル/.test(w.document.querySelector(".seen-list").textContent), "ランクの字は出ない");
     {
       const sec = w.document.querySelector(".seen-list"), prev = sec.previousElementSibling;
-      ok(prev && prev.matches('[data-action="join-code"]') && /試合コードで参加\(選手の方\)/.test(prev.textContent), "置き場所は「試合コードで参加(選手の方)」のすぐ下");
+      ok(prev && prev.matches('[data-action="join-code"]') && /選手用コードで参加\(選手の方\)/.test(prev.textContent), "置き場所は「選手用コードで参加(選手の方)」のすぐ下");
     }
     // 描き直しのたびには読まない
     const n0 = w.__rpc.filter((f) => f === "seen_list").length;

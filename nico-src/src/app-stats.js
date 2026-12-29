@@ -372,8 +372,12 @@
     const rows = e.practice.rounds
       .map((r, ri) => {
         const m = r.matches.find((x) => x.a.includes(id) || x.b.includes(id));
-        if (!m)
+        if (!m) {
+          // 会場を分けた日は、ほかの会場の回転を出さない(行っていない会場なのに「待機」と出ていた)
+          const vn = Core.vnOf(e, r);
+          if (vn && Core.playerVenue(e, r.day || 1, id) !== vn) return "";
           return `<tr><td>${Core.roundTitle(e, ri)}</td><td colspan="3" class="faint">${r.rest.includes(id) ? "休み" : "待機"}</td></tr>`;
+        }
         const s = m.a.includes(id) ? "a" : "b",
           o = Core.pOutcome(e, m),
           mate = m[s].filter((x) => x && x !== id),
@@ -395,12 +399,12 @@
         ? `<div class="faint">${Core.pStats(e)
             .days.map(
               (d) =>
-                `${d}日目 ${st.day[d].rate == null ? "—" : st.day[d].rate + "%"}${st.day[d].delta != null ? ` (${st.day[d].delta > 0 ? "+" : ""}${st.day[d].delta})` : ""}`
+                `${d}日目 ${st.day[d].rate == null ? "—" : st.day[d].rate + "%"}${st.day[d].delta != null ? ` (前の日より${st.day[d].delta > 0 ? "+" : ""}${st.day[d].delta})` : ""}`
             )
             .join(" / ")}</div><div class="tr-modal">${trendSVG(dayPts(Core.pStats(e).days, st.day), true)}</div>`
         : ""
     }
-    <div class="table-wrap"><table><tbody>${rows || `<tr><td class="faint">まだ回転がありません</td></tr>`}</tbody></table></div></div></div>`;
+    <div class="table-wrap"><table><tbody>${rows || `<tr><td class="faint">まだ回転がありません</td></tr>`}</tbody></table></div>${/>(休み|待機)</.test(rows) ? `<p class="faint" style="margin:0;font-size:.8rem">休み: その回転は休みの番 / 待機: その回転の試合に入っていない</p>` : ""}</div></div>`;
   }
 
   /* ペアごとのページ(ダブルスの勝率でペアの名前を押すと開く): その2人で組んだ試合の相手・点数・勝ち負け */

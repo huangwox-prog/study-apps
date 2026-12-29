@@ -1046,7 +1046,7 @@
       ).slice(0, 8);
     return `<div class="modal-bg"><div class="modal stack"><h3>${pnr(e, a.id)} を抜きます</h3><p class="muted" style="margin:0">ペアの相方 ${pnr(e, a.mate)} はどうしますか？</p>
     <div class="row"><button class="btn btn-primary" data-action="ask-go" data-k="both">相方も待機にする</button></div>
-    ${pool.length ? `<div class="field"><span>その回転だけ、別の人と組む(近い順)</span><div class="rchips">${pool.map((p) => `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:18px" data-action="ask-go" data-k="swap" data-with="${esc(p.id)}">${esc(p.name)} <span class="faint">${esc(p.school)}<span class="rk">・${p.level}</span></span></button>`).join("")}</div></div>` : `<p class="faint">待機中の人がいないので、別の人とは組めません。</p>`}
+    ${pool.length ? `<div class="field"><span>その回転だけ、別の人と組む(近い順)</span><div class="rchips">${pool.map((p) => `<button class="rchip-name" style="border:1px solid var(--border-soft);border-radius:18px" data-action="ask-go" data-k="swap" data-with="${esc(p.id)}">${esc(p.name)} <span class="faint">${esc(p.school)}<span class="rk">・ランク${p.level}</span></span></button>`).join("")}</div></div>` : `<p class="faint">待機中の人がいないので、別の人とは組めません。</p>`}
     <div class="row"><button class="btn btn-ghost" data-action="ask-cancel">やめる</button></div></div></div>`;
   }
 

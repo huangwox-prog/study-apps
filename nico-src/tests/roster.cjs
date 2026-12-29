@@ -20,7 +20,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   ok(!!(await p.$(".rs-modal img.rs-ava")), "顔写真が入る");
   const plen = await p.evaluate(() => App.Roster.get().players.find((x) => x.photo).photo.length); ok(plen < 30000, "写真は小さくして保存(" + plen + "文字)");
   await p.fill('form[data-form="rs-edit"] textarea', "スマッシュが得意"); await p.click('form[data-form="rs-edit"] button[type=submit]'); await p.waitForTimeout(200);
-  ok((await p.textContent(".rs-note")).includes("スマッシュ"), "メモを保存");
+  ok((await p.inputValue('form[data-form="rs-edit"] textarea')).includes("スマッシュ") && !(await p.$(".rs-modal .rs-note")), "メモを保存(メモは直す欄だけに出る)");
   await p.click('[data-action="rs-close"]');
   // スポーツテスト
   await p.click('[data-action="rs-tab"][data-k="tests"]');

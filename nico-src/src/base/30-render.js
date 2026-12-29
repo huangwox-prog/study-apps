@@ -314,7 +314,7 @@
   /* 選手が試合コード(QRで開く番号)で入る入口。ログインしていてもいなくても、はじめの画面に出す */
   const joinCard = () =>
     window.Share
-      ? `<button class="card rs-home rs-home-btn" data-action="join-code"><span class="rs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4M17 21h.01"/></svg></span><span><b>試合コードで参加(選手の方)</b><span class="faint">8桁のコードかQRコードで、対戦表を見る・点数を入れる(点数入力は練習試合のみ)</span></span><span class="rs-home-go">›</span></button>`
+      ? `<button class="card rs-home rs-home-btn" data-action="join-code"><span class="rs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4M17 21h.01"/></svg></span><span><b>選手用コードで参加(選手の方)</b><span class="faint">8桁のコードかQRコードで、対戦表を見る・点数を入れる(点数入力は練習試合のみ)</span></span><span class="rs-home-go">›</span></button>`
       : "";
   function acctHTML() {
     const C = window.Cloud;
@@ -343,6 +343,8 @@
   }
   /* 料金の表示(申し込みのボタンと、請求書払いの最終確認)。値段を変えたら、ここと特商法の表記と Stripe の Price をそろえる */
   const PRICE_TEXT = "月500円";
+  /* Stripe の請求書の状態(支払い済み・お支払い待ち以外)を日本語にする */
+  const BILL_ST = { draft: "準備中", void: "取り消し", uncollectible: "支払われませんでした" };
   /* Stripe の書類のリンクだけ通す(画面にそのまま出すため) */
   const stripeUrl = (u) => (/^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(String(u || "")) ? String(u) : "");
   const ymd = (t) => (t ? new Date(t).toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric" }) : "");
@@ -392,7 +394,7 @@
           const pdf = stripeUrl(it.pdf),
             page = stripeUrl(it.page),
             paid = it.status === "paid";
-          const st = paid ? `<span class="bill-st ok">支払い済み${it.paid_at ? `(${esc(ymd(it.paid_at))})` : ""}</span>` : it.status === "open" ? `<span class="bill-st due">お支払い待ち${it.due ? `(期限 ${esc(ymd(it.due))})` : ""}</span>` : `<span class="bill-st">${esc(it.status || "")}</span>`;
+          const st = paid ? `<span class="bill-st ok">支払い済み${it.paid_at ? `(${esc(ymd(it.paid_at))})` : ""}</span>` : it.status === "open" ? `<span class="bill-st due">お支払い待ち${it.due ? `(期限 ${esc(ymd(it.due))})` : ""}</span>` : `<span class="bill-st">${esc(BILL_ST[it.status] || "そのほか")}</span>`;
           return `<li class="bill-item"><div class="bill-line"><b>${esc(yen(it.amount))}</b><span>${esc(periodText(it) || ymd(it.created))}</span>${st}</div><div class="faint bill-sub">${it.how === "invoice" ? "請求書払い" : "クレジットカード"}${it.number ? ` · 番号 ${esc(it.number)}` : ""}</div><div class="row bill-btns">${paid ? `<button type="button" class="btn btn-primary btn-sm" data-action="bill-rcpt" data-id="${esc(it.id)}">領収書を印刷・PDFで保存</button>` : ""}${pdf ? `<a class="btn btn-ghost btn-sm" href="${esc(pdf)}" target="_blank" rel="noopener">請求書(PDF)</a>` : ""}${!paid && page ? `<a class="btn btn-ghost btn-sm" href="${esc(page)}" target="_blank" rel="noopener">振込先・お支払いのページ</a>` : ""}</div></li>`;
         })
         .join("")}</ul>`;
