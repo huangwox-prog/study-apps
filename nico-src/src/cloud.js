@@ -378,6 +378,26 @@
             if (localStorage.getItem(k) !== v)
               client.rpc("touch_active").then((r) => { if (r && !r.error) localStorage.setItem(k, v); }, () => {});
           } catch (e) {}
+          /* 先生が画面を使っている分数(しだの管理画面用、2026-12-29)。画面が見えていて、3分以内に触ったときだけ1分ずつ数える。
+             5分たまったときと画面を離れたときに送る(1回10分まで)。関数がまだないとき・失敗したときは数えた分を捨てる */
+          try {
+            if (!window.__nicoMin) {
+              window.__nicoMin = 1;
+              let last = Date.now(), n = 0;
+              const touch = () => { last = Date.now(); };
+              ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach((ev) => addEventListener(ev, touch, { passive: true, capture: true }));
+              const send = () => {
+                if (n <= 0) return;
+                const m = Math.min(10, n);
+                n -= m;
+                client.rpc("add_minutes", { p_min: m }).then((r) => { if (r && r.error) n = 0; }, () => {});
+              };
+              setInterval(() => {
+                if (document.visibilityState === "visible" && Date.now() - last < 180e3 && ++n >= 5) send();
+              }, 60e3);
+              document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") send(); });
+            }
+          } catch (e) {}
           // ニックネームは任意。あとで読んで、あれば上に出す(使い始めるのは止めない)
           this.loadProfile()
             .then(() => window.App && App.render && App.render())

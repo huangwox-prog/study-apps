@@ -70,7 +70,8 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 th{font-size:12px;color:var(--sub);font-weight:600;background:#faf9f6}
 td.r,th.r{text-align:right}
 tr:last-child td{border-bottom:0}
-.nm{white-space:normal;font-weight:600}
+.nm{white-space:normal;font-weight:600;min-width:8em}
+td.m small{display:block;font-size:12px}
 .nm small{display:block;font-weight:400;color:var(--sub);font-size:12px}
 .tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;font-weight:600}
 .t-keep{background:var(--green-l);color:var(--green)}
@@ -137,6 +138,7 @@ tr:last-child td{border-bottom:0}
   td.m{color:var(--ink);font-size:13px;text-align:left}
   td.m.r{text-align:left}
   td.m::before{content:attr(data-l) " ";color:var(--sub)}
+  td.m small{display:inline}
   td.wkc{grid-column:1/3;margin-top:4px}
   td.wkc::before{content:"6週間 ";font-size:12px;color:var(--sub)}
   .hb{grid-template-columns:84px 1fr 40px}
@@ -153,6 +155,7 @@ tr:last-child td{border-bottom:0}
   var md = function (d) { if (!d) return "—"; var p = String(d).split("-"); return +p[1] + "/" + +p[2]; };
   var ago = function (d, today) { if (!d) return ""; var n = Math.round((new Date(today) - new Date(d)) / 864e5); return n === 0 ? "今日" : n === 1 ? "きのう" : n + "日前"; };
   var fmt = function (n) { return Math.round(n).toLocaleString("ja-JP"); };
+  var hm = function (m) { m = Math.round(m || 0); return m < 60 ? m + "分" : Math.floor(m / 60) + "時間" + (m % 60 ? (m % 60) + "分" : ""); };
   var msg = function (h) { M.innerHTML = '<h1>使われ方</h1><div class="msg">' + h + "</div>"; };
   var addDays = function (d, n) { var t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   /* 色: 1 先生(青) 2 選手(橙) 3 そのほか(水色)。検査済みの並び(dataviz の既定の3色) */
@@ -300,6 +303,35 @@ tr:last-child td{border-bottom:0}
   };
 
   /* ---------- タブの中身 ---------- */
+  /* 点数を入れた人: scoreby の行は [大会の日, 種類, 選手, 審判, 先生] */
+  var WHO = [["選手", C2], ["審判", C3], ["先生", C1]];
+  var whoSum = function (ds) {
+    var by = [{}, {}, {}], n = [0, 0, 0];
+    (D().scoreby || []).forEach(function (r) { if (!inP(r[0], ds)) return; for (var i = 0; i < 3; i++) { by[i][r[0]] = (by[i][r[0]] || 0) + r[2 + i]; n[i] += r[2 + i]; } });
+    return { by: by, n: n, all: n[0] + n[1] + n[2] };
+  };
+  var whoHtml = function (ds) {
+    var w = whoSum(ds), st = md(D().sbStart || "2026-12-30"), pc = function (a) { return w.all ? Math.round((a / w.all) * 100) : 0; };
+    if (!w.all) return '<p class="lead">' + label[period] + "の記録はまだありません。" + st + " 以降に作られた大会から数えます。</p>";
+    return '<p class="lead">' + label[period] + 'に点数が入った試合は <b data-n="' + w.all + '">0</b> 試合です。選手用コードで入れたら「選手」、審判の画面で入れたら「審判」、どちらでもなければ「先生」と数えます。</p>' +
+      '<div class="kp">' + WHO.map(function (x, i) { return '<div><span>' + x[0] + '</span><b data-n="' + w.n[i] + '">0</b><div class="meter"><i style="background:' + x[1] + '" data-w="' + pc(w.n[i]) + '%"></i></div><span>' + pc(w.n[i]) + "%</span></div>"; }).join("") + "</div>" +
+      legend(WHO) + '<div class="chart c9"></div>' +
+      '<p class="note">' + st + " 以降に作られた大会だけを、大会の日ごとに数えています。だれが入れたかは残していません。同じ試合を選手と審判の両方が入れたときは、選手として数えます。</p>";
+  };
+  var whoDraw = function (P, ds) {
+    var box = P.querySelector(".c9"); if (!box) return;
+    var w = whoSum(ds);
+    bars(box, ds, WHO.map(function (x, i) { return { label: x[0], color: x[1], values: ds.map(function (d) { return w.by[i][d] || 0; }) }; }), { h: 200 });
+  };
+  /* 先生が使った時間: mins の行は [日, 先生の分, 登録だけの人も入れた分] */
+  var minsHtml = function (ds) {
+    var t = 0, teach = D().rows.filter(function (r) { return !r.mine && (r.ev > 0 || r.coach > 0); }), on = 0;
+    (D().mins || []).forEach(function (r) { if (inP(r[0], ds)) t += r[1]; });
+    teach.forEach(function (r) { if (r.mall > 0) on++; });
+    if (!(D().mins || []).length) return '<div class="chart"><h3>先生が使った時間</h3><p class="note">まだ記録がありません。12月30日ごろから数え始めます。</p></div>';
+    return '<div class="chart"><h3>先生が使った時間（縦は分・' + label[period] + "の合計 " + hm(t) + '）</h3><div class="c3"></div>' +
+      '<p class="note">顧問・コーチの画面が見えていて、3分以内にさわっていた分だけ数えます。選手の画面は数えていません。時間が記録された先生は ' + on + " 人です。</p></div>";
+  };
   var TABS = [["reg", "👤", "登録者数"], ["visit", "📈", "開いた回数"], ["teach", "🏸", "使っている先生"], ["dev", "📱", "端末と開き方"], ["src", "🔗", "どこから来たか"], ["ev", "🏆", "大会の動き"], ["roster", "📋", "名簿"], ["money", "💴", "お金"]];
   var panels = {
     reg: function (P, ds) {
@@ -325,7 +357,8 @@ tr:last-child td{border-bottom:0}
       var wk = (D().weeks || []).slice(0, 8).reverse();
       P.innerHTML = '<h2>使っている先生の数</h2><p class="lead">「先生」は大会を作ったか、コーチとして入ったことがある人です。ログインして画面を開いた日と、大会を保存した日を「使った日」として数えます。</p>' +
         '<div class="chart"><h3>日ごとに使った人数</h3>' + legend([["先生", C1], ["登録だけの人も入れる", C3]]) + '<div class="c1"></div></div>' +
-        '<div class="chart"><h3>週ごと（右がこの1週間）</h3>' + legend([["使った先生", C1], ["2週続けて使った先生", C3]]) + '<div class="c2"></div></div>';
+        '<div class="chart"><h3>週ごと（右がこの1週間）</h3>' + legend([["使った先生", C1], ["2週続けて使った先生", C3]]) + '<div class="c2"></div></div>' +
+        minsHtml(ds);
       lines(P.querySelector(".c1"), ds, [{ label: "先生", color: C1, values: ds.map(function (d) { return m[d] ? m[d][2] : 0; }) }, { label: "登録だけの人も入れる", color: C3, values: ds.map(function (d) { return m[d] ? m[d][1] : 0; }) }], { area: true });
       var box = P.querySelector(".c2"), W = Math.max(280, box.clientWidth), H = 190, L = 34, R = 6, T = 14, B = 24, iw = W - L - R, ih = H - T - B, n = wk.length;
       var mx = niceMax(Math.max.apply(null, wk.map(function (w) { return w[1]; }).concat([1]))), gw = iw / n, bw = Math.max(4, Math.min(24, (gw - 10) / 2));
@@ -338,6 +371,8 @@ tr:last-child td{border-bottom:0}
         s += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + (w[0] === 0 ? "今週" : w[0] + "週前") + "</text>";
       });
       box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" height="' + H + '">' + axes(W, H, L, R, T, ih, mx, y) + '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (T + ih) + '" y2="' + (T + ih) + '" stroke="var(--line)"/>' + s + "</svg>";
+      var mb = P.querySelector(".c3"), mm = {};
+      if (mb) { (D().mins || []).forEach(function (r) { mm[r[0]] = r[1]; }); bars(mb, ds, [{ label: "先生の分数", color: C1, values: ds.map(function (d) { return mm[d] || 0; }) }], { h: 180 }); }
     },
     dev: function (P, ds) {
       P.innerHTML = '<h2>端末と開き方</h2><p class="lead">' + label[period] + "に画面を開いた回数の割合です。数え始めは12月24日です。</p>" +
@@ -357,8 +392,10 @@ tr:last-child td{border-bottom:0}
       var card = function (k) { var a = n[k]; return '<div><span>' + K[k][0] + '</span><b data-n="' + a[0] + '">0</b><div class="meter"><i style="background:' + K[k][1] + '" data-w="' + pc(a[1], a[0]) + '%"></i></div><span>点数が入った ' + pc(a[1], a[0]) + "%</span></div>"; };
       P.innerHTML = '<h2>大会の動き</h2><p class="lead">' + label[period] + 'に作られた大会は <b data-n="' + all + '">0</b> 個、そのうち点数が入ったのは ' + pc(sc, all) + "% です（しださんの分と見本は入れていません）。</p>" +
         '<div class="kp">' + card("p") + card("t") + card("l") + "</div>" + legend([["練習試合", C1], ["大会運営", C2], ["リーグ・トーナメント", C3]]) + '<div class="chart c1"></div>' +
-        '<p class="note">大会運営は種目ごとに1つと数えます。作った日が分からない古いものは、最後に保存した日で数えています。</p>';
+        '<p class="note">大会運営は種目ごとに1つと数えます。作った日が分からない古いものは、最後に保存した日で数えています。</p>' +
+        '<h2 style="margin-top:28px">点数を入れた人</h2>' + whoHtml(ds);
       bars(P.querySelector(".c1"), ds, ["p", "t", "l"].map(function (k) { return { label: K[k][0], color: K[k][1], values: ds.map(function (d) { return by[k][d] || 0; }) }; }), { h: 220 });
+      whoDraw(P, ds);
     },
     roster: function (P) { P.innerHTML = '<h2>名簿</h2><p class="lead">登録した人ごとの使い方です。期間ボタンでは変わりません。</p><div class="rost"></div>'; roster(P.querySelector(".rost")); },
     money: function (P) {
@@ -385,10 +422,11 @@ tr:last-child td{border-bottom:0}
       '<td class="m r" data-l="使った日:">' + r.days + '日<small style="color:var(--sub)">（この1週間 ' + r.d7 + "日）</small></td>" +
       '<td class="m r" data-l="大会:">' + r.ev + '<small style="color:var(--sub)">（今週保存 ' + r.ev7 + "）</small></td>" +
       '<td class="m r" data-l="コーチで参加:">' + r.coach + "</td>" +
+      '<td class="m r" data-l="使った時間:">' + (r.mall ? hm(r.mall) + '<small style="color:var(--sub)">（この1週間 ' + hm(r.m7) + "）</small>" : '<span style="color:var(--sub)">—</span>') + "</td>" +
       '<td class="wkc"><span class="wk">' + w + "</span></td></tr>";
   };
   var table = function (rows, today) {
-    return '<table><thead><tr><th>名前</th><th></th><th>最後に使った日</th><th class="r">使った日数</th><th class="r">作った大会</th><th class="r">コーチで参加</th><th>6週間（左が古い）</th></tr></thead><tbody>' +
+    return '<table><thead><tr><th>名前</th><th></th><th>最後に使った日</th><th class="r">使った日数</th><th class="r">作った大会</th><th class="r">コーチで参加</th><th class="r">使った時間</th><th>6週間（左が古い）</th></tr></thead><tbody>' +
       rows.map(function (r) { return row(r, today); }).join("") + "</tbody></table>";
   };
   var roster = function (box) {
@@ -396,7 +434,7 @@ tr:last-child td{border-bottom:0}
     var list = show === "made" ? others.filter(function (r) { return r.ev > 0 || r.coach > 0; }) : others;
     box.innerHTML = '<div class="bar"><button data-s="made" aria-pressed="' + (show === "made") + '">大会を作った・コーチで入った人</button><button data-s="all" aria-pressed="' + (show === "all") + '">全員</button><span class="cnt">' + list.length + "人</span></div>" +
       table(list, t) + '<div class="sec">しださんのアカウント</div>' + table(mine, t) +
-      '<p class="note">「使った日」は、ログインして顧問・コーチの画面を開いた日、大会を保存した日、コーチとして入った日を足したものです。選手用コードや審判の画面は人ごとには数えていません。12月29日より前の分は、残っている記録から数えたので少なめに出ることがあります。「2週続けて」は、この1週間とその前の1週間の両方で使った人です。</p>';
+      '<p class="note">「使った日」は、ログインして顧問・コーチの画面を開いた日、大会を保存した日、コーチとして入った日を足したものです。選手用コードや審判の画面は人ごとには数えていません。「使った時間」は12月30日ごろからの分です。12月29日より前の分は、残っている記録から数えたので少なめに出ることがあります。「2週続けて」は、この1週間とその前の1週間の両方で使った人です。</p>';
     each(box.querySelectorAll(".bar button"), function (b) { b.onclick = function () { show = b.getAttribute("data-s"); roster(box); }; });
   };
 
