@@ -19,9 +19,8 @@ const FAKE = `window.turnstile={n:0,render(el,o){el.innerHTML='<div class="fake-
   withKey = true; await P.goto(U); await P.waitForSelector("#auth-cap");
   ok(loads === 1, "サイトキーを入れると、ログインの画面に確認が出る");
   await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1");
-  await P.click("button[type=submit]"); await P.waitForTimeout(50);
+  ok(await P.$eval("button[type=submit]", (b) => b.disabled && b.textContent.includes("確認中")), "確認が済む前は、ログインのボタンを押せない(『確認中…』と出る。しだ 12/29)");
   ok(!(await P.$(".home-title")), "確認が済む前は、ログインしない");
-  ok((await P.textContent(".auth-msg")).includes("ロボットでないか"), "『確認が終わるまで待って』と出る");
   await P.waitForSelector(".fake-ts:text('確認済み')"); await P.waitForTimeout(100);
   await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]"); await P.waitForSelector(".home-title");
   ok(/^tok-/.test(await P.evaluate(() => window.__lastCaptcha || "")), "確認が済んだら、札を付けてログインできる");
