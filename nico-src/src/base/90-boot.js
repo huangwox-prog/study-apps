@@ -27,7 +27,7 @@
   /* 横にはみ出すところ(大会の種目のタブ・トーナメント表・日や回転のバー)に、続きの合図(しだ 12/28)。
      続きがある側をうすくする(.xs-l / .xs-r)。トーナメント表には「横にずらすと続きが見えます」も */
   (() => {
-    const SEL = ".tk-tabs, .bracket-wrap, .p-dbar .day-tabs, .sh-bar .day-tabs";
+    const SEL = ".tk-tabs, .bracket-wrap, .p-dbar .day-tabs, .sh-bar .day-tabs, .table-wrap"; // 成績の表も(右に続きがあるとうすく。初心者の点検 12/29)
     const mark = (el) => {
       const over = el.scrollWidth > el.clientWidth + 4,
         l = over && el.scrollLeft > 4,

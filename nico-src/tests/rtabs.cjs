@@ -59,7 +59,7 @@ setTimeout(async () => {
     // 結果の表・勝率には回転のタブを出さない
     click(qa(".sh-tabs .day-tab").find((b) => b.dataset.d === "3")); await sleep(150);
     click(q('[data-sh="sview"][data-v="sheet"]')); await sleep(150);
-    ok(!q(".sh-rtabs") && !!q(".sh-bar .sh-tabs"), "結果の表: 日のタブだけ(回転のタブなし)");
+    ok(!!q(".sh-rtabs") && !!q(".sh-bar .sh-tabs") && q(".sh-rtabs .day-tab.on").dataset.r === "all", "結果の表: 日のタブと回転のタブ(はじめは「全部」。12/29 回転のタブも付けた)");
     click(q('[data-sh="sview"][data-v="win"]')); await sleep(150);
     ok(!q(".sh-bar"), "勝率: バーなし(前と同じく日のタブもなし)");
     click(q('[data-sh="sview"][data-v="list"]')); await sleep(150);

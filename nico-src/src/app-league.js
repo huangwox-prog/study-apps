@@ -649,6 +649,35 @@
     }</div>`;
   }
   /* 見るだけのトーナメント表(閲覧用ページ)。押す・動かすための印は外す */
+  /* 画面のトーナメント表: 名前の左右の空き(いちばん長い名前の分より外)を詰めて、スマホで右の続きが見えやすいように。
+     コーチ用・選手用どちらも描いたあとに呼ぶ(初心者の点検 12/29)。印刷用(ppPrint)の表は自分で詰めているので触らない */
+  App.trimBrackets = (root) => {
+    (root || document).querySelectorAll(".bracket-wrap svg.bracket-svg:not([data-trim])").forEach((svg) => {
+      try {
+        svg.setAttribute("data-trim", "1");
+        // 押すための透明な四角(bhit)は表の幅いっぱいにあるので、字と線と番号の枠だけで幅を測る
+        let x0 = Infinity,
+          x1 = -Infinity;
+        svg.querySelectorAll("text, path, line, rect:not(.bhit)").forEach((n) => {
+          const b = n.getBBox();
+          if (!(b.width > 0)) return;
+          x0 = Math.min(x0, b.x);
+          x1 = Math.max(x1, b.x + b.width);
+        });
+        const bb = { x: x0, width: x1 - x0 };
+        if (!(bb.width > 0) || !isFinite(bb.x)) return;
+        const pad = 10,
+          vb = svg.viewBox.baseVal,
+          x = Math.max(vb.x, bb.x - pad),
+          w = Math.min(vb.x + vb.width - x, bb.x + bb.width + pad - x);
+        if (w >= vb.width - 4) return;
+        svg.setAttribute("viewBox", `${x} ${vb.y} ${w} ${vb.height}`);
+        svg.setAttribute("width", String(Math.round(w)));
+        svg.style.width = `max(100%, ${Math.round(w)}px)`;
+        svg.style.maxWidth = `${Math.round(w * 1.7)}px`;
+      } catch (x) {}
+    });
+  };
   App.bracketViewSVG = (e, colW) => {
     const st = e && e.bracket && Core.bracketState(e);
     if (!st) return "";
@@ -713,7 +742,7 @@
       isReady = (n) => n.a && n.a !== "?" && n.b && n.b !== "?",
       shown = matches.filter((n) => (flt === "todo" ? !(n.o && n.o.winner) : flt === "done" ? n.o && n.o.winner : true)),
       cnt = (f) => matches.filter((n) => (f === "todo" ? !(n.o && n.o.winner) : f === "done" ? n.o && n.o.winner : true)).length;
-    return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の審判用紙(スコアシート)を印刷できます。点数は下の「試合と点数」で入れます。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
+    return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">表は横に動かすと全部見られます。試合の番号を押すと、その試合の審判用紙(スコアシート)を印刷できます。点数は下の「試合と点数」で入れます。［1］などの数字はシード、太い線は勝ち上がりです。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
     <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">練習試合と同じように、コート番号・点数を入れるか「勝ち」を押します。棄権は右の欄で。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">審判用紙(スコアシート)を印刷</button></div>
       <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${esc(k)}">${l} ${cnt(k)}</button>`).join("")}</div>
       <div class="stack bm-cards">${shown.map((n) => (isReady(n) ? bcardHTML(e, st, n) : bwaitHTML(e, n))).join("") || `<p class="faint">ありません。</p>`}</div></section>${ranksHTML(e, st)}`;
