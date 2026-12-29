@@ -690,7 +690,7 @@
       root.innerHTML = `<div class="sh-wrap">${top}<form class="card stack" id="sh-form" novalidate>
         <h2 style="margin:0">選手用コードで参加</h2>${msg}
         <p class="faint" style="margin:0">顧問・コーチから聞いた${CODE_LEN}桁の数字を入れてください。</p>
-        <input class="input sh-code" name="code" inputmode="numeric" autocomplete="off" maxlength="${CODE_LEN}" pattern="[0-9]*" value="${esc(S.code)}" aria-label="選手用コード">
+        <input class="input sh-code" name="code" inputmode="numeric" autocomplete="off" maxlength="${CODE_LEN}" pattern="[0-9]*" value="${esc(S.code)}" placeholder="${"0".repeat(CODE_LEN)}" aria-label="選手用コード">
         <button class="btn btn-primary" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? "確かめています…" : "参加する"}</button></form></div>`;
       const f = document.getElementById("sh-form");
       const inp = f.elements.code;
