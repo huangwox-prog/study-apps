@@ -12773,6 +12773,9 @@ if (typeof module !== "undefined") module.exports = Core;
 .sh-page .pmatch .pm-mid .tks-word{font-size:.7rem!important}
 @media (max-width:640px){.sh-page .card:has(>.pgrid),.sh-page section.card:has(.pgrid){padding-left:5px!important;padding-right:5px!important}}
 .sh-page .tks-m .pm-num .tks-lbl{font-size:.6rem!important;line-height:1.2;text-align:center;word-break:keep-all}
+.sh-page .sh-sheet:has(.sh-st){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.sh-page .sh-sheet:has(.sh-st)>.card-head{padding:12px 12px 0}
+.sh-page .sh-sheet .sh-st{margin:0}
 .sh-page .pmatch .pm-mid>.faint{font-size:.66rem!important;white-space:nowrap}
 `;
 
@@ -13692,6 +13695,57 @@ if (typeof module !== "undefined") module.exports = Core;
     <div class="row"><button class="btn btn-primary btn-sm" data-sh="add-open">選手を入れる(名前・学校・ランク)</button><button class="btn btn-secondary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
   }
   /* 対戦結果の表(押せるところなし・ランクなし)。名前の検索は対戦の一覧と同じ決まり(空白・全角半角・カタカナひらがなを気にしない) */
+  /* 選手の「結果の表」: 顧問・コーチの成績の「対戦結果」と同じカード(回転ごと・勝ちは緑)。ランク・番号・操作は出さない(しだ 12/29) */
+  const CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿".split("");
+  function stSheetHTML(e, sh, only, sk) {
+    const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
+      SC = window.App && App.schoolColors ? App.schoolColors(e) : { cls: () => "" },
+      many = e.games > 1;
+    const schOf = (ids) => [...new Set(ids.filter((id) => pm[id]).map((id) => (pm[id].school || "").trim()).filter(Boolean))].join("・");
+    const side = (ids, cls, win) => {
+      const list = ids.filter((id) => id && pm[id]),
+        sch = schOf(list),
+        one = list.length && !sch.includes("・") ? pm[list[0]] : null;
+      return `<div class="st-side ${esc(cls)} ${esc(one ? SC.cls(one.school) : "")}"><div class="st-names">${list.map((id) => `<span class="plink" data-pid="${esc(id)}">${esc(pm[id].name)}</span>`).join("<i>・</i>") || `<span class="faint">(空き)</span>`}</div><span class="st-meta">${esc(sch)}${win ? `<span class="st-win">勝ち</span>` : ""}</span></div>`;
+    };
+    const cards = e.practice.rounds
+      .map((r, ri) => {
+        if (sh && !inSSheet(e, r, sh)) return "";
+        const rows = r.matches
+          .map((m, mi) => {
+            if (only && !only.has(m)) return "";
+            const ids = m.a.concat(m.b);
+            if (sk && !ids.some((id) => pm[id] && (pm[id].school || "").trim() === sk)) return "";
+            const o0 = Core.pOutcome(e, m),
+              fl = !!sk && !m.a.some((id) => pm[id] && (pm[id].school || "").trim() === sk) && m.b.some((id) => pm[id] && (pm[id].school || "").trim() === sk),
+              A = fl ? m.b : m.a,
+              B = fl ? m.a : m.b,
+              wA = o0.winner === (fl ? "b" : "a"),
+              wB = o0.winner === (fl ? "a" : "b"),
+              live = !o0.winner && liveOf(o0, m),
+              dbl = m.a.length === 2 || m.b.length === 2;
+            const gs = (m.g || []).slice(0, e.games).filter((x) => x && (x[0] != null || x[1] != null)).map((x) => (fl ? [x[1], x[0]] : x));
+            const small = gs.map(([x, y], g) => `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}<span class="st-gw">ゲーム</span></small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`).join("");
+            const ga = fl ? o0.gb : o0.ga,
+              gb = fl ? o0.ga : o0.gb,
+              state = wA ? "a" : wB ? "b" : live ? "live" : "none";
+            const big =
+              state === "none"
+                ? `<b class="st-none">—</b>`
+                : !many && small
+                  ? ""
+                  : `<span class="pst"><span class="${wA ? "w" : ""}">${!many ? (wA ? "勝" : "負") : ga || 0}</span> − <span class="${wB ? "w" : ""}">${!many ? (wB ? "勝" : "負") : gb || 0}</span></span>`;
+            const score = `<div class="st-score ${live ? "is-live" : ""}">${small ? `<span class="glines num">${small}</span>` : ""}${big ? (small ? `<span class="gtotal">${big}</span>` : big) : ""}${live ? `<em>試合中</em>` : ""}</div>`;
+            return `<div class="st-row ${o0.winner ? "is-done" : live ? "is-live" : ""}"><span class="st-no">${CIRC[mi] || mi + 1}</span><span class="st-kind"><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></span>${side(A, `a ${wA ? "win" : ""}`, wA)}${score}${side(B, `b ${wB ? "win" : ""}`, wB)}</div>`;
+          })
+          .join("");
+        if (!rows) return "";
+        const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
+        return `<section class="card st-card sh-st"><div class="card-head"><div><h2>${Core.roundNo(e, ri)}回転目</h2><p class="faint">${esc(Core.sheetLabel(e, r.day || 1, Core.vnOf(e, r)))} · ${r.matches.length}試合 · ${done}/${r.matches.length} 終了</p></div>${done === r.matches.length && r.matches.length ? `<span class="chip chip-ok">全試合終了</span>` : ""}</div><div class="st-list">${rows}</div></section>`;
+      })
+      .join("");
+    return cards || `<p class="sh-none">まだ試合がありません。</p>`;
+  }
   function sheetBody(e, sh) {
     if (!(window.App && App.sheetHTML)) return "";
     const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
@@ -13705,7 +13759,7 @@ if (typeof module !== "undefined") module.exports = Core;
         ? new Set(all.filter((m) => !qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)))))
         : null;
     // PDFのとき(印刷用)は大会の結果表と同じ並びの表。画面では今までの表
-    let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(e, { sk, ids: only }) : App.sheetHTML(e, { noRank: true, q: "", sk, only });
+    let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(e, { sk, ids: only }) : stSheetHTML(e, sh, only, sk);
     const any = all.some((m) => (!only || only.has(m)) && (!sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
     if (sh && !all.length) return `<p class="sh-none">${esc(Core.sheetLabel(e, sh.day, sh.vn))}の対戦はまだありません。</p>`;
     const hitM = (m) =>
