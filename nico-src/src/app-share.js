@@ -98,6 +98,8 @@
     const fo = isForeign(e);
     let body;
     if (S.loading) body = `<p class="faint" style="margin:0">読み込み中…</p>`;
+    else if (S.code && S.coach && S.code === S.coach)
+      body = `<div class="confirm perr">コードを読み込めませんでした。閉じて、もう一度開いてください。</div>`;
     else if (!S.code && fo)
       body = `<p style="margin:0">主催の顧問・コーチが${e.tkShell ? "閲覧用コード" : "選手用コード"}を止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
     else if (!S.code)
@@ -116,7 +118,7 @@
     return `<div class="modal-bg" data-action="share-close-bg"><div class="modal stack"><div class="card-head" style="margin:0"><div><h2>${e.tkShell ? "閲覧用コード" : "選手用コード"}</h2></div><button class="btn btn-ghost btn-sm" data-action="share-close">× 閉じる</button></div>
     ${S.err ? `<div class="confirm perr">${esc(S.err)}</div>` : ""}${body}
     <p class="faint" style="margin:0;font-size:.8rem">${e.tkShell ? "コードを知っている人は、この大会の選手の名前・学校と組み合わせ・結果を見られます。点数を入れる・組み合わせを変えることはできません。ランクやメモは見えません。" : "コードを知っている人は、選手の名前・学校と点数を見て、点数を入れられます。ランクやメモは見えません。組み合わせは変えられません。"}</p>
-    ${fo || e.tkShell ? "" : coachHTML()}</div></div>`;
+  </div></div>`;
   };
   /* 顧問・コーチ用コード: ほかの学校の顧問・コーチが、自分のアカウントで入って、自分のマイ選手を入れる・成績を見る・点数を入れる */
   function coachHTML(alone) {
