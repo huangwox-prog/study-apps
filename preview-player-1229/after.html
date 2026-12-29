@@ -12769,6 +12769,7 @@ if (typeof module !== "undefined") module.exports = Core;
 .sh-page .pmatch .pm-mid .glines i{text-align:center}
 .sh-page .pmatch .pm-mid .tks-word{font-size:.7rem!important}
 @media (max-width:640px){.sh-page .card:has(>.pgrid),.sh-page section.card:has(.pgrid){padding-left:5px!important;padding-right:5px!important}}
+.sh-page .tks-m .pm-num .tks-lbl{font-size:.6rem!important;line-height:1.2;text-align:center;word-break:keep-all}
 .sh-page .pmatch .pm-mid>.faint{font-size:.66rem!important;white-space:nowrap}
 `;
 
@@ -13140,7 +13141,7 @@ if (typeof module !== "undefined") module.exports = Core;
         ? `<span class="gtotal"><span class="pst"><span class="${o.winner === m.aId ? "w" : ""}">${o.ga}</span> − <span class="${o.winner === m.bId ? "w" : ""}">${o.gb}</span></span></span>`
         : "";
     const mid = gtxt || tot || word ? `${word ? `<span class="tks-word">${esc(word)}</span>` : ""}${gtxt ? `<span class="glines num">${gtxt}</span>` : ""}${tot}` : `<span class="faint" style="font-size:.72rem">−</span>`;
-    return `<div class="pmatch tks-m ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${hit ? "is-hit" : ""}"><span class="pm-num">${esc(tkNo(m.num))}<span class="tks-lbl">${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(m.label)}</span>${m.court && (m.live || !o.winner) ? `<span class="court-lb">${esc(Core.courtLabel(m.court))}</span>` : ""}${!o.winner && m.live ? `<span class="eta-chip">試合中</span>` : ""}</span>${side(m.A, m.aId, "a")}
+    return `<div class="pmatch tks-m ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${hit ? "is-hit" : ""}"><span class="pm-num" title="${esc(tkNo(m.num))}">${esc(String(m.num))}<span class="tks-lbl">${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(m.label)}</span>${m.court && (m.live || !o.winner) ? `<span class="court-lb">${esc(Core.courtLabel(m.court))}</span>` : ""}${!o.winner && m.live ? `<span class="eta-chip">試合中</span>` : ""}</span>${side(m.A, m.aId, "a")}
       <div class="pm-mid" style="text-align:center;min-width:64px">${mid}</div>
       ${side(m.B, m.bId, "b")}</div>`;
   }
