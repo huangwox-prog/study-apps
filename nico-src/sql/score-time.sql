@@ -148,10 +148,10 @@ sev as (
     + (select count(*) from jsonb_each(case when jsonb_typeof(e.data->'results') = 'object' then e.data->'results' else '{}' end) x(k2, v)
         where jsonb_typeof(v) = 'object' and (v ? 'win' or jsonb_path_exists(v, '$.g[*][*] ? (@ > 0)')))
     + (select count(*) from jsonb_each(case when jsonb_typeof(e.data#>'{bracket,results}') = 'object' then e.data#>'{bracket,results}' else '{}' end) x(k2, v)
-        where jsonb_typeof(v) = 'object' and (v ? 'win' or jsonb_path_exists(v, '$.g[*][*] ? (@ > 0)'))) t,
-    (select count(distinct sb.mk) from sb where sb.owner = e.user_id and sb.event_id = e.id and sb.by = 'p') p,
+        where jsonb_typeof(v) = 'object' and (v ? 'win' or jsonb_path_exists(v, '$.g[*][*] ? (@ > 0)'))) nt,
+    (select count(distinct sb.mk) from sb where sb.owner = e.user_id and sb.event_id = e.id and sb.by = 'p') np,
     (select count(distinct sb.mk) from sb where sb.owner = e.user_id and sb.event_id = e.id and sb.by = 'r'
-       and sb.mk not in (select s2.mk from sb s2 where s2.owner = e.user_id and s2.event_id = e.id and s2.by = 'p')) r
+       and sb.mk not in (select s2.mk from sb s2 where s2.owner = e.user_id and s2.event_id = e.id and s2.by = 'p')) nr
   from public.events e
   where coalesce(e.data->>'guestSample','') <> 'true' and coalesce(e.data->>'tkShell','') <> 'true'
     and e.user_id not in (select id from mine)
@@ -178,7 +178,7 @@ select jsonb_build_object(
   'events', (select coalesce(jsonb_agg(jsonb_build_array(d, k, s) order by d), '[]') from evs),
   'paid', (select count(*) from public.profiles p where p.is_subscribed and p.id not in (select id from mine)),
   'sbStart', '2026-12-30',
-  'scoreby', (select coalesce(jsonb_agg(jsonb_build_array(d, k, p, r, greatest(0, t - p - r)) order by d), '[]') from sev where t > 0 or p > 0 or r > 0),
+  'scoreby', (select coalesce(jsonb_agg(jsonb_build_array(d, k, np, nr, greatest(0, nt - np - nr)) order by d), '[]') from sev where nt > 0 or np > 0 or nr > 0),
   'mins', (select coalesce(jsonb_agg(jsonb_build_array(d, coalesce(mt, 0), ma) order by d), '[]') from (
       select ad.day d, sum(ad.minutes) filter (where ad.user_id in (select id from mk)) mt, sum(ad.minutes) ma
       from public.active_days ad where ad.minutes > 0 and ad.user_id not in (select id from mine) group by 1) x)
