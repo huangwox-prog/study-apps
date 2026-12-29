@@ -70,7 +70,8 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 th{font-size:12px;color:var(--sub);font-weight:600;background:#faf9f6}
 td.r,th.r{text-align:right}
 tr:last-child td{border-bottom:0}
-.nm{white-space:normal;font-weight:600}
+.nm{white-space:normal;font-weight:600;min-width:8em}
+td.m small{display:block;font-size:12px}
 .nm small{display:block;font-weight:400;color:var(--sub);font-size:12px}
 .tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;font-weight:600}
 .t-keep{background:var(--green-l);color:var(--green)}
@@ -137,6 +138,7 @@ tr:last-child td{border-bottom:0}
   td.m{color:var(--ink);font-size:13px;text-align:left}
   td.m.r{text-align:left}
   td.m::before{content:attr(data-l) " ";color:var(--sub)}
+  td.m small{display:inline}
   td.wkc{grid-column:1/3;margin-top:4px}
   td.wkc::before{content:"6週間 ";font-size:12px;color:var(--sub)}
   .hb{grid-template-columns:84px 1fr 40px}
@@ -327,7 +329,7 @@ tr:last-child td{border-bottom:0}
     (D().mins || []).forEach(function (r) { if (inP(r[0], ds)) t += r[1]; });
     teach.forEach(function (r) { if (r.mall > 0) on++; });
     if (!(D().mins || []).length) return '<div class="chart"><h3>先生が使った時間</h3><p class="note">まだ記録がありません。12月30日ごろから数え始めます。</p></div>';
-    return '<div class="chart"><h3>先生が使った時間（' + label[period] + "の合計 " + hm(t) + '）</h3><div class="c3"></div>' +
+    return '<div class="chart"><h3>先生が使った時間（縦は分・' + label[period] + "の合計 " + hm(t) + '）</h3><div class="c3"></div>' +
       '<p class="note">顧問・コーチの画面が見えていて、3分以内にさわっていた分だけ数えます。選手の画面は数えていません。時間が記録された先生は ' + on + " 人です。</p></div>";
   };
   var TABS = [["reg", "👤", "登録者数"], ["visit", "📈", "開いた回数"], ["teach", "🏸", "使っている先生"], ["dev", "📱", "端末と開き方"], ["src", "🔗", "どこから来たか"], ["ev", "🏆", "大会の動き"], ["roster", "📋", "名簿"], ["money", "💴", "お金"]];
