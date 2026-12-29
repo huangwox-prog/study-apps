@@ -691,3 +691,9 @@ values ((select id from auth.users where email = 'xxx@example.com'), 'admin', '1
 - 使った日: ログインして顧問・コーチの画面を開いた日を `touch_active()` で1日1行(`active_days`、人と日だけ。cloud.js の finish)。選手用コード・審判などは記録しない。12/29 より前は events の時刻・refresh_tokens・event_coaches から数える。
 - SQL: `sql/usage-admin.sql`、戻すとき `sql/usage-admin-rollback.sql`。
 - 12/29 追加: 管理画面に分析(上に「7日・30日・全部」、タブ8つ: 登録者数/開いた回数/使っている先生/端末と開き方/どこから来たか/大会の動き/名簿/お金)。数は admin_usage が reg・visits・act・weeks・events・paid も返す(`sql/usage-admin-stats.sql`、戻すとき `usage-admin-stats-rollback.sql`)。グラフは外の部品なしの SVG。動きを減らす設定では動かさない。DB の関数に条件のない DELETE/UPDATE を書かない(画面からの呼び出しは safeupdate で止まる)。
+
+### 点数を入れた人と先生の使った時間(2026-12-29、しだOK)
+- DB: score_by(大会と試合ごとに、最後に点数を入れたのが選手 p か審判 r かだけ。人は残さない)。share_score と ref_score の点数保存のあとに score_note を1行足した(失敗しても保存は止めない)。active_days.minutes と add_minutes(1回10分・1日1440分まで)
+- 画面: cloud.js のログイン後に、画面が見えていて3分以内に触った分を1分ずつ数え、5分ごとと画面を離れたときに add_minutes で送る(選手・審判の画面は数えない)
+- 管理画面: 大会の動きに「点数を入れた人」(12/30 以降に作られた大会、先生 = 点数が入った試合 - 選手 - 審判)、使っている先生に時間のグラフ、名簿に使った時間
+- 戻すとき: 先に sql/usage-admin-stats.sql、次に sql/score-time-rollback.sql
