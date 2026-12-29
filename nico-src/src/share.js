@@ -466,7 +466,7 @@
       !o.wo && o.ga != null && (o.winner || o.cut || o.started) && (many || (e && e.type === "team"))
         ? `<span class="gtotal"><span class="pst"><span class="${o.winner === m.aId ? "w" : ""}">${o.ga}</span><i class="pst-d">−</i><span class="${o.winner === m.bId ? "w" : ""}">${o.gb}</span></span></span>`
         : "";
-    const mid = gtxt || tot || word ? `${word ? `<span class="tks-word">${esc(word)}</span>` : ""}${gtxt ? `<span class="glines num">${gtxt}</span>` : ""}${tot}` : `<span class="faint" style="font-size:.72rem">−</span>`;
+    const mid = gtxt || tot || word ? `${word ? `<span class="tks-word">${esc(word)}</span>` : ""}${gtxt ? `<span class="glines num">${gtxt}</span>` : ""}${tot}` : `<span class="faint" style="font-size:.72rem">まだ</span>`;
     return `<div class="pmatch tks-m ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${hit ? "is-hit" : ""}"><span class="pm-num" title="${esc(tkNo(m.num))}">${esc(String(m.num))}<span class="tks-lbl">${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(m.label)}</span>${m.court && (m.live || !o.winner) ? `<span class="court-lb">${esc(Core.courtLabel(m.court))}</span>` : ""}${!o.winner && m.live ? `<span class="eta-chip">試合中</span>` : ""}</span>${side(m.A, m.aId, "a")}
       <div class="pm-mid" style="text-align:center;min-width:64px">${mid}</div>
       ${side(m.B, m.bId, "b")}</div>`;
@@ -491,6 +491,8 @@
     // 今日だれも試合中でないが、今日 先生が直した・点数が入った: いちばん後の日が今日(12/27 朝、3日目の回転を作ってまだ始まる前に2日目で開いていた)
     return moved ? last : 0;
   }
+  /* いま試合中のコート: 「コート」の字を上に。まだ決まっていなければ「未定」(初心者の点検 12/29: 「−」だけでは何の印かわからない) */
+  const nowCt = (ct) => `<small class="now-ctl">コート</small>${ct ? esc(ct) : `<span class="now-tbd">未定</span>`}`;
   /* いま試合中の試合(コートの名前順) */
   const byCourt = (a, b) => String(a.court || "~").localeCompare(String(b.court || "~"), "ja", { numeric: true });
   function tkLiveHTML(ms) {
@@ -498,7 +500,7 @@
     if (!lv.length) return "";
     const nm = (x) => (x ? `<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : "?");
     return `<div class="now-box"><h3>いま試合中</h3><ul>${lv
-      .map((m) => `<li><b class="now-ct${esc(Core.ctCls(m.court))}">${m.court ? esc(m.court) : "−"}</b><span><span class="now-cat">${esc(m.cat)} · ${esc(tkNo(m.num))}</span><span class="now-vs">${nm(m.A)}<i>対</i>${nm(m.B)}</span></span></li>`)
+      .map((m) => `<li><b class="now-ct${esc(Core.ctCls(m.court))}">${nowCt(m.court)}</b><span><span class="now-cat">${esc(m.cat)} · ${esc(tkNo(m.num))}</span><span class="now-vs">${nm(m.A)}<i>対</i>${nm(m.B)}</span></span></li>`)
       .join("")}</ul></div>`;
   }
   function taikaiHTML(d) {
@@ -529,7 +531,7 @@
       if (k && k.mode !== "league" && k.bracket && window.App && App.bracketViewSVG) {
         try {
           const svg = App.bracketViewSVG(tkEv(k));
-          if (svg) stand = `<div class="tks-bk"><div class="bracket-wrap">${svg}</div><p class="faint" style="margin:4px 0 0;font-size:.8rem">表は横に動かすと全部見られます。下に試合の一覧があります。</p></div>`;
+          if (svg) stand = `<div class="tks-bk"><div class="bracket-wrap">${svg}</div></div>`;
         } catch (x) {}
       }
       if (k && k.mode === "league") {
@@ -541,13 +543,41 @@
           })
           .join("");
       }
-      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + (list.length ? `<div class="pgrid">${list.map((m) => tkRow(m, q)).join("")}</div>` : "");
+      /* 試合の一覧: コーチ用と同じ「試合と点数」の見出しと 全部・まだ・終わった(初心者の点検 12/29: 32試合をずっとスクロールしていた) */
+      const nDone = list.filter((m) => m.o.winner).length,
+        tf = S.tkF === "todo" || S.tkF === "done" ? S.tkF : "all",
+        shown = list.filter((m) => (tf === "all" ? true : tf === "done" ? !!m.o.winner : !m.o.winner)),
+        fb = (v, t, n) => `<button class="${tf === v ? "on" : ""}" data-tkf="${v}">${t} <span class="num">${n}</span></button>`;
+      const head = list.length ? `<div class="tks-mh"><h3>試合と点数</h3><div class="seg tks-f" role="group" aria-label="試合のしぼり込み">${fb("all", "全部", list.length)}${fb("todo", "まだ", list.length - nDone)}${fb("done", "終わった", nDone)}</div></div>` : "";
+      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + head + (list.length ? (shown.length ? `<div class="pgrid">${shown.map((m) => tkRow(m, q)).join("")}</div>` : `<p class="faint">${tf === "done" ? "終わった試合はまだありません。" : "残っている試合はありません。"}</p>`) : "");
     }
     return `<section class="card stack tks"><div><span class="kicker">大会</span><h2 style="margin:2px 0 0">${esc(d.name || "")}</h2><span class="faint">${esc(d.date || "")}${d.venue ? ` · ${esc(d.venue)}` : ""}</span></div>
       <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>
       ${tkLiveHTML(ms)}${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
   }
   function bindTaikai(root) {
+    /* トーナメント表: 名前の左右の空き(いちばん長い名前の分より外)を詰めて、スマホで右の続きが見えやすいように(初心者の点検 12/29) */
+    root.querySelectorAll(".tks-bk svg.bracket-svg").forEach((svg) => {
+      try {
+        const bb = svg.getBBox();
+        if (!(bb.width > 0)) return;
+        const pad = 10,
+          x = Math.max(0, bb.x - pad),
+          vb = svg.viewBox.baseVal,
+          w = Math.min(vb.width - x, bb.width + pad * 2);
+        if (w >= vb.width - 4) return;
+        svg.setAttribute("viewBox", `${x} ${vb.y} ${w} ${vb.height}`);
+        svg.setAttribute("width", String(Math.round(w)));
+        svg.style.width = `max(100%, ${Math.round(w)}px)`;
+        svg.style.maxWidth = `${Math.round(w * 1.7)}px`;
+      } catch (x) {}
+    });
+    root.querySelectorAll("[data-tkf]").forEach((b) =>
+      b.addEventListener("click", () => {
+        S.tkF = b.dataset.tkf;
+        drawNow();
+      })
+    );
     root.querySelectorAll("[data-tk]").forEach((b) =>
       b.addEventListener("click", () => {
         S.tkCat = b.dataset.tk === "me" ? "me" : Number(b.dataset.tk);
@@ -632,6 +662,11 @@
     return `<div class="sh-tabs stack" style="gap:10px"><div class="day-tabs" role="tablist" aria-label="日の切り替え">${dayTabs}</div>${vnRow}</div>`;
   }
 
+  /* 選手画面のいちばん上(練習試合も大会も同じ形。初心者の点検 12/29: 大会だけ大きいロゴと下線の字で形がちがった) */
+  function shNav() {
+    return `<nav class="nav sh-nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach || S.seen ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>`;
+  }
+
   function drawNow(onlyList, into) {
     const root = into || app();
     if (!root) return;
@@ -686,7 +721,7 @@
         ? `<div class="note warn sh-ob" role="status" style="white-space:normal">${obWait ? esc(`電波がないので、${obWait}試合の点数をこの端末にためています。つながると自動で送ります。`) : ""}${obClash ? esc(`${obWait ? " " : ""}${obClash}試合は、ほかの人が先に記録していました。「確かめる」の試合を押して、どちらにするか選んでください。`) : ""}</div>`
         : "";
     if (S.data.kind === "taikai") {
-      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}<div class="sh-page sh-tk" style="display:contents">${taikaiHTML(S.data)}</div><footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      root.innerHTML = `${shNav()}<div class="sh-wrap sh-tk-wrap">${roNote}${msg}<div class="sh-page sh-tk" style="display:contents">${taikaiHTML(S.data)}</div><footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
       bind(root);
       bindTaikai(root);
       return;
@@ -756,7 +791,7 @@
       if (!lv.length) return "";
       return `<section class="card now-box"><h3>いま試合中</h3><ul>${lv
         .map((x) => {
-          return `<li><b class="now-ct${esc(Core.ctCls(x.m.ct))}">${x.m.ct ? esc(x.m.ct) : "−"}</b><span><span class="now-cat">${hasVn || tabsOn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${nowSide(x.m.a)}<i>対</i>${nowSide(x.m.b)}</span></span></li>`;
+          return `<li><b class="now-ct${esc(Core.ctCls(x.m.ct))}">${nowCt(x.m.ct)}</b><span><span class="now-cat">${hasVn || tabsOn ? ttl(x.ri) : `${Core.roundNo(e, x.ri)}回転目`} ${x.mi + 1}番</span><span class="now-vs">${nowSide(x.m.a)}<i>対</i>${nowSide(x.m.b)}</span></span></li>`;
         })
         .join("")}</ul></section>`;
     };
@@ -865,7 +900,7 @@
       `<section class="card stack sh-sheet"><div class="card-head" style="margin:0"><div><h2>対戦結果</h2><p class="faint">勝った側に「勝ち」。上の欄で名前・学校をしぼれます。</p></div><button class="btn btn-secondary btn-sm" data-sh="pdf">PDFで保存</button></div>${sheetBody(e, sh)}${elseHint()}</section>`;
     const all = rs.flatMap((r) => r.matches),
       fin = all.filter((m) => Core.pOutcome(e, m).winner).length;
-    root.innerHTML = `<nav class="nav sh-nav"><button class="lockup" data-sh="home" aria-label="はじめの画面へ">${window.App && App.LOGO ? App.LOGO(48) : "にこシステム"}</button>${window.App && App.trialBadge ? App.trialBadge() : ""}<div class="nav-right">${S.coach || S.seen ? "" : `<button class="btn btn-ghost btn-sm" data-sh="leave">コードを入れ直す</button>`}<button class="btn btn-ghost btn-sm" data-sh="home">はじめの画面へ</button></div></nav>
+    root.innerHTML = `${shNav()}
       <main class="page sh-page"><div id="sh-barbox" style="display:contents">${S.coach && S.view === "stats" ? "" : barHTML}</div><section class="hero"><span class="kicker">練習試合</span>
       <div class="hero-name" style="white-space:normal">${esc(d.name || "練習試合")}</div>
       <div class="hero-sub">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>${e.points}点${e.noDeuce ? "(延長なし)" : ""}・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}</span></div>
@@ -875,7 +910,7 @@
           ? `<label class="field sch-pick"><span>学校・チームでしぼる</span><select class="select" id="sh-sk"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${S.sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
           : ""
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>
-      <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
+      <p class="faint" style="margin:0">${S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。勝率と勝ち数が同じ人は同じ順位です。「—」はその日に試合がなかったしるしです。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
         S.sview === "win" && !S.coach
           ? window.App && App.studentWinHTML
@@ -1247,6 +1282,12 @@
   }
   /* 切り替えのバーを、上の帯(ナビ)のすぐ下に貼りつける。バーがあるときは「探す」の欄は貼りつけない(上が埋まらないように) */
   function pinBar() {
+    /* 大会の種目のタブも、練習試合のバーと同じく上に残す(初心者の点検 12/29: 下のほうから種目を変えられなかった) */
+    const tkt = document.querySelector(".sh-tk .tk-tabs");
+    if (tkt) {
+      const nv = document.querySelector(".nav");
+      tkt.style.top = (nv && getComputedStyle(nv).position === "sticky" ? nv.offsetHeight : 0) + "px";
+    }
     const bar = document.querySelector(".sh-bar");
     if (!bar) return;
     const nav = document.querySelector(".nav"),
@@ -1269,6 +1310,13 @@
       first = document.querySelector("#sh-rounds > *");
     if (!bar || !first) return;
     window.scrollBy(0, first.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 10);
+  }
+  /* 回転のタブを押したとき: 「いま試合中」の欄をとばして、選んだ回転の見出しをバーのすぐ下に(初心者の点検 12/29: 1回転目を押しても いま試合中 が出ていた) */
+  function toRoundTop() {
+    const bar = document.querySelector(".sh-bar"),
+      sec = [...document.querySelectorAll("#sh-rounds > section.card")].find((x) => !x.classList.contains("now-box"));
+    if (!bar || !sec) return toBarTop();
+    window.scrollBy(0, sec.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 10);
   }
   function bind(root) {
     pinBar();
@@ -1478,7 +1526,7 @@
       S.sround = b.dataset.r || "";
       S.edit = null;
       draw();
-      toBarTop();
+      toRoundTop();
       return;
     }
     if (k === "edit") {
@@ -1719,7 +1767,7 @@
       S.view = "list";
       S.pick = null;
       S.seen = { owner, event };
-      Object.assign(S, { data: null, code: "", err: "", busy: false, q: "", tkQ: "", tkCat: null, sk: "", sview: "list", sday: 0, svn: "", spick: false, sround: "", edit: null, ask: false, drafts: {}, conflict: null, sendErr: "", flash: null, meFor: null, loadedKey: "" });
+      Object.assign(S, { data: null, code: "", err: "", busy: false, q: "", tkQ: "", tkCat: null, tkF: "all", sk: "", sview: "list", sday: 0, svn: "", spick: false, sround: "", edit: null, ask: false, drafts: {}, conflict: null, sendErr: "", flash: null, meFor: null, loadedKey: "" });
       if (!document.getElementById("sh-css")) {
         const st = document.createElement("style");
         st.id = "sh-css";
