@@ -122,6 +122,9 @@ if (isRoot) {
   const urls = [["https://nico-system.com/", today], ...pages.sort().map((r) => ["https://nico-system.com/about/" + r, changed(join(intro, r.endsWith("/") || r === "" ? r + "index.html" : r))])];
   writeFileSync(join(newRepo, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `  <url><loc>${u}</loc><lastmod>${d}</lastmod></url>`).join("\n")}\n</urlset>\n`);
   writeFileSync(join(newRepo, ".nojekyll"), "");
+  /* しだ専用の使われ方の画面(2026-12-29): nico-src/admin/index.html をそのまま /admin/ に置く。数字は admin_usage() がしだのアカウントにだけ返す */
+  mkdirSync(join(newRepo, "admin"), { recursive: true });
+  writeFileSync(join(newRepo, "admin", "index.html"), readFileSync(join(root, "admin", "index.html")));
   console.log("built (新しいアドレス) -> " + newRepo);
 } else writeFileSync(join(out, "old.html"), oldHtml);
 const art = page(false)

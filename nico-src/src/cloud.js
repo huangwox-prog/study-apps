@@ -372,6 +372,12 @@
           if (location.hash && /access_token|type=/.test(location.hash))
             history.replaceState(null, "", here() + location.search);
           resolve(makeDb(client, session.user.id));
+          /* 使った日を1日1回だけ記録する(しだの管理画面用、2026-12-29)。人と日だけ。関数がまだないとき・失敗したときは何もしない */
+          try {
+            const k = "nico-active-day", today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), v = session.user.id + ":" + today;
+            if (localStorage.getItem(k) !== v)
+              client.rpc("touch_active").then((r) => { if (r && !r.error) localStorage.setItem(k, v); }, () => {});
+          } catch (e) {}
           // ニックネームは任意。あとで読んで、あれば上に出す(使い始めるのは止めない)
           this.loadProfile()
             .then(() => window.App && App.render && App.render())
