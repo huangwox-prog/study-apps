@@ -187,10 +187,12 @@ tr:last-child td{border-bottom:0}
   };
 
   /* ---------- グラフ(SVG) ---------- */
-  var niceMax = function (v) { if (v <= 4) return 4; var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+  /* 目盛りはきりのいい数(1・2・5・10…)で4本前後。いちばん上 = 目盛り × 本数 */
+  var tickStep = function (v) { var raw = Math.max(1, v / 4), p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+  var niceMax = function (v) { var st = tickStep(v); return Math.max(st, Math.ceil(v / st) * st); };
   var axes = function (W, H, L, R, T, ih, mx, y) {
-    var g = "";
-    for (var k = 0; k <= 4; k++) { var v = (mx / 4) * k, yy = y(v); g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--grid)"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + fmt(v) + "</text>"; }
+    var g = "", st = tickStep(mx);
+    for (var v = 0; v <= mx + 1e-9; v += st) { var yy = y(v); g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--grid)"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + fmt(v) + "</text>"; }
     return g;
   };
   var hover = function (box, svgW, svgH, onMove, onLeave) {
@@ -255,7 +257,7 @@ tr:last-child td{border-bottom:0}
     var paths = "";
     ls.forEach(function (l, li) {
       var dd = "M" + l.values.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); }).join("L");
-      if (opt.area && li === 0) paths += '<path class="fade" d="' + dd + "L" + x(ds.length - 1).toFixed(1) + "," + (T + ih) + "L" + x(0).toFixed(1) + "," + (T + ih) + 'Z" fill="' + l.color + '" opacity=".1"/>';
+      if (opt.area && li === 0) paths += '<path class="fade" d="' + dd + "L" + x(ds.length - 1).toFixed(1) + "," + (T + ih) + "L" + x(0).toFixed(1) + "," + (T + ih) + 'Z" fill="' + l.color + '" fill-opacity=".1"/>';
       paths += '<path class="ln" d="' + dd + '" fill="none" stroke="' + l.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
       var last = l.values.length - 1;
       paths += '<circle class="fade" style="animation-delay:.8s" cx="' + x(last).toFixed(1) + '" cy="' + y(l.values[last]).toFixed(1) + '" r="4" fill="' + l.color + '" stroke="#fff" stroke-width="2"/>';
