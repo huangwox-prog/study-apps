@@ -664,7 +664,7 @@
       const capBox = TURNSTILE_SITE_KEY ? `<div class="auth-cap" id="auth-cap"></div>` : "";
       this.captcha = "";
       if (this.mode === "login")
-        body = `${ALLOW_GUEST ? GUEST_TOP() : "<h2>ログイン</h2>"}${msg}${email}${pass("current-password")}${capBox}<button class="btn ${ALLOW_GUEST ? "btn-secondary" : "btn-primary"}" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div>${window.Share ? `<button type="button" class="btn btn-secondary" data-auth-join>選手用コードで参加(選手の方)</button>` : ""}<button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>`;
+        body = `${ALLOW_GUEST ? GUEST_TOP() : "<h2>ログイン</h2>"}${msg}${email}${pass("current-password")}${capBox}<button class="btn ${ALLOW_GUEST ? "btn-secondary" : "btn-primary"}" type="submit" ${dis}>ログイン</button><div class="auth-links">${link("signup", "はじめての方(新規登録)")}${link("reset", "パスワードを忘れた")}</div><button type="button" class="btn btn-secondary" data-auth-coach>顧問・コーチ用コードで参加(共同開催)</button>`;
       else if (this.mode === "signup")
         body = `<h2>新規登録</h2>${msg}${nick}${email}${pass("new-password", "パスワード(8文字以上)")}<p class="faint" style="margin:0;font-size:.82rem">登録すると、利用規約とプライバシーポリシーに同意したことになります。</p>${capBox}<button class="btn btn-primary" type="submit" ${dis}>登録する</button><div class="auth-links">${link("login", "登録済みの方はログイン")}</div>`;
       else if (this.mode === "reset")
