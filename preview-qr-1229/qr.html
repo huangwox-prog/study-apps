@@ -28242,7 +28242,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (typeof window.qrcode !== "function") return "";
     try {
       const q = window.qrcode(0, "M");
-      q.addData((url || joinUrl(c)) + "&from=qr"); // &from=qr: QRから来たことを数えるため(src/count.js)。開いたあとの動きは変わらない
+      q.addData("https://nico-system.com/"); // &from=qr: QRから来たことを数えるため(src/count.js)。開いたあとの動きは変わらない
       q.make();
       return q.createSvgTag({ cellSize: 6, margin: 4, scalable: true, alt: "参加用のQRコード" });
     } catch (x) {
