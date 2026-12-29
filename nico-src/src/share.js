@@ -58,6 +58,45 @@
 }
 .court-in.dup{border-color:#e0a100;background:rgba(255,190,0,.18)}
 .sh-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* 選手の試合カード: 顧問・コーチの対戦カードと同じ並び(しだ 12/29)。左に番号・コート、左右に選手、まん中に上が合計・下に第1〜第3の点数。
+   抜く・消す・点数の入力欄などの操作は出さない(点数はまん中を押して入れる)。スマホでも1行に並べて、1画面に何試合も入るように */
+.sh-page .pmatch.pmatch{grid-template-columns:32px minmax(0,1fr) auto minmax(0,1fr)!important;grid-template-rows:auto!important;column-gap:4px!important;row-gap:6px!important;padding:8px 5px!important;align-items:center!important}
+.sh-page .pmatch.pmatch>.pm-num{grid-column:1!important;grid-row:1!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:0!important;border:0!important;margin:0!important;font-size:1.05rem!important;flex-wrap:nowrap!important}
+.sh-page .pmatch.pmatch>.team.a{grid-column:2!important;grid-row:1!important;padding-left:4px!important}
+.sh-page .pmatch.pmatch>.pm-mid{grid-column:3!important;grid-row:1!important;border-top:0!important;padding:0 2px!important;min-width:0!important;min-height:0!important;justify-self:center!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important}
+.sh-page .pmatch.pmatch>.team.b{grid-column:4!important;grid-row:1!important}
+.sh-page .pmatch.pmatch>.pm-extra{grid-column:1/-1!important;grid-row:2!important}
+.sh-page .pmatch .pm-num .court-in{order:1;width:36px!important;height:26px!important;min-height:0!important;padding:0!important;margin:0!important}
+.sh-page .pmatch .pm-num .court-lb{order:2;font-size:.6rem!important;margin:0!important}
+.sh-page .pmatch .pm-num .live-btn,.sh-page .pmatch .pm-num .eta-chip{order:3;margin:0!important;font-size:.66rem!important;padding:2px 6px!important;min-height:0!important;height:auto!important;line-height:1.3!important;white-space:nowrap}
+.sh-page .pmatch .team{padding:0 2px!important;gap:2px!important;border:0!important}
+.sh-page .pmatch .member{padding:1px 3px 1px 5px!important}
+.sh-page .pmatch .member .pname{font-size:clamp(.66rem,3.3vw,.78rem)!important;font-weight:700;line-height:1.3!important;letter-spacing:-.04em;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.sh-page .pmatch .member .pschool{font-size:.68rem!important;line-height:1.2!important}
+.sh-page .pmatch .pm-win{font-size:.68rem!important;padding:1px 8px!important;margin-top:2px!important;min-height:0!important;align-self:flex-start}
+.sh-page .pmatch .team.b .pm-win{align-self:flex-end}
+.sh-page .pmatch .pm-mid .gtotal{order:-1;border:0!important;margin:0!important;padding:0!important}
+.sh-page .pmatch .pm-mid .gtotal .pst{display:flex!important;gap:6px;align-items:center;font-size:1.6rem!important;font-weight:900!important;line-height:1.1!important;color:#4a4c54}
+.sh-page .pmatch .pm-mid .gtotal .pst .w{color:var(--success)!important}
+.sh-page .pmatch .pm-mid .gtotal .pst-d{font-style:normal;font-size:1.05rem;font-weight:800;color:var(--text-tertiary,#656771)}
+:root[data-theme="dark"] .sh-page .pmatch .pm-mid .gtotal .pst{color:var(--text)}
+.sh-page .pmatch .pm-mid .glines{margin:0!important;gap:3px!important;display:flex!important;flex-direction:column!important;align-items:center!important}
+.sh-page .pmatch .pm-mid .glines .gl{position:static!important;display:grid!important;grid-template-columns:1.1em 2em .5em 2em!important;column-gap:2px!important;align-items:center!important}
+.sh-page .pmatch .pm-mid .glines .gl.one{grid-template-columns:2em .5em 2em!important}
+/* 名前は1行(2行にしない。しだ 12/29)。細いスマホ(380px以下)は「第1」の字を外して名前の幅をあける */
+@media (max-width:380px){.sh-page .pmatch .pm-mid .glines small{display:none!important}.sh-page .pmatch .pm-mid .glines .gl,.sh-page .pmatch .pm-mid .glines .gl.one{grid-template-columns:1.9em .45em 1.9em!important}.sh-page .pmatch.pmatch{grid-template-columns:28px minmax(0,1fr) auto minmax(0,1fr)!important;column-gap:3px!important}.sh-page .pmatch .pm-num .court-in{width:28px!important}}
+.sh-page .pmatch .pm-mid .glines small{display:block!important;position:static!important;transform:none!important;margin:0!important;font-size:.6rem!important;color:var(--text-tertiary);text-align:right}
+.sh-page .pmatch .pm-mid .glines b{display:block;text-align:center!important;font-size:.86rem!important;font-weight:700;line-height:1.7;border-radius:9px;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.sh-page .pmatch .pm-mid .glines i{text-align:center}
+.sh-page .pmatch .pm-mid .tks-word{font-size:.7rem!important}
+@media (max-width:640px){.sh-page .card:has(>.pgrid),.sh-page section.card:has(.pgrid){padding-left:5px!important;padding-right:5px!important}}
+.sh-page .tks-m .pm-num .tks-lbl{font-size:.6rem!important;line-height:1.2;text-align:center;word-break:keep-all}
+.sh-page .sh-sheet:has(.sh-st){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.sh-page .sh-sheet:has(.sh-st)>.card-head{padding:12px 12px 0}
+.sh-page .sh-sheet .sh-st{margin:0}
+.sh-page .st-score .glines small{display:inline!important}
+.sh-page .st-score .glines b{font-size:inherit!important}
+.sh-page .pmatch .pm-mid>.faint{font-size:.66rem!important;white-space:nowrap}
 `;
 
   const S = {
@@ -393,32 +432,44 @@
     });
     return out;
   }
-  /* 1ゲームずつの点数(左の人から見た向き)。団体戦はゲーム=試合の数なので出さない */
-  function tkGames(m) {
+  /* 大会の試合カード: 練習試合の選手画面のカードと同じ形(番号 / 左右の選手 / ゲームの点数と合計)。見るだけ。しだ 12/29 */
+  function tkGameArr(m) {
     const e = m.e;
-    if (!e || e.type === "team") return "";
+    if (!e || e.type === "team") return [];
     let g = [];
     if (m.key && m.key.startsWith("b:") && e.bracket) {
       const r = e.bracket.results[m.key.slice(2)];
       if (r && (r.g || []).length) g = r.a === m.aId ? r.g : r.g.map((x) => (x ? [x[1], x[0]] : x));
     } else if (Core.gamesOf) g = Core.gamesOf(e, m.aId, m.bId) || [];
-    return g
-      .filter((x) => x && (x[0] != null || x[1] != null))
-      .map((x) => `${x[0] ?? 0}-${x[1] ?? 0}`)
-      .join("  ");
-  }
-  function tkScore(m) {
-    const o = m.o || {};
-    if (o.wo) return o.ret ? "途中棄権" : "不戦勝";
-    if (o.cut) return `打ち切り ${o.ga}-${o.gb}`;
-    if (!o.winner) return "";
-    const g = o.ga != null ? `${o.ga}-${o.gb}` : "";
-    return g;
+    return g.filter((x) => x && (x[0] != null || x[1] != null));
   }
   function tkRow(m, q) {
-    const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button></b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
+    const e = m.e,
+      o = m.o || {},
+      pm = e && e.players ? Object.fromEntries(e.players.map((p) => [p.id, p])) : {},
+      SC = e && window.App && App.schoolColors ? App.schoolColors(e) : { cls: () => "" };
     const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
-    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(Core.courtLabel(m.court))}` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(Core.courtLabel(m.court))}</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
+    const side = (x, id, s) => {
+      const win = !!o.winner && o.winner === id;
+      if (!x) return `<div class="team ${s}" style="padding-left:6px"><div class="member"><span class="pname"><i class="faint">(まだ決まっていない)</i></span></div></div>`;
+      // ダブルスは2人を1行ずつ(練習試合と同じ)。団体戦は学校・チームの名前1行
+      const mems = x.kind === "pair" && Array.isArray(x.ids) ? x.ids.map((i) => pm[i]).filter(Boolean) : x.kind === "p" ? [pm[x.id] || x] : [{ name: x.name, school: "" }];
+      return `<div class="team ${s} ${mems.length === 2 ? "pair" : ""} ${win ? "win" : ""}" style="padding-left:6px">${mems
+        .map((p) => `<div class="member ${esc(SC.cls(p.school || x.school || x.name || ""))}"><span class="pname"><button class="tks-nb" data-tkq="${esc(p.name)}">${esc(p.name)}</button></span>${p.school && p.school !== p.name ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`)
+        .join("")}${win ? `<span class="pm-win">○ 勝ち</span>` : ""}</div>`;
+    };
+    const gs = tkGameArr(m),
+      many = !!e && e.games > 1;
+    const gtxt = gs.map((x, g) => `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}</small>` : ""}<b>${x[0] ?? ""}</b><i>-</i><b>${x[1] ?? ""}</b></span>`).join("");
+    const word = o.wo ? (o.ret ? "途中棄権" : "不戦勝") : o.cut ? "打ち切り" : "";
+    const tot =
+      !o.wo && o.ga != null && (o.winner || o.cut || o.started) && (many || (e && e.type === "team"))
+        ? `<span class="gtotal"><span class="pst"><span class="${o.winner === m.aId ? "w" : ""}">${o.ga}</span><i class="pst-d">−</i><span class="${o.winner === m.bId ? "w" : ""}">${o.gb}</span></span></span>`
+        : "";
+    const mid = gtxt || tot || word ? `${word ? `<span class="tks-word">${esc(word)}</span>` : ""}${gtxt ? `<span class="glines num">${gtxt}</span>` : ""}${tot}` : `<span class="faint" style="font-size:.72rem">−</span>`;
+    return `<div class="pmatch tks-m ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${hit ? "is-hit" : ""}"><span class="pm-num" title="${esc(tkNo(m.num))}">${esc(String(m.num))}<span class="tks-lbl">${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(m.label)}</span>${m.court && (m.live || !o.winner) ? `<span class="court-lb">${esc(Core.courtLabel(m.court))}</span>` : ""}${!o.winner && m.live ? `<span class="eta-chip">試合中</span>` : ""}</span>${side(m.A, m.aId, "a")}
+      <div class="pm-mid" style="text-align:center;min-width:64px">${mid}</div>
+      ${side(m.B, m.bId, "b")}</div>`;
   }
   /* ---------- 呼び出しの目安(選手の画面) ----------
      今日の大会・練習試合だけ(日付がちがう日は出さない。日付の書き方が読めないときは出す) */
@@ -468,7 +519,7 @@
         else nl++;
       });
       body = mine.length
-        ? (nw + nl ? `<p class="tks-wl"><b>${esc(S.tkQ.trim())}</b> の結果: ${nw}勝${nl}敗</p>` : "") + mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("")
+        ? (nw + nl ? `<p class="tks-wl"><b>${esc(S.tkQ.trim())}</b> の結果: ${nw}勝${nl}敗</p>` : "") + `<div class="pgrid">${mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("")}</div>`
         : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
     } else {
       const k = (d.kids || [])[cur];
@@ -490,7 +541,7 @@
           })
           .join("");
       }
-      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + list.map((m) => tkRow(m, q)).join("");
+      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + (list.length ? `<div class="pgrid">${list.map((m) => tkRow(m, q)).join("")}</div>` : "");
     }
     return `<section class="card stack tks"><div><span class="kicker">大会</span><h2 style="margin:2px 0 0">${esc(d.name || "")}</h2><span class="faint">${esc(d.date || "")}${d.venue ? ` · ${esc(d.venue)}` : ""}</span></div>
       <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>
@@ -635,7 +686,7 @@
         ? `<div class="note warn sh-ob" role="status" style="white-space:normal">${obWait ? esc(`電波がないので、${obWait}試合の点数をこの端末にためています。つながると自動で送ります。`) : ""}${obClash ? esc(`${obWait ? " " : ""}${obClash}試合は、ほかの人が先に記録していました。「確かめる」の試合を押して、どちらにするか選んでください。`) : ""}</div>`
         : "";
     if (S.data.kind === "taikai") {
-      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}<div class="sh-page sh-tk" style="display:contents">${taikaiHTML(S.data)}</div><footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
       bind(root);
       bindTaikai(root);
       return;
@@ -718,13 +769,13 @@
       const gtxt = gs
         .map(([x, y], g) =>
           x != null || y != null
-            ? `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}ゲーム</small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`
+            ? `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}</small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`
             : ""
         )
         .join("");
       const tot =
         o.started && many
-          ? `<span class="gtotal"><span class="pst"><span class="${o.winner === "a" ? "w" : ""}">${o.ga}</span> − <span class="${o.winner === "b" ? "w" : ""}">${o.gb}</span></span></span>`
+          ? `<span class="gtotal"><span class="pst"><span class="${o.winner === "a" ? "w" : ""}">${o.ga}</span><i class="pst-d">−</i><span class="${o.winner === "b" ? "w" : ""}">${o.gb}</span></span></span>`
           : "";
       const inputs = open
         ? `<div class="pm-extra" style="grid-column:1/-1">${S.edit.g
@@ -964,6 +1015,57 @@
     <div class="row"><button class="btn btn-primary btn-sm" data-sh="add-open">選手を入れる(名前・学校・ランク)</button><button class="btn btn-secondary btn-sm" data-sh="pick-open">マイ選手から選んで入れる${left ? `(まだ${left}人)` : ""}</button><div class="seg" role="group"><button class="${S.view !== "stats" ? "on" : ""}" data-sh="view" data-v="list">対戦</button><button class="${S.view === "stats" ? "on" : ""}" data-sh="view" data-v="stats">成績(選手の強さ)</button></div></div></section>`;
   }
   /* 対戦結果の表(押せるところなし・ランクなし)。名前の検索は対戦の一覧と同じ決まり(空白・全角半角・カタカナひらがなを気にしない) */
+  /* 選手の「結果の表」: 顧問・コーチの成績の「対戦結果」と同じカード(回転ごと・勝ちは緑)。ランク・番号・操作は出さない(しだ 12/29) */
+  const CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿".split("");
+  function stSheetHTML(e, sh, only, sk) {
+    const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
+      SC = window.App && App.schoolColors ? App.schoolColors(e) : { cls: () => "" },
+      many = e.games > 1;
+    const schOf = (ids) => [...new Set(ids.filter((id) => pm[id]).map((id) => (pm[id].school || "").trim()).filter(Boolean))].join("・");
+    const side = (ids, cls, win) => {
+      const list = ids.filter((id) => id && pm[id]),
+        sch = schOf(list),
+        one = list.length && !sch.includes("・") ? pm[list[0]] : null;
+      return `<div class="st-side ${esc(cls)} ${esc(one ? SC.cls(one.school) : "")}"><div class="st-names">${list.map((id) => `<span class="plink" data-pid="${esc(id)}">${esc(pm[id].name)}</span>`).join("<i>・</i>") || `<span class="faint">(空き)</span>`}</div><span class="st-meta">${esc(sch)}${win ? `<span class="st-win">勝ち</span>` : ""}</span></div>`;
+    };
+    const cards = e.practice.rounds
+      .map((r, ri) => {
+        if (sh && !inSSheet(e, r, sh)) return "";
+        const rows = r.matches
+          .map((m, mi) => {
+            if (only && !only.has(m)) return "";
+            const ids = m.a.concat(m.b);
+            if (sk && !ids.some((id) => pm[id] && (pm[id].school || "").trim() === sk)) return "";
+            const o0 = Core.pOutcome(e, m),
+              fl = !!sk && !m.a.some((id) => pm[id] && (pm[id].school || "").trim() === sk) && m.b.some((id) => pm[id] && (pm[id].school || "").trim() === sk),
+              A = fl ? m.b : m.a,
+              B = fl ? m.a : m.b,
+              wA = o0.winner === (fl ? "b" : "a"),
+              wB = o0.winner === (fl ? "a" : "b"),
+              live = !o0.winner && liveOf(o0, m),
+              dbl = m.a.length === 2 || m.b.length === 2;
+            const gs = (m.g || []).slice(0, e.games).filter((x) => x && (x[0] != null || x[1] != null)).map((x) => (fl ? [x[1], x[0]] : x));
+            const small = gs.map(([x, y], g) => `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}<span class="st-gw">ゲーム</span></small>` : ""}<b>${x ?? ""}</b><i>-</i><b>${y ?? ""}</b></span>`).join("");
+            const ga = fl ? o0.gb : o0.ga,
+              gb = fl ? o0.ga : o0.gb,
+              state = wA ? "a" : wB ? "b" : live ? "live" : "none";
+            const big =
+              state === "none"
+                ? `<b class="st-none">—</b>`
+                : !many && small
+                  ? ""
+                  : `<span class="pst"><span class="${wA ? "w" : ""}">${!many ? (wA ? "勝" : "負") : ga || 0}</span> − <span class="${wB ? "w" : ""}">${!many ? (wB ? "勝" : "負") : gb || 0}</span></span>`;
+            const score = `<div class="st-score ${live ? "is-live" : ""}">${small ? `<span class="glines num">${small}</span>` : ""}${big ? (small ? `<span class="gtotal">${big}</span>` : big) : ""}${live ? `<em>試合中</em>` : ""}</div>`;
+            return `<div class="st-row ${o0.winner ? "is-done" : live ? "is-live" : ""}"><span class="st-no">${CIRC[mi] || mi + 1}</span><span class="st-kind"><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></span>${side(A, `a ${wA ? "win" : ""}`, wA)}${score}${side(B, `b ${wB ? "win" : ""}`, wB)}</div>`;
+          })
+          .join("");
+        if (!rows) return "";
+        const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
+        return `<section class="card st-card sh-st"><div class="card-head"><div><h2>${Core.roundNo(e, ri)}回転目</h2><p class="faint">${esc(Core.sheetLabel(e, r.day || 1, Core.vnOf(e, r)))} · ${r.matches.length}試合 · ${done}/${r.matches.length} 終了</p></div>${done === r.matches.length && r.matches.length ? `<span class="chip chip-ok">全試合終了</span>` : ""}</div><div class="st-list">${rows}</div></section>`;
+      })
+      .join("");
+    return cards || `<p class="sh-none">まだ試合がありません。</p>`;
+  }
   function sheetBody(e, sh) {
     if (!(window.App && App.sheetHTML)) return "";
     const pm = Object.fromEntries(e.players.map((p) => [p.id, p])),
@@ -977,7 +1079,7 @@
         ? new Set(all.filter((m) => !qn || m.a.concat(m.b).some((id) => pm[id] && (qNorm(pm[id].name).includes(qn) || qNorm(pm[id].school).includes(qn)))))
         : null;
     // PDFのとき(印刷用)は大会の結果表と同じ並びの表。画面では今までの表
-    let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(e, { sk, ids: only }) : App.sheetHTML(e, { noRank: true, q: "", sk, only });
+    let html = App.printing && App.resultSheetHTML ? App.resultSheetHTML(e, { sk, ids: only }) : stSheetHTML(e, sh, only, sk);
     const any = all.some((m) => (!only || only.has(m)) && (!sk || m.a.concat(m.b).some((id) => pm[id] && (pm[id].school || "").trim() === sk)));
     if (sh && !all.length) return `<p class="sh-none">${esc(Core.sheetLabel(e, sh.day, sh.vn))}の対戦はまだありません。</p>`;
     const hitM = (m) =>
