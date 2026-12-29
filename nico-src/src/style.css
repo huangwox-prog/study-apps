@@ -8332,13 +8332,17 @@ html body .tkp-row {
   .rs-home-btn.join-big .rs-home-go { grid-column: 3; grid-row: 1; }
   .rs-home-btn.join-big .faint { grid-column: 1 / -1; grid-row: 2; margin-top: 0; }
 }
-/* 選手画面の点数: ゲームごとの点数と合計の「-」を、カードの真ん中にそろえる(しだ 12/29)。
-   「第1ゲーム」の字は列にせず左に出す(字の幅で左右にずれないように)。スマホでは字を出さない */
-.sh-page .pm-mid .glines .gl,
-.sh-page .pm-mid .glines .gl.one { position: relative; grid-template-columns: 2.6ch auto 2.6ch; column-gap: 10px; }
-.sh-page .pm-mid .glines .gl small { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 10px; }
-.sh-page .pm-mid .gtotal { padding-left: 0; padding-right: 0; }
-.sh-page .pm-mid .gtotal .pst { display: grid; grid-template-columns: 2.6ch auto 2.6ch; column-gap: 10px; align-items: center; }
-.sh-page .pm-mid .gtotal .pst > span:first-child { text-align: right; }
-.sh-page .pm-mid .gtotal .pst > span:last-child { text-align: left; }
 .sh-page .pm-mid .tks-word { margin-bottom: 2px; }
+/* 選手画面の「勝率」: 大きい数字(100% など)と日ごとの数字を、まわりの日本語と同じ書体にする(Androidで数字だけ別の書体に見えていた。しだ 12/29) */
+.sh-page .wl-rate b, .sh-page .wl-days b, .sh-page .wl-rk, .sh-page .wl-wl {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+}
+.sh-page .wl-rate b { font-weight: 700; }
+/* 選手画面の「結果の表」: 勝った側を、対戦のカードと同じ緑にする(前は赤。しだ 12/29) */
+.sh-sheet .sheet .sh-winname { background: color-mix(in srgb, var(--success) 12%, transparent); box-shadow: inset 4px 0 0 var(--success); }
+.sh-sheet .sheet .sh-winname b, .sh-sheet .sheet .sh-winname .plink { color: var(--success); }
+.sh-sheet .sheet .sh-winmark { background: var(--success); color: #fff; }
+.sh-sheet .sheet .sh-g .w { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.sh-sheet .sheet .sh-tot ~ .sh-g .w { background: transparent; }
+.sh-sheet .sheet .sh-win { background: color-mix(in srgb, var(--success) 20%, transparent); }
+.sh-sheet .sheet .sh-tot b.w { color: var(--success); }
