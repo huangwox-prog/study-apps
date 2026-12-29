@@ -23,7 +23,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const S = await ctx.newPage(); S.on("pageerror", (e) => errs.push(e.message));
   await S.goto(U + "?code=" + code); await S.waitForSelector(".tks", { timeout: 8000 }).catch(() => {});
   ok(!!(await S.$(".tks")), "選手: コードで大会のページが開く");
-  ok((await S.$$(".tks-row")).length >= 16, "選手: 試合が並ぶ");
+  ok((await S.$$(".tks-m")).length >= 16, "選手: 試合が並ぶ");
   ok(!(await S.$(".sh-court, [data-sh='edit'], .pmatch")), "選手: 点数を入れる所はない");
   // 連絡: もう1人の先生を大会の顧問・コーチにする(偽サーバーに直接)
   await T.evaluate(() => { const sh = Object.values(App.events()).find((e) => e.tkShell); window.__mockdb.users["c@example.com"] = window.__mockdb.users["c@example.com"] || { id: "u-coach2", pw: "password1" }; window.__mockdb.event_coaches.push({ owner: window.Cloud.user.id, event_id: sh.id, coach: "u-coach2" }); });

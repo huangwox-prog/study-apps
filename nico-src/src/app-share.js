@@ -231,7 +231,7 @@
     return (C.hosted && C.hosted[id]) || 0;
   };
   const coachCard = (act) =>
-    `<button class="card rs-home rs-home-btn" data-action="${esc(act)}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
+    `<button class="card rs-home rs-home-btn join-big join-coach" data-action="${esc(act)}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
   /* 招待のリンク(?coach=)をログインしていない端末で開いたとき: はじめの画面のいちばん上に、何をすればいいかを大きく出す。
      前は「顧問・コーチ用コードで参加」の下に小さな字で出ていて、iPad では画面の外だった(12/24 初めての人の流れの確認) */
   App.coachInviteTop = () => {

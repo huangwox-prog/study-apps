@@ -8301,3 +8301,44 @@ html body .tkp-row {
 .xs-hint { margin: 0 0 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
 /* 選手用の画面: 上に残るバーの中の「対戦・点数/結果の表/勝率」 */
 .sh-bar .sh-views { margin: 0; }
+/* 大会の選手画面の試合カード(練習試合のカードと同じ形。しだ 12/29) */
+.sh-page .tks-m > .pm-num { font-size: 0.95rem; }
+.sh-page .tks-m .tks-lbl { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
+.sh-page .tks-m .tks-word { display: block; font-size: 0.8rem; font-weight: 800; color: var(--text-secondary); }
+.sh-page .pmatch.is-hit { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tks .pgrid { margin-top: 4px; }
+/* はじめの画面: 選手用コード・顧問・コーチ用コードの入口を大きく目立たせる(今の約1.5倍。しだ 12/29) */
+.rs-home-btn.join-big { padding: 26px 24px; gap: 22px; min-height: 164px; border-width: 2px; }
+.rs-home-btn.join-big .rs-home-ico { width: 84px; height: 84px; font-size: 2.8rem; }
+.rs-home-btn.join-big .rs-home-ico svg { width: 40px; height: 40px; }
+.rs-home-btn.join-big b { font-size: 1.55rem; line-height: 1.3; }
+.rs-home-btn.join-big .faint { font-size: 1rem; margin-top: 4px; }
+.rs-home-btn.join-player { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 6%, var(--surface-strong)); }
+.rs-home-btn.join-coach { border-color: color-mix(in srgb, #0f9d78 45%, transparent); background: color-mix(in srgb, #0f9d78 6%, var(--surface-strong)); }
+.rs-home-btn.join-coach .rs-home-ico { background: color-mix(in srgb, #0f9d78 14%, transparent); color: #0f9d78; }
+@media (max-width: 560px) {
+  .rs-home-btn.join-big { padding: 18px 14px; gap: 14px; min-height: 112px; }
+  .rs-home-btn.join-big .rs-home-ico { width: 60px; height: 60px; font-size: 2rem; }
+  .rs-home-btn.join-big .rs-home-ico svg { width: 30px; height: 30px; }
+  .rs-home-btn.join-big b { font-size: 1.22rem; }
+  .rs-home-btn.join-big .faint { font-size: 0.85rem; }
+}
+@media (max-width: 560px) {
+  /* スマホ: アイコンと題を1行に、説明は下に横いっぱい(説明が細い列で長くならないように) */
+  .rs-home-btn.join-big { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: center; }
+  .rs-home-btn.join-big > span:nth-child(2) { display: contents; }
+  .rs-home-btn.join-big .rs-home-ico { grid-column: 1; grid-row: 1; }
+  .rs-home-btn.join-big b { grid-column: 2; grid-row: 1; }
+  .rs-home-btn.join-big .rs-home-go { grid-column: 3; grid-row: 1; }
+  .rs-home-btn.join-big .faint { grid-column: 1 / -1; grid-row: 2; margin-top: 0; }
+}
+/* 選手画面の点数: ゲームごとの点数と合計の「-」を、カードの真ん中にそろえる(しだ 12/29)。
+   「第1ゲーム」の字は列にせず左に出す(字の幅で左右にずれないように)。スマホでは字を出さない */
+.sh-page .pm-mid .glines .gl,
+.sh-page .pm-mid .glines .gl.one { position: relative; grid-template-columns: 2.6ch auto 2.6ch; column-gap: 10px; }
+.sh-page .pm-mid .glines .gl small { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 10px; }
+.sh-page .pm-mid .gtotal { padding-left: 0; padding-right: 0; }
+.sh-page .pm-mid .gtotal .pst { display: grid; grid-template-columns: 2.6ch auto 2.6ch; column-gap: 10px; align-items: center; }
+.sh-page .pm-mid .gtotal .pst > span:first-child { text-align: right; }
+.sh-page .pm-mid .gtotal .pst > span:last-child { text-align: left; }
+.sh-page .pm-mid .tks-word { margin-bottom: 2px; }

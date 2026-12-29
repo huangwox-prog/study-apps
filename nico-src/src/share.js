@@ -393,32 +393,44 @@
     });
     return out;
   }
-  /* 1ゲームずつの点数(左の人から見た向き)。団体戦はゲーム=試合の数なので出さない */
-  function tkGames(m) {
+  /* 大会の試合カード: 練習試合の選手画面のカードと同じ形(番号 / 左右の選手 / ゲームの点数と合計)。見るだけ。しだ 12/29 */
+  function tkGameArr(m) {
     const e = m.e;
-    if (!e || e.type === "team") return "";
+    if (!e || e.type === "team") return [];
     let g = [];
     if (m.key && m.key.startsWith("b:") && e.bracket) {
       const r = e.bracket.results[m.key.slice(2)];
       if (r && (r.g || []).length) g = r.a === m.aId ? r.g : r.g.map((x) => (x ? [x[1], x[0]] : x));
     } else if (Core.gamesOf) g = Core.gamesOf(e, m.aId, m.bId) || [];
-    return g
-      .filter((x) => x && (x[0] != null || x[1] != null))
-      .map((x) => `${x[0] ?? 0}-${x[1] ?? 0}`)
-      .join("  ");
-  }
-  function tkScore(m) {
-    const o = m.o || {};
-    if (o.wo) return o.ret ? "途中棄権" : "不戦勝";
-    if (o.cut) return `打ち切り ${o.ga}-${o.gb}`;
-    if (!o.winner) return "";
-    const g = o.ga != null ? `${o.ga}-${o.gb}` : "";
-    return g;
+    return g.filter((x) => x && (x[0] != null || x[1] != null));
   }
   function tkRow(m, q) {
-    const nm = (x, id) => `<span class="tks-p">${x ? `<b class="${m.o.winner === id ? "win" : ""}">${m.o.winner === id ? "○ " : ""}<button class="tks-nb" data-tkq="${esc(x.name)}">${esc(x.name)}</button></b>${x.school && x.school !== x.name ? `<small>${esc(x.school)}</small>` : ""}` : `<i class="faint">(まだ決まっていない)</i>`}</span>`;
+    const e = m.e,
+      o = m.o || {},
+      pm = e && e.players ? Object.fromEntries(e.players.map((p) => [p.id, p])) : {},
+      SC = e && window.App && App.schoolColors ? App.schoolColors(e) : { cls: () => "" };
     const hit = q && [m.A, m.B].some((x) => x && x.name.replace(/\s+/g, "").includes(q));
-    return `<div class="tks-row ${m.live ? "is-live" : ""} ${m.o.winner ? "is-done" : ""} ${hit ? "is-hit" : ""}"><div class="tks-h"><span>${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(tkNo(m.num))} · ${esc(m.label)}</span>${m.live ? `<span class="tks-live">試合中${m.court ? ` ${esc(Core.courtLabel(m.court))}` : ""}</span>` : m.court && !m.o.winner ? `<span class="tks-ct">${esc(Core.courtLabel(m.court))}</span>` : ""}</div><div class="tks-vs">${nm(m.A, m.aId)}<span class="tks-sc">${esc(tkScore(m)) || "対"}${tkGames(m) ? `<small class="tks-g">${esc(tkGames(m))}</small>` : ""}</span>${nm(m.B, m.bId)}</div></div>`;
+    const side = (x, id, s) => {
+      const win = !!o.winner && o.winner === id;
+      if (!x) return `<div class="team ${s}" style="padding-left:6px"><div class="member"><span class="pname"><i class="faint">(まだ決まっていない)</i></span></div></div>`;
+      // ダブルスは2人を1行ずつ(練習試合と同じ)。団体戦は学校・チームの名前1行
+      const mems = x.kind === "pair" && Array.isArray(x.ids) ? x.ids.map((i) => pm[i]).filter(Boolean) : x.kind === "p" ? [pm[x.id] || x] : [{ name: x.name, school: "" }];
+      return `<div class="team ${s} ${mems.length === 2 ? "pair" : ""} ${win ? "win" : ""}" style="padding-left:6px">${mems
+        .map((p) => `<div class="member ${esc(SC.cls(p.school || x.school || x.name || ""))}"><span class="pname"><button class="tks-nb" data-tkq="${esc(p.name)}">${esc(p.name)}</button></span>${p.school && p.school !== p.name ? `<span class="pschool">${esc(p.school)}</span>` : ""}</div>`)
+        .join("")}${win ? `<span class="pm-win">○ 勝ち</span>` : ""}</div>`;
+    };
+    const gs = tkGameArr(m),
+      many = !!e && e.games > 1;
+    const gtxt = gs.map((x, g) => `<span class="gl ${many ? "" : "one"}">${many ? `<small>第${g + 1}ゲーム</small>` : ""}<b>${x[0] ?? ""}</b><i>-</i><b>${x[1] ?? ""}</b></span>`).join("");
+    const word = o.wo ? (o.ret ? "途中棄権" : "不戦勝") : o.cut ? "打ち切り" : "";
+    const tot =
+      !o.wo && o.ga != null && (o.winner || o.cut || o.started) && (many || (e && e.type === "team"))
+        ? `<span class="gtotal"><span class="pst"><span class="${o.winner === m.aId ? "w" : ""}">${o.ga}</span> − <span class="${o.winner === m.bId ? "w" : ""}">${o.gb}</span></span></span>`
+        : "";
+    const mid = gtxt || tot || word ? `${word ? `<span class="tks-word">${esc(word)}</span>` : ""}${gtxt ? `<span class="glines num">${gtxt}</span>` : ""}${tot}` : `<span class="faint" style="font-size:.72rem">−</span>`;
+    return `<div class="pmatch tks-m ${o.winner ? "is-done" : m.live ? "is-live" : ""} ${hit ? "is-hit" : ""}"><span class="pm-num">${esc(tkNo(m.num))}<span class="tks-lbl">${m.showCat ? `${esc(m.cat)} · ` : ""}${esc(m.label)}</span>${m.court && (m.live || !o.winner) ? `<span class="court-lb">${esc(Core.courtLabel(m.court))}</span>` : ""}${!o.winner && m.live ? `<span class="eta-chip">試合中</span>` : ""}</span>${side(m.A, m.aId, "a")}
+      <div class="pm-mid" style="text-align:center;min-width:64px">${mid}</div>
+      ${side(m.B, m.bId, "b")}</div>`;
   }
   /* ---------- 呼び出しの目安(選手の画面) ----------
      今日の大会・練習試合だけ(日付がちがう日は出さない。日付の書き方が読めないときは出す) */
@@ -468,7 +480,7 @@
         else nl++;
       });
       body = mine.length
-        ? (nw + nl ? `<p class="tks-wl"><b>${esc(S.tkQ.trim())}</b> の結果: ${nw}勝${nl}敗</p>` : "") + mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("")
+        ? (nw + nl ? `<p class="tks-wl"><b>${esc(S.tkQ.trim())}</b> の結果: ${nw}勝${nl}敗</p>` : "") + `<div class="pgrid">${mine.map((m) => tkRow(Object.assign({}, m, { showCat: true }), q)).join("")}</div>`
         : `<p class="faint">「${esc(S.tkQ)}」の試合は見つかりません。</p>`;
     } else {
       const k = (d.kids || [])[cur];
@@ -490,7 +502,7 @@
           })
           .join("");
       }
-      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + list.map((m) => tkRow(m, q)).join("");
+      body = (k && !list.length ? `<p class="faint">まだ組み合わせがありません。</p>` : "") + stand + (list.length ? `<div class="pgrid">${list.map((m) => tkRow(m, q)).join("")}</div>` : "");
     }
     return `<section class="card stack tks"><div><span class="kicker">大会</span><h2 style="margin:2px 0 0">${esc(d.name || "")}</h2><span class="faint">${esc(d.date || "")}${d.venue ? ` · ${esc(d.venue)}` : ""}</span></div>
       <label class="field"><span>名前で探す(自分の試合)</span><input class="input" id="tks-q" value="${esc(S.tkQ || "")}" placeholder="例: 佐藤" autocomplete="off"></label>
@@ -635,7 +647,7 @@
         ? `<div class="note warn sh-ob" role="status" style="white-space:normal">${obWait ? esc(`電波がないので、${obWait}試合の点数をこの端末にためています。つながると自動で送ります。`) : ""}${obClash ? esc(`${obWait ? " " : ""}${obClash}試合は、ほかの人が先に記録していました。「確かめる」の試合を押して、どちらにするか選んでください。`) : ""}</div>`
         : "";
     if (S.data.kind === "taikai") {
-      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}${taikaiHTML(S.data)}<footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
+      root.innerHTML = `<div class="sh-wrap">${top}${roNote}${msg}<div class="sh-page sh-tk" style="display:contents">${taikaiHTML(S.data)}</div><footer class="made-by"><a href="${location.hostname === "huangwox-prog.github.io" ? "https://huangwox-prog.github.io/study-apps/loveall/" : "https://nico-system.com/about/"}" target="_blank" rel="noopener"><span>にこシステムで作成</span></a></footer></div>`;
       bind(root);
       bindTaikai(root);
       return;
