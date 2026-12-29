@@ -8372,3 +8372,32 @@ html body .tkp-row {
   .st-side { padding: 6px 5px; }
   .st-row { column-gap: 5px; }
 }
+
+/* ---------- 初心者の点検 その2(12/29) ---------- */
+/* 選手カードのコート欄: 空のときは欄の中に「コート」(下の小さい「コート」の字は、番号が入ったときだけ) */
+.sh-page .pmatch .sh-court::placeholder { color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; opacity: 1; }
+.sh-page .pmatch .sh-court:placeholder-shown + .court-lb { display: none; }
+/* 選手が点数を入れているとき: 上のゲームごとの点数は出さない(下の入力欄と二重にならないように) */
+.sh-page .pmatch.pmatch.is-edit > .pm-mid .glines { display: none !important; }
+/* 選手画面の学校・チームのチップ(コーチ用の学校チップと同じ形。押すとしぼる) */
+.sh-sch { margin-top: 2px; }
+.sh-sch .sh-skc { border: 0; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; touch-action: manipulation; min-height: 32px; }
+.sh-sch .sh-skc.on { box-shadow: 0 0 0 2px var(--accent); font-weight: 900; }
+.sh-sch-note { margin: 0; font-size: 0.78rem; }
+/* トーナメント表の説明 */
+.bracket-legend { margin: 0 0 4px; font-size: 0.78rem; }
+/* 大会の選手画面の黒い枠: 練習試合の選手画面と同じ */
+.sh-tk-wrap .tks-hero { margin-bottom: 12px; }
+/* コーチ用(スマホ・iPad縦): 下に「選手・対戦・成績」があるので、上の同じタブは出さない */
+@media (max-width: 1023px) {
+  .pr-shell .tk-main > .tabs[role="tablist"] { display: none; }
+}
+/* スマホで字が切れていた所(初心者の点検 12/29): 大会の種目のタブと、コーチ用の日・回転のバーは2段に折り返して全部見せる。上の切り替えの字は少し小さく */
+@media (max-width: 600px) {
+  .tk-tabs { flex-wrap: wrap; overflow-x: visible; }
+  .p-dbar .day-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 4px; }
+  #ev-switch { font-size: 0.88rem; text-overflow: ellipsis; }
+}
+/* 表は左の名前の列が残るので、うすくするのは右はしだけ */
+.table-wrap.xs-l { -webkit-mask-image: none; mask-image: none; }
+.table-wrap.xs-l.xs-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }

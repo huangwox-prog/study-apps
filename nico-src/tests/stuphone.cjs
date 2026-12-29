@@ -41,7 +41,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok((await P.textContent("#sh-rounds")).includes("休み 太郎 は、まだ試合に入っていません(休み)"), "検索: 試合に入っていない人は『まだ試合に入っていません(休み)』");
   await P.fill("#sh-q", ""); await T();
   // 学校でしぼる
-  ok(await P.isVisible("#sh-sk"), "選手の画面: 『学校でしぼる』がある");
+  ok(await P.isVisible(".sh-sch"), "選手の画面: 『学校でしぼる』(学校のチップ)がある");
   await P.selectOption("#sh-sk", "西高"); await T();
   ok(await P.evaluate(() => { const m = [...document.querySelectorAll("#sh-rounds .pmatch")]; return m.length > 0 && m.every((x) => x.innerText.includes("西高")); }), "学校でしぼる: 西高の選手が出る試合だけ");
   await P.fill("#sh-q", "おおた"); await T();

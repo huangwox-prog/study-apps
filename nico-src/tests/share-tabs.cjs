@@ -55,12 +55,13 @@ setTimeout(async () => {
     ok(q(".sh-tabs .vn-tab.on").dataset.vn === vA.id && heads().length >= 1 && heads().every((h) => /北体育館/.test(h)), "ボタンで北体育館へ");
     qi.value = ""; D.getElementById("sh-q").value = ""; D.getElementById("sh-q").dispatchEvent(new w.Event("input", { bubbles: true })); await sleep(50);
     // 学校でしぼる: 1日目を押すと、その学校の会場が先
-    const sk = D.getElementById("sh-sk");
-    if (sk) { sk.value = schs[3]; sk.dispatchEvent(new w.Event("change", { bubbles: true })); await sleep(50);
+    const skBtn = (n) => qa('[data-sh="sk"]').find((x) => x.dataset.s === n); // 学校のチップ(12/29 プルダウンからチップに)
+    const sk = skBtn(schs[3]);
+    if (sk) { click(sk); await sleep(50);
       click(qa(".sh-tabs .day-tab").find((t) => t.dataset.d === "2")); await sleep(30);
       click(qa(".sh-tabs .day-tab").find((t) => t.dataset.d === "1")); await sleep(30);
       ok(q(".sh-tabs .vn-tab.on").dataset.vn === vB.id, "学校でしぼって日を押すと、その学校の会場(南体育館)");
-      D.getElementById("sh-sk").value = ""; D.getElementById("sh-sk").dispatchEvent(new w.Event("change", { bubbles: true })); await sleep(30); }
+      click(skBtn(schs[3])); await sleep(30); }
     // 結果の表もタブで分かれる
     click(q('[data-sh="sview"][data-v="sheet"]')); await sleep(50);
     ok(!!q(".sh-tabs"), "結果の表にもタブ");
@@ -91,9 +92,9 @@ setTimeout(async () => {
     ok(asked.length === 1 && /見かたを切り替えると/.test(asked[0]) && !q(".sh-sheet") && keep(), "見かた: やめると対戦・点数のまま");
     asked = []; click(q('[data-sh="reload"]')); await sleep(300);
     ok(asked.length === 1 && /読み込み直すと/.test(asked[0]) && keep(), "今すぐ読み込む: やめると点数はそのまま");
-    const sk2 = D.getElementById("sh-sk");
-    if (sk2) { asked = []; sk2.value = schs[0]; sk2.dispatchEvent(new w.Event("change", { bubbles: true })); await sleep(50);
-      ok(asked.length === 1 && D.getElementById("sh-sk").value === "" && keep(), "学校でしぼる: やめると選んだ学校も元どおり"); }
+    const sk2 = skBtn(schs[0]);
+    if (sk2) { asked = []; click(sk2); await sleep(50);
+      ok(asked.length === 1 && !q('[data-sh="sk"].on') && keep(), "学校でしぼる: やめると選んだ学校も元どおり"); }
     asked = []; click(q('[data-sh="leave"]')); await sleep(50);
     ok(asked.length === 1 && /この画面を出ると/.test(asked[0]) && keep(), "コードを入れ直す: やめると画面に残る");
     ans = true; asked = []; click(qa(".sh-tabs .day-tab").find((t) => t.dataset.d === "2")); await sleep(50);

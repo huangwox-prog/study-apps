@@ -163,6 +163,7 @@
     scrollTo(0, keepY);
     markMine();
     fitNames();
+    if (App.trimBrackets) App.trimBrackets(app);
     navH();
     const cm = document.querySelector(".chat-msgs");
     if (cm) cm.scrollTop = cm.scrollHeight;
