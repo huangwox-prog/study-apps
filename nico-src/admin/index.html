@@ -332,6 +332,28 @@ td.m small{display:block;font-size:12px}
     return '<div class="chart"><h3>先生が使った時間（縦は分・' + label[period] + "の合計 " + hm(t) + '）</h3><div class="c3"></div>' +
       '<p class="note">顧問・コーチの画面が見えていて、3分以内にさわっていた分だけ数えます。選手の画面は数えていません。時間が記録された先生は ' + on + " 人です。</p></div>";
   };
+  /* 検索から来た回数: visits の行は [日, ページ, 入口, 端末, ブラウザ, 回数] */
+  var SP = [["紹介ページ", C3, function (pg) { return pg === "紹介ページ"; }], ["顧問・コーチの画面", C1, function (pg) { return pg === "先生"; }], ["そのほか", C2, function (pg) { return pg !== "紹介ページ" && pg !== "先生"; }]];
+  var searchSum = function (ds) {
+    var by = [{}, {}, {}], n = [0, 0, 0];
+    (D().visits || []).forEach(function (v) {
+      if (v[2] !== "検索" || !inP(v[0], ds)) return;
+      for (var i = 0; i < 3; i++) if (SP[i][2](v[1])) { by[i][v[0]] = (by[i][v[0]] || 0) + v[5]; n[i] += v[5]; }
+    });
+    return { by: by, n: n, all: n[0] + n[1] + n[2] };
+  };
+  var searchHtml = function (ds) {
+    var w = searchSum(ds);
+    return '<h2 style="margin-top:28px">検索から来た回数</h2><p class="lead">' + label[period] + 'に、Google などの検索から開かれたのは <b data-n="' + w.all + '">0</b> 回です。</p>' +
+      '<div class="kp">' + SP.map(function (x, i) { return '<div><span>' + x[0] + '</span><b data-n="' + w.n[i] + '">0</b><span>回</span></div>'; }).join("") + "</div>" +
+      (w.all ? legend(SP.map(function (x) { return [x[0], x[1]]; })) + '<div class="chart c8"></div>' : "") +
+      '<p class="note">人数ではなく開いた回数です（1人が2回開けば2回）。数え始めは12月24日です。検索結果に何回出たか・何回押されたかは Google Search Console で見られます。</p>';
+  };
+  var searchDraw = function (P, ds) {
+    var box = P.querySelector(".c8"); if (!box) return;
+    var w = searchSum(ds);
+    bars(box, ds, SP.map(function (x, i) { return { label: x[0], color: x[1], values: ds.map(function (d) { return w.by[i][d] || 0; }) }; }), { h: 180 });
+  };
   var TABS = [["reg", "👤", "登録者数"], ["visit", "📈", "開いた回数"], ["teach", "🏸", "使っている先生"], ["dev", "📱", "端末と開き方"], ["src", "🔗", "どこから来たか"], ["ev", "🏆", "大会の動き"], ["roster", "📋", "名簿"], ["money", "💴", "お金"]];
   var panels = {
     reg: function (P, ds) {
@@ -383,7 +405,9 @@ td.m small{display:block;font-size:12px}
     src: function (P, ds) {
       P.innerHTML = '<h2>どこから来たか</h2><p class="lead">' + label[period] + "に画面を開いたときの入口の割合です。</p>" +
         '<div class="split"><div class="chart"><h3>先生</h3>' + hbars(share(2, "t", ds), C1) + '</div><div class="chart"><h3>選手</h3>' + hbars(share(2, "p", ds), C2) + "</div></div>" +
-        '<p class="note">「直接」はブックマークやアドレスを打って開いた回数、「サイト内」はにこシステムの中から移った回数です。</p>';
+        '<p class="note">「直接」はブックマークやアドレスを打って開いた回数、「サイト内」はにこシステムの中から移った回数です。</p>' +
+        searchHtml(ds);
+      searchDraw(P, ds);
     },
     ev: function (P, ds) {
       var K = { p: ["練習試合", C1], t: ["大会運営", C2], l: ["リーグ・トーナメント", C3] }, by = { p: {}, t: {}, l: {} }, n = { p: [0, 0], t: [0, 0], l: [0, 0] };
