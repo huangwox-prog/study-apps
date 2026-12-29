@@ -80,7 +80,7 @@ begin
     delete from public.admin_tries where at < now() - interval '1 day';
     return 'wrong';
   end if;
-  delete from public.admin_tries;
+  delete from public.admin_tries where at is not null; -- WHERE が無いと Supabase の決まり(safeupdate)で止まる
   return 'ok';
 end;
 $$;
