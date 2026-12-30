@@ -23909,7 +23909,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
       const ds = pdfDays(e),
         cur = pdfDayOf(e);
-      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${esc(d)}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
+      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${esc(d)}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button>${App.sendSheetPdf ? `<button class="btn btn-line" data-action="line-practice">LINEで送る(PDF)</button>` : ""}</div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
     })() : ""}
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
@@ -23962,6 +23962,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       render();
     },
     "print-practice": () => App.doPrint(),
+    // 対戦結果(この内容でPDFにする と同じ中身)を PDF のファイルにして、LINE などで送る(print-pages.js)。しだ 12/30
+    "line-practice": () => {
+      const e = ev();
+      if (!e || !App.sendSheetPdf) return;
+      const day = pdfDayOf(e);
+      App.sendSheetPdf(sheetPrintHTML(e, null, day), `${e.name}_対戦結果${day ? "_" + selLabel(e, day) : ""}`);
+    },
   });
 
   /* ============ 印刷(トーナメントの組み合わせ表 / 練習試合の成績) ============ */
@@ -29913,11 +29920,248 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       paginate();
     } catch (x) {}
   });
+  /* ============ 練習試合の対戦結果を「PDFのファイル」にして、LINEなどで送る(しだ 12/30) ============
+     印刷の画面を通さずに、対戦結果の表(sheetPrintHTML と同じ中身。ランクなし)を A4 の紙に描いて、PDFのファイルを作る。
+     スマホでは共有の画面(LINE・メールなど)を開き、パソコンなど共有できないときはファイルを保存する。
+     文字は端末のフォントで画像に描く(外の部品は使わない)。全部その場で作るので、押してすぐ共有の画面を開ける(iPhone の決まり) */
+  const PT = 595.28,
+    PH = 841.89,
+    SC = 2.4, // 1pt あたりの点の数(細かさ)
+    M = 30, // 紙の余白(pt)
+    FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
+  const txt = (n) => (n ? n.textContent.replace(/\s+/g, " ").trim() : "");
+  // 紙の形の表(HTML)から、行ごとの中身を取り出す
+  function readSheet(html) {
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    const head = box.querySelector(".pp-head");
+    const hs = head ? [...head.children].map(txt) : [];
+    const rows = [];
+    box.querySelectorAll("tr.rs-round, tr.rs-m").forEach((tr) => {
+      if (tr.classList.contains("rs-round")) return rows.push({ sec: txt(tr) });
+      const td = tr.children;
+      const side = (c) => ({ names: [...c.querySelectorAll("div")].map(txt).filter(Boolean), sch: txt(c.querySelector("small")), win: c.classList.contains("rs-w") });
+      const gs = td[4];
+      const lines = [...gs.querySelectorAll(".rs-gl")].map((g) => {
+        const b = g.querySelectorAll("b");
+        return { lab: txt(g.querySelector("small")), a: txt(b[0]), b: txt(b[1]) };
+      });
+      rows.push({ no: txt(td[0]), kind: txt(td[1]), A: side(td[2]), ca: txt(td[3]), g: lines, gw: lines.length ? "" : txt(gs), cb: txt(td[5]), B: side(td[6]) });
+    });
+    return { title: hs[0] || "", sub: hs[1] || "", date: hs[2] || "", rows, note: txt(box.querySelector(".rs-note")) };
+  }
+  // 列: 試合 | 種目 | 選手名(学校) | ゲーム数 | 点数 | ゲーム数 | 選手名(学校)
+  const COLS = [30, 26, 160, 28, 0, 28, 160];
+  COLS[4] = PT - M * 2 - COLS.reduce((s, x) => s + x, 0);
+  const LH = 12; // 1行の高さ(pt)
+  function rowH(r) {
+    if (r.sec != null) return 20;
+    const nm = (s) => Math.max(1, s.names.length) * LH + (s.sch ? 10 : 0);
+    return Math.max(nm(r.A), nm(r.B), Math.max(1, r.g.length) * LH) + 8;
+  }
+  function drawPages(d) {
+    const pages = [];
+    let cv, cx, y;
+    const W = PT - M * 2;
+    const fit = (s, w, size, bold) => {
+      // 入りきらない名前は字を小さくする(切らない)
+      let f = size;
+      cx.font = `${bold ? "700 " : ""}${f}px ${FONT}`;
+      while (f > 6 && cx.measureText(s).width > w) {
+        f -= 0.5;
+        cx.font = `${bold ? "700 " : ""}${f}px ${FONT}`;
+      }
+    };
+    const put = (s, x, yy, w, size, opt = {}) => {
+      fit(s, w, size, opt.bold);
+      cx.fillStyle = opt.color || "#111";
+      cx.textAlign = opt.align || "left";
+      cx.fillText(s, opt.align === "center" ? x + w / 2 : opt.align === "right" ? x + w : x, yy);
+    };
+    const line = (x1, y1, x2, y2, c = "#999") => {
+      cx.strokeStyle = c;
+      cx.lineWidth = 0.6;
+      cx.beginPath();
+      cx.moveTo(x1, y1);
+      cx.lineTo(x2, y2);
+      cx.stroke();
+    };
+    const tHead = () => {
+      cx.fillStyle = "#eee";
+      cx.fillRect(M, y, W, 18);
+      let x = M;
+      ["試合", "種目", "選手名(学校)", "", "結果", "", "選手名(学校)"].forEach((h, i) => {
+        if (h) put(h, i === 4 ? M + COLS.slice(0, 3).reduce((s, v) => s + v, 0) : x, y + 13, i === 4 ? COLS[3] + COLS[4] + COLS[5] : COLS[i], 9, { align: "center", bold: true });
+        x += COLS[i];
+      });
+      line(M, y + 18, M + W, y + 18, "#666");
+      y += 18;
+    };
+    const page = () => {
+      cv = document.createElement("canvas");
+      cv.width = Math.round(PT * SC);
+      cv.height = Math.round(PH * SC);
+      cx = cv.getContext("2d");
+      cx.scale(SC, SC);
+      cx.fillStyle = "#fff";
+      cx.fillRect(0, 0, PT, PH);
+      cx.textBaseline = "alphabetic";
+      y = M;
+      if (!pages.length) {
+        put(d.title, M, y + 14, W * 0.6, 15, { bold: true });
+        put([d.sub, d.date].filter(Boolean).join("  "), M + W * 0.6, y + 14, W * 0.4, 9, { align: "right", color: "#444" });
+        y += 22;
+        line(M, y, M + W, y, "#111");
+        y += 6;
+      }
+      pages.push(cv);
+      tHead();
+    };
+    page();
+    const foot = () => {
+      put(`${pages.length}`, M, PH - M / 2, W, 8, { align: "center", color: "#666" });
+      put("にこシステムで作成", M, PH - M / 2, W, 7, { align: "right", color: "#888" });
+    };
+    d.rows.forEach((r) => {
+      const h = rowH(r);
+      if (y + h > PH - M - 10) {
+        foot();
+        page();
+      }
+      if (r.sec != null) {
+        cx.fillStyle = "#f4f4f4";
+        cx.fillRect(M, y, W, h);
+        put(r.sec, M + 6, y + 14, W - 12, 10, { bold: true });
+      } else {
+        let x = M;
+        const mid = y + h / 2 + 3.5;
+        put(r.no, x, mid, COLS[0], 9, { align: "center" });
+        x += COLS[0];
+        put(r.kind, x, mid, COLS[1], 9, { align: "center" });
+        x += COLS[1];
+        const side = (s, x0) => {
+          const n = Math.max(1, s.names.length),
+            top = y + (h - (n * LH + (s.sch ? 10 : 0))) / 2;
+          (s.names.length ? s.names : ["(空き)"]).forEach((nm, i) => put(nm, x0 + 4, top + LH * (i + 1) - 2.5, COLS[2] - 8, 10, { bold: s.win, color: s.names.length ? "#111" : "#999" }));
+          if (s.sch) put(s.sch, x0 + 4, top + n * LH + 8, COLS[2] - 8, 7.5, { color: "#555" });
+        };
+        side(r.A, x);
+        x += COLS[2];
+        put(r.ca, x, mid, COLS[3], 11, { align: "center", bold: r.A.win });
+        x += COLS[3];
+        if (r.g.length) {
+          const top = y + (h - r.g.length * LH) / 2;
+          r.g.forEach((g, i) => {
+            const yy = top + LH * (i + 1) - 2.5,
+              cw = COLS[4];
+            if (g.lab) put(g.lab, x + 2, yy, cw * 0.38, 7, { color: "#555" });
+            const x0 = x + (g.lab ? cw * 0.4 : cw * 0.15),
+              w0 = cw - (x0 - x) - 4;
+            put(`${g.a} - ${g.b}`, x0, yy, w0, 10, { align: "center" });
+          });
+        } else put(r.gw, x, mid, COLS[4], 9, { align: "center", color: "#555" });
+        x += COLS[4];
+        put(r.cb, x, mid, COLS[5], 11, { align: "center", bold: r.B.win });
+        x += COLS[5];
+        side(r.B, x);
+      }
+      y += h;
+      line(M, y, M + W, y, "#bbb");
+    });
+    if (d.note) {
+      if (y + 24 > PH - M - 10) {
+        foot();
+        page();
+      }
+      put(d.note, M, y + 16, W, 7.5, { color: "#444" });
+    }
+    foot();
+    return pages;
+  }
+  // 画像(JPEG)を1枚ずつ貼った PDF を作る
+  function buildPdf(pages) {
+    const enc = new TextEncoder(),
+      parts = [],
+      offs = [];
+    let len = 0;
+    const add = (x) => {
+      const b = typeof x === "string" ? enc.encode(x) : x;
+      parts.push(b);
+      len += b.length;
+    };
+    const obj = (n, body) => {
+      offs[n] = len;
+      add(`${n} 0 obj\n`);
+      body();
+      add("\nendobj\n");
+    };
+    add("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    const n = pages.length,
+      kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
+    obj(1, () => add("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => add(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+    pages.forEach((cv, i) => {
+      const p = 3 + i * 3,
+        b64 = cv.toDataURL("image/jpeg", 0.88).split(",")[1],
+        bin = atob(b64),
+        img = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) img[k] = bin.charCodeAt(k);
+      const cs = `q ${PT} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+      obj(p, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PT} ${PH}] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`));
+      obj(p + 1, () => add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+      obj(p + 2, () => {
+        add(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);
+        add(img);
+        add("\nendstream");
+      });
+    });
+    const xref = len,
+      total = 3 + n * 3;
+    let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+    for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+    add(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  /* 対戦結果の紙(HTML)から PDF を作って、共有の画面を開く(できなければ保存する) */
+  function sendSheetPdf(html, name) {
+    const d = readSheet(html);
+    if (!d.rows.length) return App.toast("まだ送る結果がありません");
+    let blob;
+    try {
+      blob = buildPdf(drawPages(d));
+    } catch (x) {
+      return App.toast("PDFを作れませんでした");
+    }
+    const fn = (String(name || "対戦結果").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 60) || "対戦結果") + ".pdf";
+    let file = null;
+    try {
+      file = new File([blob], fn, { type: "application/pdf" });
+    } catch (x) {}
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: d.title }).catch((er) => {
+        if (er && er.name !== "AbortError") App.toast("共有の画面を開けませんでした。もう一度押してください");
+      });
+      return;
+    }
+    if (inApp()) return inAppNotice(inApp());
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fn;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    App.toast("PDFを保存しました。LINEのトークで、このファイルを送れます");
+  }
+  if (window.App) Object.assign(window.App, { sendSheetPdf, sheetPdfParts: { readSheet, drawPages, buildPdf } });
 })();
 
 App.boot();
 </script>
 <script>(async()=>{const s=(m)=>new Promise(r=>setTimeout(r,m));const q=new URLSearchParams(location.search).get("show")||"line";await s(1800);const A=App.A;
+if(q==="pdf"||q==="practice"){const b=[...document.querySelectorAll("button")].find(x=>/90人・3日間/.test(x.textContent));b&&b.click();await s(1800);A.tab({dataset:{tab:"pstats"}});await s(600);
+if(q==="pdf"){const e=App.ev();const btn=document.querySelector('[data-action="line-practice"]');let html="";const o=App.sendSheetPdf;App.sendSheetPdf=(h)=>{html=h};btn.click();App.sendSheetPdf=o;const P=App.sheetPdfParts;const pages=P.drawPages(P.readSheet(html));const blob=P.buildPdf(pages);const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;z-index:999;overflow:auto;background:#666;padding:8px";w.innerHTML='<p style="color:#fff;margin:4px">PDFの見本 '+pages.length+'枚・'+Math.round(blob.size/1024)+'KB(下は1枚目と2枚目)</p>';pages.slice(0,2).forEach(c=>{const i=new Image();i.src=c.toDataURL("image/jpeg",.88);i.style.cssText="width:100%;display:block;margin:0 0 8px";w.appendChild(i)});document.body.appendChild(w)}
+else{const t=document.querySelector(".sheet-round-pick");t&&t.scrollIntoView({block:"center"})}return}
 if(!App.ui||App.ui.view!=="taikai"){A["sample-taikai"]({dataset:{}});await s(1500)}
 const r=document.querySelector('.tkx');if(r)r.scrollIntoView({block:"start"});
 if(q==="line"){A["tk-line"]();}})();</script></body></html>
