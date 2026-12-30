@@ -760,7 +760,7 @@
       // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
       const ds = pdfDays(e),
         cur = pdfDayOf(e);
-      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${esc(d)}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button></div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
+      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${esc(d)}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button>${App.sendSheetPdf ? `<button class="btn btn-line" data-action="line-practice">LINEで送る(PDF)</button>` : ""}</div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
     })() : ""}
     ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
@@ -813,6 +813,13 @@
       render();
     },
     "print-practice": () => App.doPrint(),
+    // 対戦結果(この内容でPDFにする と同じ中身)を PDF のファイルにして、LINE などで送る(print-pages.js)。しだ 12/30
+    "line-practice": () => {
+      const e = ev();
+      if (!e || !App.sendSheetPdf) return;
+      const day = pdfDayOf(e);
+      App.sendSheetPdf(sheetPrintHTML(e, null, day), `${e.name}_対戦結果${day ? "_" + selLabel(e, day) : ""}`);
+    },
   });
 
   /* ============ 印刷(トーナメントの組み合わせ表 / 練習試合の成績) ============ */
