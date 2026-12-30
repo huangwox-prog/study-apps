@@ -352,6 +352,8 @@
   };
   /* 顧問・コーチ(ほかの学校)の画面で出す成績: 選手とペアの勝率の一覧 */
   App.sheetHTML = sheetHTML;
+  App.trendSVG = (pts, big) => trendSVG(pts, big);
+  App.trendDelta = (pts) => trendDelta(pts);
   /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
   /* 選手の画面のデータには休みの人(rest)が届かないので、空でおぎなってから数える */
   const stuEv = (e) => ({ ...e, practice: { ...e.practice, rounds: e.practice.rounds.map((r) => ({ ...r, rest: r.rest || [] })) } });
@@ -477,18 +479,20 @@
       .map((q, i) =>
         q.rate == null
           ? `<text class="tr-none" x="${esc(x(i))}" y="${esc(y(50) + 4)}" text-anchor="middle">—</text>`
-          : `<circle class="tr-dot" cx="${esc(x(i))}" cy="${esc(y(q.rate))}" r="${big ? 4.5 : 3.6}"><title>${q.d}日目 ${q.rate}%(${q.w}勝${q.l}敗)</title></circle><text class="tr-val" x="${esc(x(i))}" y="${y(q.rate) - 8}" text-anchor="middle">${q.rate}%</text>`
+          : `<circle class="tr-dot" cx="${esc(x(i))}" cy="${esc(y(q.rate))}" r="${big ? 4.5 : 3.6}"><title>${esc(q.tip || q.d + "日目")} ${q.rate}%(${q.w}勝${q.l}敗)</title></circle><text class="tr-val" x="${esc(x(i))}" y="${y(q.rate) - 8}" text-anchor="middle">${q.rate}%</text>`
       )
       .join("");
-    const xl = pts.map((q, i) => `<text class="tr-xlab" x="${esc(x(i))}" y="${H - 5}" text-anchor="middle">${q.d}日目</text>`).join("");
-    return `<svg class="tr-svg${big ? " tr-big" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(pts.map((q) => `${q.d}日目 ${q.rate == null ? "なし" : q.rate + "%"}`).join("、"))}">${grid}${segs}${dots}${xl}</svg>`;
+    // q.lab: 下の目もりの字(なければ「◯日目」)。q.tip: 点の説明(マイ選手の大会ごとのグラフで使う 12/30)
+    const xl = pts.map((q, i) => `<text class="tr-xlab" x="${esc(x(i))}" y="${H - 5}" text-anchor="middle">${esc(q.lab || q.d + "日目")}</text>`).join("");
+    return `<svg class="tr-svg${big ? " tr-big" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(pts.map((q) => `${q.tip || q.lab || q.d + "日目"} ${q.rate == null ? "なし" : q.rate + "%"}`).join("、"))}">${grid}${segs}${dots}${xl}</svg>`;
   }
   /* 最初の日と最後の日(勝敗がある日)の差。+ は上がった */
   function trendDelta(pts) {
     const on = pts.filter((q) => q.rate != null);
     if (on.length < 2) return "";
     const d = on[on.length - 1].rate - on[0].rate;
-    return `<span class="tr-delta ${d > 0 ? "up" : d < 0 ? "down" : ""}" title="${esc(on[0].d)}日目から${esc(on[on.length - 1].d)}日目">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</span>`;
+    const nm = (q) => q.tip || q.lab || q.d + "日目";
+    return `<span class="tr-delta ${d > 0 ? "up" : d < 0 ? "down" : ""}" title="${esc(nm(on[0]))}から${esc(nm(on[on.length - 1]))}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</span>`;
   }
   const dayPts = (days, day) =>
     days.map((d) => {

@@ -3981,6 +3981,46 @@ button.empty-slot small {
   font-weight: 800;
   margin-left: auto;
 }
+/* マイ選手: 練習試合・大会をまたいだ勝率の移り変わり (12/30) */
+.rs-season {
+  gap: 8px;
+}
+.rs-season-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.rs-kindseg {
+  margin: 0;
+}
+.rs-kindseg button {
+  font-size: 0.82rem;
+}
+.rs-split {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.rs-trend {
+  --lg: var(--accent);
+}
+.rs-trend .tr-head .faint {
+  font-weight: 500;
+  font-size: 0.8rem;
+  margin-left: 4px;
+}
+.rs-trend .tr-svg text {
+  font-size: 12px;
+}
+.rs-hrate {
+  display: inline-block;
+  min-width: 3.2em;
+  margin-left: 6px;
+  text-align: right;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
 .rs-note p {
   margin: 4px 0 0;
   color: var(--text-secondary);

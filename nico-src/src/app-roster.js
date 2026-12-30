@@ -113,32 +113,137 @@
       .filter((p) => p.active)
       .sort((a, b) => Core.gradeOrd(b.grade) - Core.gradeOrd(a.grade) || b.level - a.level || a.name.localeCompare(b.name, "ja"));
 
-  /* ============ 出場履歴・成績(作ったものから集める) ============ */
+  /* ============ 出場履歴・成績(作ったものから集める) ============
+     12/30 しだの頼み: 練習試合だけでなく、リーグ戦・トーナメント・大会運営の種目の試合もまとめて数える。
+     - その試合の中の「この人」: マイ選手から入れた人(rid)。rid の人がいない試合では、rid のない人で名前と学校が同じ人
+     - 1試合ずつ { dbl, won }。won は勝敗がついた試合だけ true/false(練習試合は今の成績の表と同じ数え方 pOutcome && pFull)。
+       リーグ戦・トーナメントは試合をせずに決まった棄権の勝ち負けは勝率に入れない(途中棄権は入れる)
+     - 団体戦は1人ずつの勝ち負けがないので、出場だけ数える
+     - 大会運営の種目は、1つの大会で1行にまとめる */
   const MODE = { practice: "練習試合", league: "リーグ戦", tournament: "トーナメント" };
-  function historyOf(rid) {
+  const nk = (s) => String(s || "").replace(/\s+/g, "");
+  function idsIn(e, rp) {
+    const ps = e.players || [],
+      by = ps.filter((x) => x.rid === rp.id);
+    if (by.length) return new Set(by.map((x) => x.id));
+    const n = nk(rp.name),
+      sc = nk(rp.school);
+    return new Set(ps.filter((x) => !x.rid && n && nk(x.name) === n && nk(x.school) === sc).map((x) => x.id));
+  }
+  function gamesIn(e, pids) {
     const out = [];
+    if (e.mode === "practice") {
+      ((e.practice && e.practice.rounds) || []).forEach((r) =>
+        r.matches.forEach((m) => {
+          const side = m.a.some((id) => pids.has(id)) ? "a" : m.b.some((id) => pids.has(id)) ? "b" : null;
+          if (!side) return;
+          const o = Core.pOutcome(e, m);
+          out.push({ dbl: m[side].filter(Boolean).length === 2, won: o.winner && Core.pFull(m) ? o.winner === side : null });
+        })
+      );
+      return out;
+    }
+    if (e.type === "team" || (e.mode !== "league" && e.mode !== "tournament")) return out;
+    const em = Core.entryMap(e),
+      mine = new Set(Object.values(em).filter((x) => (x.ids || []).some((i) => pids.has(i))).map((x) => x.id));
+    if (!mine.size) return out;
+    const push = (a, b, o) => {
+      const me = mine.has(a) ? a : b,
+        played = o && o.winner && !(o.wo && !o.ret);
+      out.push({ dbl: (em[me] || {}).kind === "pair", won: played ? o.winner === me : null });
+    };
+    if (e.mode === "tournament" && e.bracket)
+      Core.bracketMatches(Core.bracketState(e)).forEach((n) => {
+        if (mine.has(n.a) || mine.has(n.b)) push(n.a, n.b, n.o);
+      });
+    else if (e.mode === "league")
+      (e.leagues || []).forEach((l) =>
+        Core.roundRobin(l.ids).forEach((r) =>
+          r.pairs.forEach(([a, b]) => {
+            if (mine.has(a) || mine.has(b)) push(a, b, Core.outcome(e, a, b));
+          })
+        )
+      );
+    return out;
+  }
+  const rateOf = (w, l) => (w + l ? Math.round((w / (w + l)) * 100) : null);
+  /* 試合の並び(1試合ずつ)を、全部・シングルス・ダブルスの数に */
+  function sumOf(gs, kind) {
+    const g = kind === "s" ? gs.filter((x) => !x.dbl) : kind === "d" ? gs.filter((x) => x.dbl) : gs,
+      w = g.filter((x) => x.won === true).length,
+      l = g.filter((x) => x.won === false).length;
+    return { games: g.length, w, l, rate: rateOf(w, l) };
+  }
+  function historyOf(rid) {
+    const rp0 = rp(rid);
+    if (!rp0) return [];
+    const rows = [],
+      tk = {};
     Object.values(App.events()).forEach((e) => {
-      const p = (e.players || []).find((x) => x.rid === rid);
-      if (!p) return;
-      let games = 0,
-        w = 0,
-        l = 0;
-      if (e.mode === "practice" && e.practice && e.practice.rounds.length) {
-        const row = Core.pStats(e).rows.find((x) => x.p.id === p.id);
-        if (row) ({ games, w, l } = row);
+      if (!e || e.tkShell) return;
+      const pids = idsIn(e, rp0);
+      if (!pids.size) return;
+      const gs = gamesIn(e, pids);
+      if (e.taikai && e.taikai.id) {
+        const t = tk[e.taikai.id];
+        if (t) {
+          t.gs.push(...gs);
+          t.cats.push(e.cat || e.name);
+          return;
+        }
+        rows.push((tk[e.taikai.id] = { e, name: e.taikai.name || e.name, date: e.date || "", kind: "大会運営", cats: [e.cat || e.name], gs }));
+        return;
       }
-      out.push({ e, p, games, w, l, rate: w + l ? Math.round((w / (w + l)) * 100) : null });
+      rows.push({ e, name: e.name, date: e.date || "", kind: (e.type === "team" ? "団体戦 · " : "") + (MODE[e.mode] || ""), cats: [], gs });
     });
-    return out.sort(
-      (a, b) => (b.e.date || "").localeCompare(a.e.date || "") || (b.e.updatedAt || 0) - (a.e.updatedAt || 0)
-    );
+    return rows
+      .map((x) => Object.assign(x, sumOf(x.gs)))
+      .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.e.updatedAt || 0) - (a.e.updatedAt || 0));
   }
   function totalOf(rid) {
-    const h = historyOf(rid);
-    const g = h.reduce((t, x) => t + x.games, 0),
-      w = h.reduce((t, x) => t + x.w, 0),
-      l = h.reduce((t, x) => t + x.l, 0);
-    return { h, events: h.length, games: g, w, l, rate: w + l ? Math.round((w / (w + l)) * 100) : null };
+    const h = historyOf(rid),
+      all = h.flatMap((x) => x.gs);
+    return Object.assign({ h, events: h.length, all }, sumOf(all));
+  }
+  /* 大会ごとの勝率の移り変わり(古い順)。試合のない回は入れない。多いときは最近の8回 */
+  const TREND_MAX = 8;
+  function trendPts(h, kind) {
+    return h
+      .slice()
+      .reverse()
+      .map((x) => ({ x, s: sumOf(x.gs, kind) }))
+      .filter((q) => q.s.games)
+      .map(({ x, s }) => ({ d: 0, lab: /^\d{4}-\d\d-\d\d/.test(x.date) ? `${+x.date.slice(5, 7)}/${+x.date.slice(8, 10)}` : "—", tip: `${x.date ? x.date + " " : ""}${x.name}`, w: s.w, l: s.l, rate: s.rate }));
+  }
+  function trendBoxHTML(p, t) {
+    if (!App.trendSVG) return "";
+    const hasS = t.all.some((x) => !x.dbl),
+      hasD = t.all.some((x) => x.dbl),
+      kind = hasS && hasD ? ui.rsKind || "" : "";
+    const all = trendPts(t.h, kind),
+      pts = all.slice(-TREND_MAX),
+      s = sumOf(t.all, kind);
+    const seg =
+      hasS && hasD
+        ? `<div class="tabs seg rs-kindseg" role="tablist" aria-label="試合の種類">${[
+            ["", "全部"],
+            ["s", "シングルス"],
+            ["d", "ダブルス"],
+          ]
+            .map(([k, l]) => `<button class="${kind === k ? "on" : ""}" data-action="rs-kind" data-k="${esc(k)}">${l}</button>`)
+            .join("")}</div>`
+        : "";
+    const split =
+      hasS && hasD && !kind
+        ? `<p class="rs-split faint">シングルス ${sumOf(t.all, "s").games}試合 ${sumOf(t.all, "s").w}勝${sumOf(t.all, "s").l}敗 · ダブルス ${sumOf(t.all, "d").games}試合 ${sumOf(t.all, "d").w}勝${sumOf(t.all, "d").l}敗</p>`
+        : "";
+    const body = !pts.some((q) => q.rate != null)
+      ? `<p class="faint" style="margin:0">勝敗のついた試合が入ると、練習試合・大会ごとの勝率がグラフで出ます。</p>`
+      : pts.length < 2
+        ? `<p class="faint" style="margin:0">2回目の練習試合・大会に出ると、勝率の移り変わりがグラフで出ます。</p>`
+        : `<div class="tr-item rs-trend"><div class="tr-head"><b>練習試合・大会ごとの勝率${all.length > pts.length ? `<span class="faint">(最近の${pts.length}回)</span>` : ""}</b>${App.trendDelta(pts)}</div>${App.trendSVG(pts, true)}</div>`;
+    return `<div class="rs-season stack"><div class="rs-season-h"><h3 style="margin:0">勝率の移り変わり</h3>${seg}</div>
+      ${kind ? `<p class="rs-split faint">${kind === "s" ? "シングルス" : "ダブルス"} ${s.games}試合 ${s.w}勝${s.l}敗${s.rate != null ? `(${s.rate}%)` : ""}</p>` : split}${body}</div>`;
   }
 
   /* ============ 写真(小さくしてから保存する) ============ */
@@ -262,7 +367,7 @@
           ? `<div class="rs-grid">${shown
               .map((p) => {
                 const t = totalOf(p.id);
-                return `<button class="rs-card" data-action="rs-player" data-id="${esc(p.id)}">${avatar(p, 64)}<span class="rs-card-body"><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · "))}</span>${p.tag ? `<span class="rs-tag">${esc(p.tag)}</span>` : ""}<span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗` : "試合なし"}</span></span></span></button>`;
+                return `<button class="rs-card" data-action="rs-player" data-id="${esc(p.id)}">${avatar(p, 64)}<span class="rs-card-body"><b>${App.rbp(p)}</b><span class="faint">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · "))}</span>${p.tag ? `<span class="rs-tag">${esc(p.tag)}</span>` : ""}<span class="rs-card-stats">${App.levelBar(p.level)}<span>${t.events}回出場</span><span>${t.games ? `${t.w}勝${t.l}敗${t.rate != null ? `(${t.rate}%)` : ""}` : "試合なし"}</span></span></span></button>`;
               })
               .join("")}</div>`
           : `<p class="faint" style="margin:0">${q ? "見つかりませんでした" : "まだ誰もいません。上から登録してください。"}</p>`
@@ -282,7 +387,8 @@
       <div class="row"><label class="btn btn-secondary btn-sm rs-photo-btn">${p.photo ? "写真を変える" : "顔写真を入れる"}<input type="file" accept="image/*" data-change="rs-photo" data-id="${esc(p.id)}" hidden></label>${p.photo ? `<button class="btn btn-ghost btn-sm" data-action="rs-photo-del" data-id="${esc(p.id)}">写真を消す</button>` : ""}</div></div>
       <button class="btn btn-ghost btn-sm" data-action="rs-close" style="align-self:flex-start">× 閉じる</button></div>
     <div class="rs-stats"><div><b>${t.events}</b><span>出場</span></div><div><b>${t.games}</b><span>試合</span></div><div><b>${t.w}<small>勝</small>${t.l}<small>敗</small></b><span>勝敗</span></div><div><b>${t.rate == null ? "—" : t.rate + "%"}</b><span>勝率</span></div></div>
-    ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.e.name)}</b> <span class="faint">${esc(last.e.date || "")} · ${MODE[last.e.mode] || ""}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
+    ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.name)}</b> <span class="faint">${esc(last.date || "")} · ${esc(last.kind)}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
+    ${trendBoxHTML(p, t)}
     <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${esc(p.id)}" style="margin-top:10px">
       <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" value="${esc(p.kana || "")}" placeholder="例: やまだ たろう"></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(p.grade)}</select></label><label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${p.gender === "m" ? "selected" : ""}>男子</option><option value="f" ${p.gender === "f" ? "selected" : ""}>女子</option></select></label></div>
@@ -291,7 +397,7 @@
       <label class="field"><span>くわしいメモ(名前を押したときだけ出ます。得意なショット・課題・けがなど)</span><textarea class="input" name="note" rows="3" maxlength="1000">${esc(p.note)}</textarea></label>
       <div class="row"><button class="btn btn-primary btn-sm" type="submit">保存</button><button type="button" class="btn btn-ghost btn-sm" data-action="rs-active" data-id="${esc(p.id)}">${p.active ? "引退・休部にする" : "部員に戻す"}</button><button type="button" class="btn btn-del btn-sm" data-action="rs-del" data-id="${esc(p.id)}">マイ選手から消す</button></div></form></details>
     <h3 style="margin:6px 0 0">出場履歴</h3>
-    ${t.h.length ? `<div class="rs-hist">${t.h.map((x) => `<button class="rs-hrow" data-action="rs-open-event" data-id="${esc(x.e.id)}"><span class="rs-hdate">${esc(x.e.date || "")}</span><span class="rs-hname"><b>${esc(x.e.name)}</b><span class="faint">${MODE[x.e.mode] || ""}</span></span><span class="rs-hres">${x.games ? `${x.games}試合 <b>${x.w}勝${x.l}敗</b>` : `<span class="faint">出場</span>`}</span></button>`).join("")}</div>` : `<p class="faint" style="margin:0">まだ出場がありません。練習試合の「選手」の画面で「マイ選手から入れる」を使うと、ここに出ます。</p>`}
+    ${t.h.length ? `<div class="rs-hist">${t.h.map((x) => `<button class="rs-hrow" data-action="rs-open-event" data-id="${esc(x.e.id)}"><span class="rs-hdate">${esc(x.e.date || "")}</span><span class="rs-hname"><b>${esc(x.name)}</b><span class="faint">${esc([x.kind, x.cats.join("・")].filter(Boolean).join(" · "))}</span></span><span class="rs-hres">${x.games ? `${x.games}試合 <b>${x.w}勝${x.l}敗</b>${x.rate != null ? `<span class="rs-hrate">${x.rate}%</span>` : ""}` : `<span class="faint">出場</span>`}</span></button>`).join("")}</div>` : `<p class="faint" style="margin:0">まだ出場がありません。練習試合や大会の「選手」の画面で「マイ選手から入れる」を使うと、ここに出ます。</p>`}
     <h3 style="margin:6px 0 0">スポーツテスト</h3>
     ${
       roster.testItems.length && tests.length
@@ -436,6 +542,10 @@
       ui.rsPlayer = b.dataset.id;
       ui.rsEdit = false;
       if (ui.view !== "roster") ui.view = "roster";
+      render();
+    },
+    "rs-kind": (b) => {
+      ui.rsKind = b.dataset.k || "";
       render();
     },
     "rs-close": () => {
