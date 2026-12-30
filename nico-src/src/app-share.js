@@ -1057,7 +1057,7 @@
       : lk.why === "none-fo"
       ? `<p class="faint" style="margin:0">主催の顧問・コーチが選手用コードを作っていないので、リンクは付けていません。</p>`
       : `<p class="faint" style="margin:0">ログインして選手用コードを作ると、全部の試合を見られるリンクも付けられます。</p>`;
-    return `<div class="modal-bg" data-action="tk-line-bg"><div class="modal stack tkl"><div class="card-head" style="margin:0"><div><h2>結果をLINEで送る</h2><p class="faint" style="margin:4px 0 0">この文が、そのままLINEに入ります。送る相手(グループ・友だち)はLINEの画面で選びます。</p></div><button class="btn btn-ghost btn-sm" data-action="tk-line-close">× 閉じる</button></div>
+    return `<div class="modal-bg" data-action="tk-line-bg"><div class="modal stack tkl"><div class="card-head" style="margin:0"><div><h2>結果をLINEで送る</h2></div><button class="btn btn-ghost btn-sm" data-action="tk-line-close">× 閉じる</button></div><p class="faint" style="margin:0">この文が、そのままLINEに入ります。送る相手(グループ・友だち)はLINEの画面で選びます。</p>
     <pre class="tkl-pre">${esc(text)}</pre>${note}
     <div class="row"><a class="btn btn-line" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">LINEで送る</a><button class="btn btn-secondary" data-action="tk-line-copy">文をコピー</button>${navigator.share ? `<button class="btn btn-ghost" data-action="tk-line-more">ほかのアプリで送る</button>` : ""}</div></div></div>`;
   };
