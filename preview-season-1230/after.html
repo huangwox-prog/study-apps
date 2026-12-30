@@ -4126,7 +4126,7 @@ button.empty-slot small {
   flex: none;
   font-size: 0.78rem;
 }
-/* グラフは字が小さくならないよう本当の大きさで出し、はみ出したら横に動かす(はじめは右端=最近が見える) */
+/* 6回以上: グラフは字が小さくならないよう本当の大きさで出し、はみ出したら横に動かす(はじめは右端=最近が見える) */
 .rs-trend-scroll {
   overflow-x: auto;
   direction: rtl;
@@ -27797,7 +27797,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ? `<p class="faint" style="margin:0">勝敗のついた試合が入ると、練習試合・大会ごとの勝率がグラフで出ます。</p>`
       : pts.length < 2
         ? `<p class="faint" style="margin:0">2回目の練習試合・大会に出ると、勝率の移り変わりがグラフで出ます。</p>`
-        : `<div class="tr-item rs-trend"><div class="tr-head"><b>1回ごとの勝率</b>${all.length > pts.length ? `<span class="faint rs-recent">最近の${pts.length}回</span>` : ""}${App.trendDelta(pts)}</div><div class="rs-trend-scroll">${App.trendSVG(pts, true, Math.max(300, 52 * pts.length))}</div></div>`;
+        : `<div class="tr-item rs-trend"><div class="tr-head"><b>1回ごとの勝率</b>${all.length > pts.length ? `<span class="faint rs-recent">最近の${pts.length}回</span>` : ""}${App.trendDelta(pts)}</div>${pts.length > 5 ? `<div class="rs-trend-scroll">${App.trendSVG(pts, true, 52 * pts.length)}</div>` : App.trendSVG(pts, true, 300)}</div>`;
     return `<div class="rs-season stack"><div class="rs-season-h"><h3 style="margin:0">勝率の移り変わり</h3>${seg}</div>
       ${kind ? `<p class="rs-split faint">${kind === "s" ? "シングルス" : "ダブルス"} ${s.games}試合 ${s.w}勝${s.l}敗${s.rate != null ? `(${s.rate}%)` : ""}</p>` : split}${body}</div>`;
   }
@@ -29635,6 +29635,7 @@ App.boot();
   window.addEventListener("load", function(){ setTimeout(async function(){ try {
     var App = window.App, Core = window.eval("Core");
     var dates = ["2026-11-03", "2026-11-23", "2026-12-05", "2026-12-27"], names = ["秋の合同練習", "勤労感謝の日 練習試合", "12月 合同練習", "冬休み 合同練習"], evs = [];
+    if (q.get("many")) { dates = ["2026-09-14","2026-10-05","2026-10-19","2026-11-03","2026-11-23","2026-12-05","2026-12-27","2027-01-05"]; names = ["9月 練習試合","10月 練習試合","秋季前 合同練習","秋の合同練習","勤労感謝の日 練習試合","12月 合同練習","冬休み 合同練習","1月 練習試合"]; }
     for (var i = 0; i < dates.length; i++) { App.A.sample({ dataset: { type: "demo" } }); await wait(150); var e = App.ev(); e.date = dates[i]; e.name = names[i]; evs.push(e); }
     App.A["sample-taikai"](); await wait(200);
     var kids = Object.values(App.events()).filter(function(e){ return e.taikai && !e.tkShell; });
