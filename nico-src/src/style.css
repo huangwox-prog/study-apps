@@ -8476,3 +8476,13 @@ html body .tkp-row {
 .tks-hoshi > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; color: var(--accent); padding: 6px 0; }
 .tks-hoshi .table-wrap { margin-top: 6px; }
 .tks-hoshi .hoshi th, .tks-hoshi .hoshi td { font-size: 0.78rem; }
+/* 練習試合の結果をLINEで送る(12/30): LINEの緑 */
+.btn-line {
+  background: #06c755;
+  color: #fff;
+  border: 1px solid #06c755;
+  text-decoration: none;
+}
+.btn-line:hover {
+  filter: brightness(1.06);
+}
