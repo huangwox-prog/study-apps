@@ -4005,10 +4005,9 @@ button.empty-slot small {
 .rs-trend {
   --lg: var(--accent);
 }
-.rs-trend .tr-head .faint {
-  font-weight: 500;
-  font-size: 0.8rem;
-  margin-left: 4px;
+.rs-trend .rs-recent {
+  flex: none;
+  font-size: 0.78rem;
 }
 /* グラフは字が小さくならないよう本当の大きさで出し、はみ出したら横に動かす(はじめは右端=最近が見える) */
 .rs-trend-scroll {
