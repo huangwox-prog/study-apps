@@ -244,7 +244,7 @@
      文字は端末のフォントで画像に描く(外の部品は使わない)。全部その場で作るので、押してすぐ共有の画面を開ける(iPhone の決まり) */
   const PT = 595.28,
     PH = 841.89,
-    SC = 2.4, // 1pt あたりの点の数(細かさ)
+    SC = 2, // 1pt あたりの点の数(細かさ。上げると字はきれいになるが、ファイルが重くなる)
     M = 30, // 紙の余白(pt)
     FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
   const txt = (n) => (n ? n.textContent.replace(/\s+/g, " ").trim() : "");
@@ -420,7 +420,7 @@
     obj(2, () => add(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
     pages.forEach((cv, i) => {
       const p = 3 + i * 3,
-        b64 = cv.toDataURL("image/jpeg", 0.88).split(",")[1],
+        b64 = cv.toDataURL("image/jpeg", 0.8).split(",")[1],
         bin = atob(b64),
         img = new Uint8Array(bin.length);
       for (let k = 0; k < bin.length; k++) img[k] = bin.charCodeAt(k);
@@ -457,11 +457,36 @@
     } catch (x) {}
     if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: d.title }).catch((er) => {
-        if (er && er.name !== "AbortError") App.toast("共有の画面を開けませんでした。もう一度押してください");
+        // iPhone などは、押してから時間がたつと共有の画面を開かせてくれない(紙が多いときに作るのに時間がかかる)。
+        // そのときは、できたPDFを持ったまま「送る」ボタンを出して、もう一度押してもらう
+        if (er && er.name === "NotAllowedError") readyBox(file, blob, fn, d.title);
+        else if (er && er.name !== "AbortError") App.toast("共有の画面を開けませんでした。もう一度押してください");
       });
       return;
     }
     if (inApp()) return inAppNotice(inApp());
+    save(blob, fn);
+  }
+  function readyBox(file, blob, fn, title) {
+    const old = document.getElementById("pdf-ready");
+    if (old) old.remove();
+    const bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.id = "pdf-ready";
+    bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="PDFができました"><h3 style="margin:0">PDFができました</h3><p style="margin:0">「送る」を押すと、LINEなどを選ぶ画面が開きます。</p><div class="row"><button class="btn btn-line" data-pr="share">送る</button><button class="btn btn-secondary" data-pr="save">保存する</button><button class="btn btn-ghost" data-pr="close">× 閉じる</button></div></div>`;
+    bg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-pr]");
+      if (ev.target === bg || (b && b.dataset.pr === "close")) return bg.remove();
+      if (!b) return;
+      bg.remove();
+      if (b.dataset.pr === "save") return save(blob, fn);
+      navigator.share({ files: [file], title }).catch((er) => {
+        if (er && er.name !== "AbortError") App.toast("共有の画面を開けませんでした。「保存する」で保存して、LINEで送ってください");
+      });
+    });
+    document.body.appendChild(bg);
+  }
+  function save(blob, fn) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = fn;
