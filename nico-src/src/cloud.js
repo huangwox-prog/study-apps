@@ -90,7 +90,7 @@
 .auth-brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.06em}
 .auth-links{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}
 .auth-msg{font-size:.86rem;padding:8px 12px;border-radius:18px;background:var(--surface-soft);color:var(--text-secondary)}
-.auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}
+.auth-msg.err{background:var(--error-soft);color:var(--error)}.auth-msg.ok{background:var(--success-soft);color:var(--success)}.auth-msg.coach{background:var(--accent-soft);color:var(--accent)}
 .auth-guest{display:flex;flex-direction:column;gap:6px;text-align:center}.auth-guest .btn{min-height:48px;font-size:1rem;white-space:normal;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}.auth-guest .btn:hover{background:var(--accent);color:var(--accent-text)}.auth-card .input{border-width:1.5px;border-color:var(--text-tertiary);border-color:color-mix(in srgb,var(--text-tertiary) 55%,transparent)}.auth-card .input:hover{border-color:var(--text-tertiary)}.auth-card .input:focus{border-color:var(--accent)}.auth-guest-note{font-size:.84rem;line-height:1.6;color:var(--text-secondary)}.auth-pjoin{display:flex;flex-direction:column;gap:8px;text-align:center;margin-top:6px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--success) 50%,transparent);border-radius:18px;background:var(--success-soft)}.auth-pjoin>b{font-size:1rem;color:var(--success)}.auth-pjoin-row{display:flex;gap:8px}.auth-card .auth-pjoin-row .input{flex:1 1 auto;width:100%;min-width:0;min-height:46px;text-align:center;font-size:1.2rem;letter-spacing:.12em;font-variant-numeric:tabular-nums;border-color:color-mix(in srgb,var(--success) 45%,transparent)}.auth-card .auth-pjoin-row .input:focus{border-color:var(--success)}.auth-card .auth-pjoin-row .btn{flex:0 0 auto;width:auto;min-height:46px;padding:0 20px;background:var(--success);color:#fff;border:1px solid var(--success)}.auth-pjoin-row .btn:hover{filter:brightness(1.08)}.auth-pjoin .auth-msg{margin:0;text-align:left}.auth-cap-wait{opacity:.55;cursor:wait}.auth-or{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:.8rem;color:var(--text-tertiary)}.auth-or::before,.auth-or::after{content:"";flex:1;border-top:1px solid var(--hairline)}
 .auth-tag{margin:-4px 0 4px;text-align:center;font-size:.86rem;color:var(--text-secondary);line-height:1.6}.auth-tag a{margin-left:4px;white-space:nowrap}
 .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 0;font-size:.78rem}.auth-legal a{color:var(--text-tertiary)}
@@ -479,7 +479,7 @@
               const guestSaved = ALLOW_GUEST && this.isGuestSaved();
               // 顧問・コーチ用コードの招待のリンクを開いたときは、前に「ログインせずに使う」を選んだ端末でも、先にログインの画面で案内する(12/24)。
               // 控え(2日)だけが残っているときは、いつもどおり開く(はじめの画面の上に招待の案内が出る)
-              if (want && (fromLink || !guestSaved)) UI.show("login", COACH_MSG, "ok");
+              if (want && (fromLink || !guestSaved)) UI.show("login", COACH_MSG, "coach");
               else firstScreen(wantLogin); // ふだんは はじめの画面(前に「ログインせずに使う」を選んだ端末も、はじめての端末も)
             }
           })
@@ -653,6 +653,7 @@
       ? `<div class="auth-pjoin"><b>選手用コードで参加</b><div class="auth-pjoin-row"><input class="input" name="pcode" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]*" placeholder="00000000" aria-label="選手用コード(8桁)"><button type="button" class="btn" data-auth-pgo>入る</button></div>${UI.pjErr ? `<div class="auth-msg err" role="alert">${esc(UI.pjErr)}</div>` : ""}<span class="auth-guest-note">顧問・コーチから聞いた8桁の数字を入れてください。</span></div>`
       : "";
   const GUEST_TOP = () => `<div class="auth-guest"><button type="button" class="btn" data-auth-guest>ログインせずに使う</button><span class="auth-guest-note">登録なしで、すぐ使えます。データはこの端末に保存されます。あとからいつでもログインできます。</span></div>${PJOIN()}<div class="auth-or">または ログイン</div>`;
+  /* 顧問・コーチ用の案内は青紫(選手用の緑と分ける。しだ 12/30) */
   const COACH_MSG =
     "顧問・コーチ用コードで参加するには、ログインしてください。はじめての方は「新規登録」から。ログインすると、コードを入れる画面が出ます。";
   const UI = {
@@ -711,7 +712,7 @@
       if (cj)
         cj.addEventListener("click", () => {
           Cloud.wantCoach();
-          this.show("login", COACH_MSG, "ok");
+          this.show("login", COACH_MSG, "coach");
         });
       const j = f.querySelector("[data-auth-join]");
       if (j) j.addEventListener("click", () => window.Share.open(""));
