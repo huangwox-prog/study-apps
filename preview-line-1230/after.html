@@ -29926,7 +29926,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
      文字は端末のフォントで画像に描く(外の部品は使わない)。全部その場で作るので、押してすぐ共有の画面を開ける(iPhone の決まり) */
   const PT = 595.28,
     PH = 841.89,
-    SC = 2.4, // 1pt あたりの点の数(細かさ)
+    SC = 2, // 1pt あたりの点の数(細かさ。上げると字はきれいになるが、ファイルが重くなる)
     M = 30, // 紙の余白(pt)
     FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
   const txt = (n) => (n ? n.textContent.replace(/\s+/g, " ").trim() : "");
@@ -30102,7 +30102,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     obj(2, () => add(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
     pages.forEach((cv, i) => {
       const p = 3 + i * 3,
-        b64 = cv.toDataURL("image/jpeg", 0.88).split(",")[1],
+        b64 = cv.toDataURL("image/jpeg", 0.8).split(",")[1],
         bin = atob(b64),
         img = new Uint8Array(bin.length);
       for (let k = 0; k < bin.length; k++) img[k] = bin.charCodeAt(k);
@@ -30139,11 +30139,36 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } catch (x) {}
     if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: d.title }).catch((er) => {
-        if (er && er.name !== "AbortError") App.toast("共有の画面を開けませんでした。もう一度押してください");
+        // iPhone などは、押してから時間がたつと共有の画面を開かせてくれない(紙が多いときに作るのに時間がかかる)。
+        // そのときは、できたPDFを持ったまま「送る」ボタンを出して、もう一度押してもらう
+        if (er && er.name === "NotAllowedError") readyBox(file, blob, fn, d.title);
+        else if (er && er.name !== "AbortError") App.toast("共有の画面を開けませんでした。もう一度押してください");
       });
       return;
     }
     if (inApp()) return inAppNotice(inApp());
+    save(blob, fn);
+  }
+  function readyBox(file, blob, fn, title) {
+    const old = document.getElementById("pdf-ready");
+    if (old) old.remove();
+    const bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.id = "pdf-ready";
+    bg.innerHTML = `<div class="modal stack" role="dialog" aria-label="PDFができました"><h3 style="margin:0">PDFができました</h3><p style="margin:0">「送る」を押すと、LINEなどを選ぶ画面が開きます。</p><div class="row"><button class="btn btn-line" data-pr="share">送る</button><button class="btn btn-secondary" data-pr="save">保存する</button><button class="btn btn-ghost" data-pr="close">× 閉じる</button></div></div>`;
+    bg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-pr]");
+      if (ev.target === bg || (b && b.dataset.pr === "close")) return bg.remove();
+      if (!b) return;
+      bg.remove();
+      if (b.dataset.pr === "save") return save(blob, fn);
+      navigator.share({ files: [file], title }).catch((er) => {
+        if (er && er.name !== "AbortError") App.toast("共有の画面を開けませんでした。「保存する」で保存して、LINEで送ってください");
+      });
+    });
+    document.body.appendChild(bg);
+  }
+  function save(blob, fn) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = fn;
@@ -30159,7 +30184,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 App.boot();
 </script>
 <script>(async()=>{const s=(m)=>new Promise(r=>setTimeout(r,m));const q=new URLSearchParams(location.search).get("show")||"line";await s(1800);const A=App.A;
-if(q==="pdf"||q==="practice"){const b=[...document.querySelectorAll("button")].find(x=>/90人・3日間/.test(x.textContent));b&&b.click();await s(1800);A.tab({dataset:{tab:"pstats"}});await s(600);
+if(q==="sharefail"){navigator.canShare=()=>true;navigator.share=()=>Promise.reject(Object.assign(new Error("x"),{name:"NotAllowedError"}))}
+if(q==="pdf"||q==="practice"||q==="sharefail"){const b=[...document.querySelectorAll("button")].find(x=>/90人・3日間/.test(x.textContent));b&&b.click();await s(1800);A.tab({dataset:{tab:"pstats"}});await s(600);
 if(q==="pdf"){const e=App.ev();const btn=document.querySelector('[data-action="line-practice"]');let html="";const o=App.sendSheetPdf;App.sendSheetPdf=(h)=>{html=h};btn.click();App.sendSheetPdf=o;const P=App.sheetPdfParts;const pages=P.drawPages(P.readSheet(html));const blob=P.buildPdf(pages);const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;z-index:999;overflow:auto;background:#666;padding:8px";w.innerHTML='<p style="color:#fff;margin:4px">PDFの見本 '+pages.length+'枚・'+Math.round(blob.size/1024)+'KB(下は1枚目と2枚目)</p>';pages.slice(0,2).forEach(c=>{const i=new Image();i.src=c.toDataURL("image/jpeg",.88);i.style.cssText="width:100%;display:block;margin:0 0 8px";w.appendChild(i)});document.body.appendChild(w)}
 else{const t=document.querySelector(".sheet-round-pick");t&&t.scrollIntoView({block:"center"})}return}
 if(!App.ui||App.ui.view!=="taikai"){A["sample-taikai"]({dataset:{}});await s(1500)}
