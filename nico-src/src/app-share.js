@@ -1061,6 +1061,17 @@
     <pre class="tkl-pre">${esc(text)}</pre>${note}
     <div class="row"><a class="btn btn-line" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">LINEで送る</a><button class="btn btn-secondary" data-action="tk-line-copy">文をコピー</button>${navigator.share ? `<button class="btn btn-ghost" data-action="tk-line-more">ほかのアプリで送る</button>` : ""}</div></div></div>`;
   };
+  ["share-close", "share-close-bg"].forEach((k) => {
+    const f = A[k];
+    A[k] = (...x) => {
+      f(...x);
+      if (LN.back && !S.open) {
+        LN.open = LN.back;
+        LN.back = null;
+        App.render();
+      }
+    };
+  });
   const lineCur = () => {
     const t = App.tkInfo && App.ui && App.tkInfo(App.ui.taikaiId);
     if (!t) return "";
@@ -1086,6 +1097,7 @@
       App.render();
     },
     "tk-line-code": () => {
+      LN.back = LN.open; // コードの窓を閉じたら、LINEで送る窓にもどる(リンクが付いた文になる)
       LN.open = null;
       A["tk-share"]();
     },
