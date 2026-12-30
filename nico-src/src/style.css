@@ -8425,3 +8425,36 @@ html body .tkp-row {
 .tks-hoshi > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; color: var(--accent); padding: 6px 0; }
 .tks-hoshi .table-wrap { margin-top: 6px; }
 .tks-hoshi .hoshi th, .tks-hoshi .hoshi td { font-size: 0.78rem; }
+/* 結果をLINEで送る(12/30): LINEの緑。文の見本は改行のまま */
+.btn-line {
+  background: #06c755;
+  color: #fff;
+  border: 1px solid #06c755;
+  text-decoration: none;
+}
+.btn-line:hover {
+  filter: brightness(1.06);
+}
+.tkl-pre {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface, rgba(127, 127, 127, 0.06));
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  max-height: 46dvh;
+  overflow: auto;
+}
+.tkl-chk {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+.tkl-chk input {
+  margin-top: 3px;
+}

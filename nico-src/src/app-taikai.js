@@ -210,7 +210,7 @@
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
       <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>${t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length)) ? `<button class="btn btn-secondary btn-sm tk-jump" data-action="tk-jump-run">試合の進行へ ↓</button>` : ""}${t.shell && !fo && App.tkInviteHTML ? App.tkInviteHTML(t.shell) : ""}
-    </section>${parts.map(([k, h]) => `<div class="tk-sec${k === cur ? " is-cur" : ""}" data-sec="${esc(k)}">${h}</div>`).join("")}${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}${App.tkPlayerHTML(null)}`,
+    </section>${parts.map(([k, h]) => `<div class="tk-sec${k === cur ? " is-cur" : ""}" data-sec="${esc(k)}">${h}</div>`).join("")}${t.shell && App.shareHTML ? App.shareHTML(t.shell) : ""}${App.tkLineHTML ? App.tkLineHTML(t) : ""}${t.shell && App.chatModalHTML ? App.chatModalHTML(t.shell) : ""}${App.tkPlayerHTML(null)}`,
     )}`;
   };
   /* ===== 左のメニュー(iPad・パソコン)。スマホでは出さず、今までどおり縦に並べる ===== */
@@ -629,9 +629,12 @@
         places.length ? `<div class="tkx-pl">${places.map(([k, x]) => `<div class="tkx-p"><b>${esc(k)}</b><span>${who(e, x)}</span></div>`).join("")}</div>` : `<p class="faint" style="margin:0">まだ組み合わせがありません。</p>`
       }${rows.length ? `<details class="tkx-all" data-tkx="${esc(e.id)}" ${open ? "open" : ""}><summary>全部の試合を見る(${rows.length})</summary><div class="tkx-ms">${rows.map(row).join("")}</div></details>` : ""}</div>`;
     };
-    return `<section class="card stack tkx"><div class="card-head" style="margin:0"><div><h2 style="margin:0">結果一覧</h2><p class="faint" style="margin:4px 0 0">選手の名前を押すと、その選手が誰と対戦して、勝ったか負けたかが出ます。</p></div><div class="row"><button class="btn btn-secondary btn-sm" data-action="tk-print-results">PDF(トーナメント版)</button><button class="btn btn-secondary btn-sm" data-action="tk-print-detail">PDF(詳細版)</button></div></div>${t.kids.map(evHTML).join("")}</section>`;
+    return `<section class="card stack tkx"><div class="card-head" style="margin:0"><div><h2 style="margin:0">結果一覧</h2><p class="faint" style="margin:4px 0 0">選手の名前を押すと、その選手が誰と対戦して、勝ったか負けたかが出ます。</p></div><div class="row">${App.tkLineBtn ? App.tkLineBtn(t) : ""}<button class="btn btn-secondary btn-sm" data-action="tk-print-results">PDF(トーナメント版)</button><button class="btn btn-secondary btn-sm" data-action="tk-print-detail">PDF(詳細版)</button></div></div>${t.kids.map(evHTML).join("")}</section>`;
   }
   App.tkResultsHTML = resScreenHTML;
+  /* 上位の一覧(LINEで送る文に使う: app-share.js の tkLine)。決勝トーナメントを作ったリーグ戦は、結果一覧(PDF)と同じく外す */
+  App.tkPlaces = placesOf;
+  App.tkHasFinal = (t, e) => e.mode === "league" && t.kids.some((x) => x !== e && (x.fromLeague === e.id ? x.stage !== "lower" : x.cat === `${e.cat || ""} 決勝T`.trim()));
   App.tkDetailHTML = detailHTML;
   App.tkBracketsHTML = bracketsHTML;
   document.addEventListener(

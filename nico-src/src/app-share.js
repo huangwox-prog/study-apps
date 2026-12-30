@@ -990,4 +990,117 @@
       if (n.kind === "chat") A["chat-open"]();
     },
   });
+  /* ============ 大会の結果をLINEで送る(しだ 12/30) ============
+     結果一覧の「LINEで送る」から。大会名・日付と、実施種目ごとの上位(優勝・準優勝・3位、リーグは1〜3位)を1つの文にして、
+     LINEの「送る」画面(https://line.me/R/share?text=)を開く。選手用コードがあれば、全部の試合を見られるリンク(見るだけ)を1つ付ける。
+     ランクは入れない(placesOf は名前と学校だけ)。サーバーには何も送らない(コードを作るのは今までの「選手用コード」の画面) */
+  const LN = { open: null, link: true };
+  const lineLink = (t) => {
+    const sh = t.shell;
+    if (!sh || !cloud()) return { why: "login" };
+    if (shareOld(sh)) return { why: "old" };
+    if (isForeign(sh)) {
+      if (!C.list && !C.loading) setTimeout(() => loadCoachEvents(), 0);
+      const x = (C.list || []).find((y) => y.event === sh.id);
+      return x && x.share ? { url: joinUrl(x.share) } : { why: C.list ? "none-fo" : "loading" };
+    }
+    const cur = App.ev && App.ev(),
+      here = cur && cur.id === sh.id && S.code;
+    if (here) return S.enabled ? { url: joinUrl(S.code) } : { why: "off" };
+    const r = INV[sh.id];
+    if (!r || (!r.loading && Date.now() - (r.at || 0) > 30000)) setTimeout(() => loadInvite(sh), 0);
+    if (!r || (r.loading && !r.at)) return { why: "loading" };
+    return r.code ? { url: joinUrl(r.code) } : { why: r.off ? "off" : "none" };
+  };
+  const lineText = (t, url) => {
+    const who = (x) => `${x.name}${x.school && x.school !== x.name ? `(${x.school})` : ""}`;
+    const L = [`【${t.name}】結果`],
+      sub = [(t.date || "").replace(/-/g, "/"), t.venue].filter(Boolean).join(" ");
+    if (sub) L.push(sub);
+    t.kids
+      .filter((e) => !(App.tkHasFinal && App.tkHasFinal(t, e)))
+      .forEach((e) => {
+        const ps = App.tkPlaces ? App.tkPlaces(e) : [];
+        L.push("", `■${e.cat || e.name}`);
+        if (!ps.length) return L.push("まだ組み合わせがありません");
+        const seen = {},
+          out = [];
+        ps.forEach(([k, x]) => {
+          // リーグが終わっていないときは、順位を並べずに「試合中」(途中の順位が結果に見えないように)
+          if (/[（(]途中[)）]/.test(k)) {
+            const lg = k.replace(/\s*[（(]途中[)）]/, "");
+            if (!seen[lg]) out.push(`${lg} 試合中`);
+            seen[lg] = 1;
+          } else if (x) out.push(`${k} ${who(x)}`);
+        });
+        L.push(...(out.length ? out : ["試合中"]));
+      });
+    if (url) L.push("", "全部の試合と点数(見るだけ)", url);
+    return L.join("\n");
+  };
+  App.tkLineBtn = (t) => `<button class="btn btn-line btn-sm" data-action="tk-line">LINEで送る</button>`;
+  App.tkLineHTML = (t) => {
+    if (LN.open !== t.id) return "";
+    const lk = lineLink(t),
+      url = LN.link && lk.url ? lk.url : "",
+      text = lineText(t, url);
+    const note = lk.url
+      ? `<label class="tkl-chk"><input type="checkbox" data-action="tk-line-link" ${LN.link ? "checked" : ""}> 全部の試合を見られるリンク(選手用コード・見るだけ)を付ける</label><p class="faint" style="margin:0;font-size:.8rem">リンクを開いた人は、この大会の選手の名前・学校と組み合わせ・結果を見られます。ランクやメモは見えません。試合の日から1か月たつと開けなくなります。</p>`
+      : lk.why === "loading"
+      ? `<p class="faint" style="margin:0">選手用コードを確かめています…</p>`
+      : lk.why === "none"
+      ? `<div class="confirm">選手用コードを作ると、全部の試合を見られるリンクも付けられます。<button class="btn btn-secondary btn-sm" data-action="tk-line-code">選手用コードを作る</button></div>`
+      : lk.why === "off"
+      ? `<p class="faint" style="margin:0">選手用コードを止めているので、リンクは付けていません。</p>`
+      : lk.why === "old"
+      ? `<p class="faint" style="margin:0">試合の日から1か月たって選手用コードが使えないので、リンクは付けていません。</p>`
+      : lk.why === "none-fo"
+      ? `<p class="faint" style="margin:0">主催の顧問・コーチが選手用コードを作っていないので、リンクは付けていません。</p>`
+      : `<p class="faint" style="margin:0">ログインして選手用コードを作ると、全部の試合を見られるリンクも付けられます。</p>`;
+    return `<div class="modal-bg" data-action="tk-line-bg"><div class="modal stack tkl"><div class="card-head" style="margin:0"><div><h2>結果をLINEで送る</h2><p class="faint" style="margin:4px 0 0">この文が、そのままLINEに入ります。送る相手(グループ・友だち)はLINEの画面で選びます。</p></div><button class="btn btn-ghost btn-sm" data-action="tk-line-close">× 閉じる</button></div>
+    <pre class="tkl-pre">${esc(text)}</pre>${note}
+    <div class="row"><a class="btn btn-line" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">LINEで送る</a><button class="btn btn-secondary" data-action="tk-line-copy">文をコピー</button>${navigator.share ? `<button class="btn btn-ghost" data-action="tk-line-more">ほかのアプリで送る</button>` : ""}</div></div></div>`;
+  };
+  const lineCur = () => {
+    const t = App.tkInfo && App.ui && App.tkInfo(App.ui.taikaiId);
+    if (!t) return "";
+    const lk = lineLink(t);
+    return lineText(t, LN.link && lk.url ? lk.url : "");
+  };
+  Object.assign(A, {
+    "tk-line": () => {
+      LN.open = App.ui ? App.ui.taikaiId : null;
+      App.render();
+    },
+    "tk-line-close": () => {
+      LN.open = null;
+      App.render();
+    },
+    "tk-line-bg": (b, evt) => {
+      if (evt && evt.target !== b) return;
+      LN.open = null;
+      App.render();
+    },
+    "tk-line-link": (b) => {
+      LN.link = !!b.checked;
+      App.render();
+    },
+    "tk-line-code": () => {
+      LN.open = null;
+      A["tk-share"]();
+    },
+    "tk-line-copy": async () => {
+      try {
+        await navigator.clipboard.writeText(lineCur());
+        App.toast("文をコピーしました。LINEに貼り付けて送れます");
+      } catch (_) {
+        App.toast("コピーできませんでした。文を長押しして選んでください");
+      }
+    },
+    "tk-line-more": async () => {
+      try {
+        await navigator.share({ text: lineCur() });
+      } catch (_) {}
+    },
+  });
 })();
