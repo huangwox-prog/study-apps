@@ -29424,7 +29424,7 @@ App.boot();
     if (show === "split") { $(".size-pick").closest("section").scrollIntoView({ block: "start" }); scrollBy(0, -70); return; }
     await act("gsize", { k: "4" });
     await act("auto", {}, 500);
-    const S = ev("男子シングルス"), L = S.leagues.find((l) => l.ids.length === 4).ids, [a, b, c, x] = L;
+    const S = App.ev(), L = S.leagues.find((l) => l.ids.length === 4).ids, [a, b, c, x] = L;
     const set = (p, q, gs) => gs.forEach((g, gi) => { Core.setScore(S, p, q, gi, 0, g[0]); Core.setScore(S, p, q, gi, 1, g[1]); });
     set(a, b, [[15, 10], [15, 11]]);
     set(b, c, [[15, 13], [14, 16], [15, 12]]);
