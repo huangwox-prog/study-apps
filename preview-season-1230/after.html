@@ -4127,6 +4127,18 @@ button.empty-slot small {
   font-size: 0.8rem;
   margin-left: 4px;
 }
+/* グラフは字が小さくならないよう本当の大きさで出し、はみ出したら横に動かす(はじめは右端=最近が見える) */
+.rs-trend-scroll {
+  overflow-x: auto;
+  direction: rtl;
+  padding-bottom: 2px;
+}
+.rs-trend-scroll .tr-svg {
+  direction: ltr;
+  width: auto;
+  max-width: none;
+  margin: 0 auto 0 0;
+}
 .rs-trend .tr-svg text {
   font-size: 12px;
 }
@@ -23214,7 +23226,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   };
   /* 顧問・コーチ(ほかの学校)の画面で出す成績: 選手とペアの勝率の一覧 */
   App.sheetHTML = sheetHTML;
-  App.trendSVG = (pts, big) => trendSVG(pts, big);
+  App.trendSVG = (pts, big, wFix) => trendSVG(pts, big, wFix);
   App.trendDelta = (pts) => trendDelta(pts);
   /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
   /* 選手の画面のデータには休みの人(rest)が届かないので、空でおぎなってから数える */
@@ -23313,9 +23325,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* ============ 日ごとの勝率(折れ線グラフ) 12/26 しだの頼み ============
      シングルスとダブルスを合わせた、その日の勝率(Core.pStats の day。勝敗がついた試合だけ・会場はまとめる)。
      その日に勝敗のついた試合がない日は点を打たず、前後の点は点線でつなぐ。ランクは出さない */
-  function trendSVG(pts, big) {
+  function trendSVG(pts, big, wFix) {
     const n = pts.length,
-      W = big ? Math.max(300, 90 * n) : Math.max(300, 80 * n),
+      W = wFix || (big ? Math.max(300, 90 * n) : Math.max(300, 80 * n)),
       H = big ? 160 : 112,
       L = big ? 40 : 34,
       R = 22,
@@ -27786,7 +27798,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ? `<p class="faint" style="margin:0">勝敗のついた試合が入ると、練習試合・大会ごとの勝率がグラフで出ます。</p>`
       : pts.length < 2
         ? `<p class="faint" style="margin:0">2回目の練習試合・大会に出ると、勝率の移り変わりがグラフで出ます。</p>`
-        : `<div class="tr-item rs-trend"><div class="tr-head"><b>練習試合・大会ごとの勝率${all.length > pts.length ? `<span class="faint">(最近の${pts.length}回)</span>` : ""}</b>${App.trendDelta(pts)}</div>${App.trendSVG(pts, true)}</div>`;
+        : `<div class="tr-item rs-trend"><div class="tr-head"><b>練習試合・大会ごとの勝率${all.length > pts.length ? `<span class="faint">(最近の${pts.length}回)</span>` : ""}</b>${App.trendDelta(pts)}</div><div class="rs-trend-scroll">${App.trendSVG(pts, true, Math.max(300, 64 * pts.length))}</div></div>`;
     return `<div class="rs-season stack"><div class="rs-season-h"><h3 style="margin:0">勝率の移り変わり</h3>${seg}</div>
       ${kind ? `<p class="rs-split faint">${kind === "s" ? "シングルス" : "ダブルス"} ${s.games}試合 ${s.w}勝${s.l}敗${s.rate != null ? `(${s.rate}%)` : ""}</p>` : split}${body}</div>`;
   }
