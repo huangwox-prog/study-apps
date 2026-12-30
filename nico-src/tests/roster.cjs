@@ -9,10 +9,10 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
   await p.goto("http://localhost:8776/clear/cloud.html"); await p.waitForSelector("#auth-form");
   await p.click("[data-auth-guest]"); await p.waitForSelector(".home-title");
-  ok((await p.textContent(".rs-home")).includes("ログインすると"), "ゲスト: 名簿はログインの案内");
+  ok((await p.textContent("section.rs-home")).includes("ログインすると"), "ゲスト: 名簿はログインの案内");
   await p.click('[data-action="go-login"]'); await p.waitForSelector("#auth-form");
   await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
-  await p.waitForSelector(".rs-home-btn"); await p.click(".rs-home-btn"); await p.waitForSelector("#rs-name");
+  await p.waitForSelector('[data-action="roster-open"]'); await p.click('[data-action="roster-open"]'); await p.waitForSelector("#rs-name");
   for (const [n, g] of [["山田 太郎", "5"], ["佐藤 花子", "5"], ["鈴木 一郎", "4"], ["高橋 次郎", "4"]]) { await p.fill("#rs-name", n); await p.fill('form[data-form="rs-add"] input[name=school]', "新庄高"); await p.selectOption('form[data-form="rs-add"] select[name=grade]', g); await p.click('form[data-form="rs-add"] button[type=submit]'); await p.waitForTimeout(150); }
   ok((await p.$$(".rs-card")).length === 4, "部員を4人登録");
   await p.click('.rs-card'); await p.waitForSelector(".rs-modal");
@@ -49,7 +49,7 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.click('[data-action="tab"][data-tab="rounds"]'); const s1 = await p.$('[data-action="all-single"]:not([disabled])'); if (s1) { await s1.click(); await p.waitForTimeout(300); }
   for (const a of ["first-round", "ask-create", "ask-go"]) { const b = await p.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(700); } }
   await p.evaluate(() => { const e = App.ev(); e.practice.rounds.forEach((r) => r.matches.forEach((m) => (m.g = [[15, 3], [15, 5], [null, null]]))); App.commit(); });
-  await p.click('[data-action="home"]'); await p.click(".rs-home-btn"); await p.waitForSelector(".rs-card");
+  await p.click('[data-action="home"]'); await p.click('[data-action="roster-open"]'); await p.waitForSelector(".rs-card");
   const txt = await p.$$eval(".rs-card", (x) => x.map((n) => n.textContent)); ok(txt.some((t) => t.includes("1回出場") && /1勝0敗|0勝1敗/.test(t)), "名簿に出場履歴と勝敗 " + txt[0]);
   await p.click(".rs-card"); await p.waitForSelector(".rs-hrow"); ok((await p.textContent(".rs-last")).includes("合同練習"), "カルテに「前回」の結果"); ok((await p.$$(".rs-modal .rs-ttable tbody tr")).length === 1, "カルテにスポーツテストの記録");
   await p.screenshot({ path: `roster-card-${W}.png`, fullPage: true });
@@ -59,9 +59,9 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   const saved = await p.evaluate(() => (window.__mockdb.roster || []).length); ok(saved === 1, "名簿がクラウドに保存");
   // 読み込み直しても残る(端末の控えを消してクラウドから)
   await p.evaluate(() => { Object.keys(localStorage).filter((k) => k.includes("#roster")).forEach((k) => localStorage.removeItem(k)); });
-  await p.reload(); await p.waitForSelector(".rs-home-btn"); ok((await p.textContent(".rs-home-btn")).includes("4人"), "クラウドから名簿を読み直せる");
+  await p.reload(); await p.waitForSelector('[data-action="roster-open"]'); ok((await p.textContent('[data-action="roster-open"]')).includes("4人"), "クラウドから名簿を読み直せる");
   // ひとことメモは一覧に、くわしいメモは名前を押したときだけ。名前を押すと、直す欄は最初から開いている
-  await p.click(".rs-home-btn"); await p.waitForSelector(".rs-card");
+  await p.click('[data-action="roster-open"]'); await p.waitForSelector(".rs-card");
   await p.click(".rs-card"); await p.waitForSelector('form[data-form="rs-edit"]');
   ok(await p.evaluate(() => document.querySelector('form[data-form="rs-edit"]').closest("details").open), "名前を押すと、直す欄が最初から開いている");
   await p.fill('form[data-form="rs-edit"] input[name="tag"]', "ペア たなか"); await p.fill('form[data-form="rs-edit"] textarea[name="note"]', "バックが苦手");

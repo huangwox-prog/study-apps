@@ -13,6 +13,7 @@
     league: `<svg viewBox="0 0 120 64" fill="none"><g stroke="currentColor" stroke-width="1.5" opacity=".45"><path d="M28 4h80v56H28zM28 18h80M28 32h80M28 46h80M48 4v56M68 4v56M88 4v56"/></g><g fill="currentColor"><rect x="28" y="4" width="20" height="14" opacity=".9"/><rect x="48" y="18" width="20" height="14" opacity=".9"/><rect x="68" y="32" width="20" height="14" opacity=".9"/><rect x="88" y="46" width="20" height="14" opacity=".9"/><circle cx="14" cy="11" r="4"/><circle cx="14" cy="25" r="4" opacity=".7"/><circle cx="14" cy="39" r="4" opacity=".5"/><circle cx="14" cy="53" r="4" opacity=".3"/></g></svg>`,
     tournament: `<svg viewBox="0 0 120 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24v12H4M4 26h24v12H4M28 12h20v20H28M48 22h20" opacity=".5"/><path d="M116 6H92v12h24M116 26H92v12h24M92 12H72v20h20M72 22H68" opacity=".5"/><path d="M4 46h24v12H4M28 52h20M116 46H92v12h24M92 52H72" opacity=".5"/><circle cx="60" cy="22" r="7" fill="currentColor" stroke="none"/></svg>`,
   };
+  /* 入口の順: 選手用コード → 顧問・コーチ用コード → マイ選手(しだ 12/30) */
   function homeHTML() {
     const list = sortedEvents();
     if (ui.createMode) return createHTML(ui.createMode);
@@ -36,7 +37,7 @@
     ${left ? makeGrid : ""}
     ${left ? welcomeHTML() : ""}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">90人・3日間・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button><button class="link-btn" data-action="sample-taikai" data-blank="1">同じ大会・結果なし(点数を自分で入れて試す)</button></div>${GUEST_LIMITS ? `<span>(見本は人の追加${GUEST_ADDS}人まで)</span>` : ""}</div>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
+    ${joinCard()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}${App.rosterHomeCard ? App.rosterHomeCard() : ""}
     ${mine.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(mine)}</div></section>` : ""}
     ${
       old.length
@@ -52,7 +53,7 @@
     ${makeGrid}
     ${welcomeHTML()}
     <div class="samples faint"><span class="samples-h">見てみたいとき</span><div class="samples-row"><b>練習試合の見本</b><button class="link-btn" data-action="sample" data-type="practice64">64人・名簿だけ</button><button class="link-btn" data-action="sample" data-type="demo">90人・3日間・結果入り(成績の見え方を見る)</button></div><div class="samples-row"><b>大会運営の見本</b><button class="link-btn" data-action="sample-taikai">男子シングルス32人・女子ダブルス16組・男子団体8校(結果入り)</button><button class="link-btn" data-action="sample-taikai" data-blank="1">同じ大会・結果なし(点数を自分で入れて試す)</button></div></div>
-    ${App.rosterHomeCard ? App.rosterHomeCard() : ""}${joinCard()}${seenHTML()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}
+    ${joinCard()}${seenHTML()}${App.coachHomeHTML ? App.coachHomeHTML() : ""}${App.rosterHomeCard ? App.rosterHomeCard() : ""}
     ${cur.length ? `<section class="stack"><h3>続きから</h3><div class="event-grid">${cardsHTML(cur)}</div></section>` : ""}
     ${old.length ? legacyHTML(old) : ""}
     ${accountHTML()}${legalFooter()}`;
