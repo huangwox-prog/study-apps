@@ -29381,4 +29381,80 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 App.boot();
 </script>
-</body></html>
+<script>/* 確認用ページだけの見本づくり(本番には入らない)。?show=create|bulk|split|overview|run|bracket */
+(function () {
+  const Q = new URLSearchParams(location.search), show = Q.get("show") || "";
+  if (!show) return;
+  const sl = (ms) => new Promise((r) => setTimeout(r, ms));
+  const click = (el) => el && el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const act = async (a, ex = {}, ms = 350) => { click($(`[data-action="${a}"]` + Object.entries(ex).map(([k, v]) => `[data-${k}="${v}"]`).join(""))); await sl(ms); };
+  const BULK = "名前\t学校\t種目\tペアの相手\tランク\n佐藤 大翔\tみどり台\t男子S・混合D\t井上 陽菜\t5\n鈴木 蓮\tみどり台\t男子S\t\t4\n高橋 陽向\tみどり台\t男子S・混合D\t木村 結菜\t3\n田中 湊\tみどり台\t男子S\t\t2\n伊藤 悠真\t青葉丘\t男子S・混合D\t林 凛\t5\n渡辺 樹\t青葉丘\t男子S・混合D\t清水 芽依\t3\n山本 颯\t青葉丘\t男子S\t\t3\n中村 律\t青葉丘\t男子S・混合D\t山口 紬\t1\n小林 蒼\t桜ヶ浜\t男子S・混合D\t森 葵\t4\n加藤 朝陽\t桜ヶ浜\t男子S\t\t3\n吉田 奏太\t桜ヶ浜\t男子S・ミックスD\t池田 咲\t2\n山田 大和\t東雲\t男子S・XD\t橋本 心春\t4\n佐々木 陸\t東雲\t男子S\t\t3\n松本 新\t東雲\t男子S・混合D\t阿部 美月\t2\n井上 陽菜\tみどり台\t混合D\t佐藤 大翔\t5\n木村 結菜\tみどり台\t混合D\t高橋 陽向\t3\n林 凛\t青葉丘\t混合D\t伊藤 悠真\t4\n清水 芽依\t青葉丘\t混合D\t渡辺 樹\t3\n山口 紬\t青葉丘\t混合D\t中村 律\t2\n森 葵\t桜ヶ浜\t混合D\t小林 蒼\t4\n池田 咲\t桜ヶ浜\t混合D\t吉田 奏太\t2\n橋本 心春\t東雲\t混合D\t山田 大和\t5\n阿部 美月\t東雲\t混合D\t松本 新\t1";
+  async function go() {
+    for (let i = 0; i < 60 && !(window.App && App.A && $('[data-action="pick-mode"]')); i++) await sl(200);
+    await sl(2600);
+    const sp = document.getElementById("nico-splash");
+    if (sp) sp.style.display = "none";
+    await act("pick-mode", { mode: "taikai" });
+    const f = $('[data-form="taikai-create"]');
+    if (show === "create") {
+      f.querySelector("[name=name]").value = "年末杯(見本)";
+      f.querySelectorAll("[name=ev]").forEach((c) => { if (c.value === "0" || c.value === "4") c.checked = true; });
+      f.querySelector('[name="how-0"]').value = "league";
+      return;
+    }
+    f.querySelector("[name=name]").value = "見本 年末杯";
+    f.querySelector("[name=venue]").value = "みどり台体育館";
+    f.querySelectorAll("[name=ev]").forEach((c) => { if (c.value === "0" || c.value === "4") c.checked = true; });
+    f.querySelector('[name="how-0"]').value = "league";
+    f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await sl(600);
+    click($$('[data-action="tk-sec"]').find((b) => /名簿/.test(b.textContent)));
+    await sl(400);
+    const ta = $("#tk-bulk");
+    ta.value = BULK;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    await sl(400);
+    if (show === "bulk") { $("#tk-bulk-prev").scrollIntoView({ block: "start" }); scrollBy(0, -80); return; }
+    await act("tk-bulk-go", {}, 700);
+    const ev = (cat) => Object.values(App.events()).find((x) => x.cat === cat && x.taikai && x.taikai.name === "見本 年末杯");
+    const open = async (cat) => { click($$('[data-action="open-event"]').find((b) => b.textContent.includes(cat))); await sl(500); };
+    await open("男子シングルス");
+    await act("tab", { tab: "leagues" }, 400);
+    if (show === "split") { $(".size-pick").closest("section").scrollIntoView({ block: "start" }); scrollBy(0, -70); return; }
+    await act("gsize", { k: "4" });
+    await act("auto", {}, 500);
+    const S = ev("男子シングルス"), L = S.leagues.find((l) => l.ids.length === 4).ids, [a, b, c, x] = L;
+    const set = (p, q, gs) => gs.forEach((g, gi) => { Core.setScore(S, p, q, gi, 0, g[0]); Core.setScore(S, p, q, gi, 1, g[1]); });
+    set(a, b, [[15, 10], [15, 11]]);
+    set(b, c, [[15, 13], [14, 16], [15, 12]]);
+    set(c, a, [[15, 13], [16, 14]]);
+    set(a, x, [[15, 5], [15, 6]]);
+    set(b, x, [[15, 12], [15, 12]]);
+    Core.setWin(S, c, x, c);
+    App.Store.save(S);
+    if (show === "overview") { await act("tab", { tab: "overview" }, 500); $(".overview").scrollIntoView({ block: "start" }); scrollBy(0, -80); return; }
+    click($('[data-action="open-taikai"]'));
+    await sl(300);
+    await open("混合ダブルス");
+    await act("tab", { tab: "bracket" }, 300);
+    await act("build", {}, 600);
+    if (show === "bracket") { const s = $$("main p.faint").find((p) => /シードの位置に入れました/.test(p.textContent)); (s || $("main")).scrollIntoView({ block: "start" }); scrollBy(0, -80); return; }
+    click($('[data-action="open-taikai"]'));
+    await sl(300);
+    click($$('[data-action="tk-sec"]').find((b) => /試合の進行/.test(b.textContent)));
+    await sl(400);
+    const st0 = $$('[data-action="run-start"]').find((b) => b.dataset.k.startsWith("l:"));
+    const ci = st0.closest(".run-row").querySelector("[data-run-ct]");
+    if (ci) ci.value = "1";
+    click(st0);
+    await sl(400);
+    click($(`[data-action="run-end"][data-k="${st0.dataset.k}"]`));
+    await sl(400);
+    $(".run-row.is-live").scrollIntoView({ block: "start" });
+    scrollBy(0, -70);
+  }
+  try { localStorage.clear(); } catch (e) {}
+  go().catch((e) => console.error(e));
+})();
+</script></body></html>
