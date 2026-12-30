@@ -552,7 +552,28 @@
         stand = e.leagues
           .map((l, li) => {
             const st = Core.standings(e, l);
-            return `<h3 class="tks-lh">${Core.letter(li)}リーグ</h3><table class="tks-st"><tbody>${st.sorted.map((r) => `<tr class="${q && tkHit(r.p, q) ? "is-hit" : ""}"><td>${st.finished ? r.rank : "−"}</td><td><b><button class="tks-nb" data-tkq="${esc(r.p.name)}">${esc(r.p.name)}</button></b><small>${esc(r.p.school || "")}</small></td><td>${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>`;
+            // 星取表(誰に勝ったか)。選手が順位の理由を確かめられるように、開くと出す(12/30 コーチ目線の点検)
+            const ids = l.ids.filter((id) => st.rows.some((r) => r.id === id)),
+              rowOf = {};
+            st.rows.forEach((r) => (rowOf[r.id] = r));
+            const short = (p) => esc(String(p.name || "").split("・").map((x) => x.trim().split(/\s+/)[0]).join("・"));
+            const hoshi = st.finished
+              ? `<details class="tks-hoshi"><summary>星取表(誰に勝ったか)</summary><div class="table-wrap"><table class="hoshi"><thead><tr><th></th>${ids.map((id) => `<th>${short(rowOf[id].p)}</th>`).join("")}<th>勝</th><th>敗</th></tr></thead><tbody>${ids
+                  .map((a) => {
+                    const r = rowOf[a];
+                    return `<tr><td class="name-cell">${esc(r.p.name)}<span class="pschool">${esc(r.p.school || "")}</span></td>${ids
+                      .map((b) => {
+                        if (a === b) return `<td class="self"></td>`;
+                        const o = Core.outcome(e, a, b);
+                        if (!o.winner) return `<td></td>`;
+                        const win = o.winner === a;
+                        return `<td class="${win ? "win" : "lose"}"><span class="mark">${win ? "○" : "●"}</span><span class="sc num">${esc((App.xlScore ? App.xlScore(e, o) : `${o.ga}-${o.gb}`).replace("－", "-"))}</span></td>`;
+                      })
+                      .join("")}<td class="num">${r.w}</td><td class="num">${r.l}</td></tr>`;
+                  })
+                  .join("")}</tbody></table></div></details>`
+              : "";
+            return `<h3 class="tks-lh">${Core.letter(li)}リーグ</h3><table class="tks-st"><tbody>${st.sorted.map((r) => `<tr class="${q && tkHit(r.p, q) ? "is-hit" : ""}"><td>${st.finished ? r.rank : "−"}</td><td><b><button class="tks-nb" data-tkq="${esc(r.p.name)}">${esc(r.p.name)}</button></b><small>${esc(r.p.school || "")}</small></td><td>${r.w}勝${r.l}敗${st.finished && r.played && r.why && r.why !== "抽選" ? `<small class="why">${esc(r.why)}</small>` : ""}</td></tr>`).join("")}</tbody></table>${hoshi}`;
           })
           .join("");
       }

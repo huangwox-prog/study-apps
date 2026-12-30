@@ -1034,14 +1034,24 @@ const Core = (() => {
        (12/19 まで「率」で比べていたのを、規程どおり「差」に直した。表に出している数字も差) */
     // 団体戦(BWF 16.3): 勝った対戦の数 → 直接対戦 → 得失マッチ差 → 得失ゲーム差 → 得失点差
     const keys = isTeam(e) ? [(r) => r.gw - r.gl, (r) => r.pf - r.pa, (r) => r.tf - r.ta] : [(r) => r.gw - r.gl, (r) => r.pf - r.pa];
+    /* 勝ち数が同じ人の行に、何で順位が決まったか(why)を残す(順位一覧に出す。12/30 コーチ目線の点検) */
+    const WHY = isTeam(e) ? ["得失マッチの差", "得失ゲームの差", "得失点の差"] : ["得失ゲームの差", "得失点の差"];
     const resolve = (grp, level) => {
       if (grp.length === 1) return [grp];
       if (grp.length === 2) {
         const h = h2h(grp);
-        if (h) return h;
+        if (h) {
+          grp.forEach((r) => (r.why = "直接対戦"));
+          return h;
+        }
       }
-      if (level >= keys.length) return [grp];
-      return split(grp, keys[level]).flatMap((p) => resolve(p, level + 1));
+      if (level >= keys.length) {
+        grp.forEach((r) => (r.why = "抽選"));
+        return [grp];
+      }
+      const parts = split(grp, keys[level]);
+      if (parts.length > 1) grp.forEach((r) => (r.why = WHY[level]));
+      return parts.flatMap((p) => resolve(p, level + 1));
     };
     return split(rows, (r) => r.w).flatMap((g) => resolve(g, 0));
   }
@@ -1090,7 +1100,21 @@ const Core = (() => {
       });
     const rest = list.filter((x) => !locked.has(x.id));
     for (let i = 0; i < ranked.length; i++) if (!ranked[i]) ranked[i] = rest.shift();
-    return { list: ranked, tol: e.tolerance, locked };
+    /* シードを1人も決めていないとき(12/30 コーチ目線の点検): ランクがほかより高い人(組)を、シードの位置に置いて動かさない。
+       前は全員を「同じ学校をばらけさせる」で動かしていたので、ランク5の2組が初戦で当たることがあった(200回中35回)。
+       数は表の大きさの4分の1まで(16の表なら第4シードまで)。そのすぐ下と同じランクの人は抽選のまま(動かす) */
+    const auto = [];
+    if (!locked.size && e.autoSeed !== false && ranked.length >= 4) {
+      let N = 2;
+      while (N < ranked.length) N *= 2;
+      const k = Math.min(N / 4, ranked.length - 1);
+      for (let i = 0; i < k; i++)
+        if (ranked[i].tier > ranked[k].tier) {
+          locked.add(ranked[i].id);
+          auto.push(ranked[i].id);
+        }
+    }
+    return { list: ranked, tol: e.tolerance, locked, auto };
   }
   /* 日本バドミントン協会の大会運営規程(シードの位置)どおりに、枠ごとの「順位」を決める。
      第1シード=一番上、第2シード=一番下。3・4 は上半分の一番下と下半分の一番上(どちらに入るかは抽選)。
@@ -1132,7 +1156,7 @@ const Core = (() => {
     return rankAt;
   }
   function buildBracket(e, seed) {
-    const { list, tol, locked } = bracketEntries(e, seed);
+    const { list, tol, locked, auto } = bracketEntries(e, seed);
     if (list.length < 2) return false;
     let N = 2;
     while (N < list.length) N *= 2;
@@ -1144,8 +1168,11 @@ const Core = (() => {
       spreadBracket(e, slots, tier, tol, locked);
     }
     const seeds = {};
-    locked.forEach((id) => (seeds[id] = e.seeds[id]));
+    locked.forEach((id) => {
+      if (e.seeds[id]) seeds[id] = e.seeds[id];
+    });
     e.bracket = { slots, results: {}, seeds };
+    if (auto && auto.length) e.bracket.autoSeeds = auto.length;
     return true;
   }
   /* シングルスで、ダブルスでペアを組む相手(同じ大会のダブルスの種目から。名前と学校で同じ人を探す)。

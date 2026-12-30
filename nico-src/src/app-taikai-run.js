@@ -292,7 +292,9 @@
     const endHTML = (x) => {
       if (ui.tkEnd !== x.e.id + "|" + x.k) return "";
       const nm = (p) => (p ? (p.names || [p.name]).filter(Boolean).join("・") : "");
-      const wins = x.e.type === "team" ? "" : [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-primary btn-sm" data-action="run-win" ${dk(x)} data-w="${esc(id)}">${esc(nm(p))}の勝ち</button>`).join("");
+      // リーグ戦は、勝ち数が同じときに得失ゲーム・得失点で順位を決めるので、点数を入れて終えるほうを先に(12/30 コーチ目線の点検)
+      const lg = x.k.startsWith("l:");
+      const wins = x.e.type === "team" ? "" : [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn ${lg ? "btn-secondary" : "btn-primary"} btn-sm" data-action="run-win" ${dk(x)} data-w="${esc(id)}">${esc(nm(p))}の勝ち${lg ? "(点数なし)" : ""}</button>`).join("");
       // 打ち切り(個人戦): そこまでの点数をここで入れて、勝った方を選ぶ(しだ 12/25: 勝ちを決めて打ち切り)
       let cut = "";
       if (wins) {
@@ -303,9 +305,9 @@
             return `<span class="game">${x.e.games > 1 ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="rc-${esc(sid)}-${esc(i)}-0" data-run-cg="${esc(i)}" data-s="0" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(p ?? "")}" aria-label="${esc(nm(x.A))} 第${esc(i + 1)}ゲーム"><span>-</span><input class="score" id="rc-${esc(sid)}-${esc(i)}-1" data-run-cg="${esc(i)}" data-s="1" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(q ?? "")}" aria-label="${esc(nm(x.B))} 第${esc(i + 1)}ゲーム"></span>`;
           }).join("");
         const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${esc(nm(p))}の勝ち)</button>`).join("");
-        cut = `<div class="run-cut"><b>打ち切りにする</b><span class="faint">そこまでの点数を入れて、勝ちにする方を選びます(${esc(nm(x.A))} から見た点数)。</span><span class="run-cut-g">${gin}</span><span class="row">${cbtn}</span></div>`;
+        cut = `<div class="run-cut"><b>点数を入れて終わる</b><span class="faint">${esc(nm(x.A))} から見た点数です。</span><span class="run-cut-g">${gin}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="run-score" ${dk(x)}>この点数で試合終了</button></span><b>打ち切りにする</b><span class="faint">点数が途中のまま、勝ちにする方を選びます。</span><span class="row">${cbtn}</span></div>`;
       }
-      return `<div class="run-end"><b>どちらが勝ちましたか</b><span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
+      return `<div class="run-end"><b>どちらが勝ちましたか</b>${lg && wins ? `<span class="faint">リーグ戦は、勝ち数が同じときに得失ゲーム・得失点で順位を決めます。下の「点数を入れて終わる」で点数を入れてください。点数なしの勝ちは${Core.needOf(x.e)}-0・0点として数えます。</span>` : ""}<span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>種目の画面で点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins && !lg ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
     };
     const liveRef = (x) => {
       const r = x.e.refBy && x.e.refBy[x.k];
@@ -441,6 +443,47 @@
       toast(`${noOf(x)}を試合終了にしました(${wn}の勝ち)`);
     },
     /* 打ち切り: 「試合終了」の下で入れた点数を残して、選んだ方の勝ちにする */
+    /* 点数を入れて試合終了(個人戦): 「試合終了」の下で入れた点数で勝ちを決める。決まらないときは点数だけ残して知らせる(12/30) */
+    "run-score": (b) => {
+      const e = evById(b.dataset.id),
+        k = b.dataset.k;
+      if (!e || e.type === "team") return;
+      const x = matchesOf(e.taikai.id).find((m) => m.e.id === e.id && m.k === k);
+      if (!x || x.done) return ((ui.tkEnd = ""), render());
+      const box = b.closest(".run-cut"),
+        cap = Core.scoreCap(e),
+        g = Array.from({ length: e.games }, () => [null, null]);
+      let bad = false,
+        any = false;
+      (box ? box.querySelectorAll("[data-run-cg]") : []).forEach((inp) => {
+        const t = String(inp.value || "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).trim();
+        if (t === "") return;
+        const v = /^\d{1,2}$/.test(t) ? +t : NaN;
+        if (!(v >= 0 && v <= cap)) bad = true;
+        else {
+          g[+inp.dataset.runCg][+inp.dataset.s] = v;
+          any = true;
+        }
+      });
+      if (bad) return toast(`点数は 0〜${cap} の数で入れてください`);
+      if (!any) return toast("点数を入れてください");
+      g.forEach((y, gi) =>
+        y.forEach((v, side) => {
+          if (k.startsWith("b:")) Core.setBScore(e, x.n, gi, side, v);
+          else Core.setScore(e, x.a, x.b, gi, side, v);
+        })
+      );
+      App.Store.save(e);
+      const w = k.startsWith("b:") ? (((Core.findNode(Core.bracketState(e), k.slice(2)) || {}).o || {}).winner || null) : Core.outcome(e, x.a, x.b).winner;
+      if (!w) {
+        render();
+        return toast(`この点数では、まだ勝ちが決まりません(${Core.needOf(e)}ゲーム先に取った方の勝ち)。点数を確かめてください`, 7000);
+      }
+      const wn = ((w === x.a ? x.A : x.B) || {}).name || "";
+      ui.tkEnd = "";
+      render();
+      toast(`${noOf(x)}を試合終了にしました(${wn}の勝ち)`);
+    },
     "run-cut": (b) => {
       const e = evById(b.dataset.id),
         k = b.dataset.k,
@@ -627,8 +670,10 @@
   function catOfToken(tok) {
     const s = z2h(tok).replace(/\s+/g, "");
     if (!s) return null;
-    const sex = /混/.test(s) ? "混合" : /女|GS|GD|WS|WD/i.test(s) ? "女子" : /男|BS|BD|MS|MD/i.test(s) ? "男子" : "";
-    const type = /団体/.test(s) ? "team" : /ダブル|複|D$|D[^a-z]/i.test(s) ? "doubles" : /シングル|単|S$|S[^a-z]/i.test(s) ? "singles" : null;
+    // 混合は「ミックス」「XD」「MX」「Mix」とも書く(12/30 コーチ目線の点検: 前は「ダブルス」という別の種目ができていた)
+    const mix = /混|ミックス|ミクス|XD|MX|MIX/i.test(s);
+    const sex = mix ? "混合" : /女|GS|GD|WS|WD/i.test(s) ? "女子" : /男|BS|BD|MS|MD/i.test(s) ? "男子" : "";
+    const type = /団体/.test(s) ? "team" : mix || /ダブル|複|D$|D[^a-z]/i.test(s) ? "doubles" : /シングル|単|S$|S[^a-z]/i.test(s) ? "singles" : null;
     if (!type) return null;
     return { sex, type, cat: type === "team" ? `${sex}団体` : `${sex}${type === "doubles" ? "ダブルス" : "シングルス"}` };
   }
@@ -639,12 +684,13 @@
       .filter((l) => l.trim());
     if (!lines.length) return { rows: [], bad: [] };
     const split = (l) => (l.includes("\t") ? l.split("\t") : l.split(/,|\s{2,}/)).map((x) => x.trim());
-    let cols = { name: 0, school: 1, cat: 2, partner: 3, level: 4, kana: -1, grade: -1 };
+    let cols = { name: 0, school: 1, cat: 2, partner: 3, level: 4, plevel: 5, kana: -1, grade: -1 };
     const h = split(lines[0]);
     if (h.some((x) => /名前|氏名/.test(x))) {
-      cols = { name: -1, school: -1, cat: -1, partner: -1, level: -1, kana: -1, grade: -1 };
+      cols = { name: -1, school: -1, cat: -1, partner: -1, level: -1, plevel: -1, kana: -1, grade: -1 };
       h.forEach((x, i) => {
         if (/ふりがな|フリガナ|かな|カナ/.test(x)) cols.kana = i;
+        else if (/ペア.*(ランク|レベル)/.test(x)) cols.plevel = i;
         else if (/名前|氏名/.test(x) && cols.name < 0) cols.name = i;
         else if (/学校|所属|チーム/.test(x)) cols.school = i;
         else if (/種目/.test(x)) cols.cat = i;
@@ -665,8 +711,9 @@
           .map(catOfToken)
           .filter(Boolean);
       if (!name || !cats.length) return bad.push(l);
-      const lv = parseInt(z2h(g(cols.level)), 10);
-      rows.push({ name, kana: g(cols.kana), school: g(cols.school), cats, partner: g(cols.partner).replace(/\s+/g, " "), level: lv >= 1 && lv <= 5 ? lv : 3, grade: cols.grade >= 0 && Core.gradeParse ? Core.gradeParse(g(cols.grade), g(cols.school)) || 0 : 0 });
+      const lv = parseInt(z2h(g(cols.level)), 10),
+        plv = parseInt(z2h(g(cols.plevel)), 10);
+      rows.push({ name, kana: g(cols.kana), school: g(cols.school), cats, partner: g(cols.partner).replace(/\s+/g, " "), level: lv >= 1 && lv <= 5 ? lv : 3, plevel: plv >= 1 && plv <= 5 ? plv : 0, grade: cols.grade >= 0 && Core.gradeParse ? Core.gradeParse(g(cols.grade), g(cols.school)) || 0 : 0 });
     });
     return { rows, bad };
   }
@@ -677,21 +724,22 @@
     return Object.values(byCat).map((g) => ({ ...g, kid: t.kids.find((x) => x.cat === g.c.cat && (x.type === g.c.type || (g.c.type === "singles" && x.type === "singles"))) || null }));
   }
   const SAMPLE_ROWS = [
-    ["名前", "学校", "種目", "ペアの相手", "ランク(5が強い)"],
-    ["佐藤 大翔", "桜ヶ丘", "男子S", "", "4"],
-    ["鈴木 蓮", "桜ヶ丘", "男子S・男子D", "田中 陸", "3"],
-    ["田中 陸", "桜ヶ丘", "男子D", "鈴木 蓮", "3"],
-    ["山本 結衣", "青葉台", "女子D", "中村 美咲", "5"],
-    ["中村 美咲", "青葉台", "女子D", "山本 結衣", "5"],
+    ["名前", "学校", "種目", "ペアの相手", "ランク(5が強い)", "ペアのランク"],
+    ["佐藤 大翔", "桜ヶ丘", "男子S・混合D", "山本 結衣", "4", "5"],
+    ["鈴木 蓮", "桜ヶ丘", "男子S・男子D", "田中 陸", "3", "4"],
+    ["田中 陸", "桜ヶ丘", "男子D", "鈴木 蓮", "3", "4"],
+    ["山本 結衣", "青葉台", "女子D", "中村 美咲", "5", "5"],
+    ["山本 結衣", "青葉台", "混合D", "佐藤 大翔", "5", "5"],
+    ["中村 美咲", "青葉台", "女子D", "山本 結衣", "5", "5"],
   ];
   function bulkHTML(t) {
     const txt = ui.tkBulk || "";
     const parsed = parseEntries(txt),
       plan = bulkPlan(t, parsed);
-    const ex = `<div class="table-wrap"><table class="bulk-ex"><thead><tr><th></th>${["A", "B", "C", "D", "E"].map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${SAMPLE_ROWS.map((r, i) => `<tr><th>${i + 1}</th>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const ex = `<div class="table-wrap"><table class="bulk-ex"><thead><tr><th></th>${["A", "B", "C", "D", "E", "F"].map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${SAMPLE_ROWS.map((r, i) => `<tr><th>${i + 1}</th>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     return `<details class="card bulk" ${ui.tkBulkOpen ? "open" : ""} data-bulk><summary><h2 style="margin:0;display:inline">名簿をExcelから一度に入れる</h2> <span class="faint">全部の種目の選手を、1回で入れられます(種目ごとに入れるなら使わなくて大丈夫です)</span></summary>
       <ol class="bulk-steps">
-        <li><b>Excelでこの形の表を作る</b><span class="faint">1人1行。種目は「男子S」「女子D」「混合D」「男子団体」などでOK。2種目に出る人は「男子S・男子D」。ダブルスは「ペアの相手」に名前を書くと組になります。<b>ランクは1〜5で、5がいちばん強い</b>です。シードや組み合わせに使い、空なら3になります。</span>${ex}
+        <li><b>Excelでこの形の表を作る</b><span class="faint">1人1行。種目は「男子S」「女子D」「混合D」「男子団体」などでOK。2種目に出る人は「男子S・男子D」。ダブルスは「ペアの相手」に名前を書くと組になります。女子Dと混合Dのように相手がちがうときは、種目ごとに行を分けます。「ペアのランク」の列はなくてもかまいません(ないときは2人のランクの平均)。<b>ランクは1〜5で、5がいちばん強い</b>です。シードや組み合わせに使い、空なら3になります。</span>${ex}
           <div class="row"><button class="btn btn-secondary btn-sm" data-action="tk-bulk-tpl">この形のExcel(ひな形)をダウンロード</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-sample">見本を下に入れてみる</button></div></li>
         <li><b>表を選んでコピーし、ここに貼る</b>
           <textarea class="input" id="tk-bulk" data-input="tk-bulk" rows="5" style="width:100%" placeholder="ここに貼り付け(Ctrl+V)">${esc(txt)}</textarea></li>
@@ -702,10 +750,11 @@
     if (!parsed.rows.length && !parsed.bad.length) return `<p class="faint" style="margin:0">貼ると、ここに「どの種目に誰が入るか」が出ます。</p>`;
     const list = parsed.rows
       .slice(0, 30)
-      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td><td class="rk">ランク${esc(String(r.level))}</td></tr>`)
+      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td><td class="rk">ランク${esc(String(r.level))}${r.partner && r.plevel ? ` / ペア${esc(String(r.plevel))}` : ""}</td></tr>`)
       .join("");
     return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
       <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}
+      ${parsed.rows.some((r) => r.partner) && !parsed.rows.some((r) => r.plevel) ? `<span class="faint">ペアのランクは、2人のランク(シングルスのランク)の平均で入ります。ペアだけのランクにするときは「ペアのランク」の列を足すか、入れたあと種目の画面のペアの欄で直してください。</span>` : ""}
       ${(() => { const d = parsed.rows.length - new Set(parsed.rows.map((r) => pkey(r))).size; return d ? `<span class="faint">同じ名前・学校が2回ある行が${d}行あります(1人にまとめます。種目は合わせて入ります)</span>` : ""; })()}
       ${(() => { const st = plan.filter((g) => g.kid && drawn(g.kid)); return st.length ? `<span class="perr">${st.map((g) => esc(g.c.cat)).join("・")}は、もう組み合わせを作っています。入れた人は${st.some((g) => g.kid.mode === "league") ? "リーグ・" : ""}トーナメント表に自動では入りません(入れたあと、その種目の画面で空き枠に入れるか、組み合わせを作り直してください)。</span>` : ""; })()}
       ${parsed.bad.length ? `<span class="perr">読めなかった行が ${parsed.bad.length}行あります(名前か種目がない): ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}
@@ -783,7 +832,9 @@
           const p1 = ensure(r),
             p2 = ensure(mate);
           if (paired.has(p1.id) || paired.has(p2.id) || p1.id === p2.id) return;
-          e.pairs.push({ id: Math.random().toString(36).slice(2, 10), a: p1.id, b: p2.id, level: Math.round(((p1.level || 3) + (p2.level || 3)) / 2) });
+          // ペアのランク: 「ペアのランク」の列があればそれ(どちらかの行)。なければ前のとおり2人の平均(種目の画面で直せる)
+          const plv = r.plevel || (mate && mate.plevel) || 0;
+          e.pairs.push({ id: Math.random().toString(36).slice(2, 10), a: p1.id, b: p2.id, level: plv || Math.round(((p1.level || 3) + (p2.level || 3)) / 2) });
           paired.add(p1.id);
           paired.add(p2.id);
           nPair++;

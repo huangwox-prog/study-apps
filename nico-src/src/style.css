@@ -8408,3 +8408,20 @@ html body .tkp-row {
 .now-tg-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .now-tg-row .now-n { background: rgb(255, 138, 0); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; font-weight: 700; }
 .now-tg-row .now-tg { margin-left: auto; font-size: 0.85rem; font-weight: 600; color: var(--accent); border: 1px solid var(--accent-glow); background: var(--surface-strong); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+/* 順位一覧: 勝ち数が同じ人の、順位を決めたもの(直接対戦・得失ゲームの差…)。12/30 コーチ目線の点検 */
+.mini td.stat small.why,
+.tks-st small.why {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+/* 新規大会の設定: 種目ごとのトーナメント/リーグ戦(選んだ種目だけ出す)。12/30 コーチ目線の点検 */
+.tk-preset-how { width: auto; padding: 2px 6px; font-size: 0.85rem; max-width: 9em; }
+.tk-preset-w:not(:has(input:checked)) .tk-preset-how { display: none; }
+/* 選手画面のリーグ: 星取表(開くと出す)。12/30 コーチ目線の点検 */
+.tks-hoshi { margin: 6px 0 14px; }
+.tks-hoshi > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; color: var(--accent); padding: 6px 0; }
+.tks-hoshi .table-wrap { margin-top: 6px; }
+.tks-hoshi .hoshi th, .tks-hoshi .hoshi td { font-size: 0.78rem; }

@@ -65,13 +65,15 @@
     <form class="card stack" data-form="taikai-create"><h2>新規大会の設定</h2>
       <label class="field"><span>大会名称 <em class="req">必須</em></span><input class="input" name="name" maxlength="60" placeholder="例:新人戦 地区予選" required></label>
       <div class="row"><label class="field" style="flex:1"><span>開催日</span><input class="input" type="date" name="date" value="${esc(Core.today())}"></label><label class="field" style="flex:2"><span>会場</span><input class="input" name="venue" maxlength="60" placeholder="例:市民体育館"></label></div>
-      <div class="field"><span>実施種目(あとから足したり消したりできます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<span class="tk-preset-w"><label class="check tk-preset"><input type="checkbox" name="ev" value="${esc(i)}"><b>${catName(sx, ty)}</b></label>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${esc(i)}" aria-label="${esc(catName(sx, ty))}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${esc(k)}">${v.label}(${v.flow})</option>`).join("")}</select>` : ""}</span>`).join("")}</div></div>
+      <div class="field"><span>実施種目(あとから足したり消したりできます。選ぶと、トーナメントかリーグ戦かも選べます)</span><div class="tk-presets">${PRESETS.map(([sx, ty], i) => `<span class="tk-preset-w"><label class="check tk-preset"><input type="checkbox" name="ev" value="${esc(i)}"><b>${catName(sx, ty)}</b></label><select class="select tk-preset-how" name="how-${esc(i)}" aria-label="${esc(catName(sx, ty))}の対戦方式"><option value="tournament">トーナメント</option><option value="league">リーグ戦</option></select>${ty === "team" ? `<select class="select tk-preset-fmt" name="fmt-${esc(i)}" aria-label="${esc(catName(sx, ty))}の形">${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${esc(k)}">${v.label}(${v.flow})</option>`).join("")}</select>` : ""}</span>`).join("")}</div></div>
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
 
   function makeKid(t, c, order) {
     const extra = { taikai: { id: t.id, name: t.name, venue: t.venue || "" }, cat: c.cat, catOrder: order, createdAt: Date.now() };
     // 大会の試合は 15点・2ゲーム先取(3ゲームマッチ)から。種目の設定で変えられる
     Object.assign(extra, { games: 3, points: 15 });
+    // 大会のリーグ戦は、予選リーグ→決勝が多いので「どのリーグも同じ強さ」から(12/30 コーチ目線の点検)
+    extra.splitMethod = "balanced";
     if (c.type === "team") Object.assign(extra, { teamFmt: c.fmt, subGames: 3, games: 3 });
     if (t.date) extra.date = t.date;
     App.newEvent(c.how, evName(t.name, c.cat), c.type, extra);
@@ -93,7 +95,8 @@
     d.getAll("ev").forEach((v, k) => {
       const ps = PRESETS[+v];
       const fmt = Core.TEAM_FMT[d.get("fmt-" + v)] ? String(d.get("fmt-" + v)) : "1d2s";
-      if (ps) makeKid(t, { sex: ps[0], type: ps[1], fmt, how: "tournament", cat: catName(ps[0], ps[1]) }, k + 1);
+      const how = d.get("how-" + v) === "league" ? "league" : "tournament";
+      if (ps) makeKid(t, { sex: ps[0], type: ps[1], fmt, how, cat: catName(ps[0], ps[1]) }, k + 1);
     });
     Object.assign(ui, { view: "taikai", taikaiId: t.id, tkAdd: false, confirmDel: null });
     render();

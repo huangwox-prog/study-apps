@@ -28,6 +28,8 @@
 
   /* ---------- リーグ分け ---------- */
   function leaguesHTML(e) {
+    // 大会の種目で、まだ分けていなくて、分け方を自分で選んでいないときは「どのリーグも同じ強さ」から(12/30)
+    if (e.taikai && !e.leagues.length && !e.splitPicked && e.splitMethod !== "balanced") e.splitMethod = "balanced";
     const n = entries(e).length;
     const em = entryMap(e),
       un = Core.unassigned(e);
@@ -106,7 +108,7 @@
         return `<tr class="${r.rank === 1 && anyDone ? "top" : ""}${r.out ? " is-out" : ""}"><td class="name-cell">${tapNm(e, r.id, nameStack(r.p))}<span class="pschool">${esc(r.p.school)}</span></td>${cells}<td class="num">${r.w}</td><td class="num">${r.l}</td>${Core.diffVals(e, r).map((v) => `<td class="num">${v}</td>`).join("")}<td class="rank ${r.rank === 1 ? "rank-1" : ""}">${anyDone ? r.rank : "—"}</td></tr>`;
       })
       .join("");
-    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${e.type === "team" ? "チーム" : isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th>${Core.diffHeads(e).map((h) => `<th>${h.replace("得失", "得失<br>")}</th>`).join("")}<th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${s.lots ? `<p class="tie-note">同じ順位の${e.type === "team" ? "チーム" : "人"}は、決め方の順(${Core.tieRuleText(e)})でも決まらなかったので、抽選で決めます。</p>` : ""}`;
+    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${e.type === "team" ? "チーム" : isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th>${Core.diffHeads(e).map((h) => `<th>${h.replace("得失", "得失<br>")}</th>`).join("")}<th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${quickNote(e, l)}${s.lots ? `<p class="tie-note">同じ順位の${e.type === "team" ? "チーム" : "人"}は、決め方の順(${Core.tieRuleText(e)})でも決まらなかったので、抽選で決めます。</p>` : ""}`;
   }
   function scoreInputs(e, a, b, pa, pb, cur, wo, ids) {
     const games = Core.gamesOf(e, a, b);
@@ -403,13 +405,20 @@
     if (!App.addEventObj(ne, "leagues")) return;
     toast(R.repeat ? `${d + 1}日目を作りました。どうしても${R.repeat}組は前の日と同じ相手になります(リーグ分けで直せます)` : `${d + 1}日目を作りました(前の日と同じ相手はいません)`);
   };
+  /* 点数なしの勝ち(「勝ち」だけ押した試合)は 2-0・0点 で数えるので、順位が並んだときに分かるように知らせる(12/30) */
+  function quickNote(e, l) {
+    if (e.type === "team") return "";
+    let n = 0;
+    for (let i = 0; i < l.ids.length; i++) for (let j = i + 1; j < l.ids.length; j++) if (Core.outcome(e, l.ids[i], l.ids[j]).quick) n++;
+    return n ? `<p class="tie-note">点数なしの勝ちが ${n}試合あります(${Core.needOf ? Core.needOf(e) : 2}-0・0点として数えています)。点数を入れると、勝ち数が同じときの順位が正しくなります。</p>` : "";
+  }
   function overviewHTML(e) {
     if (!e.leagues.length) return `<section class="card empty"><h2>まだリーグがありません</h2></section>`;
     return `${nextDayHTML(e)}${finalsHTML(e)}${App.tkLeaguePrintBtn && App.tkLeaguePrintBtn(e) ? `<div class="row" style="margin:0 0 12px">${App.tkLeaguePrintBtn(e)}</div>` : ""}<div class="overview">${e.leagues
       .map((l, li) => {
         const s = Core.standings(e, l);
         return `<section class="card ${esc(lgClass(li))}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ ${App.tkVenueChip ? App.tkVenueChip(e, l) : ""}</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
-    <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${tapNm(e, r.p.id, nameRb(r.p))}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗</td></tr>`).join("")}</tbody></table>${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}</section>`;
+    <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${tapNm(e, r.p.id, nameRb(r.p))}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗${s.finished && r.played && r.why && r.why !== "抽選" ? `<small class="why">${esc(r.why)}</small>` : ""}</td></tr>`).join("")}</tbody></table>${s.sorted.some((r) => r.played && r.why && r.why !== "抽選") ? `<p class="tie-note">勝ち数が同じときは、${esc(Core.tieRuleText(e).replace(/^勝った(マッチ|対戦)の数 → /, ""))} の順で決めます。</p>` : ""}${quickNote(e, l)}${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}</section>`;
       })
       .join("")}</div>`;
   }
@@ -725,6 +734,7 @@
     const head = `<section class="card"><div class="card-head"><div><h2>トーナメント表</h2></div></div>
     ${unp.length ? `<div class="confirm"><b>ペアになっていない人が ${unp.length}人います。</b>選手の画面でペアにしてください。</div>` : ""}
     ${st ? lateHTML(e) : ""}
+    ${st && e.bracket.autoSeeds && !Object.keys(e.seeds || {}).length ? `<p class="faint" style="margin:0 0 8px">シードを決めていないので、ランクの高い${esc(e.bracket.autoSeeds)}${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}をシードの位置に入れました(強い${isDbl(e) ? "組" : "人"}どうしが早く当たらないように)。シードを決めて「表を作り直す」と、そちらが先になります。</p>` : ""}
     ${ui.confirm === "rebuild" ? `<div class="confirm"><b>いまの表を作り直します。</b>入れた結果は消えます。<button class="btn btn-primary btn-sm" data-action="build-yes">作り直す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : ""}
     ${
       n >= 2
@@ -756,7 +766,7 @@
       cnt = Object.keys(e.seeds).length;
     if (n < 2) return "";
     return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める<span class="seed-max">第1〜第${max}シードまで選べます</span>${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
-    <p class="seed-lead"><b>シードは最大16人(第1〜第16シード)まで決められます。</b>${n < 16 ? `いまは${n}人なので、第${n}シードまでです。` : "名前の右の欄で、第何シードかを選んでください。"}</p>
+    <p class="seed-lead"><b>シードは最大16人(第1〜第16シード)まで決められます。</b>${cnt ? "" : `1人も決めないときは、ランクがほかより高い${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}を、表の大きさの4分の1まで、シードの位置に入れます。`}${n < 16 ? `いまは${n}人なので、第${n}シードまでです。` : "名前の右の欄で、第何シードかを選んでください。"}</p>
     <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
     <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${esc(p.id)}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${esc(i + 1)}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
@@ -1033,6 +1043,7 @@
     split: (t) => {
       const e = ev();
       e.splitMethod = t.value === "balanced" ? "balanced" : "level";
+      e.splitPicked = true;
       commit();
       render();
     },
