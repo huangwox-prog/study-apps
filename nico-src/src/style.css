@@ -4009,7 +4009,7 @@ button.empty-slot small {
   flex: none;
   font-size: 0.78rem;
 }
-/* グラフは字が小さくならないよう本当の大きさで出し、はみ出したら横に動かす(はじめは右端=最近が見える) */
+/* 6回以上: グラフは字が小さくならないよう本当の大きさで出し、はみ出したら横に動かす(はじめは右端=最近が見える) */
 .rs-trend-scroll {
   overflow-x: auto;
   direction: rtl;
