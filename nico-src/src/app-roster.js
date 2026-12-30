@@ -241,7 +241,7 @@
       ? `<p class="faint" style="margin:0">勝敗のついた試合が入ると、練習試合・大会ごとの勝率がグラフで出ます。</p>`
       : pts.length < 2
         ? `<p class="faint" style="margin:0">2回目の練習試合・大会に出ると、勝率の移り変わりがグラフで出ます。</p>`
-        : `<div class="tr-item rs-trend"><div class="tr-head"><b>練習試合・大会ごとの勝率${all.length > pts.length ? `<span class="faint">(最近の${pts.length}回)</span>` : ""}</b>${App.trendDelta(pts)}</div>${App.trendSVG(pts, true)}</div>`;
+        : `<div class="tr-item rs-trend"><div class="tr-head"><b>練習試合・大会ごとの勝率${all.length > pts.length ? `<span class="faint">(最近の${pts.length}回)</span>` : ""}</b>${App.trendDelta(pts)}</div><div class="rs-trend-scroll">${App.trendSVG(pts, true, Math.max(300, 64 * pts.length))}</div></div>`;
     return `<div class="rs-season stack"><div class="rs-season-h"><h3 style="margin:0">勝率の移り変わり</h3>${seg}</div>
       ${kind ? `<p class="rs-split faint">${kind === "s" ? "シングルス" : "ダブルス"} ${s.games}試合 ${s.w}勝${s.l}敗${s.rate != null ? `(${s.rate}%)` : ""}</p>` : split}${body}</div>`;
   }

@@ -4010,6 +4010,18 @@ button.empty-slot small {
   font-size: 0.8rem;
   margin-left: 4px;
 }
+/* グラフは字が小さくならないよう本当の大きさで出し、はみ出したら横に動かす(はじめは右端=最近が見える) */
+.rs-trend-scroll {
+  overflow-x: auto;
+  direction: rtl;
+  padding-bottom: 2px;
+}
+.rs-trend-scroll .tr-svg {
+  direction: ltr;
+  width: auto;
+  max-width: none;
+  margin: 0 auto 0 0;
+}
 .rs-trend .tr-svg text {
   font-size: 12px;
 }
