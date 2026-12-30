@@ -552,26 +552,70 @@
     // 画面の幅いっぱいに広げる(小さい画面では元の大きさで横にスクロール。広げすぎないよう1.7倍まで)
     return `<svg class="bracket-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:max(100%, ${W}px);max-width:${esc(Math.round(W * 1.7))}px;height:auto" role="img" aria-label="トーナメント表">${out}${fg}</svg>`;
   }
-  /* 組み方の優先順位(上ほど優先)。↑↓で並べかえる。変えたら「表を作り直す」で反映 */
-  function drawPriHTML(e) {
-    const pri = Core.drawPriOf(e).filter((k) => k !== "pair" || (e.taikai && !isDbl(e) && e.type !== "team"));
-    return `<details class="seedbox drawpri" ${ui.priOpen ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><p class="faint" style="margin:.4rem 0">両方は守れないときに、上のものを先に守ります。シードの位置は協会の規程どおりで、ここでは動きません。変えたら「表を作り直す」を押してください。</p><ol class="pri-list">${pri
-      .map((k, i) => `<li><span class="pri-n">${i + 1}</span><span class="pri-t">${Core.DRAW_LABEL[k]}</span><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${esc(k)}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="上へ">↑</button><button class="btn btn-ghost btn-sm" data-action="pri-mv" data-k="${esc(k)}" data-d="1" ${i === pri.length - 1 ? "disabled" : ""} aria-label="下へ">↓</button></li>`)
-      .join("")}</ol></details>`;
+  /* 組み方の優先順位(上ほど優先)。練習試合と同じ形: カードをつかむか ▲▼ で並べかえ、チェックで使う/使わない。変えたら「表を作り直す」で反映 */
+  const DPRI_INFO = {
+    rank: ["ランクの高い人をシードにする", "ランクの高い人(組)を山の端に置いて、強い人どうしが早く当たらないようにします。シードを決めたときは、そちらが先です"],
+    school: ["同じ学校を早く当てない", "同じ学校どうしが1回戦や早い回戦で当たらないように、山を分けます"],
+    block: ["同じ地区を早く当てない", "地区が入っている人だけ、同じ地区どうしを早く当てません"],
+    pref: ["同じ県を早く当てない", "県が入っている人だけ、同じ県どうしを早く当てません"],
+    pair: ["ダブルスのペアを反対の山に", "同じ大会のダブルスで組む2人を、シングルスでは反対の山に入れます"],
+  };
+  const dpriShowPair = (e) => e.taikai && !isDbl(e) && e.type !== "team";
+  const dpriOn = (e, k) => !Core.drawOffOf(e).includes(k);
+  /* 画面の並び: 使う項目を上に、使わない項目を下に */
+  const dpriShown = (e) => {
+    const l = Core.drawPriOf(e).filter((k) => k !== "pair" || dpriShowPair(e));
+    return l.filter((k) => dpriOn(e, k)).concat(l.filter((k) => !dpriOn(e, k)));
+  };
+  const dpriSave = (e, shown) => {
+    const all = Core.drawPriOf(e);
+    e.drawPri = [...shown, ...all.filter((k) => !shown.includes(k))];
+  };
+  function drawPriHTML(e, st) {
+    const list = dpriShown(e),
+      firstOff = list.findIndex((k) => !dpriOn(e, k)),
+      unit = isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人";
+    let no = 0;
+    const cards = list
+      .map((k, i) => {
+        const on = dpriOn(e, k),
+          [t, d] = DPRI_INFO[k];
+        return `${i === firstOff ? `<li class="prio-sep">使わない項目(チェックを入れると、使う項目のいちばん下に入ります)</li>` : ""}<li class="prio-card ${esc(on ? `step-${Math.min(no + 1, 4)}` : "is-off")}" data-drag="dpri" data-drag-id="${esc(k)}" data-drag-label="${esc(t)}" data-drop="dpri" data-drop-id="${esc(k)}">
+      <span class="grip" aria-hidden="true">⠿</span><span class="prio-no">${on ? `<b>${++no}</b><small>${no === 1 ? "最優先" : "番目"}</small>` : "<small>使わない</small>"}</span>
+      <label class="check prio-main"><input type="checkbox" data-change="dpri-on" data-key="${esc(k)}" ${on ? "checked" : ""}><span><b>${t}</b><br><span class="faint">${d}</span></span></label>
+      <span class="prio-mv">${on ? `<button class="icon-btn" data-action="dpri-mv" data-k="${esc(k)}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(t)} を上へ">▲</button><button class="icon-btn" data-action="dpri-mv" data-k="${esc(k)}" data-d="1" ${i === (firstOff < 0 ? list.length : firstOff) - 1 ? "disabled" : ""} aria-label="${esc(t)} を下へ">▼</button>` : ""}</span></li>`;
+      })
+      .join("");
+    const seeds = Core.rankSeeds(e),
+      sch = dpriOn(e, "school"),
+      note =
+        dpriOn(e, "rank") && sch
+          ? seeds
+            ? `いまは、ランクの高い${unit}の位置を先に決めます。強い${unit}どうしはまず早く当たりませんが、同じ学校どうしが1回戦で当たることが、たまにあります。`
+            : `いまは、同じ学校を分けるのを先にします。同じ学校どうしの1回戦はまずありませんが、強い${unit}どうしが早く当たることがあります。`
+          : "";
+    const open = ui.priOpen != null ? ui.priOpen : !st;
+    return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。つかむか ▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
   }
-  A["pri-mv"] = (b) => {
+  const dpriMove = (from, to) => {
     const e = ev(),
-      all = Core.drawPriOf(e),
-      showPair = e.taikai && !isDbl(e) && e.type !== "team",
-      a = all.filter((k) => k !== "pair" || showPair),
-      i = a.indexOf(b.dataset.k),
-      j = i + Number(b.dataset.d);
-    if (i < 0 || j < 0 || j >= a.length) return;
-    [a[i], a[j]] = [a[j], a[i]];
-    e.drawPri = [...a, ...all.filter((k) => !a.includes(k))];
+      l = dpriShown(e),
+      i = l.indexOf(from),
+      j = l.indexOf(to);
+    if (i < 0 || j < 0 || i === j) return;
+    l.splice(i, 1);
+    l.splice(j, 0, from);
+    dpriSave(e, l);
     ui.priOpen = true;
     commit();
     render();
+  };
+  A["dpri-mv"] = (b) => {
+    const l = dpriShown(ev()),
+      i = l.indexOf(b.dataset.k),
+      j = i + Number(b.dataset.d);
+    if (i < 0 || j < 0 || j >= l.length) return;
+    dpriMove(b.dataset.k, l[j]);
   };
   document.addEventListener(
     "toggle",
@@ -744,7 +788,7 @@
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label><label class="check"><input type="checkbox" data-change="spread" ${e.spreadSchools ? "checked" : ""}>同じ学校・地区・県をばらけさせる</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${e.spreadSchools ? drawPriHTML(e) : ""}
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${drawPriHTML(e, st)}
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st);
@@ -1053,6 +1097,23 @@
       commit();
       render();
     },
+    /* トーナメントの組み方: 項目を使う/使わない(使うと、使う項目のいちばん下に入る) */
+    "dpri-on": (t) => {
+      const e = ev(),
+        k = t.dataset.key;
+      const off = new Set(Core.drawOffOf(e));
+      if (t.checked) {
+        const l = dpriShown(e).filter((x) => x !== k),
+          on = l.filter((x) => !off.has(x)),
+          rest = l.filter((x) => off.has(x));
+        off.delete(k);
+        dpriSave(e, [...on, k, ...rest]);
+      } else off.add(k);
+      e.drawOff = [...off];
+      ui.priOpen = true;
+      commit();
+      render();
+    },
     "t-fifth": (t) => {
       const e = ev();
       e.tFifth = t.checked;
@@ -1163,6 +1224,7 @@
   };
   /* ドラッグの行き先(ドラッグの仕組みは C にある) */
   App.drops = App.drops || {};
+  App.drops.dpri = dpriMove;
   App.drops.slot = (from, to) => {
     const e = ev(),
       em = entryMap(e),

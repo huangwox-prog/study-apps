@@ -1104,7 +1104,7 @@ const Core = (() => {
        前は全員を「同じ学校をばらけさせる」で動かしていたので、ランク5の2組が初戦で当たることがあった(200回中35回)。
        数は表の大きさの4分の1まで(16の表なら第4シードまで)。そのすぐ下と同じランクの人は抽選のまま(動かす) */
     const auto = [];
-    if (!locked.size && e.autoSeed !== false && ranked.length >= 4) {
+    if (!locked.size && e.autoSeed !== false && rankSeeds(e) && ranked.length >= 4) {
       let N = 2;
       while (N < ranked.length) N *= 2;
       const k = Math.min(N / 4, ranked.length - 1);
@@ -1162,7 +1162,7 @@ const Core = (() => {
     while (N < list.length) N *= 2;
     const rand = rng(((seed == null ? Date.now() : seed) ^ 0x5eed) >>> 0);
     const slots = drawRanks(N, rand).map((s) => (s <= list.length ? list[s - 1].id : null));
-    if (e.spreadSchools) {
+    if (DRAW_KEYS.some((k) => k !== "rank" && drawOn(e, k))) {
       const tier = {};
       list.forEach((x) => (tier[x.id] = x.tier));
       spreadBracket(e, slots, tier, tol, locked);
@@ -1211,8 +1211,11 @@ const Core = (() => {
     };
     /* 組み方の優先順位(先生が決める。e.drawPri): 上のものほどずっと重く見る
        pair = ダブルスのペアを反対の山に / school = 同じ学校 / block = 同じ地区 / pref = 同じ県 / rank = ランクの順(強い人を早く当てない) */
-    const pri = drawPriOf(e),
-      W = {};
+    /* 「ランク」が「同じ学校」より上のときは、ランクの高い人をシードの位置に固定することで守る。
+       ほかの人を動かすときまでランクを重く見ると、同じ学校どうしの1回戦が400回中4回→35回に増えたので、動かすときのランクはいちばん軽く見る */
+    const on = drawPriOf(e).filter((k) => drawOn(e, k)),
+      pri = rankSeeds(e) ? on.filter((k) => k !== "rank").concat(on.includes("rank") ? ["rank"] : []) : on,
+      W = { pair: 0, school: 0, block: 0, pref: 0, rank: 0 };
     const SCALE = [1e12, 1e9, 1e6, 1e3, 1];
     pri.forEach((k, i) => (W[k] = SCALE[i]));
     const tier0 = slots.map((id) => (id ? tier[id] : 0));
@@ -1242,7 +1245,7 @@ const Core = (() => {
     const stuck = (i) => {
       const me = slots[i];
       if (!me) return false;
-      const j = partner[me] ? slots.indexOf(partner[me]) : -1;
+      const j = partner[me] && W.pair ? slots.indexOf(partner[me]) : -1;
       if (j >= 0 && meet(i, j) < K) return true;
       // 1回戦で同じ学校に当たっている人も、回す候補に(リーグから作った決勝トーナメント)
       return !!(e.r1School && school(i) && school(i ^ 1) === school(i));
@@ -1312,12 +1315,26 @@ const Core = (() => {
       best.forEach((id, i) => (slots[i] = id));
     }
   }
-  const DRAW_KEYS = ["pair", "school", "block", "pref", "rank"];
-  const DRAW_LABEL = { pair: "ダブルスのペアを反対の山に", school: "同じ学校を早く当てない", block: "同じ地区を早く当てない", pref: "同じ県を早く当てない", rank: "ランクの順(強い人どうしを早く当てない)" };
+  /* 並びの初め(先生が並べかえていない大会): ランクの高い人をシードに → 同じ学校 → 地区 → 県(12/30 しだ: 練習試合と同じ形で選べるように) */
+  const DRAW_KEYS = ["pair", "rank", "school", "block", "pref"];
+  const DRAW_LABEL = { pair: "ダブルスのペアを反対の山に", school: "同じ学校を早く当てない", block: "同じ地区を早く当てない", pref: "同じ県を早く当てない", rank: "ランクの高い人をシードにする" };
   function drawPriOf(e) {
     const a = Array.isArray(e.drawPri) ? e.drawPri.filter((k) => DRAW_KEYS.includes(k)) : [];
     DRAW_KEYS.forEach((k) => a.includes(k) || a.push(k));
     return a;
+  }
+  /* 使わない項目(練習試合の優先順位と同じく、チェックで使う/使わない)。e.drawOff がまだない大会は、
+     前の「同じ学校・地区・県をばらけさせる」のチェック(e.spreadSchools)から決める */
+  function drawOffOf(e) {
+    if (Array.isArray(e.drawOff)) return e.drawOff.filter((k) => DRAW_KEYS.includes(k));
+    return e.spreadSchools === false ? ["pair", "school", "block", "pref"] : [];
+  }
+  const drawOn = (e, k) => !drawOffOf(e).includes(k);
+  /* ランクの高い人(組)をシードの位置に置いて動かさないか: 「ランク」を使っていて、「同じ学校」より上(か、同じ学校を使っていない)とき */
+  function rankSeeds(e) {
+    if (!drawOn(e, "rank")) return false;
+    const p = drawPriOf(e);
+    return !drawOn(e, "school") || p.indexOf("rank") < p.indexOf("school");
   }
 
   function bracketState(e) {
@@ -2955,6 +2972,8 @@ const Core = (() => {
     seedPositions,
     drawRanks,
     drawPriOf,
+    drawOffOf,
+    rankSeeds,
     DRAW_LABEL,
     roundName,
     bracketEntries,
