@@ -352,7 +352,7 @@
   };
   /* 顧問・コーチ(ほかの学校)の画面で出す成績: 選手とペアの勝率の一覧 */
   App.sheetHTML = sheetHTML;
-  App.trendSVG = (pts, big) => trendSVG(pts, big);
+  App.trendSVG = (pts, big, wFix) => trendSVG(pts, big, wFix);
   App.trendDelta = (pts) => trendDelta(pts);
   /* 選手の画面の「勝率」: シングルス・ダブルスの勝率の表(ランクは絶対に出さない・ランク別にもしない) */
   /* 選手の画面のデータには休みの人(rest)が届かないので、空でおぎなってから数える */
@@ -451,9 +451,9 @@
   /* ============ 日ごとの勝率(折れ線グラフ) 12/26 しだの頼み ============
      シングルスとダブルスを合わせた、その日の勝率(Core.pStats の day。勝敗がついた試合だけ・会場はまとめる)。
      その日に勝敗のついた試合がない日は点を打たず、前後の点は点線でつなぐ。ランクは出さない */
-  function trendSVG(pts, big) {
+  function trendSVG(pts, big, wFix) {
     const n = pts.length,
-      W = big ? Math.max(300, 90 * n) : Math.max(300, 80 * n),
+      W = wFix || (big ? Math.max(300, 90 * n) : Math.max(300, 80 * n)),
       H = big ? 160 : 112,
       L = big ? 40 : 34,
       R = 22,
