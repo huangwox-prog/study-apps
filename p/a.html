@@ -26002,7 +26002,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${esc(nm(p))}の勝ち)</button>`).join("");
         cut = `<div class="run-cut"><b>点数を入れて終わる</b><span class="faint">${esc(nm(x.A))} から見た点数です。</span><span class="run-cut-g">${gin}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="run-score" ${dk(x)}>この点数で試合終了</button></span><b>打ち切りにする</b><span class="faint">点数が途中のまま、勝ちにする方を選びます。</span><span class="row">${cbtn}</span></div>`;
       }
-      return `<div class="run-end"><b>どちらが勝ちましたか</b>${lg && wins ? `<span class="faint">リーグ戦は、勝ち数が同じときに得失ゲーム・得失点で順位を決めます。下の「点数を入れて終わる」で点数を入れてください。点数なしの勝ちは${Core.needOf(x.e)}-0・0点として数えます。</span>` : ""}<span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>種目の画面で点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins && !lg ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
+      return `<div class="run-end"><b>どちらが勝ちましたか</b>${lg && wins ? `<span class="faint">リーグ戦は得失点でも順位が決まるので、下で点数を入れてください。点数なしの勝ちは${Core.needOf(x.e)}-0・0点で数えます。</span>` : ""}<span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>種目の画面で点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins && !lg ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
     };
     const liveRef = (x) => {
       const r = x.e.refBy && x.e.refBy[x.k];
