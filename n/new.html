@@ -26,6 +26,7 @@ a{color:inherit}
 img{max-width:100%;height:auto;display:block}
 .in{max-width:1280px;margin:0 auto;padding:0 var(--pad)}
 h1,h2,h3{word-break:auto-phrase;text-wrap:balance}
+p,li,summary,.bar2 div,.tile b,.tile span,.tgrid b,.tgrid span,.steps b,.steps span,.note{word-break:auto-phrase;text-wrap:pretty}
 h1,h2{font-family:var(--round);font-weight:800;letter-spacing:.02em}
 h2{font-size:clamp(1.55rem,1.05rem + 1.9vw,2.6rem);line-height:1.38;margin:0 0 14px}
 .kick{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:800;letter-spacing:.12em;color:var(--blue);margin:0 0 12px}
@@ -218,7 +219,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .tile:hover::after{opacity:1}
 .tile svg{display:block;margin-bottom:12px}
 .tile b{display:block;color:#fff;font-size:1.02rem;margin-bottom:4px}
-@media(max-width:560px){.fgrid{gap:8px;margin-top:18px}.tile{padding:14px 14px 16px}.tile b{font-size:.95rem;line-height:1.45}.tile svg{margin-bottom:8px}}
+@media(max-width:560px){.fgrid{gap:8px;margin-top:18px}.tile:last-child{grid-column:1/-1}.tile{padding:14px 14px 16px}.tile b{font-size:.95rem;line-height:1.45}.tile svg{margin-bottom:8px}}
 .tile span{display:block;font-size:.84rem;color:rgba(241,240,236,.66);line-height:1.7}
 .tk .acts{margin-top:clamp(36px,5vw,56px)}
 .tk .btn{border-color:rgba(255,255,255,.5);color:#fff}
@@ -344,7 +345,7 @@ footer a{color:var(--faint)}
 </div></section>
 
 <section class="ba"><div class="in">
-  <h2 class="rv">合同練習の前の晩にやっていたこと</h2>
+  <h2 class="rv">合同練習の<span style="white-space:nowrap">前の晩に</span>やっていたこと</h2>
   <div class="bag">
     <div class="bah rv"><span>これまで</span><span></span><span class="n">にこシステムなら</span></div>
     <div class="bar2 rv d1"><div class="o">強さの近い相手を手で探す</div><div class="x">→</div><div class="n">ランクの近い相手を自動で</div></div>
@@ -410,7 +411,7 @@ footer a{color:var(--faint)}
     <div class="view">
       <div class="frames">
         <div class="fr on" id="v0" role="tabpanel" aria-labelledby="t0"><img src="tk-overview.png" alt="大会の画面。左に試合の進行・出欠確認・会場・タイムテーブル・Web申込・印刷などのメニュー。右に大会名と、男子シングルス(トーナメント)・女子ダブルス(リーグ戦)・男子団体(トーナメント)の3種目" width="1067" height="642"></div>
-        <div class="fr" id="v1" role="tabpanel" aria-labelledby="t1"><picture><source media="(max-width:700px)" srcset="tk-bracket-sp.webp" width="522" height="590"><img src="tk-bracket.png" alt="32人のトーナメント表。シードの選手に番号が付き、勝ち上がった線が青く太くなっている。決勝と3位決定戦がある" width="850" height="552" loading="lazy"></picture></div>
+        <div class="fr" id="v1" role="tabpanel" aria-labelledby="t1"><picture><source media="(max-width:700px)" srcset="tk-bracket-sp.webp" width="522" height="352"><img src="tk-bracket.png" alt="32人のトーナメント表。シードの選手に番号が付き、勝ち上がった線が青く太くなっている。決勝と3位決定戦がある" width="850" height="552" loading="lazy"></picture></div>
         <div class="fr" id="v2" role="tabpanel" aria-labelledby="t2"><img src="tk-league.png" alt="Aリーグの星取表。4ペアの対戦結果が○●とゲーム数で並び、勝ち・負け・得失ゲーム・得失点・順位の列がある" width="816" height="514" loading="lazy"></div>
         <div class="fr" id="v3" role="tabpanel" aria-labelledby="t3"><img src="tk-score.png" alt="試合ごとのカード。コート番号の欄、第1〜第3ゲームの点数、勝ったほうに緑の勝ちの印、スコアシートを印刷のボタン" width="807" height="508" loading="lazy"></div>
       </div>
