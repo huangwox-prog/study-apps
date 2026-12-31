@@ -8857,6 +8857,9 @@ html body .tkp-row {
   .rs-hrow { row-gap: 2px; }
   .rs-hname { grid-column: 1 / -1; }
   .rs-hres { grid-column: 1 / -1; }
+  /* ホーム: カードの字が上下のふちにくっつかないように。見本の名前が2行になっても左にそろえる */
+  .make-card b { padding-top: 10px; }
+  .samples .link-btn { text-align: left; }
   /* スポーツテスト: 項目の説明は名前の下に */
   .rs-item { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
   .rs-item b, .rs-item .faint { grid-column: 1; }
