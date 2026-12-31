@@ -41,5 +41,5 @@ function AUD(W,root){const d=W.document,vw=W.innerWidth,out={};const add=(k,e,x)
   try{const fn=new (Object.getPrototypeOf(F).constructor)(...Object.keys(h),p.js||"");const r=await fn(...Object.values(h));if(r!=null)p.r=typeof r==="string"?r:JSON.stringify(r,null,1)}catch(e){p.r="ERR "+e.message}
   await sleep(300)}));
  for(const p of P)if(p.r!=null)text+="### "+(p.n||p.js||"").slice(0,60)+" "+(p.f||"b")+" "+(p.w||390)+"\n"+p.r+"\n\n";
- if(text){o.hidden=false;o.textContent=text;if(P.every(p=>p.txt))w.hidden=false}
+ if(text){o.hidden=false;o.textContent=text;if(P.every(p=>p.txt))w.remove()}
  ok.textContent="done"})();
