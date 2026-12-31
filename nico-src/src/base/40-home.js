@@ -167,7 +167,7 @@
     if (lsGet("nico-welcome-off")) return "";
     if (Object.values(events).some((x) => x && !Store.foreign(x.id) && !isSampleEv(x))) return "";
     const n = (k) => `<span class="wl-n">${k}</span>`;
-    return `<section class="welcome" aria-label="はじめての方へ"><div class="wl-text"><p class="wl-kicker">はじめての方へ</p><h2 class="wl-title">最初の対戦表まで、3ステップ。</h2><p class="wl-lead">まずは見本の32人で、ボタンを押すと対戦表ができるところを見てみてください。1分で終わります。</p>
+    return `<section class="welcome" aria-label="はじめての方へ"><div class="wl-text"><p class="wl-kicker">はじめての方へ</p><h2 class="wl-title">最初の対戦表まで、<wbr>3ステップ。</h2><p class="wl-lead">まずは見本の32人で、ボタンを押すと対戦表ができるところを見てみてください。1分で終わります。</p>
     <div class="wl-acts"><button class="btn wl-main" data-action="sample" data-type="practice">見本で試してみる(1分)</button></div><button class="wl-close" data-action="welcome-off">この案内を閉じる</button></div>
     <ol class="wl-steps"><li>${n(1)}<b>選手を登録する</b><span>名前と学校を入れます。Excelからまとめて貼ることもできます。</span></li><li>${n(2)}<b>ランクを付ける</b><span>1〜5のボタンを押すだけ。選手には見えません。</span></li><li>${n(3)}<b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></li></ol></section>`;
   }

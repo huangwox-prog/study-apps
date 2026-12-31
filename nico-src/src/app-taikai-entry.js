@@ -100,7 +100,7 @@
   App.tkEntryHTML = (t) => {
     const sh = t.shell;
     if (!sh || !t.kids.length || (App.Store.foreign && App.Store.foreign(sh.id))) return "";
-    const head = `<div><h2 style="margin:0">Web申込</h2><p class="faint" style="margin:4px 0 0">申込のURLを参加校の先生に送ると、ログインなしで選手を申し込めます。届いた申込は、中身を見てから名簿に入れます。</p></div>`;
+    const head = `<div><h2 style="margin:0">Web申込</h2><p class="faint" style="margin:4px 0 0">参加校の顧問・コーチにURLを送ると、ログインなしで申し込めます。中身を見てから名簿に入れます。</p></div>`;
     if (!cloud()) return `<section class="card stack tk-entry">${head}<p class="faint" style="margin:0">Web申込は、ログインすると使えます。</p></section>`;
     const r = EN[sh.id];
     if (!r || (!r.loading && Date.now() - (r.at || 0) > 20000)) setTimeout(() => loadEntry(sh), 0);
@@ -324,9 +324,9 @@
       return `<label class="tks-f"><span>${label}${x.mixed ? ` <span class="chip chip-warn">ばらばら</span>` : ""}</span><input class="input" list="tks-${esc(k)}s" maxlength="12" autocomplete="off" placeholder="${esc(ph)}" value="${esc(x.v)}" data-change="tk-sch" data-k="${esc(k)}" data-school="${esc(r.school)}" aria-label="${esc(r.school)}の${esc(label)}"></label>`;
     };
     const body = rows.length
-      ? `<div class="tks-list">${rows.map((r) => `<div class="tks-row"><div class="tks-name"><b>${esc(r.school)}</b><span class="faint">全種目で${r.names.size}人</span></div>${fld(r, "pref", "県", "例: 山形県")}${fld(r, "block", "地区", "例: 最上地区")}</div>`).join("")}</div>`
+      ? `<div class="tks-list">${rows.map((r) => `<div class="tks-row"><div class="tks-name"><b>${esc(r.school)}</b><span class="faint">全種目で${r.names.size}人</span></div>${fld(r, "pref", "県", "例:山形県")}${fld(r, "block", "地区", "例:中央")}</div>`).join("")}</div>`
       : `<p class="faint" style="margin:0">選手を入れると、ここに学校が出ます。</p>`;
-    return `<section class="card tks"><div class="card-head"><div><h2 style="margin:0">学校ごとの県・地区</h2><p class="faint" style="margin:4px 0 0">選手を入れたあとに、学校ごとにまとめて入れたり直したりできます。入れると、この大会の全部の種目の、その学校の選手全員に入ります。組み合わせの「同じ県・地区を早く当てない」に使います。空のままでもかまいません。</p></div>${rows.length ? `<span class="chip">${rows.length}校</span>` : ""}</div>${body}${lists}</section>`;
+    return `<section class="card tks"><div class="card-head"><div><h2 style="margin:0">学校ごとの県・地区</h2><p class="faint" style="margin:4px 0 0">組み合わせの「同じ県・地区を早く当てない」に使います。学校ごとに入れると全種目に入ります。空のままでもかまいません。</p></div>${rows.length ? `<span class="chip">${rows.length}校</span>` : ""}</div>${body}${lists}</section>`;
   };
   Ch["tk-sch"] = (el) => {
     const cur = App.ev ? App.ev() : null,

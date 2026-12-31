@@ -114,8 +114,8 @@
           (x) =>
             `<li class="${x.seen ? "" : "is-new"}"><span class="inlog-t">${hm(x.at)}</span><span class="inlog-m"><span class="faint">${esc(x.t)}</span><span>${esc(x.a)} 対 ${esc(x.b)}</span><b>${x.win ? `${esc(x.win)} の勝ち ` : "途中 "}${esc(x.sc)}</b></span><button class="btn btn-ghost btn-sm" data-action="pjump" data-m="${esc(x.m)}">表で見る</button></li>`
         ).join("")
-      : `<li class="faint">まだありません。選手がスマホで入れた点数や、ほかの先生・ほかの端末で入れた点数がここに出ます。</li>`;
-    return `${btns}<div class="inlog"><div class="row" style="justify-content:space-between"><b>届いた点数</b><span class="row">${L.length ? `<button class="btn btn-ghost btn-sm" data-action="pinlog-clear">全部消す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="pinlog-open">× 閉じる</button></span></div><p class="faint" style="margin:0">選手のスマホや、ほかの先生・ほかの端末から入った点数です。この端末にだけ残ります。</p><ul>${rows}</ul></div>`;
+      : `<li class="faint">まだありません。選手がスマホで入れた点数や、ほかの顧問・コーチ・ほかの端末で入れた点数がここに出ます。</li>`;
+    return `${btns}<div class="inlog"><div class="row" style="justify-content:space-between"><b>届いた点数</b><span class="row">${L.length ? `<button class="btn btn-ghost btn-sm" data-action="pinlog-clear">全部消す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="pinlog-open">× 閉じる</button></span></div><p class="faint" style="margin:0">選手のスマホや、ほかの顧問・コーチ・ほかの端末から入った点数です。この端末にだけ残ります。</p><ul>${rows}</ul></div>`;
   };
   A["pinlog-open"] = () => {
     const e = ev();
@@ -187,8 +187,27 @@
       }
     });
   };
+  /* スマホ: 日・回転のバーが上に貼りついているあいだだけ、「＋ 4日目」「消す」などと小さい字を隠して低くする(画面を広く使えるように。12/31)。
+     低くなった分は下に余白を足して、ページの長さが変わらないようにする(がたつかないように) */
+  function barStuck() {
+    const bar = document.querySelector(".p-dbar");
+    if (!bar || innerWidth > 600) return;
+    const top = parseFloat(getComputedStyle(bar).top) || 0,
+      on = bar.classList.contains("is-stuck"),
+      prev = bar.previousElementSibling,
+      y = prev ? prev.getBoundingClientRect().bottom : bar.getBoundingClientRect().top;
+    if (!on && y < top - 60) {
+      const h = bar.offsetHeight;
+      bar.classList.add("is-stuck");
+      bar.style.marginBottom = h - bar.offsetHeight + "px";
+    } else if (on && y >= top - 40) {
+      bar.classList.remove("is-stuck");
+      bar.style.marginBottom = "";
+    }
+  }
   function place() {
     raf = 0;
+    barStuck();
     App.pRtabsMark();
     const x = els();
     if (!x) return;

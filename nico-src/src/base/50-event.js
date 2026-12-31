@@ -188,7 +188,7 @@
             ],
             [`${t.finished}/${t.total}`, "試合 終了/全体"],
           ];
-    const fmt = `${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
+    const fmt = `${e.points}点${e.noDeuce ? "(延長なし)" : ""}・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
     return `<section class="hero"><span class="kicker">${modeName(e)}${e.type === "team" ? `・団体戦(${(Core.TEAM_FMT[e.teamFmt] || {}).label || ""})` : isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
@@ -201,7 +201,6 @@
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
     <label>点数 <select class="select" data-change="ev-points">${[["21", "21点"], ["15", "15点"], ["15n", "15点(延長なし)"], ["11", "11点"]].map(([v, l]) => `<option value="${esc(v)}" ${(e.noDeuce ? e.points + "n" : String(e.points)) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-    ${e.mode === "practice" ? `<label title="選手の画面の「何分後に呼ばれるか」の目安に使います">1試合の目安 <select class="select" data-change="ev-matchmin"><option value="" ${e.matchMin ? "" : "selected"}>おまかせ(${Core.matchMinOf(Object.assign({}, e, { matchMin: 0 }))}分)</option>${[5, 8, 10, 12, 15, 18, 20, 25, 30, 40].map((v) => `<option value="${esc(v)}" ${e.matchMin === v ? "selected" : ""}>${v}分</option>`).join("")}</select></label>` : ""}
     ${
       Store.foreign(e.id)
         ? ui.confirm === "del-event"

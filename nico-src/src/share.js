@@ -84,7 +84,7 @@
 .sh-page .pmatch .pm-mid .glines .gl{position:static!important;display:grid!important;grid-template-columns:1.1em 2em .5em 2em!important;column-gap:2px!important;align-items:center!important}
 .sh-page .pmatch .pm-mid .glines .gl.one{grid-template-columns:2em .5em 2em!important}
 /* 名前は1行(2行にしない。しだ 12/29)。細いスマホ(380px以下)は「第1」の字を外して名前の幅をあける */
-@media (max-width:380px){.sh-page .pmatch .pm-mid .glines small{display:none!important}.sh-page .pmatch .pm-mid .glines .gl,.sh-page .pmatch .pm-mid .glines .gl.one{grid-template-columns:1.9em .45em 1.9em!important}.sh-page .pmatch.pmatch{grid-template-columns:28px minmax(0,1fr) auto minmax(0,1fr)!important;column-gap:3px!important}.sh-page .pmatch .pm-num .court-in{width:28px!important}}
+@media (max-width:380px){.sh-page .pmatch.pmatch .pm-mid .glines small{display:none!important}.sh-page .pmatch.pmatch .pm-mid .glines .gl,.sh-page .pmatch.pmatch .pm-mid .glines .gl.one{grid-template-columns:1.9em .45em 1.9em!important}.sh-page .pmatch.pmatch{grid-template-columns:28px minmax(0,1fr) auto minmax(0,1fr)!important;column-gap:3px!important}.sh-page .pmatch .pm-num .court-in{width:28px!important}}
 .sh-page .pmatch .pm-mid .glines small{display:block!important;position:static!important;transform:none!important;margin:0!important;font-size:.6rem!important;color:var(--text-tertiary);text-align:right}
 .sh-page .pmatch .pm-mid .glines b{display:block;text-align:center!important;font-size:.86rem!important;font-weight:700;line-height:1.7;border-radius:9px;background:color-mix(in srgb,var(--text) 6%,transparent)}
 .sh-page .pmatch .pm-mid .glines i{text-align:center}
@@ -544,7 +544,7 @@
       if (k && k.mode !== "league" && k.bracket && window.App && App.bracketViewSVG) {
         try {
           const svg = App.bracketViewSVG(tkEv(k));
-          if (svg) stand = `<div class="tks-bk"><p class="faint bracket-legend">［1］などの数字はシード(強い人・組が早く当たらないように置いた順番)、太い線は勝ち上がりです。</p><div class="bracket-wrap">${svg}</div></div>`;
+          if (svg) stand = `<div class="tks-bk"><p class="faint bracket-legend">［1］はシード、太い線は勝ち上がりです。</p><div class="bracket-wrap">${svg}</div></div>`;
         } catch (x) {}
       }
       if (k && k.mode === "league") {
@@ -592,7 +592,7 @@
     const kidI = typeof cur === "number" ? cur : typeof S.tkLast === "number" ? S.tkLast : 0,
       kid = (d.kids || [])[kidI],
       kSC = kid && window.App && App.schoolColors ? App.schoolColors(tkEv(kid)) : { cls: () => "", list: [] };
-    const chips = kSC.list.length > 1 ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${kSC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(kSC.cls(x))} ${q && tkNorm(x) === q ? "on" : ""}" data-tksk="${esc(x)}" aria-pressed="${q && tkNorm(x) === q ? "true" : "false"}">${esc(x)}</button>`).join("")}</div><p class="faint sh-sch-note">名前の横の色の線は学校・チームです。押すと、その学校・チームの試合だけ出ます。</p>` : "";
+    const chips = kSC.list.length > 1 ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${kSC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(kSC.cls(x))} ${q && tkNorm(x) === q ? "on" : ""}" data-tksk="${esc(x)}" aria-pressed="${q && tkNorm(x) === q ? "true" : "false"}">${esc(x)}</button>`).join("")}</div><p class="faint sh-sch-note">色は学校・チーム。押すと、そこだけ出ます。</p>` : "";
     return `${hero}<section class="card stack tks">
       <div class="qbox"><input class="input" id="tks-q" type="search" value="${esc(S.tkQ || "")}" placeholder="名前・学校・チームで探す" autocomplete="off"></div>${chips}
       ${tkLiveHTML(ms)}${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
@@ -732,7 +732,7 @@
         <h2 style="margin:0">選手用コードで参加</h2>${msg}
         <p class="faint" style="margin:0">顧問・コーチから聞いた${CODE_LEN}桁の数字を入れてください。</p>
         <input class="input sh-code" name="code" inputmode="numeric" autocomplete="off" maxlength="${CODE_LEN}" pattern="[0-9]*" value="${esc(S.code)}" placeholder="${"0".repeat(CODE_LEN)}" aria-label="選手用コード">
-        <button class="btn btn-primary" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? "確かめています…" : "参加する"}</button></form></div>`;
+        <button class="btn btn-player" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? "確かめています…" : "参加する"}</button></form></div>`;
       const f = document.getElementById("sh-form");
       const inp = f.elements.code;
       inp.addEventListener("input", () => {
@@ -871,7 +871,7 @@
       <div class="pm-mid" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">−</span>`}${tot}</div>
       ${team(m.b, "b", o.winner === "b", !o.winner)}</div>`;
       return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${open ? "is-edit" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${esc(Core.ctCls(m.ct))} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" placeholder="コート" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${esc(mi + 1)}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${esc(liveOf(o, m))}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
-      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${qd ? "" : tot}${qd ? `<span class="ob-chip ${qd.conflict ? "is-clash" : ""}">${qd.conflict ? "確かめる" : "送信待ち"}</span>` : ""}</button>
+      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="pm-inbtn">点数を<wbr>入れる</span>`}${qd ? "" : tot}${qd ? `<span class="ob-chip ${qd.conflict ? "is-clash" : ""}">${qd.conflict ? "確かめる" : "送信待ち"}</span>` : ""}</button>
       ${team(m.b, "b", o.winner === "b", !o.winner)}${inputs}</div>`;
     };
     /* 回転のタブ(しだ 12/27: 7・8回転目まで進むと縦に長くなって迷う)。
@@ -957,10 +957,10 @@
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>${
         /* 学校・チームでしぼる: コーチ用の画面と同じ学校のチップ(色は名前の横の線と同じ)。押すとその学校だけ、もう一度押すと全部(初心者の点検 12/29) */
         !S.coach && SC.list.length > 1
-          ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${SC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(SC.cls(x))} ${S.sk === x ? "on" : ""}" data-sh="sk" data-s="${esc(x)}" aria-pressed="${S.sk === x ? "true" : "false"}">${esc(x)} ${e.players.filter((p) => (p.school || "").trim() === x).length}人</button>`).join("")}</div><p class="faint sh-sch-note">名前の横の色の線は学校・チームです。押すと、その学校・チームだけ出ます。</p>`
+          ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${SC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(SC.cls(x))} ${S.sk === x ? "on" : ""}" data-sh="sk" data-s="${esc(x)}" aria-pressed="${S.sk === x ? "true" : "false"}">${esc(x)} ${e.players.filter((p) => (p.school || "").trim() === x).length}人</button>`).join("")}</div><p class="faint sh-sch-note">色は学校・チーム。押すと、そこだけ出ます。</p>`
           : ""
       }
-      <p class="faint" style="margin:0">${S.sview === "graph" && !S.coach ? "選手ごとの、日ごとの勝率のグラフです。" : S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。勝率と勝ち数が同じ人は同じ順位です。「—」はその日に試合がなかったしるしです。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
+      <p class="faint" style="margin:0">${S.sview === "graph" && !S.coach ? "選手ごとの、日ごとの勝率のグラフです。" : S.sview === "win" && !S.coach ? "勝率の高い順です。「—」は試合がなかった日です。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数は20秒ごとに自動で新しくなります。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
         (S.sview === "win" || S.sview === "graph") && !S.coach
           ? window.App && App.studentWinHTML
