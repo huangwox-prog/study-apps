@@ -254,7 +254,7 @@
       const st = Core.standings(e, l);
       return st.total && st.finished >= st.total;
     });
-    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で「決勝トーナメント」、残りの人で「下位トーナメント」を、同じ大会の実施種目として作ります(ボタン1つで)。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">上位で「決勝トーナメント」、残りの人で「下位トーナメント」を作ります。リーグ1位がシードで、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
       ui.finAsk != null && done && lotLeagues(e, n).length
         ? `<div class="confirm"><b>${lotLeagues(e, n).map((x) => x + "リーグ").join("・")}に、同じ順位(抽選で決める)の${isDbl(e) ? "組" : "人"}がいます。いまの並びのまま${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">このまま作ると、抽選をしないで表の並び順で決まります。抽選をしたら、作ったあとトーナメント表で${isDbl(e) ? "組" : "人"}を入れ替えてください。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの並びで作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
         : !done && ui.finAsk != null
@@ -813,7 +813,7 @@
     if (n < 2) return "";
     return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める<span class="seed-max">第1〜第${max}シードまで選べます</span>${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
     <p class="seed-lead"><b>シードは最大16人(第1〜第16シード)まで決められます。</b>${cnt ? "" : `1人も決めないときは、ランクがほかより高い${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}を、表の大きさの4分の1まで、シードの位置に入れます。`}${n < 16 ? `いまは${n}人なので、第${n}シードまでです。` : "名前の右の欄で、第何シードかを選んでください。"}</p>
-    <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
+    <p class="faint" style="margin:.4rem 0">シードは日本バドミントン協会の規程の位置に入ります(第1が一番上、第2が一番下。第3からは決まった位置の中で抽選)。</p>
     <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${esc(p.id)}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${esc(i + 1)}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
   /* トーナメントの1試合(相手が決まっている): 練習試合と同じ形(番号・コート・試合開始・点数・勝ち・棄権) */

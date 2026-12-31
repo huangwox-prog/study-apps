@@ -205,7 +205,7 @@
         : `<p class="faint" style="margin:0">リーグ分けやトーナメントを作ると、ここでどこの会場でするか決められます。</p>`;
     }
     return `<section class="card stack venues"><h2 style="margin:0">会場</h2>
-    <p class="faint" style="margin:0">会場が2つ以上ある大会で使います。会場ごとにコートの数を入れると、タイムテーブルも会場ごとのコートで組みます。会場が1つなら、入れなくて大丈夫です。</p>
+    <p class="faint" style="margin:0">会場が2つ以上のときだけ入れます。タイムテーブルも会場ごとに組みます。</p>
     ${rows || ""}<div class="row"><button class="btn btn-secondary btn-sm" data-action="venue-add">${vs.length ? "会場を足す" : "会場を入れる(2つ)"}</button></div>${assign}</section>`;
   };
   const saveShell = (sh) => {

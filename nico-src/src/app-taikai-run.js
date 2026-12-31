@@ -561,7 +561,7 @@
     ps.forEach((p) => (by[p.school || "(学校なし)"] = by[p.school || "(学校なし)"] || []).push(p));
     const open = !!ui.tkRecOpen;
     const nAbs = ps.filter((p) => abs.has(p.k)).length;
-    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">来ていない選手のチェックを外すと欠席になり、その人の試合を全部の種目でまとめて棄権にします。ダブルスはペアごと棄権です。団体戦は、その人をオーダーから外してください。もう一度押すと出席に戻ります。</p>${Object.keys(by)
+    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">チェックを外すと欠席になり、その人の試合が全種目まとめて棄権になります(ダブルスはペアごと)。もう一度押すと戻ります。団体戦はオーダーから外してください。</p>${Object.keys(by)
       .sort((a, b) => a.localeCompare(b, "ja"))
       .map((sc) => {
         const l = by[sc],

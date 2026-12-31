@@ -96,7 +96,7 @@
     return out;
   };
   const stuckHTML = (e, L) =>
-    `<div class="inlog stuck-list"><div class="row" style="justify-content:space-between"><b>試合中のまま残っている試合</b><button class="btn btn-ghost btn-sm" data-action="pstuck-open">× 閉じる</button></div><p class="faint" style="margin:0">前の回転・前の日で「試合中」のまま、勝ち負けがついていない試合です。勝ち負けがつくまで成績には数えません。点数を入れるか、「試合中」を押して取り消すと、ここから消えます。</p><ul>${L.map(
+    `<div class="inlog stuck-list"><div class="row" style="justify-content:space-between"><b>試合中のまま残っている試合</b><button class="btn btn-ghost btn-sm" data-action="pstuck-open">× 閉じる</button></div><p class="faint" style="margin:0">「試合中」のまま勝ち負けがついていない、前の試合です。成績に入りません。点数を入れるか、「試合中」を取り消してください。</p><ul>${L.map(
       (x) =>
         `<li><span class="inlog-t">${esc(x.m.ct || "−")}</span><span class="inlog-m"><span class="faint">${esc(Core.roundTitle(e, x.ri))} ${x.mi + 1}番</span><span>${esc(names(e, x.m.a))} 対 ${esc(names(e, x.m.b))}</span><b>${ptsText(e, x.m) ? `途中 ${esc(ptsText(e, x.m))}` : "「試合開始」を押したまま"}</b></span><button class="btn btn-ghost btn-sm" data-action="pjump" data-m="${esc(x.m.id)}">表で見る</button></li>`
     ).join("")}</ul></div>`;

@@ -8613,6 +8613,61 @@ html body .tkp-row {
   .sh-page .hero-stats > div { display: flex; align-items: baseline; gap: 5px; }
   .sh-page .hero-stats .stat-value { font-size: 1.25rem; }
   .sh-page .sh-views button { white-space: nowrap; }
+  /* 選手の試合カード: 番号・コート・試合開始を上の1行に。試合の合間に指で押せる大きさにして、名前の幅も広げる */
+  .sh-page .pmatch.pmatch.pmatch { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; row-gap: 5px !important; padding: 7px 7px 8px !important; }
+  .sh-page .pmatch.pmatch.pmatch > .pm-num { grid-column: 1 / -1 !important; grid-row: 1 !important; flex-direction: row !important; justify-content: flex-start !important; gap: 8px !important; width: 100%; }
+  .sh-page .pmatch.pmatch.pmatch > .team.a { grid-column: 1 !important; grid-row: 2 !important; }
+  .sh-page .pmatch.pmatch.pmatch > .pm-mid { grid-column: 2 !important; grid-row: 2 !important; }
+  .sh-page .pmatch.pmatch.pmatch > .team.b { grid-column: 3 !important; grid-row: 2 !important; }
+  .sh-page .pmatch.pmatch.pmatch > .pm-extra { grid-row: 3 !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .court-in { width: 74px !important; height: 34px !important; font-size: 0.9rem; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .court-lb { order: 1; font-size: 0.72rem !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .live-btn, .sh-page .pmatch.pmatch.pmatch .pm-num .eta-chip { margin-left: auto !important; font-size: 0.8rem !important; padding: 0 14px !important; min-height: 34px !important; display: inline-flex; align-items: center; }
+  .sh-page .pmatch.pmatch.pmatch .pm-inbtn { min-height: 44px; display: inline-flex; align-items: center; }
+  .sh-page .pmatch .member .pname { font-size: clamp(0.72rem, 3.6vw, 0.86rem) !important; }
+  .nav.sh-nav .nav-right .btn { min-height: 34px; }
+
+  /* 小さすぎて押しにくい所を大きく(12/31 に測って30px未満だった所) */
+  .check { min-height: 38px; }
+  .check input { width: 22px; height: 22px; flex: none; }
+  .ptable .chk { width: 24px; height: 24px; }
+  .add-form .field.rk { flex: 1 1 100%; grid-column: 1 / -1; }
+  .field.rk .lv-b, .add-form .lv-b { flex: 1 1 0; width: auto; min-width: 40px; height: 42px; }
+  .link-btn[data-action="tk-player"], .link-btn[data-action="pplayer"], .samples .link-btn { min-height: 34px; }
+  .tkx-n { min-height: 34px; word-break: keep-all; overflow-wrap: anywhere; }
+  .sh-page .pmatch .tks-nb { padding-top: 6px; padding-bottom: 6px; margin-top: -6px; margin-bottom: -6px; }
+  .sh-page .link-btn, .sh-wait .link-btn { min-height: 34px; }
+
+  /* 長い学校名・名前でもはみ出さない、1文字だけ次の行に落ちない */
+  .mark-sch { max-width: 100%; min-width: 0; }
+  .mark-sch > .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bchip .btag, .rank-table td.stat, .lg-table td.stat, td.stat { white-space: nowrap; }
+  .add-form .input { padding-left: 9px; padding-right: 9px; }
+  .ptable .cell-input { padding-left: 4px; padding-right: 4px; }
+  .nav.sh-nav { flex-wrap: wrap; justify-content: flex-end; }
+  .nav.sh-nav .lockup { margin-right: auto; }
+  .sh-page td, .sh-page th { word-break: keep-all; }
+  em.req { white-space: nowrap; }
+  /* 端末の文字を大きくしている人: 横にはみ出さず、折り返す */
+  .btn[data-action="all-single"], .btn[data-action="tk-del"], .btn[data-action="tk-bulk-tpl"] { white-space: normal; max-width: 100%; }
+  .gd-steps { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
+  h2, h3 { text-wrap: balance; word-break: keep-all; overflow-wrap: break-word; }
+  .tkp-op, .tkp-cat, .bm-vs, .pname, .pschool, .tk-player b, .modal b { word-break: keep-all; overflow-wrap: break-word; }
+  .tkp-cat { white-space: nowrap; }
+  .detail-btn { min-height: 34px; }
+  .faint, .muted, .check, .prio-main b, .mk-desc { text-wrap: pretty; }
+}
+/* 大会のタイムテーブル: スマホでは1試合を2行に(時刻・コート・種目 / 対戦)。5つの列に押しこむと名前が縦に割れる */
+@media screen and (max-width: 600px) {
+  .plan .plan-t, .plan .plan-t tbody { display: block; border: 0; }
+  .plan .plan-t thead { display: none; }
+  .plan .plan-t tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 1px 10px; align-items: baseline; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+  .plan .plan-t td { display: block; border: 0; padding: 0; word-break: keep-all; overflow-wrap: break-word; }
+  .plan .plan-t tr:not(.plan-lunch) td:nth-child(2)::before { content: "コート "; font-size: 0.8em; color: var(--text-tertiary); }
+  .plan .plan-t td:nth-child(3), .plan .plan-t td:nth-child(4) { font-size: 0.82rem; color: var(--text-secondary); }
+  .plan .plan-t td:nth-child(5) { grid-column: 1 / -1; font-weight: 650; }
+  .plan .plan-t td:nth-child(5) br { display: none; }
+  .plan .plan-t td:nth-child(5) small, .plan .plan-t td:nth-child(5) .faint { display: inline; margin: 0 2px; font-weight: 400; }
 }
 @media (max-width: 799px) {
   .page:has(.tk-hero.tk-live) .tk-toc { order: -3; }
@@ -8623,16 +8678,14 @@ html body .tkp-row {
   .tk-toc-l { position: absolute; left: 0; right: 0; top: calc(100% + 6px); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.45); }
   .tk-toc-l button { min-height: 44px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border-soft); background: var(--surface-strong); color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 700; text-align: left; cursor: pointer; }
 }
-@media (max-width: 380px) {
-  /* 細いスマホ(360 など) */
+@media (max-width: 430px) {
   .nav.sh-nav { gap: 4px; padding-left: 8px; padding-right: 6px; }
   .nav.sh-nav .lockup svg, .nav.sh-nav .lockup img { height: 25px !important; }
   .nav.sh-nav .nav-right { gap: 4px; }
   .nav.sh-nav .nav-right .btn { padding: 5px 6px; font-size: 0.68rem; letter-spacing: -0.02em; }
+}
+@media (max-width: 380px) {
+  /* 細いスマホ(360 など) */
   .sh-page .sh-views button { padding-left: 6px; padding-right: 6px; font-size: 0.8rem; letter-spacing: -0.02em; }
-  .sh-page .pmatch.pmatch .pm-num .court-in { width: 31px !important; }
-  .sh-page .pmatch .sh-court::placeholder { font-size: 0.56rem; letter-spacing: -0.05em; }
-  .sh-page .pmatch.pmatch { grid-template-columns: 33px minmax(0, 1fr) auto minmax(0, 1fr) !important; }
-  .sh-page .pmatch.pmatch .pm-num .live-btn, .sh-page .pmatch.pmatch .pm-num .eta-chip { font-size: 0.56rem !important; padding: 2px 3px !important; letter-spacing: -0.03em; }
 }
 .nb { white-space: nowrap; }

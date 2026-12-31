@@ -129,7 +129,7 @@
       <span class="${closed ? "busy-chip" : "faint"}">${closed ? "受け付けを止めています" : r.deadline ? `受付中(締め切り ${fmtAt(r.deadline)})` : "受付中(締め切りなし)"}</span></div></div>
       <form class="row" data-form="entry-make">${dl}<button class="btn btn-ghost btn-sm" type="submit">締め切りを変える</button>${r.enabled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-stop">受け付けを止める</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-start">また受け付ける</button>`}</form>
       <div class="row" style="justify-content:space-between"><b>届いた申込 ${subs.length}件${todo ? `(まだ名簿に入れていない ${todo}件)` : ""}</b></div>${list}
-      <p class="faint" style="margin:0">「名簿に入れる」を押すと、「名簿の一括入力」の欄に入ります。中身を確かめてから「入れる」を押してください。同じ学校から2回届いたときは、新しい方だけ入れてください。</p></section>`;
+      <p class="faint" style="margin:0">「名簿に入れる」を押すと「名簿の一括入力」の欄に入るので、確かめて「入れる」を押します。同じ学校から2回届いたら、新しい方だけ。</p></section>`;
   };
   const shellNow = () => {
     const t = App.tkInfo && App.tkInfo(ui.taikaiId);
@@ -232,7 +232,7 @@
   const orderUrl = (code) => `${base()}?order=${encodeURIComponent(code)}`;
   App.teamOrderHTML = (e) => {
     if (!e || e.type !== "team" || !e.taikai || (App.Store.foreign && App.Store.foreign(e.id))) return "";
-    const head = `<div><h2 style="margin:0">監督用コード(オーダーを封筒方式で出す)</h2><p class="faint" style="margin:4px 0 0">チームごとのコードを監督に渡すと、監督はスマホから次の対戦のオーダーを出せます。相手のオーダーは、両方のチームが出すまでおたがいに見えません。両方そろうと、試合のオーダーに自動で入ります。</p></div>`;
+    const head = `<div><h2 style="margin:0">監督用コード(オーダーを封筒方式で出す)</h2><p class="faint" style="margin:4px 0 0">監督にコードを渡すと、監督のスマホからオーダーを出せます。両方のチームが出すまで相手には見えず、そろうと自動で入ります。</p></div>`;
     if (!cloud()) return `<section class="card stack tk-order">${head}<p class="faint" style="margin:0">監督用コードは、ログインすると使えます。</p></section>`;
     const teams = Core.entries(e);
     if (!teams.length) return "";
