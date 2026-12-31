@@ -26,6 +26,7 @@ a{color:inherit}
 img{max-width:100%;height:auto;display:block}
 .in{max-width:1280px;margin:0 auto;padding:0 var(--pad)}
 h1,h2,h3{word-break:auto-phrase;text-wrap:balance}
+.hero .lead,.tgrid b,.tgrid span{word-break:auto-phrase;text-wrap:pretty}
 h1,h2{font-family:var(--round);font-weight:800;letter-spacing:.02em}
 h2{font-size:clamp(1.55rem,1.05rem + 1.9vw,2.6rem);line-height:1.38;margin:0 0 14px}
 .kick{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:800;letter-spacing:.12em;color:var(--blue);margin:0 0 12px}
@@ -54,7 +55,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .btn.sm{padding:8px 14px;font-size:.86rem}
 
 /* はじめの画面 */
-.hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,72px) 0 clamp(56px,7vw,96px)}
+.hero{position:relative;overflow:hidden;padding:clamp(14px,4vw,64px) 0 clamp(40px,6vw,84px)}
 .aur{position:absolute;inset:-20% -10% auto;height:120%;pointer-events:none;z-index:0}
 .aur i{position:absolute;border-radius:50%;opacity:.55;will-change:transform}
 .aur i:nth-child(1){width:46vw;height:46vw;left:48%;top:-6%;background:radial-gradient(circle,rgba(48,70,232,.42),rgba(48,70,232,0) 68%);animation:f1 16s ease-in-out infinite alternate}
@@ -62,21 +63,24 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .aur i:nth-child(3){width:34vw;height:34vw;left:30%;top:40%;background:radial-gradient(circle,rgba(15,157,138,.26),rgba(15,157,138,0) 68%);animation:f1 22s ease-in-out infinite alternate-reverse}
 @keyframes f1{to{transform:translate3d(-6vw,4vw,0) scale(1.12)}}
 @keyframes f2{to{transform:translate3d(5vw,-5vw,0) scale(.9)}}
-.hero .in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr);gap:clamp(32px,4vw,64px);align-items:center}
-@media(max-width:960px){.hero .in{grid-template-columns:1fr}}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:.82rem;font-weight:700;color:var(--sub);margin:0 0 20px;text-decoration:none;box-shadow:0 6px 18px -12px rgba(0,0,0,.25)}
-.pill b{background:var(--blue);color:#fff;border-radius:999px;padding:2px 9px;font-size:.74rem;letter-spacing:.06em}
-.hero h1{font-size:clamp(2rem,.9rem + 2.8vw,3.3rem);line-height:1.28;margin:0 0 22px;word-break:keep-all;overflow-wrap:anywhere}
+.hero .in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,10fr) minmax(0,13fr);grid-template-areas:"h s" "g s";grid-template-rows:1fr 1fr;gap:clamp(18px,2vw,28px) clamp(32px,4vw,64px)}
+.hero h1{grid-area:h;align-self:end}.hero .stage{grid-area:s;align-self:center}.hero .go2{grid-area:g}
+@media(max-width:960px){.hero .in{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "s" "g";grid-template-rows:none;gap:14px}}
+.hero h1{font-size:clamp(2rem,.9rem + 2.8vw,3.3rem);line-height:1.28;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .hero h1 .w{display:inline-block}
 .hero h1 .kw{display:block;font-size:clamp(.95rem,.85rem + .3vw,1.1rem);line-height:1.5;color:var(--sub);font-weight:700;letter-spacing:.02em;margin:0 0 10px}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--blue),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero .lead{margin-bottom:30px}
+.hero .lead{margin:0 0 18px;color:var(--ink);font-weight:700}
+.hero .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px}
+.hero .acts .btn{flex-direction:column;gap:1px;padding:11px 8px;line-height:1.35}
+.hero .acts .btn b{font-size:1rem}.hero .acts .btn small{font-size:.78rem;font-weight:700;opacity:.8}
+@media(max-width:960px){.hero .acts,.hero .go2{max-width:640px}.hero .go2{width:100%;margin:0 auto}.hero .acts{max-width:none}.hero .lead{text-align:center;margin-bottom:12px}.hero .chips{justify-content:center;margin-top:14px;gap:6px}.hero .chips li{font-size:.78rem;padding:4px 10px}.hero h1{text-align:center;font-size:clamp(1.32rem,.55rem + 3.7vw,2.6rem)}.hero h1 .kw{font-size:clamp(.8rem,.62rem + .9vw,1.05rem);margin-bottom:4px}}
 .acts{display:flex;gap:12px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0;padding:0;list-style:none}
 .chips li{font-size:.84rem;font-weight:700;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.7);border:1px solid var(--line);color:var(--sub)}
 .chips li::before{content:"✓";color:var(--teal);margin-right:6px}
 /* 画面写真の舞台 */
-.stage{position:relative;padding:0 6% 9% 0}
+.stage{position:relative;padding:0 5% 7% 0}
 .win{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 40px 80px -40px rgba(20,24,60,.45),0 2px 6px rgba(0,0,0,.04)}
 .win .chrome{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:#f4f3ef;border-bottom:1px solid var(--line)}
 .win .chrome i{width:9px;height:9px;border-radius:50%;background:#d9d7d0}
@@ -84,11 +88,11 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .stage .win{transform:perspective(1600px) rotateY(-7deg) rotateX(3deg);transform-origin:left center}
 .stage .ph{position:absolute;right:0;bottom:0;width:27%;aspect-ratio:390/844;border:6px solid #111216;border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 30px 50px -20px rgba(0,0,0,.5);animation:bob 6s ease-in-out infinite}
 .stage .ph img{width:100%;height:100%;object-fit:cover;object-position:top}
-.stage .tag2{position:absolute;left:-3%;bottom:4%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:.82rem;font-weight:700;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);animation:bob 7s ease-in-out -2s infinite}
+.stage .tag2{position:absolute;left:-3%;bottom:1%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:.82rem;font-weight:700;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);animation:bob 7s ease-in-out -2s infinite}
 .stage .tag2 .dot{width:9px;height:9px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 0 rgba(53,208,127,.6);animation:ping 1.8s infinite}
 @keyframes bob{50%{transform:translateY(-10px)}}
 @keyframes ping{70%{box-shadow:0 0 0 10px rgba(53,208,127,0)}100%{box-shadow:0 0 0 0 rgba(53,208,127,0)}}
-@media(max-width:600px){.stage{padding:0 0 10% 0}.stage .ph{width:30%;right:-2%}.stage .win{transform:none}.stage .tag2{left:2%;font-size:.76rem}}
+@media(max-width:600px){.stage{padding:0 0 10% 0}.stage .ph{width:33%;right:-1%;border-width:5px;border-radius:20px}.stage .win{transform:none}.stage .tag2{left:2%;bottom:3px;font-size:.76rem;padding:8px 13px}}
 
 /* 流れる帯 */
 .ticker{background:var(--ink);color:#e9e8e3;overflow:hidden;white-space:nowrap;border-block:1px solid #000}
@@ -241,13 +245,15 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .steps b{display:block;font-size:1.05rem;margin-bottom:4px}
 .steps span{color:var(--sub);font-size:.95rem}
 .trust{background:var(--paper)}
-.trust .tl{color:var(--sub);margin:8px 0 0}
+.trust .tl{color:var(--sub);margin:12px 0 0;word-break:auto-phrase;text-wrap:pretty}
+@media(max-width:700px){.trust{padding:44px 0}}
 .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
 @media(max-width:900px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.tgrid{grid-template-columns:1fr}}
+
 .tgrid>div{display:flex;flex-direction:column;gap:8px;padding:22px 22px 26px;border-radius:18px;background:#fff;border:1px solid var(--line)}
-.tgrid b{font-size:1.05rem}
-.tgrid span{color:var(--sub);font-size:.93rem;line-height:1.8}
+.tgrid b{font-size:1.05rem;line-height:1.5}
+.tgrid span{color:var(--sub);font-size:.9rem;line-height:1.65}
+@media(max-width:600px){.tgrid{gap:8px;margin-top:18px}.tgrid>div{padding:14px 14px 16px;gap:6px}.tgrid b{font-size:.93rem}.tgrid span{font-size:.82rem}}
 .two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px)}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 .price{align-self:start;padding:28px;border-radius:22px;background:#fff;border:1px solid var(--line)}
@@ -304,20 +310,19 @@ footer a{color:var(--faint)}
 </div><div class="bar" id="bar"></div></header>
 
 <section class="hero"><div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="in">
-  <div>
-    <a class="pill" href="#taikai"><b>NEW</b>大会運営ができるようになりました</a>
-    <h1><span class="kw">バドミントンの練習試合・大会の組み合わせを自動で作る無料アプリ</span><span class="w">ホワイトボードに</span><wbr><span class="w" style="animation-delay:.12s">組み合わせを</span><wbr><span class="w" style="animation-delay:.24s">書くのは、</span><wbr><em class="w" style="animation-delay:.36s">もう終わり。</em></h1>
-    <p class="lead rv d2">インストール不要で、iPhoneでもそのまま使えます。練習試合は、名簿を貼ってボタンを押すだけ。ランクが近い人どうし、なるべく他校と、前と同じ相手にならないように組みます。大会では、種目ごとのリーグ戦・トーナメントから審判用紙、結果の集計まで。点数は選手がスマホで入れられます。</p>
-    <div class="acts rv d3">
-      <a class="btn main" href="../nico/">対戦表を作る（顧問・コーチ）<span class="ar">→</span></a>
-      <a class="btn" href="code/">選手用コードを入れる（選手）</a>
-    </div>
-    <ul class="chips rv d4"><li>インストール不要</li><li>iPhone・iPad・Android・PC</li><li>いまは無料</li></ul>
-  </div>
-  <div class="stage rv r d2">
-    <div class="win"><div class="chrome"><i></i><i></i><i></i><span>nico-system.com</span></div><img src="shot-rounds.png" alt="1回転目の対戦表。ダブルス7試合とシングルス1試合が、番号・種目・対戦カード・学校名の列で並んでいる" width="1602" height="1160"></div>
-    <div class="ph"><img src="shot-student2.png" alt="選手のスマホの画面。試合ごとに点数を入れる欄が並んでいる" width="390" height="844"></div>
+  <h1><span class="kw">バドミントンの練習試合・大会の組み合わせを自動で作る無料アプリ</span><span class="w">ホワイトボードに</span><wbr><span class="w" style="animation-delay:.12s">組み合わせを</span><wbr><span class="w" style="animation-delay:.24s">書くのは、</span><wbr><em class="w" style="animation-delay:.36s">もう終わり。</em></h1>
+  <div class="stage">
+    <div class="win"><div class="chrome"><i></i><i></i><i></i><span>nico-system.com</span></div><picture><source media="(max-width:700px)" srcset="hero-rounds-sp.webp" width="966" height="933"><img src="hero-rounds.webp" alt="1回転目の対戦表。ダブルスの試合が、番号・コート・対戦カード・学校名で並んでいる" width="1378" height="967" fetchpriority="high"></picture></div>
+    <div class="ph"><img src="hero-player.webp" alt="選手のスマホの画面。自分の試合の点数を入れている" width="620" height="1342"></div>
     <div class="tag2"><span class="dot"></span>選手の点数がその場で届く</div>
+  </div>
+  <div class="go2">
+    <p class="lead">名簿を貼って、ボタンを押すだけ。</p>
+    <div class="acts">
+      <a class="btn" href="code/"><b>選手の方</b><small>コードを入れる</small></a>
+      <a class="btn main" href="../nico/"><b>顧問・コーチの方</b><small>対戦表を作る</small></a>
+    </div>
+    <ul class="chips"><li>インストール不要</li><li>iPhone・iPad・Android・PC</li><li>いまは無料</li></ul>
   </div>
 </div></section>
 
@@ -471,8 +476,7 @@ footer a{color:var(--faint)}
 <section class="blk trust" id="trust"><div class="in">
   <p class="kick rv">データの守り方</p>
   <h2 class="rv d1">このシステムのセキュリティ対策</h2>
-  <p class="tl rv d2">にこシステムに入れた名簿や点数は、次のように扱っています。</p>
-  <div class="tgrid"><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>見られるのは、作った本人だけ</b><span>データベースの決まりで、ログインした本人しか読み書きできません。共同開催も、主催が許可した人だけです。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><b>ランクは選手に見えない</b><span>選手用コードで入る選手の画面には、対戦表と点数だけが出ます。顧問・コーチが付けたランクやメモは出ません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><b>毎週、暗号化してバックアップ</b><span>データは東京のサーバーに置いています。毎週1回、暗号化したバックアップを取っています。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><b>広告なし。データを売らない</b><span>広告は入れていません。入れた名前や点数を、ほかの会社に渡したり売ったりしません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><b>やめるときは、全部消せる</b><span>アカウントを削除すると、作った練習試合や名簿もいっしょに消えます。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>報告には、作った本人が返事をします</b><span>アプリの「報告」から送ってもらえれば、作った本人が読みます。</span></div></div>
+  <div class="tgrid"><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>見られるのは、作った本人だけ</b><span>共同開催も、主催が許可した人だけです。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><b>ランクは選手に見えない</b><span>顧問・コーチのメモも出ません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><b>毎週、暗号化してバックアップ</b><span>データは東京のサーバーに置いています。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><b>広告なし。データを売らない</b><span>ほかの会社にも渡しません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><b>やめるときは、全部消せる</b><span>練習試合や名簿もいっしょに消えます。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>報告には、作った本人が返事をします</b><span>アプリの「報告」から送れます。</span></div></div>
   <p class="tl">くわしくは <a href="privacy.html">プライバシーポリシー</a> をご覧ください。</p>
 </div></section>
 
