@@ -8635,6 +8635,10 @@ html body .tkp-row {
 .tk-hero .hero-sub label, .tks-f > span { white-space: nowrap; }
 
 @media (max-width: 600px) {
+  .modal > .card-head:first-child h2 { font-size: 1.15rem; word-break: keep-all; }
+  /* ホームの上のバー: ログインしていないとき3段になっていたので、下の案内と同じことを言う「この端末に保存」を外して2段に */
+  .nav.is-home:has(.acct-off) .save-state { display: none; }
+  .nav.is-home .nav-right { flex-wrap: nowrap; }
   /* ホーム: 「続きから」の札が横いっぱいに伸びない・見本は左にそろえる */
   .event-open > .chip { align-self: flex-start; }
   .samples-row { flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -8683,9 +8687,9 @@ html body .tkp-row {
   .pm-lk > .pm-mid.m-scores { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px 8px; }
   .pm-lk > .pm-mid.m-scores > .m-tally { flex: 1 1 100%; justify-content: center; }
   .pm-lk > .pm-mid.m-scores > .score-warn { flex: 1 1 100%; }
-  .pm-lk > .pm-mid .game.has-lb { flex-wrap: wrap; justify-content: center; width: calc(33.3% - 6px); gap: 2px; }
+  .pm-lk > .pm-mid .game.has-lb { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center; width: auto; flex: 0 1 auto; gap: 3px; }
   .pm-lk > .pm-mid .game.has-lb::after { display: none; }
-  .pm-lk > .pm-mid .game .game-label { flex: 1 1 100%; width: auto; text-align: center; }
+  .pm-lk > .pm-mid .game .game-label { grid-column: 1 / -1; width: auto; text-align: center; }
   .pm-lk > .pm-mid .score { width: clamp(33px, 10vw, 42px); min-width: 0; padding-left: 0; padding-right: 0; }
 
   /* 成績の「対戦結果」: 名前は名字と名前を1行に(入らない長い名前は小さく) */
@@ -13642,7 +13646,7 @@ if (typeof module !== "undefined") module.exports = Core;
       if (k && k.mode !== "league" && k.bracket && window.App && App.bracketViewSVG) {
         try {
           const svg = App.bracketViewSVG(tkEv(k));
-          if (svg) stand = `<div class="tks-bk"><p class="faint bracket-legend">［1］などの数字はシード(強い人・組が早く当たらないように置いた順番)、太い線は勝ち上がりです。</p><div class="bracket-wrap">${svg}</div></div>`;
+          if (svg) stand = `<div class="tks-bk"><p class="faint bracket-legend">［1］はシード、太い線は勝ち上がりです。</p><div class="bracket-wrap">${svg}</div></div>`;
         } catch (x) {}
       }
       if (k && k.mode === "league") {
@@ -13690,7 +13694,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const kidI = typeof cur === "number" ? cur : typeof S.tkLast === "number" ? S.tkLast : 0,
       kid = (d.kids || [])[kidI],
       kSC = kid && window.App && App.schoolColors ? App.schoolColors(tkEv(kid)) : { cls: () => "", list: [] };
-    const chips = kSC.list.length > 1 ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${kSC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(kSC.cls(x))} ${q && tkNorm(x) === q ? "on" : ""}" data-tksk="${esc(x)}" aria-pressed="${q && tkNorm(x) === q ? "true" : "false"}">${esc(x)}</button>`).join("")}</div><p class="faint sh-sch-note">名前の横の色の線は学校・チームです。押すと、その学校・チームの試合だけ出ます。</p>` : "";
+    const chips = kSC.list.length > 1 ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${kSC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(kSC.cls(x))} ${q && tkNorm(x) === q ? "on" : ""}" data-tksk="${esc(x)}" aria-pressed="${q && tkNorm(x) === q ? "true" : "false"}">${esc(x)}</button>`).join("")}</div><p class="faint sh-sch-note">色は学校・チーム。押すと、そこだけ出ます。</p>` : "";
     return `${hero}<section class="card stack tks">
       <div class="qbox"><input class="input" id="tks-q" type="search" value="${esc(S.tkQ || "")}" placeholder="名前・学校・チームで探す" autocomplete="off"></div>${chips}
       ${tkLiveHTML(ms)}${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
