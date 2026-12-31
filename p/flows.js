@@ -20,7 +20,7 @@ FLOWS.coach3=async()=>{const c=await frame("顧問","empty=1&welcome=1");c.W.App
  await c.tap("@[data-action=share-open]");await c.snap("選手用コード",0);c.btns(".modal,.modal-bg");await c.tap("@[data-action=share-new]");await sleep(900);await c.snap("コードができた");c.btns(".modal,.modal-bg")};
 
 /* 選手: リンクから入る → 名前さがし → 点数 → 結果。同じ試合を2人で入れる・電波なし */
-FLOWS.player=async()=>{const h=await frame("顧問","");const row=window.__SDB.events.find(r=>r.id==="d59qhnh57jp"),pr=row.data.practice,R=pr.rounds[pr.rounds.length-1];R.matches.forEach((m,i)=>{if(i<8){m.g=[];delete m.win}});row.data.date=h.H.Core.today();row.data.updatedAt=Date.now();
+FLOWS.player=async()=>{const h=await frame("顧問","");const row=window.__SDB.events.find(r=>r.id==="d59qhnh57jp"),pr=row.data.practice,R=pr.rounds[pr.rounds.length-1];R.matches.forEach((m,i)=>{if(i<8){m.g=[];delete m.win}});{const t=new Date(Date.now()-2*864e5);row.data.date=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}row.data.updatedAt=Date.now();
  const a=await frame("選手A","code=12743877&sh=1&guest=1");await sleep(1200);await a.snap("リンクで開いた",0);const nm=h.H.Core;const pm=Object.fromEntries(row.data.players.map(p=>[p.id,p]));const M=R.matches[0],me=pm[M.a[0]].name;LOG.push("   自分: "+me+" 学校 "+pm[M.a[0]].school);
  await a.type("#sh-q",me);await sleep(500);await a.snap("名前でさがす",".sh-search");
  const b=await frame("選手B","code=12743877&sh=1&guest=1");await sleep(1200);await b.type("#sh-q",me);await sleep(500);
