@@ -8771,7 +8771,10 @@ html body .tkp-row {
   .mark-sch > .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bchip .btag, .rank-table td.stat, .lg-table td.stat, td.stat { white-space: nowrap; }
   .add-form .input, .cell-input { padding-left: 9px; padding-right: 9px; }
-  h2, h3 { text-wrap: balance; }
+  h2, h3 { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+  .tkp-op, .tkp-cat, .tkx-n, .bm-vs, .pname, .pschool, .tk-player b, .modal b { word-break: keep-all; overflow-wrap: anywhere; }
+  .tkp-cat { white-space: nowrap; }
+  .detail-btn { min-height: 34px; }
   .faint, .muted, .check, .prio-main b, .mk-desc { text-wrap: pretty; }
 }
 @media (max-width: 799px) {
