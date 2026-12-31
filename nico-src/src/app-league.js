@@ -597,7 +597,7 @@
             : `いまは、同じ学校を分けるのを先にします。同じ学校どうしの1回戦はまずありませんが、強い${unit}どうしが早く当たることがあります。`
           : "";
     const open = ui.priOpen != null ? ui.priOpen : !st;
-    return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。つかむか ▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
+    return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。<span class="prio-grab">つかむか </span>▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
   }
   const dpriMove = (from, to) => {
     const e = ev(),
