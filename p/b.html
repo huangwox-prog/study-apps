@@ -30149,6 +30149,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             lines.forEach((l, k) => {
               const row = el.cloneNode(false);
               l.items.forEach((x) => row.appendChild(x.cloneNode(true)));
+              row.style.marginBottom = `${lines[k + 1] ? Math.max(0, lines[k + 1].top - l.bottom) : 8}px`; // 列と列のあいだは元のまま
               units.push({ el: row, h: (lines[k + 1] ? lines[k + 1].top : l.bottom + 8) - l.top });
             });
           } else units.push({ el: wraps[0] || el, h: outerH(wraps[0] || el) });
