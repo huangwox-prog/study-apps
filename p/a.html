@@ -8762,7 +8762,7 @@ html body .tkp-row {
   .add-form .field.rk { flex: 1 1 100%; grid-column: 1 / -1; }
   .field.rk .lv-b, .add-form .lv-b { flex: 1 1 0; width: auto; min-width: 40px; height: 42px; }
   .link-btn[data-action="tk-player"], .link-btn[data-action="pplayer"], .samples .link-btn { min-height: 34px; }
-  .tkx-n { min-height: 34px; }
+  .tkx-n { min-height: 34px; word-break: keep-all; overflow-wrap: anywhere; }
   .sh-page .pmatch .tks-nb { padding-top: 6px; padding-bottom: 6px; margin-top: -6px; margin-bottom: -6px; }
   .sh-page .link-btn, .sh-wait .link-btn { min-height: 34px; }
 
@@ -8778,9 +8778,9 @@ html body .tkp-row {
   em.req { white-space: nowrap; }
   /* 端末の文字を大きくしている人: 横にはみ出さず、折り返す */
   .btn[data-action="all-single"], .btn[data-action="tk-del"], .btn[data-action="tk-bulk-tpl"] { white-space: normal; max-width: 100%; }
-  .gd-steps { flex-wrap: wrap; }
+  .gd-steps { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
   h2, h3 { text-wrap: balance; word-break: keep-all; overflow-wrap: break-word; }
-  .tkp-op, .tkp-cat, .tkx-n, .bm-vs, .pname, .pschool, .tk-player b, .modal b { word-break: keep-all; overflow-wrap: break-word; }
+  .tkp-op, .tkp-cat, .bm-vs, .pname, .pschool, .tk-player b, .modal b { word-break: keep-all; overflow-wrap: break-word; }
   .tkp-cat { white-space: nowrap; }
   .detail-btn { min-height: 34px; }
   .faint, .muted, .check, .prio-main b, .mk-desc { text-wrap: pretty; }
