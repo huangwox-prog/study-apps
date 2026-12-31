@@ -30132,15 +30132,33 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             const headH = el.tHead ? el.tHead.getBoundingClientRect().height : 0;
             const parts = tbodies.length > 1 ? tbodies : [...tbodies[0].rows];
             parts.forEach((part) => units.push({ table: el, wraps, part, h: part.getBoundingClientRect().height, headH, multi: tbodies.length > 1 }));
+          } else if (el.classList.contains("tr-list") && !wraps.length && el.children.length > 1) {
+            // 勝率グラフの札は、横1列ずつに分ける(1校ぶんがまとまって次の紙へ送られ、紙の下が大きくあくのを防ぐ)
+            const lines = [];
+            [...el.children].forEach((x) => {
+              const r = x.getBoundingClientRect(),
+                l = lines[lines.length - 1];
+              if (l && Math.abs(l.top - r.top) < 4) l.items.push(x), (l.bottom = Math.max(l.bottom, r.bottom));
+              else lines.push({ top: r.top, bottom: r.bottom, items: [x] });
+            });
+            lines.forEach((l, k) => {
+              const row = el.cloneNode(false);
+              l.items.forEach((x) => row.appendChild(x.cloneNode(true)));
+              units.push({ el: row, h: (lines[k + 1] ? lines[k + 1].top : l.bottom + 8) - l.top });
+            });
           } else units.push({ el: wraps[0] || el, h: outerH(wraps[0] || el) });
         };
         [...pp.children].forEach((el) => walk(el, []));
+        // 見出し(回転の名前・ランクの組・学校名)だけが紙のいちばん下に残らないように、次の中身と一緒に送る
+        const isHead = (u) => (u.table ? !u.multi && u.part.cells && u.part.cells.length === 1 && u.part.cells[0].colSpan > 1 : /^H[2-5]$/.test(u.el.tagName));
         const pages = [[]];
         let used = 0,
           curTable = null;
-        units.forEach((u) => {
+        units.forEach((u, k) => {
           const extra = u.table && curTable !== u.table ? u.headH + 4 : 0;
-          if (used + u.h + extra > pageH && pages[pages.length - 1].length) {
+          let tail = 0;
+          for (let j = k; isHead(units[j]) && units[j + 1]; j++) tail += units[j + 1].h;
+          if (used + u.h + tail + extra > pageH && pages[pages.length - 1].length) {
             pages.push([]);
             used = 0;
             curTable = null;
