@@ -915,8 +915,16 @@
       const dt = sh && !((S.sview === "win" || S.sview === "graph") && !S.coach) ? sTabsHTML(e, sh) : "";
       return dt || rTabs || views ? `<div class="sh-bar">${views}${dt}${rTabs}</div>` : "";
     })();
-    const rounds0 = rs
-      .map((r, ri) => {
+    /* 名前で探したとき: まだ終わっていない試合がある回転を先に出す(前の回転の結果を通りすぎなくても、これからの試合に点数を入れられる 12/31)。
+       顧問・コーチの画面と、名前で探していないときは、今までどおり回転の順 */
+    const order = rs.map((r, ri) => ri);
+    if (q && !S.coach) {
+      const yet = order.filter((ri) => rs[ri].matches.some((m) => hit(m) && !Core.pOutcome(e, m).winner));
+      if (yet.length) order.splice(0, order.length, ...yet, ...order.filter((ri) => !yet.includes(ri)));
+    }
+    const rounds0 = order
+      .map((ri) => {
+        const r = rs[ri];
         if (!inTab(r) || !inRound(r)) return "";
         const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
         liveElse = Core.pLiveElsewhere(e, ri);

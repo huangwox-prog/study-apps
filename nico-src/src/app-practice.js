@@ -427,9 +427,18 @@
         : "試合を作れませんでした(人数が足りません)"
     );
     setTimeout(() => {
-      const n = document.getElementById(`round-${r.id}`);
-      if (n) n.scrollIntoView({ block: "start", behavior: "smooth" });
+      showRound(document.getElementById(`round-${r.id}`));
     }, 50);
+  }
+  /* その回転の始まりを、上に残る日・回転のバーのすぐ下に出す。バーは2回転目から出るので、
+     ふつうの scrollIntoView だと「○回転目」の見出しと印刷のボタンがバーの下に隠れていた(12/31) */
+  function showRound(n, behavior = "smooth") {
+    if (!n) return;
+    const bar = $(".p-dbar"),
+      nav = $("#app .nav");
+    // バーが上に貼りついたときの下のはし(まだ貼りついていないときも、貼りついたあとの位置で数える)
+    const stuck = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : Math.max(70, nav ? nav.offsetHeight : 0);
+    window.scrollTo({ top: Math.max(0, n.getBoundingClientRect().top + window.scrollY - stuck - 8), behavior });
   }
   /* 固定ペアの片方が休むとき、どうするか聞く(休む人に登録ペアの相方がいて、その相方は休まないとき) */
   function brokenFixed(e, restIds) {
@@ -1186,8 +1195,7 @@
         `${Core.roundTitle(e, n)}を作りました(${g.matches.length}試合${g.restInfo.length ? "・休みの人がいます" : ""})`
       );
       setTimeout(() => {
-        const n = document.getElementById(`round-${r.id}`);
-        if (n) n.scrollIntoView({ block: "start", behavior: "smooth" });
+        showRound(document.getElementById(`round-${r.id}`));
       }, 50);
     },
     "ask-create": (b) => {
@@ -1593,11 +1601,7 @@
     "p-rjump": (b) => {
       const n = b.dataset.r ? document.getElementById(`round-${b.dataset.r}`) : document.getElementById("first-round");
       if (!n) return;
-      const bar = $(".p-dbar");
-      // バーが上に貼りついたときの下のはし(まだ貼りついていないときも、貼りついたあとの位置で数える)
-      const stuck = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 70;
-      const top = n.getBoundingClientRect().top + window.scrollY - stuck - 8;
-      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+      showRound(n, "instant");
       App.pRtabsMark && App.pRtabsMark();
     },
     pjump: (b) => {

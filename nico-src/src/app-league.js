@@ -237,8 +237,7 @@
     (evt) => {
       const t = evt.target;
       if (t && t.classList && t.classList.contains("seedbox")) {
-        if (t.classList.contains("drawpri")) ui.priOpen = t.open;
-        else ui.seedOpen = t.open;
+        if (!t.classList.contains("drawpri")) ui.seedOpen = t.open; // 優先順位の欄は priKey のところで
       }
     },
     true
@@ -571,6 +570,7 @@
     const all = Core.drawPriOf(e);
     e.drawPri = [...shown, ...all.filter((k) => !shown.includes(k))];
   };
+  const priKey = (e) => `${e.id}:${e.bracket ? 1 : 0}`;
   function drawPriHTML(e, st) {
     const list = dpriShown(e),
       firstOff = list.findIndex((k) => !dpriOn(e, k)),
@@ -594,7 +594,9 @@
             ? `いまは、ランクの高い${unit}の位置を先に決めます。強い${unit}どうしはまず早く当たりませんが、同じ学校どうしが1回戦で当たることが、たまにあります。`
             : `いまは、同じ学校を分けるのを先にします。同じ学校どうしの1回戦はまずありませんが、強い${unit}どうしが早く当たることがあります。`
           : "";
-    const open = ui.priOpen != null ? ui.priOpen : !st;
+    /* 作る前は開いて、作ったらたたむ(表がすぐ下に見えるように)。手で開け閉めした分は、種目と「作る前/あと」ごとに覚える。
+       開いた形で描くだけでも toggle が来るので、1つの印だけで覚えると、作ったあとも開いたままになっていた(12/31) */
+    const open = ui.priOpen && ui.priOpen.k === priKey(e) ? ui.priOpen.on : !st;
     return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。<span class="prio-grab">つかむか </span>▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
   }
   const dpriMove = (from, to) => {
@@ -606,7 +608,7 @@
     l.splice(i, 1);
     l.splice(j, 0, from);
     dpriSave(e, l);
-    ui.priOpen = true;
+    ui.priOpen = { k: priKey(e), on: true };
     commit();
     render();
   };
@@ -620,10 +622,17 @@
   document.addEventListener(
     "toggle",
     (evt) => {
-      if (evt.target && evt.target.classList && evt.target.classList.contains("drawpri")) ui.priOpen = evt.target.open;
+      if (evt.target && evt.target.classList && evt.target.classList.contains("drawpri") && ev()) ui.priOpen = { k: priKey(ev()), on: evt.target.open };
     },
     true
   );
+  /* 作った表が見える所へ動く(練習試合で回転を作ったときと同じ) */
+  const showBracket = () =>
+    setTimeout(() => {
+      const w = document.querySelector(".bracket-wrap"),
+        c = w && w.closest(".card");
+      if (c) c.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 50);
   /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
   function partnersFor(e) {
     if (!e.taikai || isDbl(e)) return {};
@@ -1035,6 +1044,8 @@
         ui.bmatch = null;
         commit();
         render();
+        toast("表を作りました");
+        showBracket();
       }
     },
     "late-in": (b) => {
@@ -1060,6 +1071,7 @@
       commit();
       render();
       toast("表を作り直しました");
+      showBracket();
     },
     "seed-clear": () => {
       const e = ev();
@@ -1110,7 +1122,7 @@
         dpriSave(e, [...on, k, ...rest]);
       } else off.add(k);
       e.drawOff = [...off];
-      ui.priOpen = true;
+      ui.priOpen = { k: priKey(e), on: true };
       commit();
       render();
     },

@@ -7348,6 +7348,8 @@ body.board-on { overflow: hidden; }
 .p-tip { display: none; position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 10px; border-radius: 18px; background: var(--ink, #111); color: #fff; font-size: 0.95rem; font-weight: 700; }
 .p-scroll.is-drag .p-tip:not(:empty) { display: block; }
 [id^="round-"] { scroll-margin-top: 72px; }
+/* トーナメント表を作ったあと、表のカードへ動く(app-league.js showBracket) */
+.card:has(> .bracket-wrap) { scroll-margin-top: calc(var(--nav-h, 72px) + 10px); }
 @media print { .p-scroll { display: none; } }
 body:has(.p-scroll) #app { padding-right: 32px; }
 @media (max-width: 600px) { .p-scroll { width: 18px; right: 0; } body:has(.p-scroll) #app { padding-right: 20px; } }
@@ -8739,4 +8741,9 @@ html body .tkp-row {
   .rs-item b, .rs-item .faint { grid-column: 1; }
   .rs-item-ops { grid-column: 2; grid-row: 1 / span 2; }
   .add-form[data-form="rs-item-add"] .field:nth-of-type(3) { grid-column: 1 / -1; }
+}
+/* 印刷: 回転の名前・ランクの組の行だけが、紙のいちばん下に残らないように(12/31) */
+@media print {
+  #print-area tr:has(> td[colspan]:only-child),
+  #print-area tr:has(> th[colspan]:only-child) { break-after: avoid; page-break-after: avoid; }
 }
