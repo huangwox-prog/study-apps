@@ -23,7 +23,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body[data-d="3"]{--bg:#0d0f1c;--card:#191c30;--ink:#f4f4f8;--sub:#c3c6d6;--faint:#a3a7bb;--line:rgba(255,255,255,.16);--logo:#fff}
 a{color:inherit}img{max-width:100%;height:auto;display:block}button{font:inherit;color:inherit}
-h1,h2,h3,p{margin:0}h1,h2,.big{font-family:var(--round);font-weight:800;letter-spacing:.01em;line-height:1.3}
+h1,h2,h3,p{margin:0}h1,h2,.big{font-family:var(--round);font-weight:800;letter-spacing:.01em;line-height:1.3;word-break:auto-phrase}
 .in{max-width:1180px;margin:0 auto;padding:0 var(--pad)}
 .top{position:sticky;top:0;z-index:20;background:var(--bg)}
 .top .in{display:flex;align-items:center;justify-content:space-between;gap:10px;height:64px}
@@ -71,7 +71,7 @@ body[data-d="3"] .fold summary::after{border-color:#9fadff}
 /* 案1 さわって試せる */
 .d1 .hero{padding:18px 0 44px}
 .d1 .hero .in{display:grid;gap:18px}
-.d1 h1 .big{display:block;font-size:clamp(2.1rem,9.4vw,4.2rem);line-height:1.18;margin-top:8px}
+.d1 h1 .big{display:block;font-size:clamp(2.1rem,9.4vw,3.4rem);line-height:1.18;margin-top:8px}
 .play{position:relative;background:var(--card);border-radius:22px;padding:14px;border:1px solid var(--line);box-shadow:0 22px 50px -34px rgba(20,24,60,.55)}
 .play .hd{display:flex;justify-content:space-between;align-items:center;min-height:34px;margin-bottom:10px;font-weight:700}
 .play .hd b{font-family:var(--round);font-size:1.15rem}
@@ -93,7 +93,7 @@ body[data-d="3"] .fold summary::after{border-color:#9fadff}
 .play small{display:block;margin-top:10px;text-align:center;color:var(--faint);font-size:.78rem}
 .d1 .see{padding:46px 0;overflow:hidden}
 .d1 .see .in{display:grid;gap:22px;justify-items:center;text-align:center}
-.d1 .see h2{font-size:clamp(1.65rem,7vw,2.8rem)}
+.d1 .see h2{font-size:clamp(1.65rem,7vw,2.4rem)}
 .d1 .see.a{background:#dfe4ff}.d1 .see.b{background:#fff}.d1 .see.c{background:#0f1014;color:#fff}
 .d1 .ph{width:min(78vw,330px);aspect-ratio:620/800;border:8px solid #111216;border-bottom:0;border-radius:36px 36px 0 0;overflow:hidden;margin-bottom:-46px;background:#fff}
 .d1 .ph img{width:100%}
