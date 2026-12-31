@@ -8669,7 +8669,12 @@ html body .tkp-row {
   .lmatch .match .game .game-label { flex: 1 1 100%; width: auto; text-align: center; }
   .lmatch .match .m-scores .score { width: 2.5em; padding-left: 0; padding-right: 0; }
 
-  /* 練習試合のコーチの試合カード: 点数3つを横に並べて、カードを低く */
+  /* 練習試合のコーチの試合カード: 点数3つを横に並べて、カードを低く。二重の余白も減らして名前の幅を広く */
+  .page:not(.sh-page) .card:has(> .pgrid) { padding-left: 7px; padding-right: 7px; }
+  .pm-lk .team { display: flex; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; row-gap: 2px; }
+  .pm-lk .team > .member { flex: 1 1 100%; }
+  .pm-lk .team > .faint { flex: 1 1 auto; }
+  .pm-lk .team > .mem-x[data-action="pout-team"], .pm-lk .team.b > .mem-x[data-action="pout-team"] { align-self: center; }
   .pm-lk > .pm-mid.m-scores { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px 8px; }
   .pm-lk > .pm-mid.m-scores > .m-tally { flex: 1 1 100%; justify-content: center; }
   .pm-lk > .pm-mid.m-scores > .score-warn { flex: 1 1 100%; }
