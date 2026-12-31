@@ -8622,6 +8622,7 @@ html body .tkp-row {
 .btn-player:hover { filter: brightness(1.08); }
 /* 選手の画面の「点数を入れる」: 押せるとわかるボタンの形に */
 .sh-page .pm-inbtn { display: inline-block; padding: 7px 9px; border-radius: 12px; border: 1.5px solid #0b8063; background: color-mix(in srgb, #0f9d78 10%, var(--surface-strong)); color: #0b8063; font-size: 0.76rem; font-weight: 800; line-height: 1.25; word-break: keep-all; max-width: 5.2em; text-align: center; }
+:root[data-theme="dark"] .tk-toc-b, :root[data-theme="dark"] .tk-toc-l button { background: #24262d; }
 :root[data-theme="dark"] .sh-page .pm-inbtn { color: #5fd6b4; border-color: #2fa584; }
 /* 2ゲーム取って決まったあとの第3ゲームの欄は、うすくする(入れることはできる) */
 .game.is-un { opacity: 0.32; }
@@ -8787,6 +8788,24 @@ html body .tkp-row {
   .detail-btn { min-height: 34px; }
   .faint, .muted, .check, .mk-desc { text-wrap: pretty; }
 }
+/* iPadの縦(768〜834)など: 上のバーが右にはみ出して画面が横に動いていたので、「要望」「ダーク」の字を外してアイコンだけに */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .nav:not(.is-home):not(.sh-nav) .nav-right { min-width: 0; flex-wrap: nowrap; }
+  .nav:not(.is-home):not(.sh-nav) .nav-right .theme-btn .ts, .nav:not(.is-home):not(.sh-nav) .nav-right .report-btn .ts,
+  .nav:not(.is-home):not(.sh-nav) .nav-right .theme-btn .tt, .nav:not(.is-home):not(.sh-nav) .nav-right .report-btn .tt { display: none; }
+  .nav:not(.is-home):not(.sh-nav) #ev-switch { flex: 1 1 0; min-width: 6em; }
+}
+/* 指で押す端末(iPadも): 選手の試合カードの「コート」「試合開始」と、チェックの□を大きく */
+@media (min-width: 601px) {
+  .sh-page .pmatch.pmatch.pmatch { grid-template-columns: 78px minmax(0, 1fr) auto minmax(0, 1fr) !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .court-in { width: 68px !important; height: 32px !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .live-btn { font-size: 0.78rem !important; padding: 0 10px !important; min-height: 32px !important; }
+}
+@media all {
+  .ptable .chk { width: 22px; height: 22px; }
+  .check { min-height: 38px; }
+  .check input { width: 20px; height: 20px; flex: none; }
+}
 /* 大会のタイムテーブル: スマホでは1試合を2行に(時刻・コート・種目 / 対戦)。5つの列に押しこむと名前が縦に割れる */
 @media screen and (max-width: 600px) {
   .plan .plan-t, .plan .plan-t tbody { display: block; border: 0; }
@@ -8797,7 +8816,7 @@ html body .tkp-row {
   .plan .plan-t td:nth-child(3), .plan .plan-t td:nth-child(4) { font-size: 0.82rem; color: var(--text-secondary); }
   .plan .plan-t td:nth-child(5) { grid-column: 1 / -1; font-weight: 650; }
   .plan .plan-t td:nth-child(5) br { display: none; }
-  .plan .plan-t td:nth-child(5) small, .plan .plan-t td:nth-child(5) .faint { display: inline; margin: 0 2px; font-weight: 400; }
+  .plan .plan-t td:nth-child(5) small, .plan .plan-t td:nth-child(5) .faint { display: inline; margin: 0 2px; font-weight: 400; color: var(--text-tertiary); }
 }
 @media (max-width: 799px) {
   .page:has(.tk-hero.tk-live) .tk-toc { order: -3; }
