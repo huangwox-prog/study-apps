@@ -13,6 +13,11 @@ const S={
  stats:"await demo('pstats');to('.st-row',150,1)",
  share:"await share('12743877');to('.pmatch',190,3)",
  bracket:"await taikai();await ck('.tk-open',0);await sleep(300);A('tab',{tab:'bracket'});await sleep(500)",
+ trend:"await demo('pstats');await ck('勝率');const b=$$('button').filter(vis).find(e=>/勝率\\s*グラフ/.test(e.textContent));b&&b.click();await sleep(600);const g=$$('svg').filter(e=>vis(e)&&e.getBoundingClientRect().width>200)[0];g&&to(g,230)",
+ win:"await demo('pstats');await ck('[data-view=singles]');to('.st-card',130)",
+ brk:"await taikai();await ck('.tk-open',0);await sleep(300);A('tab',{tab:'bracket'});await sleep(500);const g=$$('svg').filter(e=>vis(e)&&e.getBoundingClientRect().width>200)[0]||$$('.bracket,.bk,.tree').filter(vis)[0];to(g,130)",
+ pastef:"await demo('players');await ck('名簿を貼り付け');await sleep(300);const a=['佐藤 大翔 桜ヶ丘 3','鈴木 蓮 桜ヶ丘 2','高橋 湊 桜ヶ丘 4','田中 樹 桜ヶ丘 3','伊藤 悠真 若葉 5','渡辺 陽斗 若葉 3','山本 颯太 若葉 2','中村 律 若葉 4','小林 蒼 青葉台 3','加藤 朝陽 青葉台 5'].join('\\n');await typ('#paste-box',a);await sleep(500);to('#paste-box',300)",
+ nround:"await demo('rounds');const e=W.App.ev();const r=e.practice.rounds;r[r.length-1].matches.forEach(m=>{m.g=[];m.w=null;m.win=null});W.App.render();await sleep(400);to('.pmatch',190,0)",
  tk:"await taikai()",
  league:"await taikai();await ck('.tk-open',1);await sleep(500)",
  run:"await taikai();await ck('.tk-open',1);await sleep(300);await ck('試合と結果');await sleep(400);to('.lmatch',195)"};
