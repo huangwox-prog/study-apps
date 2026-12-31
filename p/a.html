@@ -8820,6 +8820,7 @@ html body .tkp-row {
 .run-end, .run-end .row { min-width: 0; }
 /* 「○○・○○の勝ち」は、長いときはボタンの中で折り返す(画面の外に出さない) */
 .run-end .btn, [data-action="order-print"] { white-space: normal; max-width: 100%; text-align: left; }
+.run-end .btn { display: inline-block; }
 .run-go .court-in::placeholder { font-size: 0.68rem; font-weight: 600; opacity: 0.75; }
 .rs-add-open { display: none; }
 @media (max-width: 640px) {
@@ -25991,9 +25992,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const endHTML = (x) => {
       if (ui.tkEnd !== x.e.id + "|" + x.k) return "";
       const nm = (p) => (p ? (p.names || [p.name]).filter(Boolean).join("・") : "");
+      // ボタンの中は、名前の区切りでだけ折り返す(最後の1人の <span> は「の勝ち」まで入れて閉じる)
+      const bn = (p) => (p ? (p.names || [p.name]).filter(Boolean) : [""]).map((n) => `<span class="run-nm">${esc(n)}`).join("・</span>");
       // リーグ戦は、勝ち数が同じときに得失ゲーム・得失点で順位を決めるので、点数を入れて終えるほうを先に(12/30 コーチ目線の点検)
       const lg = x.k.startsWith("l:");
-      const wins = x.e.type === "team" ? "" : [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn ${lg ? "btn-secondary" : "btn-primary"} btn-sm" data-action="run-win" ${dk(x)} data-w="${esc(id)}">${esc(nm(p))}の勝ち${lg ? "(点数なし)" : ""}</button>`).join("");
+      const wins = x.e.type === "team" ? "" : [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn ${lg ? "btn-secondary" : "btn-primary"} btn-sm" data-action="run-win" ${dk(x)} data-w="${esc(id)}">${bn(p)}の勝ち</span>${lg ? `<span class="run-nm">(点数なし)</span>` : ""}</button>`).join("");
       // 打ち切り(個人戦): そこまでの点数をここで入れて、勝った方を選ぶ(しだ 12/25: 勝ちを決めて打ち切り)
       let cut = "";
       if (wins) {
@@ -26003,7 +26006,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             const [p, q] = g[i] || [null, null];
             return `<span class="game">${x.e.games > 1 ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="rc-${esc(sid)}-${esc(i)}-0" data-run-cg="${esc(i)}" data-s="0" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(p ?? "")}" aria-label="${esc(nm(x.A))} 第${esc(i + 1)}ゲーム"><span>-</span><input class="score" id="rc-${esc(sid)}-${esc(i)}-1" data-run-cg="${esc(i)}" data-s="1" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(q ?? "")}" aria-label="${esc(nm(x.B))} 第${esc(i + 1)}ゲーム"></span>`;
           }).join("");
-        const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${esc(nm(p))}の勝ち)</button>`).join("");
+        const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${bn(p)}の勝ち)</span></button>`).join("");
         cut = `<div class="run-cut"><b>点数を入れて終わる</b><span class="faint">${esc(nm(x.A))} から見た点数です。</span><span class="run-cut-g">${gin}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="run-score" ${dk(x)}>この点数で試合終了</button></span><b>打ち切りにする</b><span class="faint">点数が途中のまま、勝ちにする方を選びます。</span><span class="row">${cbtn}</span></div>`;
       }
       return `<div class="run-end"><b>どちらが勝ちましたか</b>${lg && wins ? `<span class="faint">リーグ戦は得失点でも順位が決まるので、下で点数を入れてください。点数なしの勝ちは${Core.needOf(x.e)}-0・0点で数えます。</span>` : ""}<span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>種目の画面で点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins && !lg ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
