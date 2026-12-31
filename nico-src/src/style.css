@@ -8507,7 +8507,10 @@ html body .tkp-row {
 .tk-hero .hero-sub label, .tks-f > span { white-space: nowrap; }
 
 @media (max-width: 600px) {
-  .modal > .card-head:first-child h2 { font-size: 1.15rem; word-break: keep-all; }
+  .modal > .card-head:first-child { gap: 6px; align-items: center; }
+  .modal > .card-head:first-child h2 { font-size: 1.12rem; word-break: keep-all; letter-spacing: -0.02em; }
+  .modal > .card-head:first-child > .btn { padding-left: 6px; padding-right: 2px; }
+  .prio-title small { font-size: 0.76rem; text-wrap: balance; }
   /* ホームの上のバー: ログインしていないとき3段になっていたので、下の案内と同じことを言う「この端末に保存」を外して2段に */
   .nav.is-home:has(.acct-off) .save-state { display: none; }
   .nav.is-home .nav-right { flex-wrap: nowrap; }
