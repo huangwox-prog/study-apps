@@ -27,7 +27,7 @@ function sceneList(h) {
   for (const k of h.slice(3).split(","))
     for (const f of ["b", "a"]) {
       const c = SC[k];
-      out.push({ w: 360, z: 1.3, h: 750, f, js: "const f='" + f + "';" + (typeof c === "string" ? c : c.js), q: c.q });
+      out.push({ w: 360, z: 1.64, h: 604, f, js: "const f='" + f + "';" + (typeof c === "string" ? c : c.js), q: c.q });
     }
   return out;
 }
