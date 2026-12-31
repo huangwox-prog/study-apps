@@ -28983,6 +28983,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         active: true,
         createdAt: Date.now(),
       });
+      ui.rsAddOpen = true; // 続けて登録できるように、開いたままにする
       if (school) roster.school = school;
       ui.rsGrade = grade;
       ui.rsGender = String(d.get("gender") || "");
