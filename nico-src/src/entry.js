@@ -46,6 +46,7 @@
 .en-add{align-self:flex-start;margin-top:10px;border:1px dashed var(--accent);color:var(--accent);background:transparent}
 .en-add:hover{background:var(--accent-soft)}
 .en-need{display:block;margin-top:8px;font-size:.85rem;font-weight:650;color:var(--warn);background:var(--warn-soft);padding:8px 12px;border-radius:12px}
+.en-f .en-err-in{display:block;padding:6px 12px;margin-top:4px;font-size:.88rem}
 .en-err{color:var(--error);background:var(--error-soft);font-weight:650;margin:0;padding:10px 14px;border-radius:12px}
 .en-who{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-soft);font-size:.92rem;line-height:1.6}
 .en-sum{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -142,6 +143,8 @@
       })
       .filter((x) => x.rows.length);
   }
+  /* 入れ忘れの案内が、どの欄のことか(その欄のすぐ下に案内を出す。下のほうにだけ出ると、欄へ動いたときに見えない。12/31) */
+  const errField = (m) => (/^学校名/.test(m) ? "school" : /^申込の責任者/.test(m) ? "person" : /^連絡先/.test(m) ? "email" : "");
   function check() {
     const f = S.f;
     if (!f.school.trim()) return "学校名・チーム名を入れてください。";
@@ -196,7 +199,7 @@
           .join("");
         body_ = `${steps()}${hero}<section class="card en-card"><h2>この内容で送ります</h2><p class="en-sub">まちがいがないか確かめてから「送る」を押してください。</p><div class="en-who"><b>${esc(S.f.school)}</b><br>${esc(S.f.person)} ・ ${esc(S.f.email)}${S.f.note ? `<br><span class="faint">連絡: ${esc(S.f.note)}</span>` : ""}</div><ul class="en-sum">${list}</ul></section>${S.err ? `<p class="en-err">${esc(S.err)}</p>` : ""}<div class="en-act"><button class="btn btn-primary en-btn" data-e="send" ${S.busy ? "disabled" : ""}>${S.busy ? "送っています…" : "送る"}</button><button class="btn btn-secondary en-btn" data-e="back">直す</button></div>`;
       } else {
-        const fld = (k, label, type, ph, req) => `<label class="en-f"><span>${label}${req ? "<em>必須</em>" : ""}</span><input class="input" id="en-${esc(k)}" data-f="${esc(k)}" type="${esc(type)}" value="${esc(S.f[k])}" placeholder="${esc(ph)}" autocomplete="off"${type === "email" ? ' inputmode="email"' : ""}></label>`;
+        const fld = (k, label, type, ph, req) => `<label class="en-f"><span>${label}${req ? "<em>必須</em>" : ""}</span><input class="input" id="en-${esc(k)}" data-f="${esc(k)}" type="${esc(type)}" value="${esc(S.f[k])}" placeholder="${esc(ph)}" autocomplete="off"${type === "email" ? ' inputmode="email"' : ""}>${errField(S.err) === k ? `<b class="en-err en-err-in">${esc(S.err)}</b>` : ""}</label>`;
         const kids = (d.kids || [])
           .map((k) => {
             const person = (i, j, val, ph, inf) => {
@@ -215,7 +218,7 @@
           .join("");
         const msg = S.err;
         body_ = `${steps()}${hero}<section class="card en-card"><h2>申し込む学校</h2>${fld("school", "学校名・チーム名", "text", "例: 青葉台中学校", 1)}${fld("person", "申込の責任者(顧問・監督)", "text", "例: 山田 太郎", 1)}${fld("email", "連絡先のメールアドレス", "email", "例: yamada@example.jp", 1)}<label class="en-f"><span>主催者への連絡(なくてもかまいません)</span><textarea class="input" id="en-note" data-f="note" rows="2" maxlength="500">${esc(S.f.note)}</textarea></label></section>
-          ${kids}${msg ? `<p class="en-err">${esc(msg)}</p>` : ""}<div class="en-act"><button class="btn btn-primary en-btn" data-e="next">内容を確かめる</button><p class="en-note">入れた内容はこの端末に残るので、途中でページを閉じてもまた続けられます。</p></div>`;
+          ${kids}${msg && !errField(msg) ? `<p class="en-err">${esc(msg)}</p>` : ""}<div class="en-act"><button class="btn btn-primary en-btn" data-e="next">内容を確かめる</button><p class="en-note">入れた内容はこの端末に残るので、途中でページを閉じてもまた続けられます。</p></div>`;
       }
     }
     app().innerHTML = `<main class="en-wrap">${head}${body_}${foot}</main>`;
@@ -288,7 +291,7 @@
           // 入れ忘れがあるとき: 前は画面のいちばん上へ戻ってしまい、下に出た案内が見えず「押しても何も起きない」ように見えた(12/24)。
           // 足りない欄(なければ案内の文)のところへ動かして、欄にカーソルを置く
           draw();
-          const id = /^学校名/.test(S.err) ? "en-school" : /^申込の責任者/.test(S.err) ? "en-person" : /^連絡先/.test(S.err) ? "en-email" : "";
+          const id = errField(S.err) && "en-" + errField(S.err);
           const el = (id && document.getElementById(id)) || document.querySelector(".en-err");
           if (el) {
             if (el.scrollIntoView) el.scrollIntoView({ block: "center" });
