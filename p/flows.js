@@ -16,5 +16,5 @@ FLOWS.coach3=async()=>{const c=await frame("顧問","empty=1&welcome=1");c.W.App
  await c.tap("@[data-action=pround]");await sleep(300);await c.snap("次の回転");LOG.push("   知らせ: "+c.toast());c.btns(".modal,.ask,.next-round");
  await c.tap("@.p-bnav [data-tab=pstats], .p-bnav button:nth-child(3)");await c.snap("成績",0);c.btns();
  await c.tap("@[data-action=share-open]");await c.snap("選手用コード",0);c.btns(".modal,.modal-bg");await c.tap("@[data-action=share-new]");await sleep(900);await c.snap("コードができた");c.btns(".modal,.modal-bg")};
-(async()=>{await sleep(800);try{await FLOWS[P.f]()}catch(e){LOG.push("★★ 止まった: "+e.message);for(const k in FR){FR[k].btns();try{SNAP.push(cap("止 "+k,FR[k]))}catch(x){}}}
+(async()=>{await sleep(3000);try{await FLOWS[P.f]()}catch(e){LOG.push("★★ 止まった: "+e.message);for(const k in FR){FR[k].btns();try{SNAP.push(cap("止 "+k,FR[k]))}catch(x){}}}
  for(const s of SNAP.slice(P.from||0,(P.from||0)+(P.n||8)))await show(s);document.getElementById("o").textContent=P.nolog?"":LOG.join("\n");document.title="done "+SNAP.length;const m=document.createElement("i");m.textContent="おわり";document.body.appendChild(m)})();
