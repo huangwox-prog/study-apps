@@ -76,7 +76,7 @@
   const isForeign = (e) => !!(e && App.Store && App.Store.foreign(e.id));
   App.shareBtn = (e) =>
     window.Cloud && e.mode === "practice"
-      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button>${isForeign(e) ? "" : `<button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`}`
+      ? `<button class="btn btn-player btn-sm" data-action="share-open">選手用コード(QR)</button>${isForeign(e) ? "" : `<button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`}`
       : "";
 
   App.shareHTML = (e) => {
@@ -106,7 +106,7 @@
       body = `<p style="margin:0">主催の顧問・コーチが選手用コードを止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
     else if (!S.code)
       body = `<p style="margin:0">${e.tkShell ? "コードを作ると、選手が自分のスマホで、この大会の全部の実施種目の組み合わせ・自分の試合・結果を見られるようになります(点数は入れられません)。" : "コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。"}</p>
-      <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
+      <button class="btn btn-player" data-action="share-new">コードを作る</button>`;
     else
       body = `${S.enabled && qrSvg(S.code) ? `<button class="share-qr" data-action="share-big" aria-label="QRコードを大きく表示">${qrSvg(S.code)}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">スマホのカメラで読み取ると入れます。押すと大きく表示します。</p>` : ""}
       <div class="share-code num ${S.enabled ? "" : "off"}">${spaced(S.code)}</div>
@@ -127,13 +127,13 @@
   function coachHTML(alone) {
     if (S.loading) return "";
     return `<div class="${alone ? "" : "coach-box "}stack">${alone ? "" : `<h3 style="margin:0">顧問・コーチ用コード(ほかの学校の顧問・コーチ用)</h3>`}
-    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、${App.ev() && App.ev().tkShell ? `<b>あなたと同じように</b>この大会の実施種目を全部使えます(あとから追加した種目も。選手を入れる・組み合わせ・点数・審判用紙印刷)。大会を消す・実施種目を追加する・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。` : `<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。`}</p>
+    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡します。あなたが「許可する」を押すと、いっしょに使えます。</p>
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach
         ? `${qrSvg(S.coach, coachUrl(S.coach)) ? `<button class="share-qr" data-action="coach-big" aria-label="QRコードを大きく表示">${qrSvg(S.coach, coachUrl(S.coach))}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">カメラで読み取ると、ログインのあと参加の画面が出ます。押すと大きく表示します。</p>` : ""}<div class="share-code num coach">${spaced(S.coach)}</div><div class="share-url faint">${esc(coachShow(S.coach))}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="coach-copy" data-k="url">URLをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
-        : `<button class="btn btn-secondary" data-action="coach-new">顧問・コーチ用コードを作る</button>`
-    }</div>`;
+        : `<button class="btn btn-coach" data-action="coach-new">顧問・コーチ用コードを作る</button>`
+    }<p class="faint" style="margin:0;font-size:.8rem">${App.ev() && App.ev().tkShell ? "大会を消す・実施種目を足す" : "試合を消す"}・コードを作り直すのは、あなただけです。</p></div>`;
   }
   async function fetchCoach() {
     const c = cloud(),

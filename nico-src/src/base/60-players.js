@@ -87,7 +87,7 @@
     ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
-        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
+        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off" required></label>
       ${noRk ? "" : `<div class="field rk"><span>ランク <em class="req">必須</em></span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div>`}<button class="btn btn-primary" type="submit">追加</button>
       <div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${esc(n)}" id="new-${n}"`)}</div></div></form>`

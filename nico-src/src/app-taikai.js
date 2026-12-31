@@ -188,7 +188,7 @@
       ["plan", `${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}`],
       ["bulk", `${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}${!fo && App.tkSchoolsHTML ? App.tkSchoolsHTML(t) : ""}`],
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
-      ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">選手用コードを選手や保護者に見せると、スマホで組み合わせと結果を見られます。点数は入れられません。顧問・コーチ用コードをほかの学校の先生に渡すと、この大会を一緒に運営できます。参加は、あなたが許可してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
+      ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">選手用コードを選手や保護者に見せると、スマホで組み合わせと結果を見られます。点数は入れられません。顧問・コーチ用コードをほかの学校の先生に渡すと、この大会を一緒に運営できます。参加は、あなたが許可してからです。</p></div><div class="row"><button class="btn btn-player" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
       ["results", `${t.kids.length ? resScreenHTML(t) : ""}`],
       ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・審判用紙は、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果一覧(トーナメント版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果一覧(詳細版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
       ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会を複製する・消す</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
@@ -250,8 +250,28 @@
             .join("")}</div>`
         : ""
     }</nav>`;
-    return `<div class="tk-shell${kidId ? " is-kid" : ""}" data-cur="${esc(kidId ? "kid" : cur)}">${side}<div class="tk-main">${inner}</div></div>`;
+    return `<div class="tk-shell${kidId ? " is-kid" : ""}" data-cur="${esc(kidId ? "kid" : cur)}">${side}<div class="tk-main">${kidId ? "" : tocHTML(keys, live)}${inner}</div></div>`;
   }
+  /* スマホの大会の画面: 縦に長いので、上に貼りつく「目次」から欄へ移る(広い画面は左のメニューがあるので出さない)。12/31 */
+  function tocHTML(keys, live) {
+    return `<nav class="tk-toc" aria-label="目次"><button class="tk-toc-b" data-action="tk-toc" aria-expanded="${!!ui.tkToc}"><span aria-hidden="true">☰</span> 目次${live ? `<i class="tk-side-n">試合中 ${live}</i>` : ""}<span class="tk-toc-go" aria-hidden="true">${ui.tkToc ? "▲" : "▼"}</span></button>${
+      ui.tkToc ? `<div class="tk-toc-l">${keys.map((k) => `<button data-action="tk-toc-go" data-sec="${esc(k)}">${SEC[k][0]}</button>`).join("")}</div>` : ""
+    }</nav>`;
+  }
+  A["tk-toc"] = () => {
+    ui.tkToc = !ui.tkToc;
+    render();
+  };
+  A["tk-toc-go"] = (b) => {
+    ui.tkToc = false;
+    if (b.dataset.sec === "plan") ui.tkPlanOpen = true;
+    if (b.dataset.sec === "reception") ui.tkRecOpen = true;
+    if (b.dataset.sec === "bulk") ui.tkBulkOpen = true;
+    render();
+    const x = document.querySelector(`.tk-sec[data-sec="${b.dataset.sec}"] > *`),
+      toc = document.querySelector(".tk-toc");
+    if (x) scrollTo(0, x.getBoundingClientRect().top + scrollY - (toc ? toc.offsetHeight + (parseFloat(getComputedStyle(toc).top) || 0) : 0) - 10);
+  };
   A["tk-sec"] = (b) => {
     const cev = App.ev && App.ev(),
       tid = (ui.view === "taikai" && ui.taikaiId) || (cev && cev.taikai && cev.taikai.id) || ui.taikaiId;
@@ -276,7 +296,7 @@
     const crumb = `<nav class="tk-crumb" aria-label="いまの場所"><button class="link-btn" data-action="home">はじめの画面</button><span aria-hidden="true">›</span>${
       cur ? `<button class="link-btn" data-action="open-taikai" data-id="${esc(tid)}">${esc(t.name)}</button><span aria-hidden="true">›</span><b>${esc(cur.cat || cur.name)}</b>` : `<b>${esc(t.name)}</b>`
     }</nav>`;
-    const tabs = `<div class="tabs tk-tabs" role="tablist"><button class="tab ${cur ? "" : "is-active"}" role="tab" data-action="open-taikai" data-id="${esc(tid)}">大会(実施種目の一覧)</button>${t.kids
+    const tabs = `<div class="tabs tk-tabs" role="tablist"><button class="tab ${cur ? "" : "is-active"}" role="tab" data-action="open-taikai" data-id="${esc(tid)}">大会<span class="tk-tab-w">(実施種目の一覧)</span></button>${t.kids
       .map((x) => `<button class="tab ${cur && cur.id === x.id ? "is-active" : ""}" role="tab" data-action="open-event" data-id="${esc(x.id)}">${esc(x.cat || x.name)}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></button>`)
       .join("")}</div>`;
     return crumb + tabs;
@@ -288,7 +308,7 @@
     const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${esc(name)}" data-v="${esc(v)}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
     return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
       e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${esc(k)}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>${e.mode === "league" && e.tieCut !== false ? `<span class="faint tk-mb-n">リーグ戦の順位はマッチの差でも決まるので、打ち切ると順位が変わることがあります。要項で確かめてください。</span>` : ""}` : ""
-    }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
+    }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません。</span>${App.Store.foreign && App.Store.foreign(e.id) ? "" : ui.confirm === "tk-clear" ? `<div class="confirm tk-clear"><b>組み合わせを消しますか？</b><span>選手は残ります。入れた点数も消えて、元に戻せません。</span><button class="btn btn-del btn-sm" data-action="tk-clear-yes">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : `<button class="btn btn-secondary btn-sm" data-action="tk-clear">組み合わせを消して選び直す</button>`}` : ""}</div>`;
   }
   App.taikaiBackHTML = (e) => modeBarHTML(e);
 
@@ -761,6 +781,23 @@
       App.seenReset && App.seenReset();
       render();
       scrollTo(0, 0);
+    },
+    /* 組み合わせだけを消す(選手・設定は残す)。対戦方式を選び直せるようにする。12/31 */
+    "tk-clear": () => {
+      ui.confirm = "tk-clear";
+      render();
+    },
+    "tk-clear-yes": () => {
+      const e = App.ev();
+      ui.confirm = null;
+      if (!e || !started(e) || (App.Store.foreign && App.Store.foreign(e.id))) return render();
+      Object.assign(e, { bracket: null, leagues: [], results: {}, tie: {}, ct: {}, lv: {} });
+      ui.league = null;
+      ui.bmatch = null;
+      App.Store.save(e);
+      App.ui.tab = "players";
+      render();
+      toast("組み合わせを消しました。選手はそのままです");
     },
     "tk-mode": (b) => {
       const e = App.ev();

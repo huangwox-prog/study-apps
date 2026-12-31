@@ -187,8 +187,27 @@
       }
     });
   };
+  /* スマホ: 日・回転のバーが上に貼りついているあいだだけ、小さい字を隠し、ボタンを詰めて低くする。「＋ 4日目」「＋ 会場」「消す」「＋ 次の回転」は残す(しだ 12/31)(画面を広く使えるように。12/31)。
+     低くなった分は下に余白を足して、ページの長さが変わらないようにする(がたつかないように) */
+  function barStuck() {
+    const bar = document.querySelector(".p-dbar");
+    if (!bar || innerWidth > 600) return;
+    const top = parseFloat(getComputedStyle(bar).top) || 0,
+      on = bar.classList.contains("is-stuck"),
+      prev = bar.previousElementSibling,
+      y = prev ? prev.getBoundingClientRect().bottom : bar.getBoundingClientRect().top;
+    if (!on && y < top - 60) {
+      const h = bar.offsetHeight;
+      bar.classList.add("is-stuck");
+      bar.style.marginBottom = h - bar.offsetHeight + "px";
+    } else if (on && y >= top - 40) {
+      bar.classList.remove("is-stuck");
+      bar.style.marginBottom = "";
+    }
+  }
   function place() {
     raf = 0;
+    barStuck();
     App.pRtabsMark();
     const x = els();
     if (!x) return;
