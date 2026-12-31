@@ -8777,6 +8777,18 @@ html body .tkp-row {
   .detail-btn { min-height: 34px; }
   .faint, .muted, .check, .prio-main b, .mk-desc { text-wrap: pretty; }
 }
+/* 大会のタイムテーブル: スマホでは1試合を2行に(時刻・コート・種目 / 対戦)。5つの列に押しこむと名前が縦に割れる */
+@media screen and (max-width: 600px) {
+  .plan .plan-t, .plan .plan-t tbody { display: block; border: 0; }
+  .plan .plan-t thead { display: none; }
+  .plan .plan-t tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 1px 10px; align-items: baseline; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+  .plan .plan-t td { display: block; border: 0; padding: 0; word-break: keep-all; overflow-wrap: break-word; }
+  .plan .plan-t tr:not(.plan-lunch) td:nth-child(2)::before { content: "コート "; font-size: 0.8em; color: var(--text-tertiary); }
+  .plan .plan-t td:nth-child(3), .plan .plan-t td:nth-child(4) { font-size: 0.82rem; color: var(--text-secondary); }
+  .plan .plan-t td:nth-child(5) { grid-column: 1 / -1; font-weight: 650; }
+  .plan .plan-t td:nth-child(5) br { display: none; }
+  .plan .plan-t td:nth-child(5) small, .plan .plan-t td:nth-child(5) .faint { display: inline; margin: 0 2px; font-weight: 400; }
+}
 @media (max-width: 799px) {
   .page:has(.tk-hero.tk-live) .tk-toc { order: -3; }
   .tk-toc { display: block; position: sticky; top: var(--nav-h, 0px); z-index: 31; }
@@ -18041,7 +18053,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
-        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ たろう"></label>
+        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off" required></label>
       ${noRk ? "" : `<div class="field rk"><span>ランク <em class="req">必須</em></span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div>`}<button class="btn btn-primary" type="submit">追加</button>
       <div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${esc(n)}" id="new-${n}"`)}</div></div></form>`
@@ -28473,7 +28485,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const q = (ui.rsQ || "").trim();
     const shown = q ? list.filter((p) => p.name.includes(q) || p.school.includes(q)) : list;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員を登録する</h2></div></div>
-    <form class="add-form" data-form="rs-add"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ たろう"></label>
+    <form class="add-form" data-form="rs-add"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" maxlength="30" autocomplete="off" required value="${esc(roster.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(ui.rsGrade || 0)}</select></label>
       <label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${(ui.rsGender || "") === "m" ? "selected" : ""}>男子</option><option value="f" ${(ui.rsGender || "") === "f" ? "selected" : ""}>女子</option></select></label>
@@ -28509,7 +28521,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.name)}</b> <span class="faint">${esc(last.date || "")} · ${esc(last.kind)}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
     ${trendBoxHTML(p, t)}
     <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${esc(p.id)}" style="margin-top:10px">
-      <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" value="${esc(p.kana || "")}" placeholder="例:やまだ たろう"></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
+      <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" value="${esc(p.kana || "")}" placeholder="例:やまだ"></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(p.grade)}</select></label><label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${p.gender === "m" ? "selected" : ""}>男子</option><option value="f" ${p.gender === "f" ? "selected" : ""}>女子</option></select></label></div>
       <div class="field rk"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${esc(p.id)}"`, p.level)}</div>
       <label class="field"><span>ひとことメモ(部員の一覧に出ます。例: ペア たなか / 左きき)</span><input class="input" name="tag" maxlength="40" value="${esc(p.tag || "")}" placeholder="例: ペア たなか"></label>
