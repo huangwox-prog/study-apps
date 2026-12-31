@@ -43,7 +43,7 @@ async function open(f,q,w,h,fs,js){const fr=document.createElement("iframe");fr.
  try{await new (Object.getPrototypeOf(async()=>{}).constructor)(...Object.keys(H),js||"")(...Object.values(H))}catch(e){er="ERR "+e.message}
  await sleep(200);return{fr,W,H,er}}
 const fmt=(m,ex)=>[...m].filter(([k])=>!ex||!ex.has(k)).map(([k,v])=>k+(v.n>1?" x"+v.n:"")+" 〔"+v.x+"〕");
-(async()=>{const P=JSON.parse(decodeURIComponent(location.hash.slice(1))),o=document.getElementById("o"),w=P.w||360,h=P.h||740,lines=[];const S=SETS[P.set];let names=Object.keys(S.s);if(P.only)names=names.filter(n=>P.only.some(x=>n.includes(x)));
+(async()=>{await sleep(4000);const P=JSON.parse(decodeURIComponent(location.hash.slice(1))),o=document.getElementById("o"),w=P.w||360,h=P.h||740,lines=[];const S=SETS[P.set];let names=Object.keys(S.s);if(P.part)names=names.filter((_,i)=>i%P.part[1]===P.part[0]);if(P.only)names=names.filter(n=>P.only.some(x=>n.includes(x)));
  const jobs=[];const run=async(list,n)=>{const q=list.slice();await Promise.all(Array.from({length:n},async()=>{while(q.length)await q.shift()()}))};
  const get=n=>{const v=S.s[n];return Array.isArray(v)?v:["",v]};const res={};
  for(const n of names)for(const f of(P.cmp===0?["a"]:["b","a"]))jobs.push(async()=>{const[q,js]=get(n);const x=await open(f,q+(P.dark?"&dark=1":""),w,h,P.fs,js);const a=AUDIT(x.W);const st=await stick(x.W);res[f+n]={a,st,er:x.er};
@@ -54,4 +54,4 @@ const fmt=(m,ex)=>[...m].filter(([k])=>!ex||!ex.has(k)).map(([k,v])=>k+(v.n>1?" 
  for(const n of names){const A=res["a"+n],B=res["b"+n];lines.push("■"+n+(A.er?" "+A.er:"")+" 固定"+(B?B.st.pc+"→":"")+A.st.pc+"%"+(A.st.hid.length?" 下に隠れる:"+A.st.hid:"")+" 30〜43px"+(B?B.a.mid+"→":"")+A.a.mid+(A.a.err.length?" ★"+A.a.err:""));
   if(P.mode!=="act"){const nw=B?fmt(A.a.out,B.a.out):[];const still=fmt(new Map([...A.a.out].filter(([k])=>!B||B.a.out.has(k))));if(nw.length)lines.push("  新しく: "+nw.join(" ／ "));if(still.length)lines.push("  残り: "+still.join(" ／ "));if(B)lines.push("  直った: "+fmt(B.a.out,A.a.out).length+"種類")}
   else{const r=res["r"+n]||[],ok=r.filter(x=>x.endsWith(" ok")),ng=r.filter(x=>!x.endsWith(" ok"));lines.push("  ok("+ok.length+"): "+ok.map(x=>x.replace(" ok","")).join(" "));ng.forEach(x=>lines.push("  ▲"+x))}}
- o.textContent=lines.join("\n");document.getElementById("w").remove();document.title="done"})().catch(e=>{document.getElementById("o").textContent="FAIL "+e.stack;document.title="done"});
+ o.textContent=lines.join("\n");document.getElementById("w").remove();window.__out=lines.join("\n");document.title="done"})().catch(e=>{document.getElementById("o").textContent="FAIL "+e.stack;document.title="done"});
