@@ -195,7 +195,7 @@
       const opts = (cur) => `<option value="">未定</option>${vs.map((v) => `<option value="${esc(v.id)}" ${v.id === cur ? "selected" : ""}>${esc(v.name)}</option>`).join("")}`;
       assign = units.length
         ? `<div class="stack venue-assign"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">どこの会場でするか</h3><button class="btn btn-primary btn-sm" data-action="venue-auto">同じ学校は同じ会場に(自動で割り振る)</button></div>
-      <p class="faint" style="margin:0">リーグ戦はリーグごと、トーナメントは種目ごとに会場を決めます。「自動で割り振る」は、同じ学校が出ているリーグをなるべく同じ会場に集め、試合の数もコートの数に合わせてならします。手でも直せます。</p>
+      <p class="faint" style="margin:0">「自動で割り振る」は、同じ学校をなるべく同じ会場に集め、試合の数をコートの数に合わせます。手でも直せます。</p>
       <div class="venue-load">${r.loads.map((x) => `<span class="venue-chip">${esc(x.v.name)}: ${x.load}試合 / ${x.v.courts || 1}コート</span>`).join("")}</div>
       ${r.split.length ? `<p class="venue-warn">会場が分かれている学校: ${r.split.map(esc).join("・")}</p>` : r.none ? "" : `<p class="venue-ok">どの学校も、全部の試合が同じ会場です。</p>`}
       ${r.none ? `<p class="venue-warn">会場が決まっていないものが${r.none}つあります。</p>` : ""}
@@ -205,7 +205,7 @@
         : `<p class="faint" style="margin:0">リーグ分けやトーナメントを作ると、ここでどこの会場でするか決められます。</p>`;
     }
     return `<section class="card stack venues"><h2 style="margin:0">会場</h2>
-    <p class="faint" style="margin:0">会場が2つ以上ある大会で使います。会場ごとにコートの数を入れると、タイムテーブルも会場ごとのコートで組みます。会場が1つなら、入れなくて大丈夫です。</p>
+    <p class="faint" style="margin:0">会場が2つ以上のときだけ入れます。タイムテーブルも会場ごとに組みます。</p>
     ${rows || ""}<div class="row"><button class="btn btn-secondary btn-sm" data-action="venue-add">${vs.length ? "会場を足す" : "会場を入れる(2つ)"}</button></div>${assign}</section>`;
   };
   const saveShell = (sh) => {

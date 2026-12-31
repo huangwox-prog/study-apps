@@ -92,7 +92,7 @@
   };
   App.tkRefRuleHTML = (tid) => {
     const v = refRuleOf(tid);
-    return `<label class="run-rest">審判の案 <select class="input" data-change="ref-rule"><option value="" ${v ? "" : "selected"}>出さない</option><option value="court" ${v === "court" ? "selected" : ""}>前の試合で負けた人(同じコート)</option></select><span class="faint">同じコートの前の試合で負けた人(いなければ、いちばん最近負けた人)を、試合ごとに審判の案として出します。</span></label>`;
+    return `<label class="run-rest">審判の案 <select class="input" data-change="ref-rule"><option value="" ${v ? "" : "selected"}>出さない</option><option value="court" ${v === "court" ? "selected" : ""}>前の試合で負けた人(同じコート)</option></select><span class="faint">試合ごとに、審判をする人の案を出します。</span></label>`;
   };
   Ch["ref-rule"] = (b) => {
     const sh = shellOf(ui.taikaiId);
@@ -618,7 +618,7 @@
       tab === "op" && open
         ? `${printRow(sh, "op")}${opHTML(tid, sh)}`
         : `      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${esc(o.courts)}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${esc(o.matchMin)}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${esc(o.teamMin)}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${esc(o.lunchMin)}" data-change="plan" data-k="lunchMin"></label></div>
-            <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けて、トーナメントは前の回が終わってから入れています。昼休みの時間を入れると、その間は新しい試合を始めません。</p>${open ? printRow(sh, "plan") : ""}${body}`
+            <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けます。昼休みのあいだは新しい試合を始めません。</p>${open ? printRow(sh, "plan") : ""}${body}`
     }</details>`;
   }
   // 印刷ボタン。試合の予定のタブではタイムテーブル、公式練習のタブでは公式練習(と、いっしょに)
@@ -883,7 +883,7 @@
             `<li class="${x.seen ? "" : "is-new"}"><span class="inlog-t">${hm(x.at)}</span><span class="inlog-m"><span class="faint">${esc(x.cat)} · ${esc(x.no)} · ${esc(x.label)}</span><span>${esc(x.a)} 対 ${esc(x.b)}</span><b>${x.win ? `${esc(x.win)} の勝ち ` : "途中 "}${esc(x.res && x.res !== "" && !/^\d/.test(x.res) ? x.res : "")} ${esc(x.sc)}</b></span><button class="btn btn-ghost btn-sm" data-action="run-open" data-id="${esc(x.id)}" data-k="${esc(x.k)}">表で見る</button></li>`
         ).join("")
       : `<li class="faint">まだありません。ほかの端末や、一緒に開いている顧問・コーチが入れた点数がここに出ます。</li>`;
-    return `<div class="inlog"><div class="row" style="justify-content:space-between"><b>届いた点数</b><span class="row">${L.length ? `<button class="btn btn-ghost btn-sm" data-action="inlog-clear">全部消す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="inlog-close">× 閉じる</button></span></div><p class="faint" style="margin:0">審判(用紙のQR)や、ほかの先生・ほかの端末から入った点数です。この端末にだけ残ります。</p><ul>${rows}</ul></div>`;
+    return `<div class="inlog"><div class="row" style="justify-content:space-between"><b>届いた点数</b><span class="row">${L.length ? `<button class="btn btn-ghost btn-sm" data-action="inlog-clear">全部消す</button>` : ""}<button class="btn btn-ghost btn-sm" data-action="inlog-close">× 閉じる</button></span></div><p class="faint" style="margin:0">審判(用紙のQR)や、ほかの顧問・コーチ・ほかの端末から入った点数です。この端末にだけ残ります。</p><ul>${rows}</ul></div>`;
   };
   A["inlog-open"] = () => {
     ui.tkInlog = !ui.tkInlog;

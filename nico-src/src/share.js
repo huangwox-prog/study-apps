@@ -544,7 +544,7 @@
       if (k && k.mode !== "league" && k.bracket && window.App && App.bracketViewSVG) {
         try {
           const svg = App.bracketViewSVG(tkEv(k));
-          if (svg) stand = `<div class="tks-bk"><p class="faint bracket-legend">［1］などの数字はシード(強い人・組が早く当たらないように置いた順番)、太い線は勝ち上がりです。</p><div class="bracket-wrap">${svg}</div></div>`;
+          if (svg) stand = `<div class="tks-bk"><p class="faint bracket-legend">［1］はシード、太い線は勝ち上がりです。</p><div class="bracket-wrap">${svg}</div></div>`;
         } catch (x) {}
       }
       if (k && k.mode === "league") {

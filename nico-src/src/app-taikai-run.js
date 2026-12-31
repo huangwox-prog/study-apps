@@ -285,16 +285,21 @@
     const waitOf = (x) => Math.max(0, ...rmx(x).values());
     const next = list.filter((x) => x.ready && !x.done && !x.live && vp(x)).sort((x, y) => (waitOf(x) > 0) - (waitOf(y) > 0) || waitOf(x) - waitOf(y) || x.order - y.order || String(x.e.catOrder).localeCompare(String(y.e.catOrder)));
     const sch = (q) => (q && q.school && q.school !== q.name ? q.school : ""); // 団体戦はチーム名=学校名なので出さない
-    const vs = (x) => `<b>${x.A ? App.tapNm(x.e, x.a, esc(x.A.name)) : ""}</b><small>${esc(sch(x.A))}</small> 対 <b>${x.B ? App.tapNm(x.e, x.b, esc(x.B.name)) : ""}</b><small>${esc(sch(x.B))}</small>`;
+    // 名前は「・」の所でだけ折り返す(名前の途中で切らない)。スマホでは1人(1組)ずつ1行に(12/31)
+    const nmH = (q) => ((q.names || []).filter(Boolean).length > 1 ? q.names.filter(Boolean) : [q.name]).map((n, i, l) => `<span class="run-nm">${esc(n)}${i < l.length - 1 ? "・" : ""}</span>`).join("");
+    const side = (x, id, q) => `<span class="run-side"><b>${q ? App.tapNm(x.e, id, nmH(q)) : ""}</b><small>${esc(sch(q))}</small></span>`;
+    const vs = (x) => `${side(x, x.a, x.A)} <i class="run-x">対</i> ${side(x, x.b, x.B)}`;
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
     // 試合中の行: 開始を取り消す(試合開始を取り消して「次に呼べる試合」へ戻す)・試合終了(勝った方を選ぶか、点数を入れる)・スコアシート
     const dk = (x) => `data-id="${esc(x.e.id)}" data-k="${esc(x.k)}"`;
     const endHTML = (x) => {
       if (ui.tkEnd !== x.e.id + "|" + x.k) return "";
       const nm = (p) => (p ? (p.names || [p.name]).filter(Boolean).join("・") : "");
+      // ボタンの中は、名前の区切りでだけ折り返す(最後の1人の <span> は「の勝ち」まで入れて閉じる)
+      const bn = (p) => (p ? (p.names || [p.name]).filter(Boolean) : [""]).map((n) => `<span class="run-nm">${esc(n)}`).join("・</span>");
       // リーグ戦は、勝ち数が同じときに得失ゲーム・得失点で順位を決めるので、点数を入れて終えるほうを先に(12/30 コーチ目線の点検)
       const lg = x.k.startsWith("l:");
-      const wins = x.e.type === "team" ? "" : [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn ${lg ? "btn-secondary" : "btn-primary"} btn-sm" data-action="run-win" ${dk(x)} data-w="${esc(id)}">${esc(nm(p))}の勝ち${lg ? "(点数なし)" : ""}</button>`).join("");
+      const wins = x.e.type === "team" ? "" : [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn ${lg ? "btn-secondary" : "btn-primary"} btn-sm" data-action="run-win" ${dk(x)} data-w="${esc(id)}">${bn(p)}の勝ち</span>${lg ? `<span class="run-nm">(点数なし)</span>` : ""}</button>`).join("");
       // 打ち切り(個人戦): そこまでの点数をここで入れて、勝った方を選ぶ(しだ 12/25: 勝ちを決めて打ち切り)
       let cut = "";
       if (wins) {
@@ -304,10 +309,10 @@
             const [p, q] = g[i] || [null, null];
             return `<span class="game">${x.e.games > 1 ? `<span class="game-label">第${i + 1}</span>` : ""}<input class="score" id="rc-${esc(sid)}-${esc(i)}-0" data-run-cg="${esc(i)}" data-s="0" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(p ?? "")}" aria-label="${esc(nm(x.A))} 第${esc(i + 1)}ゲーム"><span>-</span><input class="score" id="rc-${esc(sid)}-${esc(i)}-1" data-run-cg="${esc(i)}" data-s="1" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(q ?? "")}" aria-label="${esc(nm(x.B))} 第${esc(i + 1)}ゲーム"></span>`;
           }).join("");
-        const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${esc(nm(p))}の勝ち)</button>`).join("");
+        const cbtn = [[x.a, x.A], [x.b, x.B]].map(([id, p]) => `<button class="btn btn-secondary btn-sm" data-action="run-cut" ${dk(x)} data-w="${esc(id)}">打ち切り(${bn(p)}の勝ち)</span></button>`).join("");
         cut = `<div class="run-cut"><b>点数を入れて終わる</b><span class="faint">${esc(nm(x.A))} から見た点数です。</span><span class="run-cut-g">${gin}</span><span class="row"><button class="btn btn-primary btn-sm" data-action="run-score" ${dk(x)}>この点数で試合終了</button></span><b>打ち切りにする</b><span class="faint">点数が途中のまま、勝ちにする方を選びます。</span><span class="row">${cbtn}</span></div>`;
       }
-      return `<div class="run-end"><b>どちらが勝ちましたか</b>${lg && wins ? `<span class="faint">リーグ戦は、勝ち数が同じときに得失ゲーム・得失点で順位を決めます。下の「点数を入れて終わる」で点数を入れてください。点数なしの勝ちは${Core.needOf(x.e)}-0・0点として数えます。</span>` : ""}<span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>種目の画面で点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins && !lg ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
+      return `<div class="run-end"><b>どちらが勝ちましたか</b>${lg && wins ? `<span class="faint">リーグ戦は得失点でも順位が決まるので、下で点数を入れてください。点数なしの勝ちは${Core.needOf(x.e)}-0・0点で数えます。</span>` : ""}<span class="row">${wins}<button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>種目の画面で点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="run-end-x">やめる</button></span>${wins && !lg ? `<span class="faint">勝ちだけ決めると、点数なしの勝ちになります。あとから点数を入れ直せます。</span>` : ""}${cut}</div>`;
     };
     const liveRef = (x) => {
       const r = x.e.refBy && x.e.refBy[x.k];
@@ -329,12 +334,12 @@
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${esc(Core.ctCls(x.court))}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">審判用紙</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${esc(Core.ctCls(x.court))}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" placeholder="コート" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">審判用紙</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
-    return `<section class="card stack run">${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle;margin-left:8px">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">空いたコートの番号を入れて、試合開始を押します。別の種目で試合中の選手がいると「かけもち中」、休みが終わっていない選手がいると「休み中」と、出られる時刻が出ます。</p></div></div>
-      <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${esc(v)}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">同じ選手が次の試合に出るまで空ける時間です。種目ごとに変えるときは、その種目の画面の上で変えられます。</span></label>
+    return `<section class="card stack run">${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">コートの番号を入れて、試合開始を押します。まだ出られない選手がいると「かけもち中」「休み中」と出ます。</p></div></div>
+      <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${esc(v)}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">次の試合まで空ける時間です。種目ごとにも変えられます。</span></label>
       ${App.tkRefRuleHTML ? App.tkRefRuleHTML(t.id) : ""}
       ${App.tkVenueFilterHTML ? App.tkVenueFilterHTML(t.id) : ""}<h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
       <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
@@ -561,7 +566,7 @@
     ps.forEach((p) => (by[p.school || "(学校なし)"] = by[p.school || "(学校なし)"] || []).push(p));
     const open = !!ui.tkRecOpen;
     const nAbs = ps.filter((p) => abs.has(p.k)).length;
-    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">来ていない選手のチェックを外すと欠席になり、その人の試合を全部の種目でまとめて棄権にします。ダブルスはペアごと棄権です。団体戦は、その人をオーダーから外してください。もう一度押すと出席に戻ります。</p>${Object.keys(by)
+    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">チェックを外すと欠席になり、その人の試合が全種目まとめて棄権になります(ダブルスはペアごと)。もう一度押すと戻ります。団体戦はオーダーから外してください。</p>${Object.keys(by)
       .sort((a, b) => a.localeCompare(b, "ja"))
       .map((sc) => {
         const l = by[sc],

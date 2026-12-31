@@ -57,7 +57,7 @@
         out.push({ op, label: n.label, num: n.num, o: n.o || {} });
       });
     }
-    return { e, em, me, list: out.map((x) => Object.assign(x, { key: Core.keyOf(me, x.op), team: em[me], opp: em[x.op] })).filter((x) => x.opp) };
+    return { e, em, me, list: out.map((x) => Object.assign(x, { me, em, key: Core.keyOf(me, x.op), team: em[me], opp: em[x.op] })).filter((x) => x.opp) };
   }
   async function load() {
     S.busy = true;
