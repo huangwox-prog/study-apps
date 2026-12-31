@@ -8652,7 +8652,7 @@ html body .tkp-row {
   .jb-w { font-size: 0.78em; font-weight: 600; white-space: nowrap; }
 
   /* 優先順位のカード: つかむ印と「優先 高/低」の線を外し、番号を小さく、▲▼を縦に。説明が細い列にならないように */
-  .prio-axis, .prio-card .grip { display: none; }
+  .prio-axis, .prio-card .grip, .prio-grab { display: none; }
   .prio-wrap { display: block; }
   .prio-card { grid-template-columns: 2.7rem minmax(0, 1fr) auto; gap: 8px; padding: 9px 8px; }
   .prio-no { width: 2.7rem; height: 2.7rem; }
@@ -8662,7 +8662,9 @@ html body .tkp-row {
   .check.prio-main { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; align-items: center; }
   .prio-main > span { display: contents; }
   .prio-main > span > br { display: none; }
-  .prio-main b { font-size: 0.95rem; line-height: 1.35; }
+  .prio-main b { font-size: 0.93rem; line-height: 1.35; word-break: auto-phrase; }
+  .check.prio-main input { width: 20px; height: 20px; margin: 0; }
+  .check.prio-main { column-gap: 6px; }
   .prio-main .faint { grid-column: 1 / -1; font-size: 0.8rem; line-height: 1.4; }
   .prio-mv { flex-direction: column; gap: 4px; }
 
@@ -8783,7 +8785,7 @@ html body .tkp-row {
   .tkp-op, .tkp-cat, .bm-vs, .pname, .pschool, .tk-player b, .modal b { word-break: keep-all; overflow-wrap: break-word; }
   .tkp-cat { white-space: nowrap; }
   .detail-btn { min-height: 34px; }
-  .faint, .muted, .check, .prio-main b, .mk-desc { text-wrap: pretty; }
+  .faint, .muted, .check, .mk-desc { text-wrap: pretty; }
 }
 /* 大会のタイムテーブル: スマホでは1試合を2行に(時刻・コート・種目 / 対戦)。5つの列に押しこむと名前が縦に割れる */
 @media screen and (max-width: 600px) {
@@ -20005,7 +20007,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             : `いまは、同じ学校を分けるのを先にします。同じ学校どうしの1回戦はまずありませんが、強い${unit}どうしが早く当たることがあります。`
           : "";
     const open = ui.priOpen != null ? ui.priOpen : !st;
-    return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。つかむか ▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
+    return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。<span class="prio-grab">つかむか </span>▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
   }
   const dpriMove = (from, to) => {
     const e = ev(),
@@ -20988,7 +20990,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           `<option value="${esc(k)}" ${cur === k ? "selected" : ""}>${k === 0 ? "前後0まで(同じランクだけ)" : `前後${k}まで`}</option>`
       )
       .join("");
-    return `<div class="field prio"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。つかむか ▲▼ で並べかえます</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>
+    return `<div class="field prio"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。<span class="prio-grab">つかむか </span>▲▼ で並べかえます</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>
     <div class="settings"><label class="field"><span>ランク差の上限</span><select class="select" data-change="p-tol">${tolOpts}</select></label>
     <div class="field"><span>かぶりをなくす範囲</span><div class="rds" role="radiogroup" aria-label="かぶりをなくす範囲">${[
       ["day", "その日の回転だけ"],
