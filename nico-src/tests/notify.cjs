@@ -1,13 +1,11 @@
 // 大会: 届いた点数の知らせ・タイムテーブルの遅れと組み直し
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, showAllSections, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); await require("./_allsec.js")(p); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+    const { p, errs } = await newPage(br, W, 900); await showAllSections(p);
     await p.addInitScript(() => { window.print = () => {}; try { sessionStorage.setItem("nico-splash", "1"); } catch (e) {} });
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(300);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+    await openFresh(p);
     await p.click('[data-action="sample-taikai"]'); await p.waitForTimeout(300);
     // 男子Sの決勝を消してから、サーバーから決勝の点数が届いたことにする(Store.apply)
     const r = await p.evaluate(() => {
@@ -25,7 +23,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.click('[data-action="inlog-open"]'); await p.waitForTimeout(150);
     const li = await p.textContent(".inlog li");
     ok(/決勝/.test(li) && /の勝ち/.test(li) && /15-9、15-11/.test(li), `${W}: 一覧 ${li.replace(/\s+/g, " ")}`);
-    await p.screenshot({ path: `/tmp/inlog-${W}.png` });
+    await shot(p, `inlog-${W}`);
     await p.click('[data-action="inlog-close"]'); await p.waitForTimeout(100);
     ok(!(await p.textContent('[data-action="inlog-open"]')).match(/\d/), `${W}: 見たら印が消える`);
     // 同じ形がもう一度届いても(自分の保存の返事など)知らせない
@@ -80,5 +78,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

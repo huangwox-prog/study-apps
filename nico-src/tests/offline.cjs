@@ -1,16 +1,12 @@
 // 電波がないとき: 入力はこの端末に残して、つながったら自動で送る / 電波がないまま開いても控えで動く
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8782);
-const U = "http://localhost:8782/clear/cloud.html";
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage, openLogin, signIn } = require("./lib/browser.cjs");
+serve(8843);
+const U = "http://localhost:8843/clear/cloud.html";
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: 1024, height: 800 } });
+  const br = await launch();
+  const { p: P, errs, ctx } = await newPage(br, 1024, 800);
   // 電波のまね: localStorage の __off があるあいだ navigator.onLine を false にする(偽の Supabase もそれを見て失敗する)
   await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get() { try { return !localStorage.getItem("__off"); } catch (e) { return true; } } }); });
-  const P = await ctx.newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
   P.on("dialog", (d) => d.accept());
   const T = (ms = 300) => P.waitForTimeout(ms);
   const db = () => P.evaluate(() => JSON.parse(localStorage.getItem("__mockdb")));
@@ -20,9 +16,8 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   const state = () => P.textContent("#save-state").catch(() => "");
   const rename = (n) => P.evaluate((n) => { App.ev().name = n; App.commit(); App.render(); }, n);
 
-  await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U);
-  await P.waitForSelector("#auth-form");
-  await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]");
+  await P.goto(U); await P.evaluate(() => localStorage.clear()); await openLogin(P, U);
+  await signIn(P);
   await P.waitForSelector(".make-grid"); await T(600);
   await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await P.waitForSelector("#new-name"); await T(1200);
   const id = await P.evaluate(() => App.ev().id);
@@ -66,6 +61,5 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok((await srvName(id)) === "ふつうの保存" && (await state()).includes("保存済み"), "ふつうの保存はそのまま");
 
   ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
-  console.log(ng ? `NG ${ng}件` : "全部OK");
-  await br.close(); srv.close(); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  await finish();
+})();

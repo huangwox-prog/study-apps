@@ -1,14 +1,12 @@
 // リーグ戦・トーナメント: 点数の入れ方を練習試合と同じに(試合のカードに直接・コート番号・試合開始・勝ち・棄権)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, makeTaikai, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-  const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  const { p, errs } = await newPage(br, W, 1000);
   await p.addInitScript(() => { window.print = () => {}; });
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click('[data-action="tk-add"]');
+  await openFresh(p);
+  await makeTaikai(p); await p.click('[data-action="tk-add"]');
    await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
   await p.evaluate(() => { const e = App.ev(); e.games = 3; for (let i = 0; i < 8; i++) e.players.push({ id: "s" + i, name: "選手" + i, school: "学校" + i, level: 3 }); App.makeBracket(e); App.ui.tab = "bracket"; App.render(); });
   const first = await p.$(".bcard");
@@ -30,7 +28,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="bfilter"][data-f="done"]'); await p.waitForTimeout(100);
   ok((await p.$$(".bcard")).length === 1, `${W}: 「終わった」で終わった試合だけ`);
   await p.click('[data-action="bfilter"][data-f="all"]');
-  await p.screenshot({ path: `/tmp/cs-t-${W}.png`, fullPage: true });
+  await shot(p, `cs-t-${W}`, { fullPage: true });
   // リーグ戦
   await p.click('[data-action="open-taikai"]'); await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-row:nth-child(2) .tk-open"); await p.waitForTimeout(150); await p.click('[data-action="tk-mode"][data-v="league"]'); await p.waitForTimeout(100);
   await p.evaluate(() => { const e = App.ev(); for (let i = 0; i < 8; i++) e.players.push({ id: "L" + i, name: "選手" + i, school: "学校" + (i % 4), level: 3 }); Core.autoAssign(e, 1); App.ui.tab = "matches"; App.render(); });
@@ -38,8 +36,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(!!lm && !!(await lm.$("input.court-in")) && !!(await lm.$("input.score")), `${W}: リーグ戦の試合にもコート番号と点数の欄`);
   const ci = await lm.$("input.court-in"); await ci.fill("A1"); await ci.press("Tab"); await p.waitForTimeout(100);
   ok(await p.evaluate(() => Object.values(App.ev().ct).includes("A1")), `${W}: リーグ戦でもコート番号が残る`);
-  await p.screenshot({ path: `/tmp/cs-l-${W}.png` });
+  await shot(p, `cs-l-${W}`);
   ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

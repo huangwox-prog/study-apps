@@ -1,14 +1,11 @@
 // タップで入れ替え(タブレットでドラッグしにくいとき): ⇄ → 相手をタップ / 待機の人を試合へ / ペアごと / 試合から待機へ / やめる
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, TAB, PLAIN, launch, newPage } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const [w, touch] of [[1024, true], [390, true], [1280, false]]) {
-    const ctx = await br.newContext({ viewport: { width: w, height: 900 }, hasTouch: touch, isMobile: touch && w < 600 });
-    const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    p.on("dialog", (d) => d.accept());
+    const { p, errs, ctx } = await newPage(br, w, 900, { hasTouch: touch, isMobile: touch && w < 600 }); p.on("dialog", (d) => d.accept());
     const tap = (sel) => (touch ? p.tap(sel) : p.click(sel));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
+    await p.goto(PLAIN); await p.waitForTimeout(400);
     await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForTimeout(400);
     await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
     await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); }); await p.waitForSelector(".pmatch");
@@ -53,12 +50,11 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     }
     // 7) 選んでいる最中にタブを押したら、選ぶのをやめて、そのタブに行く
     await tap(`.swap-btn[data-id="${k1}"]`); await p.waitForTimeout(120);
-    await p.evaluate(() => scrollTo(0, 0)); await tap('[data-action="tab"][data-tab="players"]'); await p.waitForTimeout(250);
+    await p.evaluate(() => scrollTo(0, 0)); await tap(TAB("players")); await p.waitForTimeout(250);
     ok(!(await p.$("#pick-bar")) && (await p.evaluate(() => App.ui.tab)) === "players", `${w}: 選んでいる最中にほかのタブを押すと、やめてそのタブへ`);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${w}: 横にはみ出さない`);
     ok(!errs.length, `${w}: 画面のエラーなし ${errs.join(" / ")}`);
     await ctx.close();
   }
-  console.log(ng ? `NG ${ng}件` : "全部OK");
-  await br.close(); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  await finish();
+})();

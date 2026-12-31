@@ -2,18 +2,14 @@
 // 使いづらさも調べる: 横にはみ出す、押す所が小さすぎる(32px未満)、入力欄の文字が16px未満(iPhoneで勝手に拡大される)
 // 使い方: BROWSER=webkit node waterfall-ios.cjs  (WK_PLAYWRIGHT で webkit 入りの playwright を指定。なければ chromium)
 const WK = process.env.BROWSER !== "chromium";
-const PW = require(WK ? process.env.WK_PLAYWRIGHT || "/tmp/wk/node_modules/playwright" : process.env.PLAYWRIGHT || "playwright");
-let ng = 0;
+const { ok, finish, launch, newPage, openFresh, shot } = require("./lib/browser.cjs");
 const issues = [];
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1", iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1" };
 (async () => {
-  const br = WK ? await PW.webkit.launch() : await PW.chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"] });
+  const br = await launch(WK);
   for (const [dev, vw] of [["ipad", { width: 820, height: 1180 }], ["iphone", { width: 390, height: 844 }]]) {
-    const ctx = await br.newContext({ viewport: vw, hasTouch: true, isMobile: !WK ? true : undefined, userAgent: UA[dev] });
-    const p = await ctx.newPage();
-    const errs = [];
-    p.on("pageerror", (e) => errs.push(e.message));
+    const { p, errs, ctx } = await newPage(br, vw.width, vw.height, { hasTouch: true, isMobile: !WK ? true : undefined, userAgent: UA[dev] });
     p.on("console", (m) => m.type() === "error" && !/favicon|net::|Failed to load|manifest|local resource/.test(m.text()) && errs.push("console: " + m.text()));
     const tap = async (sel) => { await p.waitForSelector(sel, { state: "visible", timeout: 8000 }); await p.tap(sel); await p.waitForTimeout(120); };
     const check = async (where) => {
@@ -42,8 +38,7 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
       if (r.font.length) issues.push(`${dev} ${where}: 入力欄の文字が16px未満(iPhoneで拡大される) ${r.font.join(", ")}`);
       if (r.small.length) issues.push(`${dev} ${where}: 押す所が小さい ${r.small.join(", ")}`);
     };
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(500);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
+    await openFresh(p);
     await check("ホーム");
     // 1. 大会を作る
     await tap('.make-card[data-mode="taikai"]');
@@ -145,11 +140,10 @@ const UA = { ipad: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/60
     await tap('[data-action="home"]');
     ok(await p.evaluate(() => App.ui.view === "home" && document.querySelectorAll(".tk-card").length === 1), `${dev}: ホームに大会のカードが1枚`);
     ok(!errs.length, `${dev}: エラーなし ` + errs.slice(0, 3).join(" / "));
-    await p.screenshot({ path: `/tmp/wf-${dev}.png` });
+    await shot(p, `wf-${dev}`);
     await ctx.close();
   }
   await br.close();
   console.log("\n--- 使いやすさの気づき ---\n" + (issues.length ? issues.join("\n") : "なし"));
-  console.log(ng ? `NG ${ng}` : "全部OK");
-  process.exit(ng ? 1 : 0);
+  await finish();
 })();

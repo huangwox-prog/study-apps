@@ -1,15 +1,11 @@
 // 打っている途中に、ほかの端末の変更が届いて描き直しても、打った字が消えない(2026-12-24)
 // 対象: 離れたときに保存する欄(選手の名前・ふりがな・学校、試合の名前、大会名・会場、学校ごとの県・地区、タイムテーブル)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, PLAIN, launch, newPage } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
-  const errs = [];
-  P.on("pageerror", (e) => errs.push(e.message));
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, 1280, 900);
   await P.addInitScript(() => { try { sessionStorage.setItem("nico-splash", "1"); } catch (x) {} });
-  await P.goto("file://" + __dirname + "/site/clear/plain.html"); await P.waitForTimeout(300);
+  await P.goto(PLAIN); await P.waitForTimeout(300);
   await P.evaluate(() => { localStorage.clear(); localStorage.setItem("nico-welcome-off", "1"); }); await P.reload(); await P.waitForTimeout(300);
   await P.evaluate(() => { App.A.sample({ dataset: { type: "demo" } }); App.ui.tab = "players"; App.render(); });
   await P.waitForTimeout(300);
@@ -50,7 +46,5 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   await P.evaluate(() => App.render()); await P.waitForTimeout(100);
   ok((await P.inputValue(tn)) === tv, "大会名: 離れたあとも保存した名前のまま");
   ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
-  await br.close();
-  console.log(ng ? "NG " + ng : "全部OK");
-  process.exit(ng ? 1 : 0);
+  await finish();
 })();

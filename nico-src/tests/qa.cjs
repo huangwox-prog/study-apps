@@ -1,12 +1,8 @@
 // 総点検: 1 通しで使う / 2 ぎりぎり・変な値 / 3 操作の順番 / 5 見た目の崩れ(スマホとPC)
 // (4 の「前に直したバグが戻っていないか」は、ほかのテストを全部流して確かめる)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8774);
+const { ok, finish, TAB, serve, launch, newPage, openLogin, signIn, shot } = require("./lib/browser.cjs");
+serve(8774);
 const U = "http://localhost:8774/clear/cloud.html";
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
-const SHOT = process.env.QA_SHOTS || "";
 
 /* 画面がはみ出していないか・文字が切れていないか(表の中は横にスクロールするので除く) */
 async function layout(p, label) {
@@ -30,21 +26,20 @@ async function layout(p, label) {
     return { over, cut: cut.slice(0, 5), outside: outside.slice(0, 5) };
   });
   ok(!r.over && !r.cut.length && !r.outside.length, `見た目(${label}): 横にはみ出さない・文字が切れない ${r.over ? "[画面が横にはみ出す]" : ""}${r.cut.length ? " 切れ:" + r.cut.join("|") : ""}${r.outside.length ? " はみ出し:" + r.outside.join("|") : ""}`);
-  if (SHOT) await p.screenshot({ path: `${SHOT}/${label.replace(/[\\/ :]/g, "_")}.png`, fullPage: false });
+  await shot(p, label.replace(/[\\/ :]/g, "_"));
 }
 
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [390, 1280]) {
     console.log(`---- 幅 ${W}`);
-    const ctx = await br.newContext({ viewport: { width: W, height: 860 } });
-    const p = await ctx.newPage(); const errs = []; let dialogs = 0;
-    p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => { if (d.type() === "alert") dialogs++; d.accept(); });
-    await p.goto(U); await p.evaluate(() => localStorage.clear()); await p.goto(U); await p.waitForSelector("#auth-form");
+    const { p, errs, ctx } = await newPage(br, W, 860); let dialogs = 0;
+    p.on("dialog", (d) => { if (d.type() === "alert") dialogs++; d.accept(); });
+    await p.goto(U); await p.evaluate(() => localStorage.clear()); await openLogin(p, U);
     await layout(p, `${W} ログイン画面`);
     await p.click("[data-auth-guest]"); await p.waitForSelector(".guest-bar"); await layout(p, `${W} はじめ(ログインなし)`);
-    await p.evaluate(() => localStorage.clear()); await p.goto(U); await p.waitForSelector("#auth-form");
-    await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
+    await p.evaluate(() => localStorage.clear()); await openLogin(p, U);
+    await signIn(p);
     await p.waitForSelector(".make-grid"); await layout(p, `${W} はじめ(ログイン中)`);
 
     // ===== 1 通しで使う =====
@@ -92,10 +87,10 @@ async function layout(p, label) {
     await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-action="print-practice"]'); await p.waitForTimeout(150);
     ok((await p.evaluate(() => document.querySelector("#print-area").innerHTML.length)) > 300, "成績をPDF用にできる");
     await p.click('[data-action="pview"][data-view="sheet"]'); await p.waitForTimeout(100); await layout(p, `${W} 対戦結果`);
-    await p.click('[data-action="share-open"]'); await p.waitForSelector('[data-action="share-new"]'); await p.click('[data-action="share-new"]'); await p.waitForSelector(".share-code");
+    await p.click('[data-action="share-open"]:visible'); await p.waitForSelector('[data-action="share-new"]'); await p.click('[data-action="share-new"]'); await p.waitForSelector(".share-code");
     await layout(p, `${W} 選手用コード`);
     const code = (await p.textContent(".share-code")).replace(/\D/g, ""); await p.click('[data-action="share-close"]');
-    await p.click('[data-action="coach-open"]'); await p.waitForSelector('[data-action="coach-new"]'); await p.click('[data-action="coach-new"]'); await p.waitForSelector(".share-code.coach");
+    await p.click('[data-action="coach-open"]:visible'); await p.waitForSelector('[data-action="coach-new"]'); await p.click('[data-action="coach-new"]'); await p.waitForSelector(".share-code.coach");
     await layout(p, `${W} 顧問・コーチ用コード`); await p.click('[data-action="share-close"]');
     // 選手の画面
     const S = await ctx.newPage(); S.on("pageerror", (e) => errs.push(e.message));
@@ -154,17 +149,18 @@ async function layout(p, label) {
     // ===== 3 操作の順番 =====
     await p.evaluate(() => { App.ui.tab = "players"; App.render(); }); await p.click('[data-action="add-mode"][data-k="one"]');
     await p.fill("#new-name", "とちゅう たろう"); await p.fill('.add-form input[name="school"]', "東高");
-    await p.click('[data-action="tab"][data-tab="rounds"]'); await p.waitForTimeout(150); await p.click('[data-action="tab"][data-tab="pstats"]'); await p.waitForTimeout(150); await p.click('[data-action="tab"][data-tab="players"]'); await p.waitForTimeout(150);
+    await p.evaluate(() => document.activeElement.blur()); // 打っているあいだは下のバーが出ないので、欄を離れる
+    await p.click(TAB("rounds")); await p.waitForTimeout(150); await p.click(TAB("pstats")); await p.waitForTimeout(150); await p.click(TAB("players")); await p.waitForTimeout(150);
     ok((await p.inputValue("#new-name")) === "とちゅう たろう", "名前を打ったまま「対戦」「成績」を見てもどっても、名前は残る");
-    await p.click('[data-action="home"]'); await p.waitForSelector(".make-grid"); await p.click('.event-card:has-text("QA100人")').catch(() => p.click('.event-open:has-text("QA100人")')); await p.waitForSelector("#new-name");
+    await p.click('[data-action="home"]'); await p.waitForSelector(".make-grid"); await p.click('.event-open:has-text("QA100人")'); await p.waitForSelector("#new-name");
     ok((await p.inputValue("#new-name")) === "とちゅう たろう", "はじめの画面に行ってもどっても、名前は残る");
     const QA = await p.evaluate(() => Object.keys(localStorage).length);
     // 点数を打ったままタブを切り替えても、点数は残る
     await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
     const mq = await p.evaluate(() => App.ev().practice.rounds[0].matches[2].id);
     await p.evaluate((id) => document.getElementById("pm-" + id).scrollIntoView({ block: "center" }), mq);
-    await p.click(`#pm-${mq} .pm-mid`); await p.click(`#ps-${mq}-0-0`); await p.keyboard.type("13"); await p.waitForTimeout(150);
-    await p.click('[data-action="tab"][data-tab="pstats"]'); await p.waitForTimeout(150); await p.click('[data-action="tab"][data-tab="rounds"]'); await p.waitForTimeout(150);
+    await p.click(`#pm-${mq} .pm-mid`); await p.click(`#ps-${mq}-0-0`); await p.keyboard.type("13"); await p.waitForTimeout(150); await p.evaluate(() => document.activeElement.blur());
+    await p.click(TAB("pstats")); await p.waitForTimeout(150); await p.click(TAB("rounds")); await p.waitForTimeout(150);
     ok((await p.evaluate((id) => JSON.stringify(App.ev().practice.rounds[0].matches.find((x) => x.id === id).g[0]), mq)) === "[13,null]", "点数を打ってタブを切り替えても、点数は残る");
     // 検索を打ってから「消す」
     await p.fill("#q", "せんしゅ1"); await p.waitForTimeout(150); await p.click('[data-action="qclear"]').catch(() => {}); await p.waitForTimeout(150);
@@ -180,6 +176,5 @@ async function layout(p, label) {
     ok(errs.length === 0, `画面のエラーなし ${errs.join(" | ")}`);
     await ctx.close();
   }
-  console.log(ng ? `NG ${ng}件` : "全部OK");
-  await br.close(); srv.close();
+  await finish();
 })();

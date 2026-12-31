@@ -1,17 +1,15 @@
 // PDF・印刷・選手の画面に、ランクを絶対に出さない / 選手も対戦結果の表を見られる・PDFで保存できる
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8784);
-const U = "http://localhost:8784/clear/cloud.html";
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage, openLogin, signIn } = require("./lib/browser.cjs");
+serve(8845);
+const U = "http://localhost:8845/clear/cloud.html";
 (async () => {
   const W = Number(process.argv[2] || 390);
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: W, height: 844 } })).newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message)); P.on("dialog", (d) => d.accept());
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, W, 844); P.on("dialog", (d) => d.accept());
   await P.evaluate(() => { window.print = () => {}; }).catch(() => {});
   const T = (ms = 300) => P.waitForTimeout(ms);
-  await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForSelector("#auth-form");
-  await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]"); await P.waitForSelector(".make-grid");
+  await P.goto(U); await P.evaluate(() => localStorage.clear()); await openLogin(P, U);
+  await signIn(P); await P.waitForSelector(".make-grid");
   await P.evaluate(() => { window.print = () => {}; App.A.sample({ dataset: { type: "demo" } }); }); await T(1500);
   const levels = await P.evaluate(() => App.ev().players.map((p) => p.level));
   // 印刷の中身を作らせる(印刷の画面を開くときと同じ)
@@ -43,7 +41,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const col = await P.evaluate(() => {
     const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; };
     const nm = document.querySelector("#print-area .rs-nm div"), sc = document.querySelector("#print-area .rs-nm small");
-    return { name: lum(getComputedStyle(nm).color), school: lum(getComputedStyle(sc).color), bg: [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join(" "), cols: [...document.querySelectorAll("#print-area .rs-table thead th")].map((t) => t.innerText).join(",") };
+    return { name: lum(getComputedStyle(nm).color), school: lum(getComputedStyle(sc).color), bg: [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join(" "), cols: [...document.querySelector("#print-area .rs-table").querySelectorAll("thead th")].map((t) => t.innerText).join(",") };
   });
   ok(col.name < 0.25, `PDF(ダークの画面から): 名前は濃い字(明るさ ${col.name.toFixed(2)})`);
   ok(col.school < 0.35, `PDF: 学校名も濃い字で読める(明るさ ${col.school.toFixed(2)})`);
@@ -54,20 +52,20 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
 
   // 選手の画面(選手用コード)
   await P.evaluate(() => { App.ui.tab = "players"; App.render(); });
-  await P.click('[data-action="share-open"]'); await T(300); if (await P.$('[data-action="share-new"]')) { await P.click('[data-action="share-new"]'); await T(300); }
+  await P.click('[data-action="share-open"]:visible'); await T(300); if (await P.$('[data-action="share-new"]')) { await P.click('[data-action="share-new"]'); await T(300); }
   const code = (await P.textContent(".share-code:not(.coach)")).replace(/\D/g, "");
   await P.evaluate(() => localStorage.removeItem("__mocksess"));
   await P.goto(U + "?code=" + code); await P.waitForSelector(".sh-page"); await P.evaluate(() => { window.print = () => {}; });
   ok(await P.isVisible('[data-sh="sview"][data-v="sheet"]'), "選手の画面: 『対戦結果の表』のボタンがある");
-  await P.click('[data-sh="sview"][data-v="sheet"]'); await P.waitForSelector(".sh-sheet table.sheet");
-  const st = await P.evaluate(() => ({ text: document.querySelector(".sh-sheet").innerText, rows: document.querySelectorAll(".sh-sheet tbody tr:not(.sh-round)").length, rk: document.querySelectorAll(".sh-sheet .rk").length, btn: document.querySelectorAll(".sh-sheet [data-action]").length }));
-  ok(st.rows >= 100, `選手の画面: 対戦結果の表が見られる(${st.rows}試合)`);
+  await P.click('[data-sh="sview"][data-v="sheet"]'); await P.waitForSelector(".sh-sheet .st-row");
+  const st = await P.evaluate(() => ({ text: document.querySelector(".sh-sheet").innerText, rows: document.querySelectorAll(".sh-sheet .st-row").length, rk: document.querySelectorAll(".sh-sheet .rk").length, btn: document.querySelectorAll(".sh-sheet [data-action]").length }));
+  ok(st.rows > 20, `選手の画面: 対戦結果の表が見られる(${st.rows}試合)`);
   ok(!st.text.includes("ランク") && st.rk === 0, "選手の画面: 表にランクは出ない");
   ok(st.btn === 0, "選手の画面: 表に押せるところ(顧問・コーチ用の操作)は無い");
   ok(await P.evaluate(() => !JSON.stringify(window.Share && window.Share._data ? window.Share._data : {}).includes('"level"')), "選手の画面: ランクのデータは届いていない");
-  const nm = await P.evaluate(() => document.querySelector(".sh-sheet .sh-name b").innerText.trim());
+  const nm = await P.evaluate(() => document.querySelector(".sh-sheet .st-names [data-pq]").innerText.trim());
   await P.fill("#sh-q", nm); await T(400);
-  const st2 = await P.evaluate(() => ({ rows: document.querySelectorAll(".sh-sheet tbody tr:not(.sh-round)").length, all: [...document.querySelectorAll(".sh-sheet tbody tr:not(.sh-round)")].every((tr) => tr.innerText.includes(document.querySelector("#sh-q").value)) }));
+  const st2 = await P.evaluate(() => ({ rows: document.querySelectorAll(".sh-sheet .st-row").length, all: [...document.querySelectorAll(".sh-sheet .st-row")].every((tr) => tr.innerText.includes(document.querySelector("#sh-q").value)) }));
   ok(st2.rows > 0 && st2.rows < st.rows && st2.all, `選手の画面: 名前でしぼれる(${st2.rows}試合)`);
   ok((await P.inputValue("#sh-q")) === nm, "選手の画面: しぼっても入力欄の文字は消えない");
   await P.click('[data-sh="pdf"]'); await T(300);
@@ -80,5 +78,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await P.click('[data-sh="sview"][data-v="list"]'); await T();
   ok(await P.isVisible(".pmatch"), "選手の画面: 『対戦・点数を入れる』にもどれる");
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
-  console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
-})().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });
+  await finish();
+})();

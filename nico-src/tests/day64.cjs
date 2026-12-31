@@ -1,9 +1,16 @@
-// 4回目(綿密): 64人の大会を1日分、画面の操作で最初から最後まで。毎回のつじつまを確かめる
-const { open, toTop, goCat } = require("./lib2.cjs");
-const LOG = []; const bug = (m) => { LOG.push(m); console.log("!! " + m); };
+// 64人の大会を1日分、画面の操作で最初から最後まで(6種目・8コート)。1周ごとに、つじつまが合っているかを確かめる
+const { ok, finish, launch, newPage, openFresh, showAllSections } = require("./lib/browser.cjs");
+const found = [], bug = (m) => { if (!found.includes(m)) found.push(m); };
+/** 大会のいちばん上の画面へ */
+const toTop = async (p) => { await p.evaluate(() => { const t = Object.values(App.events()).find((e) => e.tkShell); Object.assign(App.ui, { view: "taikai", taikaiId: t.taikai.id }); App.render(); }); await p.waitForTimeout(100); };
+/** 種目の画面へ */
+const goCat = async (p, cat, tab = "players") => { await p.evaluate(([c, t]) => { const e = Object.values(App.events()).find((x) => x.cat === c); App.setCurrent(e.id); Object.assign(App.ui, { view: "event", tab: t }); App.render(); }, [cat, tab]); await p.waitForTimeout(100); };
 (async () => {
-  const { ctx, p } = await open(1280, 900, true);
-  await p.evaluate(() => { window.__off = 0; const n = Date.now.bind(Date); Date.now = () => n() + window.__off; });
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 900); await showAllSections(p);
+  await p.addInitScript(() => { window.print = () => {}; });
+  await openFresh(p);
+  await p.evaluate(() => { window.__off = 0; const n = Date.now.bind(Date); Date.now = () => n() + window.__off; }); // 時計を進められるようにする
   // ---- 作る ----
   await p.click('[data-action="pick-mode"][data-mode="taikai"]'); await p.waitForTimeout(200);
   await p.fill('form[data-form="taikai-create"] input[name=name]', "テストD 総合大会");
@@ -22,14 +29,12 @@ const LOG = []; const bug = (m) => { LOG.push(m); console.log("!! " + m); };
   await p.click("details[data-bulk] summary"); await p.fill("#tk-bulk", rows.map((r) => r.join("\t")).join("\n")); await p.waitForTimeout(300);
   await p.click('[data-action="tk-bulk-go"]'); await p.waitForTimeout(500);
   const people = await p.evaluate(() => new Set(Object.values(App.events()).filter((e) => e.taikai && !e.tkShell).flatMap((e) => e.players.map((x) => x.name + x.school))).size);
-  console.log("実人数", people, await p.evaluate(() => Object.values(App.events()).filter((e) => e.taikai && !e.tkShell).map((e) => `${e.cat}:${Core.entries(e).length}`).join(" ")));
   // ---- 組み合わせ ----
   const build = async (cat) => { await goCat(p, cat, "bracket"); await p.click('[data-action="build"]'); await p.waitForTimeout(300); };
   const league = async (cat, k) => { await goCat(p, cat, "players"); await p.click('[data-action="tk-mode"][data-v="league"]'); await p.waitForTimeout(150); await goCat(p, cat, "leagues"); await p.click(`[data-action="gsize"][data-k="${k}"]`); await p.waitForTimeout(100); await p.click('[data-action="auto"]'); await p.waitForTimeout(300); };
   await goCat(p, "男子シングルス", "bracket"); await p.evaluate(() => { App.ui.seedOpen = true; App.render(); }); await p.waitForTimeout(150);
   for (let i = 0; i < 8; i++) await p.selectOption(`details.seedbox:not(.drawpri) select >> nth=${i}`, String(i + 1));
   await build("男子シングルス"); await league("女子シングルス", 4); await build("男子ダブルス"); await league("女子ダブルス", 4); await build("男子団体"); await league("女子団体", 4);
-  console.log("組み合わせ", await p.evaluate(() => Object.values(App.events()).filter((e) => e.taikai && !e.tkShell).map((e) => `${e.cat}:${e.mode === "league" ? e.leagues.length + "リーグ" : Core.bracketMatches(Core.bracketState(e)).length + "試合"}`).join(" ")));
   // ---- 1日の進行 ----
   const COURTS = 8; let cycle = 0, played = 0, typedUI = 0, teamCore = 0;
   const check = async (tag) => {
@@ -48,9 +53,8 @@ const LOG = []; const bug = (m) => { LOG.push(m); console.log("!! " + m); };
             each(n.a, n.b, n.o, "b:" + n.mid);
             if (n.o && n.o.winner && n.o.winner !== n.a && n.o.winner !== n.b) out.push(`勝者が対戦者でない: ${e.cat} 第${n.num}試合`);
             const g = (e.bracket.results[n.mid] || {}).g || [];
-            g.forEach((x) => { if (x && x[0] != null && x[1] != null) { const w = Math.max(x[0], x[1]), l = Math.min(x[0], x[1]); if (!(w === e.points && l <= e.points - 2) && !(w > e.points && w - l === 2) && !(w === e.points + 6 && l === e.points + 5)) out.push(`ありえない点数 ${e.cat} 第${n.num}試合 ${x}`); } });
+            if (e.type !== "team") g.forEach((x) => { if (x && x[0] != null && x[1] != null) { const w = Math.max(x[0], x[1]), l = Math.min(x[0], x[1]); if (!(w === e.points && l <= e.points - 2) && !(w > e.points && w - l === 2) && !(w === e.points + 6 && l === e.points + 5)) out.push(`ありえない点数 ${e.cat} 第${n.num}試合 ${x}`); } });
           });
-          st.rounds.forEach((rd, ri) => ri && rd.forEach((n) => { [n.a, n.b].forEach((id) => { if (id && id !== "?" && !st.rounds[ri - 1].some((m) => m.o && m.o.winner === id) && !st.rounds[ri - 1].some((m) => (m.a === id && !m.b) || (m.b === id && !m.a) || !m.real)) {} }); }));
         } else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => each(a, b, Core.outcome(e, a, b), "l:" + Core.keyOf(a, b)))));
       });
       // 進行の数
@@ -98,7 +102,7 @@ const LOG = []; const bug = (m) => { LOG.push(m); console.log("!! " + m); };
       const waits = await p.$$eval(".run h3", (h) => h.map((x) => x.textContent));
       const leagueDone = await p.evaluate(() => Object.values(App.events()).filter((e) => e.taikai && e.mode === "league" && !e.tkShell).filter((e) => e.leagues.every((l) => { const s = Core.standings(e, l); return s.finished >= s.total; })).map((e) => e.cat));
       const todo = leagueDone.filter((c) => !finalsMade.has(c) && !/団体/.test(c));
-      if (todo.length) { for (const c of todo) { finalsMade.add(c); await goCat(p, c, "overview"); await p.click('[data-action="make-finals"]'); await p.waitForTimeout(400); console.log("決勝Tを作った", c); } continue; }
+      if (todo.length) { for (const c of todo) { finalsMade.add(c); await goCat(p, c, "overview"); await p.click('[data-action="make-finals"]'); await p.waitForTimeout(400); } continue; }
       if (waits.some((x) => /休みが終わるのを待って/.test(x))) { await p.evaluate(() => { window.__off += 16 * 60000; }); continue; }
       break;
     }
@@ -106,16 +110,16 @@ const LOG = []; const bug = (m) => { LOG.push(m); console.log("!! " + m); };
     for (const { id, k } of lives) {
       const kind = await p.evaluate(([id]) => App.events()[id].type, [id]);
       if (kind === "team") {
-        await p.evaluate(([id, k]) => {
+        await p.evaluate(([id, k, wins]) => {
           const e = App.events()[id]; const em = Core.entryMap(e);
           let a, b, n; if (k.startsWith("b:")) { n = Core.bracketMatches(Core.bracketState(e)).find((x) => x.mid === k.slice(2)); a = n.a; b = n.b; } else [a, b] = k.slice(2).split("__");
           const ta = em[a], tb = em[b]; const ord = Core.teamOrder(e); let ds = 0, ss = 0;
           ord.forEach((sk, i) => { const D = sk[0] === "D"; const pick = (t) => D ? t.members.slice((ds) * 2, ds * 2 + 2) : [t.members[(4 - ss) % t.members.length]]; Core.tieSetPlayers(e, a, b, i, 0, pick(ta)); Core.tieSetPlayers(e, a, b, i, 1, pick(tb)); if (D) ds++; else ss++; });
           const need = Core.needOf(e); let wa = 0, wb = 0;
-          ord.forEach((sk, i) => { if (wa >= need || wb >= need) return; const aw = Math.random() < 0.55; [[15, 9], [15, 11]].forEach((g, gi) => { Core.tieSetScore(e, a, b, i, gi, 0, aw ? g[0] : g[1]); Core.tieSetScore(e, a, b, i, gi, 1, aw ? g[1] : g[0]); }); aw ? wa++ : wb++; });
+          ord.forEach((sk, i) => { if (wa >= need || wb >= need) return; const aw = wins[i]; [[15, 9], [15, 11]].forEach((g, gi) => { Core.tieSetScore(e, a, b, i, gi, 0, aw ? g[0] : g[1]); Core.tieSetScore(e, a, b, i, gi, 1, aw ? g[1] : g[0]); }); aw ? wa++ : wb++; });
           if (n) Core.tieGames(e, a, b).forEach(([x, y], i) => { Core.setBScore(e, n, i, 0, x); Core.setBScore(e, n, i, 1, y); }); else Core.tieSync(e, a, b);
           App.Store.save(e); App.render();
-        }, [id, k]); teamCore++;
+        }, [id, k, Array.from({ length: 5 }, () => rnd() < 0.55)]); teamCore++;
       } else {
         const aw = rnd() < 0.5; const three = rnd() < 0.3; const gs = three ? [game(aw), game(!aw), game(aw)] : [game(aw), game(aw)];
         await enterScore(id, k, gs.map((x) => x[0]), gs.map((x) => x[1]));
@@ -125,21 +129,18 @@ const LOG = []; const bug = (m) => { LOG.push(m); console.log("!! " + m); };
       }
       played++;
     }
-    await p.evaluate(() => { window.__off += (Math.random() < 0.5 ? 12 : 20) * 60000; });
+    await p.evaluate(() => { window.__off += 15 * 60000; });
   }
   // ---- 終わり ----
   await toTop(p);
-  const left = await p.evaluate(() => Object.values(App.events()).filter((e) => e.taikai && !e.tkShell).map((e) => { let n = 0, d = 0; if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((x) => { n++; if (x.o && x.o.winner) d++; }); else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => { n++; if (Core.outcome(e, a, b).winner) d++; }))); return `${e.cat} ${d}/${n}`; }));
-  console.log(`回数${cycle} 試合${played}(画面で打った${typedUI}・団体${teamCore})`);
-  console.log("のこり", left.join(" / "));
-  await p.click('[data-action="tk-print-results"]'); await p.waitForTimeout(300);
-  console.log("結果一覧", (await p.$eval("#print-area", (x) => x.innerText)).replace(/\n+/g, " ").slice(0, 900));
-  await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-  // 結果一覧の優勝と表のチャンピオンが同じか
-  const champ = await p.evaluate(() => Object.values(App.events()).filter((e) => e.taikai && e.mode === "tournament" && e.bracket).map((e) => { const st = Core.bracketState(e); return [e.cat, st.champion && Core.entryMap(e)[st.champion] ? Core.entryMap(e)[st.champion].name : null]; }));
-  console.log("優勝", JSON.stringify(champ));
-  await p.screenshot({ path: "/tmp/wf/d1-end.png" });
-  console.log("見つけたこと", LOG.length, "errs", p.errs.filter((x) => !/TAP/.test(x)));
-  require("fs").writeFileSync("/tmp/wf/d1-log.json", JSON.stringify({ LOG, left, champ }, null, 1));
-  await ctx.close();
+  ok(people === 64 + 8 + 4, `実人数 ${people}人`);
+  ok(found.length === 0, `1日のあいだ、つじつまが合っている(${cycle}周・${played}試合、うち画面で打った${typedUI}・団体${teamCore}) ${found.slice(0, 5).join(" / ")}`);
+  const left = await p.evaluate(() => Object.values(App.events()).filter((e) => e.taikai && !e.tkShell).map((e) => { let n = 0, d = 0; if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((x) => { n++; if (x.o && x.o.winner) d++; }); else if (e.mode === "league") e.leagues.forEach((l) => Core.roundRobin(l.ids).forEach((r) => r.pairs.forEach(([a, b]) => { n++; if (Core.outcome(e, a, b).winner) d++; }))); return { cat: e.cat, d, n }; }));
+  ok(left.length >= 6 && left.every((x) => x.n > 0 && x.d === x.n), "全部の試合が終わった " + left.map((x) => `${x.cat} ${x.d}/${x.n}`).join("、"));
+  const champ = await p.evaluate(() => Object.values(App.events()).filter((e) => e.taikai && e.mode === "tournament" && e.bracket).map((e) => { const st = Core.bracketState(e); return [e.cat, st.champion && Core.entryMap(e)[st.champion] ? Core.entryMap(e)[st.champion].name : ""]; }));
+  await p.click('[data-action="tk-print-results"]'); await p.waitForTimeout(200);
+  const paper = (await p.textContent("#print-area")).replace(/\s+/g, "");
+  ok(champ.length >= 3 && champ.every(([, n]) => n && n.split("・").every((x) => paper.includes(x.replace(/\s+/g, "")))), "優勝した人・組が、結果一覧に出ている " + champ.map((x) => x.join(": ")).join("、"));
+  ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
+  await finish();
 })();

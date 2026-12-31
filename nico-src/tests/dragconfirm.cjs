@@ -1,12 +1,9 @@
 // ドラッグで入れ替えるときは確認を出す / 指でのスクロールは入れ替えにならない(長押ししてからだけドラッグ)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: 1280, height: 2400 } });
-  const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept());
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 2400); p.on("dialog", (d) => d.accept());
+  await openFresh(p);
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
   await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); }); await p.waitForSelector(".pmatch");
   const R = () => p.evaluate(() => { const e = App.ev(), r = e.practice.rounds[e.practice.rounds.length - 1]; return { ri: e.practice.rounds.length - 1, m: r.matches.map((m) => [m.a.slice(), m.b.slice()]) }; });
@@ -46,5 +43,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(JSON.stringify((await R()).m) === before, "長押しドラッグでも、確認の前は入れ替わらない");
   if (await p.$(".swap-ask")) { await p.waitForTimeout(400); await p.click('[data-action="swap-no"]'); }
   ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "ALL OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

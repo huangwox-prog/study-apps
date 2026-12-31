@@ -1,12 +1,10 @@
 // 試合のあとの休み: 試合が終わった時刻を覚えて、「何時から出られるか」を出す。団体戦の正式な順番と前のデータの移しかえ
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, showAllSections } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); await require("./_allsec.js")(p); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    const { p, errs } = await newPage(br, W, 900); await showAllSections(p);
+    await openFresh(p);
     await p.click('[data-action="sample-taikai"]'); await p.waitForTimeout(300);
     ok((await p.$eval('[data-change="run-rest"]', (s) => s.value)) === "15", `${W}: 休みは最初15分`);
     // 女子ダブルスのAリーグの結果を消して、1試合だけ終わらせる
@@ -48,5 +46,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(mv[0] === "D1,S1,S2" && mv[1] === "D1,S1,S2", `${W}: 前のデータを正しい順に移す(2回目はそのまま) ${mv}`);
     ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

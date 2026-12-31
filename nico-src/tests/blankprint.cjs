@@ -1,15 +1,13 @@
 // トーナメント表: 結果入りと結果なしの2通りで印刷できる
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, TAB, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await (await br.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 1000);
   await p.addInitScript(() => { window.print = () => { window.__pr = (window.__pr || 0) + 1; }; });
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await openFresh(p);
   await p.click('[data-action="sample-taikai"]'); await p.waitForTimeout(400);
   await p.click(".tk-row .tk-open >> nth=0"); await p.waitForTimeout(400);
-  await p.click('[data-action="tab"][data-tab="bracket"]'); await p.waitForTimeout(300);
+  await p.click(TAB("bracket")); await p.waitForTimeout(300);
   const champ = await p.evaluate(() => { const st = Core.bracketState(App.ev()); const f = Core.bracketMatches(st).find((x) => x.mid !== "third" && x.r === st.rounds.length - 1); return Core.entryMap(App.ev())[f.o.winner].name; });
   await p.click('[data-action="print-bracket"]'); await p.waitForTimeout(300);
   const full = await p.evaluate(() => document.getElementById("print-area").innerHTML);
@@ -28,5 +26,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(cnt(await p.evaluate(() => document.getElementById("print-area").innerHTML), /class="bl hl"/g) > 10, "もう一度「結果入り」を押すと元どおり");
   ok(await p.evaluate(() => App.ev().bracket && Object.keys(App.ev().bracket.results).length > 20), "画面の結果は消えていない");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

@@ -1,17 +1,15 @@
 // 不具合・要望を送る(ゲスト・ログイン中・SQLを流す前・描き直しで消えない・スマホ幅)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8781);
-const U = "http://localhost:8781/clear/";
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage, openLogin, signIn } = require("./lib/browser.cjs");
+serve(8837);
+const U = "http://localhost:8837/clear/";
+
 const reports = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockdb") || "{}").reports || []);
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); const errs = [];
-  P.on("pageerror", (e) => errs.push(e.message)); P.on("dialog", (d) => d.accept());
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, 390, 844); P.on("dialog", (d) => d.accept());
   await P.goto(U + "cloud.html"); await P.evaluate(() => localStorage.clear());
   // ログインせずに使う人
-  await P.goto(U + "cloud.html"); await P.waitForSelector("#auth-form"); await P.click("[data-auth-guest]"); await P.waitForSelector(".home-title");
+  await openLogin(P, U + "cloud.html"); await P.click("[data-auth-guest]"); await P.waitForSelector(".home-title");
   const navW = await P.evaluate(() => [document.querySelector(".nav").scrollWidth, innerWidth]);
   const navW0 = await P.evaluate(() => { const b = document.querySelector(".report-btn"); b.style.display = "none"; const w = document.querySelector(".nav").scrollWidth; b.style.display = ""; return w; });
   console.log("参考: ボタンなしの幅", navW0);
@@ -26,12 +24,12 @@ const reports = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockd
   { const r = await reports(P); ok(r.length === 1 && r[0].body === "ゲストの要望" && r[0].contact === "g@example.com", "ゲスト: 送れて連絡先も届く"); }
   await P.evaluate(() => { const db = JSON.parse(localStorage.getItem("__mockdb") || "{}"); db.reports = []; localStorage.setItem("__mockdb", JSON.stringify(db)); });
   // ログイン中
-  await P.evaluate(() => localStorage.removeItem("clear-guest")); await P.goto(U + "cloud.html"); await P.waitForSelector("#auth-form");
-  await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]");
+  await P.evaluate(() => localStorage.removeItem("clear-guest")); await openLogin(P, U + "cloud.html");
+  await signIn(P);
   await P.waitForSelector(".home-title");
   await P.click('[data-action="report-open"]'); await P.waitForSelector('form[data-form="report"]');
   ok(!(await P.textContent(".report-form")).includes("送った画面"), "「送った画面」の表示は出さない(送るときには自動で付く)");
-  ok(!(await P.$('form[data-form="report"] input[name=contact]')), "ログイン中は連絡先の欄なし(アカウントで分かる)");
+  ok((await P.inputValue('form[data-form="report"] input[name=contact]')) === "t@example.com", "ログイン中は、連絡先にアカウントのメールが最初から入っている");
   await P.click('form[data-form="report"] button[type=submit]'); await P.waitForTimeout(200);
   ok((await reports(P)).length === 0 && !!(await P.$('form[data-form="report"]')), "空では送れない");
   await P.fill("#report-body", "PDFの文字が切れる"); await P.check('input[name=kind][value=idea]');
@@ -58,5 +56,5 @@ const reports = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockd
   await P.goto(U + "plain.html"); await P.waitForSelector(".home-title");
   ok(!(await P.$('[data-action="report-open"]')), "Supabase なしの版にはボタンを出さない");
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
-  console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
-})().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });
+  await finish();
+})();

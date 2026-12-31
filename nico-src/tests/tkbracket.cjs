@@ -1,12 +1,10 @@
 // 大会運営のトーナメント: 同じ大会のダブルスのペアは、シングルスで反対の山。シード番号が表と印刷に出る。A・Bブロックの文字は出さない
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, makeTaikai, printHTML, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await (await br.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click('[data-action="tk-add"]');
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 1000);
+  await openFresh(p);
+  await makeTaikai(p); await p.click('[data-action="tk-add"]');
    await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
   const r = await p.evaluate(() => {
     const sgl = App.ev(), tid = sgl.taikai.id;
@@ -30,9 +28,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const svg = await p.evaluate(() => (document.querySelector("svg.bracket, .bracket svg, svg") || {}).outerHTML || "");
   ok(!/Aブロック|Bブロック/.test(await p.content()), "A・Bブロックの文字は出さない(1つのトーナメント)");
   ok(/\[1\]/.test(await p.content()) && /\[4\]/.test(await p.content()), "表にシード番号([1]〜[4])が出る");
-  await p.screenshot({ path: "/tmp/tkb.png", fullPage: true });
-  const pr = await p.evaluate(() => { window.dispatchEvent(new Event("beforeprint")); return document.getElementById("print-area").innerHTML; });
+  await shot(p, "tkb", { fullPage: true });
+  const pr = await printHTML(p);
   ok(/\[1\]/.test(pr) && /\[2\]/.test(pr), "印刷にもシード番号が出る");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

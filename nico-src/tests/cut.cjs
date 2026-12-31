@@ -1,12 +1,10 @@
 // 団体戦の打ち切り・名前の全角空白・重複の知らせ
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await (await br.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 900);
   await p.addInitScript(() => { window.print = () => {}; });
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await openFresh(p);
   await p.click('[data-action="sample-taikai"]'); await p.waitForTimeout(300);
   await p.evaluate(() => { const e = Object.values(App.events()).find((x) => x.cat === "男子団体"); App.setCurrent(e.id); Object.assign(App.ui, { view: "event", tab: "bracket" }); App.render(); });
   await p.waitForTimeout(200);
@@ -26,5 +24,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const nm = await p.evaluate(() => App.ev().players.filter((x) => /新井|石原/.test(x.name)).map((x) => x.name));
   ok(nm.length === 2 && nm.every((x) => !/\u3000/.test(x)), "全角の空白は半角に・重複は1人 " + JSON.stringify(nm));
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

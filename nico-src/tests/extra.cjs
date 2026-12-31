@@ -1,19 +1,19 @@
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { fs.readFile(path.join(__dirname, "site", q.url.split("?")[0]), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(d); }); }).listen(8775);
+// 成績の画面(日のタブ・検索・選手のページ・PDF用の出力)
+const { ok, finish, TAB, serve, launch, newPage } = require("./lib/browser.cjs");
+serve(8775);
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await (await br.newContext({ viewport: { width: 1200, height: 900 } })).newPage(); const errs = [];
-  p.on("pageerror", (e) => errs.push(e.message)); await p.route(/jsdelivr/, (r) => r.abort()); p.on("dialog", (d) => d.accept());
-  const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1200, 900);
+ await p.route(/jsdelivr/, (r) => r.abort()); p.on("dialog", (d) => d.accept());
+
   await p.goto("http://localhost:8775/clear/new.html"); await p.waitForSelector(".home-title");
-  await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.click('[data-action="tab"][data-tab="rounds"]');
+  await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.click(TAB("rounds"));
   for (const a of ["auto-pairs", "all-single"]) { const b = await p.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click(); await p.waitForTimeout(400); } }
   for (let i = 0; i < 2; i++) for (const a of ["first-round", "pround", "ask-create", "ask-go"]) { const b = await p.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(800); } }
   for (const a of ["pround", "ask-create", "ask-go"]) { const b = await p.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(800); } }
   await p.evaluate(() => { const rs = App.ev().practice.rounds; rs[rs.length - 1].day = 2; App.commit(); App.render(); });
   const days = await p.evaluate(() => [...new Set(App.ev().practice.rounds.map((r) => r.day))]); ok(days.length === 2, "2日分の回転 " + JSON.stringify(days));
-  await p.click('[data-action="tab"][data-tab="pstats"]'); await p.click('[data-action="pview"][data-view="sheet"]'); await p.waitForTimeout(300);
+  await p.click(TAB("pstats")); await p.click('[data-action="pview"][data-view="sheet"]'); await p.waitForTimeout(300);
   const nAll = await p.$$eval(".st-card", (x) => x.length); ok(await p.$('[data-action="sday"][data-d="2"]'), "日のタブが出る");
   await p.click('[data-action="sday"][data-d="2"]'); await p.waitForTimeout(200); const n2 = await p.$$eval(".st-card", (x) => x.length);
   ok(n2 === 1 && nAll === 2, `日で絞れる(全${nAll} → 2日目${n2})`);
@@ -40,5 +40,6 @@ const srv = http.createServer((q, r) => { fs.readFile(path.join(__dirname, "site
   await p.selectOption('select[data-change="pschool"]', ""); await p.waitForTimeout(100);
   await p.click('[data-action="ssort"][data-k="all"]'); await p.waitForTimeout(100);
   ok(!!(await p.$(".wr-table th.sorted")), "シングルス: 並び順の列が色つきになる");
-  console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); await br.close(); srv.close();
+  ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
+  await finish();
 })();

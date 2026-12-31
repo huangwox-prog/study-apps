@@ -1,17 +1,13 @@
 // 大会: 審判用紙のQR → 審判が点数を入れる(偽サーバー)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8781);
-const U = "http://localhost:8781/clear/cloud.html";
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage, openLogin, signIn, shot } = require("./lib/browser.cjs");
+serve(8836);
+const U = "http://localhost:8836/clear/cloud.html";
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 } });
+  const br = await launch();
+  const { p: T, errs, ctx } = await newPage(br, 390, 844);
   await ctx.addInitScript(() => { window.print = () => {}; try { sessionStorage.setItem("nico-splash", "1"); } catch (e) {} });
-  const errs = [];
-  const T = await ctx.newPage(); T.on("pageerror", (e) => errs.push(e.message));
-  await T.goto(U); await T.waitForSelector("#auth-form");
-  await T.fill("input[name=email]", "t@example.com"); await T.fill("input[name=password]", "password1"); await T.click("button[type=submit]");
+  await openLogin(T, U);
+  await signIn(T);
   await T.waitForSelector(".make-grid");
   await T.click('[data-action="sample-taikai"]'); await T.waitForSelector('[data-action="tk-share"]');
   // 男子Sの決勝・3位決定戦の結果を消す。女子Dはリーグの1試合を消す
@@ -62,7 +58,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const rctx = await br.newContext({ viewport: { width: 390, height: 844 } });
   await rctx.addInitScript((db) => { if (!localStorage.getItem("__x")) { localStorage.setItem("__mockdb", db); localStorage.removeItem("__mocksess"); localStorage.setItem("__x", "1"); } }, await T.evaluate(() => localStorage.getItem("__mockdb")));
   const R = await rctx.newPage(); R.on("pageerror", (e) => errs.push(e.message));
-  await R.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781")); await R.waitForSelector(".rf-wrap .rf-vs", { timeout: 8000 }).catch(() => {});
+  await R.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8836")); await R.waitForSelector(".rf-wrap .rf-vs", { timeout: 8000 }).catch(() => {});
   const h = await R.evaluate(() => document.querySelector(".rf-wrap") && document.querySelector(".rf-wrap").innerText);
   ok(/決勝/.test(h || "") && /対/.test(h || "") && !(await R.$("#auth-form")), "審判: ログインなしで試合のページ " + (h || "").replace(/\s+/g, " ").slice(0, 90));
   ok(await R.$eval('[data-r="next"]', (b) => b.disabled), "審判: 点数なしでは進めない");
@@ -78,12 +74,12 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(sv && JSON.stringify(sv.g) === "[[15,10],[15,12]]" && sv.a && sv.b, "サーバー: 決勝の点数が入った " + JSON.stringify(sv));
   // 同じ試合をもう一度(古い点数のまま)送ると conflict
   const R2 = await rctx.newPage(); R2.on("pageerror", (e) => errs.push(e.message));
-  await R2.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781")); await R2.waitForSelector(".rf-vs");
+  await R2.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8836")); await R2.waitForSelector(".rf-vs");
   ok((await R2.inputValue("#rf-0-0")) === "15", "審判: 開き直すと今の点数が入っている");
   // 団体戦・ほかの大会の種目は使えない
   if (tm) {
     ok(/%23/.test(tu || ""), "団体戦のQRのURL " + (tu || "").replace(/^.*\?/, "?"));
-    await R2.goto(tu.replace(/^https?:\/\/[^/]+/, "http://localhost:8781")); await R2.waitForSelector(".rf-vs", { timeout: 8000 }).catch(() => {});
+    await R2.goto(tu.replace(/^https?:\/\/[^/]+/, "http://localhost:8836")); await R2.waitForSelector(".rf-vs", { timeout: 8000 }).catch(() => {});
     const th = await R2.evaluate(() => document.querySelector(".rf-wrap").innerText);
     ok(th.includes(tm.P[0].join("・")) && th.includes(tm.P[1].join("・")) && /ダブルス/.test(th), "審判: 団体戦の試合(オーダーの選手)が出る " + th.replace(/\s+/g, " ").slice(0, 120));
     await R2.fill("#rf-0-0", "15"); await R2.fill("#rf-0-1", "10"); await R2.fill("#rf-1-0", "15"); await R2.fill("#rf-1-1", "12"); await R2.waitForTimeout(80);
@@ -96,11 +92,11 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     // 主催者の画面でも、その対戦が 1−0 になる
     await T.evaluate(() => App.Store.pull && App.Store.pull()); await T.waitForTimeout(300);
   }
-  await R2.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781").replace(/ref=[^&]+/, "ref=Refxxxxxxxxx")); await R2.waitForTimeout(600);
+  await R2.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8836").replace(/ref=[^&]+/, "ref=Refxxxxxxxxx")); await R2.waitForTimeout(600);
   ok(/このQRは使えません/.test(await R2.textContent(".rf-wrap")), "審判: ちがうコードは使えない");
   // リーグ
   if (ids.lg) {
-    const lu = url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781").replace(/e=[^&]+/, "e=" + ids.lg).replace(/k=[^&]+/, "k=" + encodeURIComponent("l:" + ids.lk));
+    const lu = url.replace(/^https?:\/\/[^/]+/, "http://localhost:8836").replace(/e=[^&]+/, "e=" + ids.lg).replace(/k=[^&]+/, "k=" + encodeURIComponent("l:" + ids.lk));
     await R2.goto(lu); await R2.waitForSelector(".rf-vs");
     await R2.fill("#rf-0-0", "13"); await R2.fill("#rf-0-1", "15"); await R2.waitForTimeout(80);
     await R2.click('[data-r="next"]'); await R2.click('[data-r="send"]'); await R2.waitForTimeout(500);
@@ -115,9 +111,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const nc = await T.evaluate(() => Object.values(App.events()).find((x) => x.tkShell).refCode);
   ok(nc && nc !== pr.code, "主催者: 審判用QRを作り直した " + nc);
   const O = await ctx.newPage(); O.on("pageerror", (e) => errs.push(e.message));
-  await O.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8781")); await O.waitForTimeout(800);
+  await O.goto(url.replace(/^https?:\/\/[^/]+/, "http://localhost:8836")); await O.waitForTimeout(800);
   ok(/このQRは使えません/.test(await O.textContent(".rf-wrap")), "前の用紙のQRは使えない");
-  await R.screenshot({ path: "/tmp/ref-done.png" });
+  await shot(R, "ref-done");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); srv.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

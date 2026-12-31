@@ -1,12 +1,10 @@
 // 大会の選手用ページ(見るだけ): 全種目の組み合わせ・名前で自分の試合・リーグの順位。点数欄はない
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    const { p, errs } = await newPage(br, W, 1000);
+    await openFresh(p);
     await p.click('[data-action="sample-taikai"]'); await p.waitForTimeout(400);
     ok(await p.$('[data-action="tk-share"]'), `${W}: 大会の画面に選手用コードのボタン`);
     const d = await p.evaluate(() => {
@@ -29,15 +27,15 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.click(".tk-tabs .tab >> nth=1"); await p.waitForTimeout(150);
     ok((await p.$$(".tks-st tr")).length === 16, `${W}: 女子ダブルスのリーグ順位`);
     const ln = await p.textContent(".tks-st .tks-nb"); await p.click(".tks-st .tks-nb"); await p.waitForTimeout(150);
-    ok((await p.$$eval(".tks-m", (r) => r.map((x) => x.textContent))).every((x) => x.includes(ln)) && (await p.textContent(".tks-wl")).includes(ln), `${W}: リーグ順位の名前を押すと、その組の試合と勝ち負け(${ln})`);
+    ok((await p.$$eval(".tks-m", (r) => r.map((x) => x.textContent))).every((x) => ln.split("・").every((n) => x.includes(n))) && (await p.textContent(".tks-wl")).includes(ln), `${W}: リーグ順位の名前を押すと、その組の試合と勝ち負け(${ln})`);
     await p.fill("#tks-q", ""); await p.waitForTimeout(150); await p.click(".tk-tabs .tab >> nth=0"); await p.waitForTimeout(150);
     const cn = await p.evaluate(() => { const g = document.querySelector(".tks-bk .btap"); g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return g.dataset.nm; }); await p.waitForTimeout(150);
     ok((await p.textContent(".tks-wl")).includes(cn), `${W}: トーナメント表の優勝の名前を押すと、その人の試合(${cn})`);
     await p.fill("#tks-q", ""); await p.waitForTimeout(150);
     await p.click(".tk-tabs .tab >> nth=2"); await p.waitForTimeout(150);
     ok((await p.$$(".tks-m")).length >= 1, `${W}: 団体戦の試合`);
-    if (W === 390) await p.screenshot({ path: "/tmp/tkshare.png" });
+    if (W === 390) await shot(p, "tkshare");
     ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

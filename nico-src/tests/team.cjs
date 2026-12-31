@@ -1,13 +1,11 @@
 // 団体戦(大会運営): 1複2単・2複3単・2複1単。チームとメンバー、オーダー、試合ごとの点数で対戦の勝ちが決まる(リーグ戦・トーナメント)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, TAB, launch, newPage, openFresh, makeTaikai, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-  const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click('[data-action="tk-add"]');
+  const { p, errs } = await newPage(br, W, 1000);
+  await openFresh(p);
+  await makeTaikai(p); await p.click('[data-action="tk-add"]');
   ok(!(await p.isVisible('form[data-form="taikai-add"] .tk-fmt')), `${W}: 団体戦を選ぶまで「団体戦の形」は出ない`);
   await p.click('form[data-form="taikai-add"] label:has(input[value="team"])');
   ok(await p.isVisible('form[data-form="taikai-add"] .tk-fmt'), `${W}: 団体戦を選ぶと形(1複2単・2複3単・2複1単)が出る`);
@@ -24,7 +22,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.fill("#paste-box", rows.join("\n")); await p.waitForTimeout(300); await p.click('[data-action="imp-go"]'); await p.waitForTimeout(300);
   ok((await p.$$(".tm-row")).length === 4 && /東1郎/.test(await p.textContent(".tm-list")), `${W}: いつもの名簿の入れ方で、学校ごとに4チームになる(メンバーつき)`);
   // トーナメントを作る
-  await p.click('[data-action="tab"][data-tab="bracket"]'); await p.click('[data-action="build"]'); await p.waitForTimeout(200);
+  await p.click(TAB("bracket")); await p.click('[data-action="build"]'); await p.waitForTimeout(200);
   const card = await p.$(".bcard");
   ok(!!card && (await card.$$(".tm-sub")).length === 5, `${W}: 1対戦の中に5試合(単1・複1・単2・複2・単3)`);
   const id = await card.evaluate((x) => x.id);
@@ -48,8 +46,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.evaluate(() => { document.body.classList.remove("has-print", "print-ss"); App.printOverride = null; App.render(); });
   const tb = await p.$$('.bcard:not(.is-done) .tm-head [data-action="print-scoresheet"]');
   if (tb.length) { await tb[0].click(); await p.waitForTimeout(100); const nn = await p.evaluate(() => document.querySelectorAll("#print-area .ss-page").length); ok(nn === 5, `${W}: 団体戦の対戦カードの「スコアシートを印刷」は、その対戦の試合ぶん(${nn})`); await p.evaluate(() => { document.body.classList.remove("has-print", "print-ss"); App.printOverride = null; }); }
-  await p.screenshot({ path: `/tmp/team-${W}.png`, fullPage: true });
+  await shot(p, `team-${W}`, { fullPage: true });
   ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

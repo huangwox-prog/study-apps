@@ -1,11 +1,10 @@
 // 成績: ダブルスのペアの名前を押すと、そのペアの試合(相手・点数・勝ち負け)が出る / 成績の画面のマーキング / 「学校・チーム」の表記
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, PLAIN, launch, newPage, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const w of [1280, 390]) {
-    const p = await br.newPage({ viewport: { width: w, height: 900 } }); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
+    const { p, errs } = await newPage(br, w, 900);
+    await p.goto(PLAIN); await p.waitForTimeout(400);
     await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForTimeout(400);
     await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
     await p.evaluate(() => { App.ui.tab = "pstats"; App.ui.pView = "doubles"; App.render(); }); await p.waitForSelector(".wr-table");
@@ -36,9 +35,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(mk.chk && mk.cnt > 0 && mk.on, `${w}: 成績の画面で「${s0}」にマーキングすると、その学校・チームの名前だけ塗られる(${mk.cnt}か所)`);
     await p.click('.school-legend [data-action="mark-school"]'); await p.waitForTimeout(200);
     ok((await p.$$("#pstats-body .is-mine")).length === 0, `${w}: もう一度押すと外れる`);
-    if (w === 390) await p.screenshot({ path: "pairpage.png" });
+    if (w === 390) await shot(p, "pairpage");
     ok(errs.length === 0, `${w}: 画面のエラーなし ` + errs.join(" / "));
     await p.close();
   }
-  console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close();
-})().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });
+  await finish();
+})();

@@ -1,15 +1,13 @@
 // 2026-12-20 見回りで見つかった7点:
 // 休み中の試合を始めると知らせる / 10人トーナメントで不戦勝が片側に寄らない / おかしい点数に言葉の説明 /
 // 広い画面で「追加」が1行目に / 切り替えの同じ名前に作成日時 / 名簿のひな形に「5が強い」 / 会場用の表示に点数
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, makeTaikai } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-    await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "見回り"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+    const { p, errs } = await newPage(br, W, 1000);
+    await openFresh(p);
+    await makeTaikai(p, "見回り");
     await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
     // 2. 不戦勝のかたより(10人・抽選を何回も)
     const skew = await p.evaluate(() => {
@@ -85,7 +83,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     }
     ok(!errs.length, `${W}: エラーなし ${errs.join(" | ")}`);
   }
-  await br.close();
-  console.log(ng ? `NG ${ng}` : "ALL OK");
-  process.exit(ng ? 1 : 0);
+  await finish();
 })();

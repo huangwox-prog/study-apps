@@ -1,6 +1,7 @@
 // トーナメントのシード位置(協会の規程)・ペアを反対の山・同じ学校を分ける — core だけで確かめる
+const { ok, finish } = require("./lib/check.cjs");
 const C = require("../src/core.js");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 const mk = (n, schools) => {
   const e = C.blankEvent({ mode: "tournament", type: "singles" });
   for (let i = 0; i < n; i++) e.players.push({ id: "p" + i, name: "選手" + i, school: schools ? schools[i % schools.length] : "学校" + i, level: 3 });
@@ -72,4 +73,4 @@ ok(prefOk === 10, `同じ県は1回戦で当たらない(${prefOk}/10)`);
   }
   ok(sOk === 10 && pOk === 10, `優先順位を上にしたほうが守られる(学校が上: 1回戦に同じ学校なし ${sOk}/10、県が上: 1回戦に同じ県なし ${pOk}/10)`);
 }
-console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+finish();

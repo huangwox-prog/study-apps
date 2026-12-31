@@ -1,11 +1,9 @@
 // ふりがな(名前の上)・学年(小1〜高3、並び替え、PDFだけ名前のあと)・人を抜いても並びがずれない
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await (await br.newContext({ viewport: { width: 1280, height: 1600 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept());
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 1600); p.on("dialog", (d) => d.accept());
+  await openFresh(p);
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
   // 学年の選択肢
   await p.evaluate(() => { App.ui.tab = "players"; App.ui.detailMode = true; App.render(); });
@@ -34,5 +32,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(JSON.stringify(before) === JSON.stringify(after), "1人抜いても、試合の並び(番号)は変わらない");
   ok(await p.evaluate(() => App.ev().practice.rounds.at(-1).matches[0].a[0] === null), "抜いたところは空き枠のまま(待機の人は自動で入らない)");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

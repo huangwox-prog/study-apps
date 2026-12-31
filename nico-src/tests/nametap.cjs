@@ -1,13 +1,10 @@
 // 名前を押すと試合の一覧が出る: 結果の名前が出る画面の全部で(しだ 12/22)。大会・大会に入れていないリーグ戦とトーナメント・練習試合の表
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const touch of [false, true]) {
-    const p = await (await br.newContext({ viewport: touch ? { width: 390, height: 800 } : { width: 1180, height: 820 }, hasTouch: touch, isMobile: touch })).newPage();
-    const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    const { p, errs } = await newPage(br, ...(touch ? [390, 800] : [1180, 820]), { hasTouch: touch, isMobile: touch });
+    await openFresh(p);
     const w = touch ? "スマホ(指)" : "パソコン";
     // 押して、その人の一覧が出るか(出た名前が、押した名前と同じか)
     const tap = async (sel, label, box = ".tkp", i = 0) => {
@@ -75,5 +72,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(!errs.length, `${w} エラーなし ` + errs.join(" / "));
     await p.close();
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

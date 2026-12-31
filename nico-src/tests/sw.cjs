@@ -1,8 +1,9 @@
-// 使い方: node tests/sw.cjs ../nico/sw.js(または ../../nico-system/sw.js)。12/26 紹介ページを nico-system.com/about/ に置いたときに追加
 // sw.js の動き: アプリの画面だけ控えを作る。/about/ などほかのページには手を出さない
+// 使い方: node sw.cjs [確かめたい sw.js。書かなければ ../../nico/sw.js]。12/26 紹介ページを nico-system.com/about/ に置いたときに追加
+const { ok, finish } = require("./lib/check.cjs");
 const fs = require("fs"), vm = require("vm");
-const code = fs.readFileSync(process.argv[2], "utf8");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const code = fs.readFileSync(process.argv[2] || require("path").join(__dirname, "../../nico/sw.js"), "utf8");
+
 function run(base) {
   const listeners = {}, puts = [];
   const caches = { open: async () => ({ put: (k, v) => puts.push(k), addAll: async () => {} }), match: async () => "CACHED", keys: async () => [] };
@@ -31,5 +32,5 @@ function run(base) {
   ok(r.responded && r.puts.join() === "./", "前のアドレスのアプリの画面: 控えを更新");
   r = await o("https://huangwox-prog.github.io/study-apps/nico/index.html", "navigate");
   ok(r.responded, "前のアドレス index.html: 控えを更新");
-  console.log(ng ? ng + " NG" : "エラーなし"); process.exit(ng ? 1 : 0);
+  finish();
 })();

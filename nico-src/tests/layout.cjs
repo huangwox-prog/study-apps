@@ -1,19 +1,13 @@
 // 全部の画面を 1280・820(iPad)・390(iPhone) × ライト・ダーク で開いて、はみ出し・重なり・文字の切れを探す
 // BROWSER=webkit で Safari と同じエンジン
-const WK = process.env.BROWSER === "webkit";
-const PW = require(WK ? "/tmp/wk/node_modules/playwright" : process.env.PLAYWRIGHT || "playwright");
+const { ok, finish, WEBKIT, PLAIN: U, IPAD_UA, launch, newPage, shot } = require("./lib/browser.cjs");
 const W_LIST = (process.argv[2] || "1280,820,390").split(",").map(Number);
-const SHOT = process.env.SHOT;
-const U = "file://" + __dirname + "/site/clear/plain.html";
 (async () => {
-  const br = WK ? await PW.webkit.launch() : await PW.chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   const found = new Map();
   let screens = 0;
   for (const W of W_LIST) {
-    const ctx = await br.newContext({ viewport: { width: W, height: 900 }, hasTouch: W < 900, ...(WK && W < 1000 ? { userAgent: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1" } : {}) });
-    const P = await ctx.newPage();
-    const errs = [];
-    P.on("pageerror", (e) => errs.push(e.message));
+    const { p: P, errs, ctx } = await newPage(br, W, 900, { hasTouch: W < 900, ...(WEBKIT && W < 1000 ? { userAgent: IPAD_UA } : {}) });
     await P.addInitScript(() => { window.print = () => {}; try { sessionStorage.setItem("nico-splash", "1"); localStorage.setItem("nico-welcome-off", "1"); } catch (e) {} });
     await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForTimeout(300);
     // 見本を全部つくる
@@ -67,13 +61,13 @@ const U = "file://" + __dirname + "/site/clear/plain.html";
           return out;
         });
         r.forEach(([kind, msg]) => { const k = kind + "|" + name.replace(/\/.*/, "") + "|" + msg.replace(/right=\d+|\d+ > \d+/, ""); if (!found.has(k)) found.set(k, { kind, where: `${name} ${W} ${theme}`, msg, n: 0 }); found.get(k).n++; });
-        if (SHOT && W === 390 && theme === "light") await P.screenshot({ path: `/tmp/lay-${name.replace(/[\/ ]/g, "_")}.png`, fullPage: true });
+        if (W === 390 && theme === "light") await shot(P, `lay-${name.replace(/[\/ ]/g, "_")}`, { fullPage: true });
       }
     }
     if (errs.length) found.set("err" + W, { kind: "エラー", where: String(W), msg: [...new Set(errs)].join(" / ").slice(0, 300), n: errs.length });
     await ctx.close();
   }
-  await br.close();
   console.log(`${screens}画面を見て、${found.size}件`);
-  [...found.values()].sort((a, b) => a.kind.localeCompare(b.kind)).forEach((f) => console.log(`NG  [${f.kind}] ${f.where}  ${f.msg}  (${f.n}回)`));
+  [...found.values()].sort((a, b) => a.kind.localeCompare(b.kind)).forEach((f) => ok(false, `[${f.kind}] ${f.where}  ${f.msg}  (${f.n}回)`));
+  await finish();
 })();

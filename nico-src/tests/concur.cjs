@@ -1,21 +1,16 @@
 // 同時に入れる試験: 同じ大会(団体戦・個人戦)に、本部の2台(PC・iPad)とサーバーの関数(審判・監督)がほぼ同時に書いても、だれの分も消えない
 // mock-server.cjs(版番号 rev つき。本物の Supabase と同じく、読んでから書くまでにだれかが書いたら書けない)を使う
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const { spawn } = require("child_process"), path = require("path");
+const { ok, finish, startMockServer, launch, newPage, openLogin, signIn } = require("./lib/browser.cjs");
 const PORT = 8796, BASE = `http://localhost:${PORT}/clear/remote.html`;
-const ok = (c, m) => { console.log((c ? "OK  " : "NG  ") + m); if (!c) process.exitCode = 1; };
-const api = (p, body) => fetch(`http://localhost:${PORT}${p}`, body ? { method: "POST", body: JSON.stringify(body) } : undefined).then((r) => r.json());
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  const srv = spawn(process.execPath, [path.join(__dirname, "mock-server.cjs"), String(PORT)], { stdio: "ignore" });
-  await sleep(600);
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const api = await startMockServer(PORT), br = await launch();
   const errs = [];
   const login = async (ip, w) => {
-    const c = await br.newContext({ viewport: { width: w, height: 900 }, extraHTTPHeaders: { "x-test-ip": ip } });
-    const p = await c.newPage(); p.on("pageerror", (e) => errs.push(ip + ": " + e.message));
-    await p.goto(BASE); await p.waitForSelector("#auth-form");
-    await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
+    const { p } = await newPage(br, w, 900, { extraHTTPHeaders: { "x-test-ip": ip } }); p.on("pageerror", (e) => errs.push(ip + ": " + e.message));
+    await openLogin(p, BASE);
+    await signIn(p);
     await p.waitForSelector(".make-grid"); return p;
   };
   const dbEv = async (id) => (await api("/api/db")).events.find((r) => r.id === id);
@@ -88,6 +83,5 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(a1 === a2 && a1 === sv, "PC・iPad・サーバーが同じになる");
     ok(!errs.length, "画面のエラーなし " + errs.slice(0, 3).join(" / "));
   } catch (e) { ok(false, "例外: " + e.message); }
-  await br.close(); srv.kill();
-  console.log(process.exitCode ? "NG" : "全部OK");
+  await finish();
 })();

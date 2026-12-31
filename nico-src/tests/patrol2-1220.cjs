@@ -1,13 +1,11 @@
 // 2026-12-20 見回り2周目・プロ目線の直し: 申込の取り込み先・組み合わせ後の申込(空き枠)・学年とランク・出欠確認・
 // 第1ゲームが空の勝ち・不戦勝の線・閲覧用ページの表・休み中の帯・決勝Tはリーグのあと・団体の人数・審判(負け審)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, PLAIN, launch, newPage, openFresh, makeTaikai } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    const { p, errs } = await newPage(br, W, 1000);
+    await openFresh(p);
     await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "2026年 市内大会"); await p.fill('form[data-form="taikai-create"] input[name=date]', "2026-12-20").catch(() => {}); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
     await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
     const tid = await p.evaluate(() => App.ui.taikaiId);
@@ -48,13 +46,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     // 7. 閲覧用ページのトーナメント表(押す印なし)
     const vs = await p.evaluate(() => App.bracketViewSVG(App.ev()));
     ok(/<svg/.test(vs) && !/data-action|data-drag/.test(vs), `${W}: 閲覧用の表の図を作れる(押す印なし)`);
-    console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); if (errs.length) ng++;
+    ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
   }
   // 11. 決勝トーナメントはリーグのあと / 13. 審判(負け審) / 8. 試合中に休み中の帯を出さない
   {
-    const p = await (await br.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "通し"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+    const { p, errs } = await newPage(br, 1280, 1000);
+    await p.goto(PLAIN); await p.waitForTimeout(400);
+    await makeTaikai(p, "通し");
     await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => {
       const e = Object.values(App.events()).find((x) => !x.tkShell && x.taikai); e.mode = "league"; e.games = 1; e.points = 15;
@@ -101,9 +99,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
       const chip = await p.evaluate((rf) => { const e = App.events()[rf.eid]; e.restMin = 30; const [a, b] = rf.next.slice(2).split("__"); return App.busyChipHTML(e, a, b, rf.next); }, rf);
       ok(!/休み中/.test(chip), "試合中のカードに「休み中」の帯を出さない");
     }
-    console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); if (errs.length) ng++;
+    ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
   }
   // 12. Web申込: 2複1単に1人では送れない(偽サーバー)
-  await br.close();
-  console.log(ng ? `NG ${ng}` : "全部OK");
+  await finish();
 })();

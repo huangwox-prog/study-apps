@@ -1,18 +1,11 @@
-// 練習試合チェック用の土台
-const PW = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const SITE = process.env.SITE || path.join(__dirname, "site");
-function serve(port) {
-  return http.createServer((q, r) => { const f = path.join(SITE, q.url.split("?")[0].split("#")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(port);
-}
-let ng = 0, okn = 0; const notes = [];
-const ok = (c, m) => { if (!c) ng++; else okn++; console.log((c ? "OK  " : "NG  ") + m); return c; };
+// 練習試合の通しチェック(practice-check-p1〜p4)の土台: 自前で計算した答えと、画面から点数を入れる・表を読む動き
+const { ok, finish, serve, launch, newPage } = require("./browser.cjs");
+const notes = [];
+/** NG ではないが、あとで見てほしいこと。最後にまとめて出す */
 const note = (m) => { notes.push(m); console.log("MEMO " + m); };
-async function browser() { return PW.chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] }); }
+const done = async () => { if (notes.length) console.log("MEMOS:\n" + notes.join("\n")); await finish(); };
 async function page(br, W = 1280, opt = {}) {
-  const ctx = await br.newContext({ viewport: { width: W, height: 900 }, hasTouch: W < 900, ...opt });
-  const P = await ctx.newPage(); P.errs = []; P.dialogs = [];
-  P.on("pageerror", (e) => P.errs.push(e.message));
+  const { p: P, errs } = await newPage(br, W, 900, { hasTouch: W < 900, ...opt }); P.errs = errs; P.dialogs = [];
   P.dlg = "accept"; P.on("dialog", (d) => { P.dialogs.push(d.message()); (P.dlg === "accept" ? d.accept() : d.dismiss()).catch(() => {}); });
   return P;
 }
@@ -65,5 +58,4 @@ async function score(P, mid, games) {
   }
   await P.click("h1, .nav, header", { force: true }).catch(() => {}); await P.waitForTimeout(200);
 }
-function done() { console.log(ng ? `NG ${ng} (OK ${okn})` : `ALL OK (${okn})`); if (notes.length) console.log("MEMOS:\n" + notes.join("\n")); }
-module.exports = { serve, ok, note, browser, page, oracle, outc, over, rate, readTable, ev, newPractice, tab, score, done, get ng() { return ng; } };
+module.exports = { ok, note, done, serve, launch, page, oracle, outc, over, rate, readTable, ev, newPractice, tab, score };

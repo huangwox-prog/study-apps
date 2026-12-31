@@ -1,17 +1,13 @@
 // 点数で勝ちが決まった試合の「勝ち」ボタン: 押しまちがいで点数が消えない(2026-12-24)
 // - トーナメント: 光っている「○ 勝ち」を押しても点数は残る。反対側の「勝ち」は確認を出し、やめたら点数は残る
 // - リーグ戦: 反対側の「勝ち」は確認を出す
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, PLAIN, launch, newPage } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: 1024, height: 900 } })).newPage();
-  const errs = [];
-  P.on("pageerror", (e) => errs.push(e.message));
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, 1024, 900);
   let answer = false, asked = 0;
   P.on("dialog", (d) => { asked++; (answer ? d.accept() : d.dismiss()).catch(() => {}); });
-  await P.goto("file://" + __dirname + "/site/clear/plain.html"); await P.waitForTimeout(300);
+  await P.goto(PLAIN); await P.waitForTimeout(300);
   await P.evaluate(() => { localStorage.clear(); localStorage.setItem("nico-welcome-off", "1"); }); await P.reload(); await P.waitForTimeout(300);
   // トーナメント(8人)
   await P.evaluate(() => {
@@ -42,7 +38,5 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(!(await P.evaluate((m) => App.ev().bracket.results[m], n2)), "点数なしの「勝ち」: もう一度押すと消える");
   ok(asked === 2, "点数なしの「勝ち」: 確認は出ない");
   ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
-  await br.close();
-  console.log(ng ? "NG " + ng : "全部OK");
-  process.exit(ng ? 1 : 0);
+  await finish();
 })();

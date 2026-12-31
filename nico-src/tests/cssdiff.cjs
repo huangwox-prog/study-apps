@@ -31,16 +31,15 @@ if (process.argv[2] === "compare") {
   console.log(`同じ ${same} / 違う ${diff} / ない ${miss} (全 ${A.states.length} 画面)`);
   process.exit(diff || miss ? 1 : 0);
 }
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
+const { launch, newPage } = require("./lib/browser.cjs");
 const W = Number(process.argv[2] || 1280);
 const ONLY = (process.argv[3] || "").split(",").filter(Boolean);
 const U = process.env.URL;
 const THEME = process.env.THEME || "";
 const STATES = []; const DICT = new Map(), DLIST = []; const id = (v) => { let k = DICT.get(v); if (k === undefined) { k = DLIST.length; DICT.set(v, k); DLIST.push(v); } return k; };
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: W, height: 900 }, hasTouch: W < 900, reducedMotion: "reduce" });
-  const P = await ctx.newPage();
+  const br = await launch();
+  const { p: P, ctx } = await newPage(br, W, 900, { hasTouch: W < 900, reducedMotion: "reduce" });
   P.on("dialog", (d) => d.dismiss().catch(() => {}));
   await P.addInitScript((t) => {
     window.print = () => {};

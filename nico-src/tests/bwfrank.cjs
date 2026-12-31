@@ -1,15 +1,13 @@
 // リーグの順位を BWF 一般競技規程 16.2 どおりに(12/19)
 //  ・並んだら得失ゲーム「差」→得失点「差」で比べる(前は「率」)
 //  ・途中で棄権した人の成績は、大会ごとに「残す」/「全部消す(16.2.5)」を選べる
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+    const { p, errs } = await newPage(br, W, 900);
     await p.addInitScript(() => { window.print = () => {}; try { sessionStorage.setItem("nico-splash", "1"); localStorage.setItem("nico-welcome-off", "1"); } catch (e) {} });
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(300);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+    await openFresh(p);
     const r = await p.evaluate(() => {
       App.newEvent("league", "順位テスト", "singles");
       const e = App.ev();
@@ -55,6 +53,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     }
     ok(!errs.length, `${W}: エラーなし ${errs.join(" / ")}`);
   }
-  await br.close();
-  console.log(ng ? `NG ${ng}件` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

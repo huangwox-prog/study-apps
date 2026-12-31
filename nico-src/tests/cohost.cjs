@@ -1,34 +1,28 @@
 // 共同開催: 顧問・コーチも主催と同じ画面で使える / ニックネーム必須 / 参加している顧問・コーチ / 顧問・コーチどうしの連絡 / 同時に変えたとき
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8779);
-const U = "http://localhost:8779/clear/cloud.html";
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage, openLogin, signIn, shot } = require("./lib/browser.cjs");
+serve(8830);
+const U = "http://localhost:8830/clear/cloud.html";
 (async () => {
   const W = Number(process.argv[2] || 390);
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: W, height: 844 } });
-  const P = await ctx.newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
-  P.on("dialog", (d) => d.accept());
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, W, 844); P.on("dialog", (d) => d.accept());
   const T = (ms = 300) => P.waitForTimeout(ms);
   const login = async (email, pw, wait = ".make-grid") => {
-    await P.evaluate(() => localStorage.removeItem("__mocksess")); await P.goto(U); await P.waitForSelector("#auth-form");
-    await P.fill("input[name=email]", email); await P.fill("input[name=password]", pw); await P.click("button[type=submit]");
+    await P.evaluate(() => localStorage.removeItem("__mocksess")); await openLogin(P, U);
+    await signIn(P, email, pw);
     await P.waitForSelector(wait);
   };
   const db = () => P.evaluate(() => JSON.parse(localStorage.getItem("__mockdb")));
   const flush = () => P.evaluate(async () => { const S = App.Store, id = App.ev().id; clearTimeout(S.timers.get(id)); await S.flush(id); });
   const toastText = () => P.textContent("#toast");
-  const shot = (n) => (process.env.SHOTS ? P.screenshot({ path: `${process.env.SHOTS}/${W}_${n}.png` }) : null);
 
   await P.goto(U); await P.evaluate(() => (localStorage.clear(), localStorage.setItem("__noapprove", "1")));
 
   // ---- ニックネーム(登録のときは必須)・アカウントの設定(ニックネーム・チーム・学校名) ----
-  await P.goto(U); await P.waitForSelector("#auth-form");
+  await openLogin(P, U);
   await P.click('[data-auth-go="signup"]');
   ok(await P.isVisible("input[name=nick]"), "新規登録: ニックネームの欄がある");
-  await P.fill("input[name=email]", "new@example.com"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]");
+  await signIn(P, "new@example.com", "password9");
   await P.waitForSelector(".auth-msg.err"); ok((await P.textContent(".auth-msg")).includes("ニックネーム"), "新規登録: ニックネームが空だと登録できない");
   await P.fill("input[name=nick]", "やまだ"); await P.fill("input[name=password]", "password9"); await P.click("button[type=submit]"); await P.waitForSelector(".auth-msg.ok");
   ok((await P.evaluate(() => window.__lastSignUp && window.__lastSignUp.nickname)) === "やまだ", "新規登録: ニックネームを登録の情報に入れて送る");
@@ -37,7 +31,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(true, "前からいる人(ニックネームなし): 聞かれずに、そのままはじめの画面が出る");
   await P.click('[data-action="acct-menu"]'); await P.click('[data-action="acct-settings"]'); await P.waitForSelector('form[data-form="acct-set"]');
   ok(await P.isVisible("#set-team"), "アカウントの設定: ニックネームとチーム・学校名の欄がある");
-  await shot("アカウントの設定");
+  await shot(P, `${W}_アカウントの設定`);
   await P.fill("#set-nick", ""); await P.click('form[data-form="acct-set"] button[type=submit]'); await T();
   ok(!(await db()).profiles["u-3"] || !(await db()).profiles["u-3"].nickname, "アカウントの設定: ニックネームが空では保存しない");
   await P.fill("#set-nick", "  ほし  "); await P.fill("#set-team", "東高校 バドミントン部");
@@ -74,7 +68,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(await P.evaluate(() => App.ev().players.filter((p) => p.single).length > 0 && App.ev().players[0].level === 5), "主催1人: 変えた内容が消えない");
   await P.evaluate(() => { App.ui.tab = "players"; App.render(); });
   ok(!(await P.$(".members")), "主催だけのとき: 参加している顧問・コーチの欄は出ない");
-  await P.click('[data-action="coach-open"]'); await P.waitForSelector('[data-action="coach-new"]');
+  await P.click('[data-action="coach-open"]:visible'); await P.waitForSelector('[data-action="coach-new"]');
   await P.click('[data-action="coach-new"]'); await P.waitForSelector(".share-code.coach");
   const code = (await P.textContent(".share-code.coach")).replace(/\D/g, "");
   await P.click('[data-action="share-close"]');
@@ -91,7 +85,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   await P.waitForSelector(".members"); const mem = await P.textContent(".members");
   ok(/主催\s*たなか\s*西高/.test(mem) && /顧問・コーチ\s*すずき\s*北高\s*\(あなた\)/.test(mem), "参加している顧問・コーチ: 主催 たなか と 顧問・コーチ すずき(あなた) " + mem.replace(/\s+/g, " "));
   ok(!(await P.$(".mem-x")), "コーチ: ほかの顧問・コーチを外すボタンは無い");
-  await P.evaluate(() => scrollTo(0, 0)); await shot("コーチの上の部分");
+  await P.evaluate(() => scrollTo(0, 0)); await shot(P, `${W}_コーチの上の部分`);
   // 選手用コードを見る(作り直し・止めるは無い)
   await P.click('.hero [data-action="share-open"]'); await P.waitForSelector(".share-code"); await T(400);
   ok(/\d{4} \d{4}/.test(await P.textContent(".modal .share-code")), "コーチ: 選手用コードの番号が出る");
@@ -149,7 +143,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   await P.click('[data-action="chat-open"]'); await P.waitForSelector(".chat-panel"); await T(300);
   ok(await P.isVisible(".chat-nick") && !(await P.$("#chat-body")), "連絡(ニックネームなし): 『ニックネームをつけてください』と入れる欄が出て、まだ送れない");
   ok((await P.textContent(".chat-nick")).includes("ニックネームをつけてください"), "連絡(ニックネームなし): 文がわかりやすい");
-  await shot("連絡ニックネーム");
+  await shot(P, `${W}_連絡ニックネーム`);
   await P.fill("#chat-nick", "   "); await P.evaluate(() => document.querySelector('form[data-form="chat-nick"]').requestSubmit()); await T(200);
   ok(!(await db()).profiles["u-2"].nickname, "連絡(ニックネームなし): 空白だけでは決まらない");
   await P.fill("#chat-nick", "すずき"); await P.click('form[data-form="chat-nick"] button[type=submit]'); await T(400);
@@ -162,7 +156,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(txt.includes("北高は5人です<b>太字</b>") && !(await P.$(".chat-msgs b b")), "連絡: 書いて送れる(タグは文字のまま)");
   ok((await P.inputValue("#chat-body")) === "", "連絡: 送ったら入力欄は空になる");
   await P.fill("#chat-body", "書きかけ"); await P.evaluate(() => App.render()); ok((await P.inputValue("#chat-body")) === "書きかけ", "連絡: 画面が描き直されても書きかけは消えない");
-  await P.fill("#chat-body", ""); await shot("連絡");
+  await P.fill("#chat-body", ""); await shot(P, `${W}_連絡`);
   if (W <= 640) { const bx = await P.evaluate(() => { const r = document.querySelector(".chat-panel").getBoundingClientRect(); return r.right <= innerWidth + 1 && r.left >= -1; }); ok(bx, "連絡: スマホで画面からはみ出さない"); }
   await P.click('[data-action="chat-close"]');
 
@@ -179,10 +173,10 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(await P.evaluate(() => App.ev().players.some((p) => p.name === "北村 一") && App.ev().practice.rounds.length >= 1), "主催: コーチが入れた選手・回転が出る");
   await P.waitForSelector(".chat-badge"); ok((await P.textContent(".chat-badge")).trim() === "2", "主催: 連絡の未読の数が出る(2)");
   ok(await P.evaluate(() => { const r = document.querySelector(".chat-fab").getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && getComputedStyle(document.querySelector(".chat-fab")).position === "fixed"; }), "連絡: 右下にいつも出ている(スクロールしても)");
-  await shot("連絡ボタン");
+  await shot(P, `${W}_連絡ボタン`);
   await P.click('[data-action="chat-open"]'); await P.waitForSelector(".chat-msg"); await T(200);
   ok(/すずき\s*北高/.test(await P.textContent(".chat-msgs .chat-meta")), "主催: だれが書いたか(ニックネームとチーム・学校名)が出る");
-  await P.click('[data-action="chat-quick"][data-i="1"]'); await T(400); await shot("連絡(主催)");
+  await P.click('[data-action="chat-quick"][data-i="1"]'); await T(400); await shot(P, `${W}_連絡(主催)`);
   ok((await P.textContent(".chat-msg.mine:last-child")).includes("追加できました"), "主催: 『追加できました』と返せる(自分の分は右側)");
   await P.click('[data-action="chat-close"]');
   ok(!(await P.$(".chat-badge")), "主催: 読んだら未読の数は消える");
@@ -196,7 +190,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(bt.includes("すずき(北高) から連絡") && bt.includes("自分のチームの選手を追加してください"), "ベル: 連絡が来たことも出る");
   ok(!bt.includes("追加できました"), "ベル: 自分が書いた連絡は自分には知らせない");
   if (W <= 640) ok(await P.evaluate(() => { const r = document.querySelector(".bell-pop").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), "ベル: スマホで画面からはみ出さない");
-  await shot("ベル");
+  await shot(P, `${W}_ベル`);
   await T(300); ok(!(await P.$(".bell-badge")), "ベル: 開いたら未読の数は消える");
   ok((await db()).notices.filter((n) => n.user_id === "u-1").every((n) => n.read), "ベル: 開いたら読んだことになる(サーバー)");
   await P.click('[data-action="home"]'); await T(300);
@@ -206,9 +200,10 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 
   // コーチの画面で返事が見える
   await login("c@example.com", "password2");
-  ok((await P.textContent(`.event-card.is-cohost`)).includes("共同開催・主催 たなか"), "コーチ: 自分の一覧に『共同開催・主催 たなか』の印つきで出る");
+  await P.waitForFunction(() => /主催 たなか/.test(document.querySelector(".event-card.is-cohost").textContent)).catch(() => {}); // 主催の名前は少しあとに届く
+  ok((await P.textContent(".event-card.is-cohost")).includes("共同開催・主催 たなか"), "コーチ: 自分の一覧に『共同開催・主催 たなか』の印つきで出る");
   ok((await P.textContent(`.event-card.is-cohost .event-del`)).includes("抜ける"), "コーチ: 一覧は『削除』ではなく『抜ける』");
-  await (await P.$(".event-card.is-cohost")).scrollIntoViewIfNeeded(); await shot("コーチの一覧");
+  await (await P.$(".event-card.is-cohost")).scrollIntoViewIfNeeded(); await shot(P, `${W}_コーチの一覧`);
   await P.click(`[data-action="open-event"][data-id="${evId}"]`); await P.waitForSelector(".chat-badge"); await T(200);
   await P.click('[data-action="chat-open"]'); await T(300);
   ok((await P.textContent(".chat-msgs")).includes("追加できました"), "コーチ: 主催の返事が見える");
@@ -243,6 +238,5 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(!(await P.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("__mockdb")).events.filter((r) => r.user_id === "u-2")).length)), "コーチ: 主催の試合が自分の試合として残らない");
 
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
-  console.log(ng ? `NG ${ng}件` : "全部OK");
-  await br.close(); srv.close();
-})().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });
+  await finish();
+})();

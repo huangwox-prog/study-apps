@@ -1,9 +1,9 @@
 // 練習試合 通し1: ログインなし。名簿→ペア→1回転目→点数(いろいろ)→成績の各タブ・選手ページ・ペアページ・PDF と食い違いがないか
-const H = require("./practice-check-h.cjs"); const { ok, note } = H;
+const H = require("./lib/practice.cjs"); const { ok, note } = H;
 const W = Number(process.argv[2] || 1280);
-const srv = H.serve(8901), U = "http://localhost:8901/clear/plain.html";
+H.serve(8901); const U = "http://localhost:8901/clear/plain.html";
 (async () => {
-  const br = await H.browser(); const P = await H.page(br, W);
+  const br = await H.launch(); const P = await H.page(br, W);
   await H.newPractice(P, U);
   const set = await P.evaluate(() => { const e = App.ev(); return { games: e.games, points: e.points, mode: e.mode, nd: e.noDeuce }; });
   console.log("設定", JSON.stringify(set));
@@ -39,8 +39,8 @@ const srv = H.serve(8901), U = "http://localhost:8901/clear/plain.html";
   console.log("入った点数", JSON.stringify(e.practice.rounds[0].matches.map((m) => m.g)));
   const O = H.oracle(e);
   // 対戦の画面の大きい数字
-  const card = await P.$$eval(".pmatch", (a) => a.map((x) => ({ id: x.id.slice(3), st: (x.querySelector(".pst") || {}).innerText || "", done: x.classList.contains("is-done"), live: x.classList.contains("is-live") })));
-  card.forEach((c) => { const x = O.matches.find((y) => y.m.id === c.id); if (!x) return; const want = x.o.any ? `${x.o.ga} − ${x.o.gb}` : ""; ok(c.st.replace(/\s+/g, " ") === want, `対戦カード ${x.mi + 1}番: ${c.st} (答え ${want}) 終了=${c.done}/${!!x.o.w}`); ok(c.done === !!x.o.w, `対戦カード ${x.mi + 1}番の「終わった」印`); });
+  const card = await P.$$eval(".pmatch", (a) => a.map((x) => ({ id: x.id.slice(3), st: ((x.querySelector(".m-tally:not(.is-empty)") || {}).textContent || "").replace(/\s+/g, ""), done: x.classList.contains("is-done"), live: x.classList.contains("is-live") })));
+  card.forEach((c) => { const x = O.matches.find((y) => y.m.id === c.id); if (!x) return; const want = x.o.any ? `${x.o.ga}−${x.o.gb}` : ""; ok(c.st === want, `対戦カード ${x.mi + 1}番: ${c.st} (答え ${want})`); ok(c.done === !!x.o.w, `対戦カード ${x.mi + 1}番の「終わった」印`); });
   // 成績
   await H.tab(P, "pstats");
   // 対戦結果(カード)
@@ -92,5 +92,5 @@ const srv = H.serve(8901), U = "http://localhost:8901/clear/plain.html";
   const e2 = await P.evaluate(() => { const x = (App.state || {}).events; return App.ev() ? JSON.stringify(App.ev().practice.rounds) : ""; });
   ok(e2 === JSON.stringify(e.practice.rounds), "開き直しても回転と点数が残る");
   ok(!P.errs.length, "画面のエラーなし " + P.errs.join(" / "));
-  await br.close(); srv.close(); H.done(); process.exit(H.ng ? 1 : 0);
-})().catch((x) => { console.error(x); process.exit(1); });
+  await H.done();
+})();

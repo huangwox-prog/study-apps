@@ -1,13 +1,11 @@
 // 大会の便利な機能: 会場用の表示・タイムテーブル・複製・全部の結果(呼び出しの文は12/24にやめた)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, showAllSections, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); await require("./_allsec.js")(p); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+    const { p, errs } = await newPage(br, W, 900); await showAllSections(p);
     await p.addInitScript(() => { window.print = () => {}; try { sessionStorage.setItem("nico-splash", "1"); } catch (e) {} });
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    await openFresh(p);
     await p.click('[data-action="sample-taikai"]'); await p.waitForTimeout(300);
     // 男子Sの準決勝・決勝・3位決定戦の結果を消して、呼べる試合を作る
     await p.evaluate(() => { const e = Object.values(App.events()).find((x) => x.cat === "男子シングルス"); const st = Core.bracketState(e); Core.bracketMatches(st).filter((n) => n.r >= st.rounds.length - 1 || n.isThird).forEach((n) => delete e.bracket.results[n.mid]); App.Store.save(e); App.render(); });
@@ -21,7 +19,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     await p.click('[data-action="board-open"]'); await p.waitForTimeout(200);
     const bd = await p.evaluate(() => ({ courts: document.querySelectorAll("#tk-board .bd-court").length, no: document.querySelector("#tk-board .bd-no")?.firstChild.textContent, next: document.querySelectorAll("#tk-board .bd-next li").length }));
     ok(bd.courts === 1 && bd.no === "3" && bd.next >= 1, `${W}: 会場用の表示に試合中のコートと次の試合 ${JSON.stringify(bd)}`);
-    await p.screenshot({ path: `/tmp/board-${W}.png` });
+    await shot(p, `board-${W}`);
     await p.click('#tk-board [data-action="board-close"]'); await p.waitForTimeout(100);
     ok(!(await p.$("#tk-board")), `${W}: 閉じられる`);
     // 3) タイムテーブル
@@ -50,5 +48,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(/\(コピー\)$/.test(cp.name) && cp.cats === "男子シングルス/女子ダブルス/男子団体" && cp.players === 0 && cp.fmt === "1d2s", `${W}: 複製 ${JSON.stringify(cp)}`);
     ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

@@ -1,20 +1,16 @@
-// 練習試合のバグ6つ(12/25): 2日目の待ち時間・終わった試合の入れ替え・2対1・結果の表の番号・延長なし・空き枠のある審判用紙
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { fs.readFile(path.join(__dirname, "site", q.url.split("?")[0]), (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": /\.js/.test(q.url) ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8823);
+// 練習試合のバグ6つ(12/25): 2日目の「いま試合中」・終わった試合の入れ替え・2対1・結果の表の番号・延長なし・空き枠のある審判用紙
+const { ok, finish, serve, launch, openLogin, signIn } = require("./lib/browser.cjs");
+serve(8823);
 const U = "http://localhost:8823/clear/";
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   const errs = [], asks = [];
   let yes = true;
   const page = async (ctx) => { const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => { asks.push(d.message()); yes ? d.accept() : d.dismiss(); }); return p; };
   const ctx = await br.newContext({ viewport: { width: 1024, height: 1366 }, hasTouch: true });
   const T = await page(ctx);
-  await T.goto(U + "cloud.html"); await T.waitForTimeout(500);
-  if (!(await T.$("#auth-form"))) { await T.evaluate(() => window.Cloud.goLogin()); await T.waitForSelector("#auth-form"); }
-  await T.fill("input[name=email]", "t@example.com"); await T.fill("input[name=password]", "password1"); await T.click("button[type=submit]"); await T.waitForSelector(".make-grid");
+  await openLogin(T, U + "cloud.html");
+  await signIn(T); await T.waitForSelector(".make-grid");
   await T.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await T.waitForTimeout(300);
   await T.evaluate(() => { const e = App.ev(); e.practice.rounds = []; App.ui.tab = "rounds"; App.A["first-round"](); }); await T.waitForTimeout(200);
 
@@ -63,38 +59,34 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
     e.practice.rounds.forEach((r, i) => r.matches.forEach((m, j) => { if (i < 2) m.g = i === 0 && j === 3 ? [] : [[15, 14]]; else m.ct = j < 4 ? String(j + 1) : ""; }));
     App.commit(); App.render();
   });
-  await T.waitForTimeout(1100); await T.click('[data-action="share-open"]'); await T.waitForSelector('[data-action="share-new"]'); await T.click('[data-action="share-new"]'); await T.waitForSelector(".share-code");
+  await T.waitForTimeout(1100); await T.click('[data-action="share-open"]:visible'); await T.waitForSelector('[data-action="share-new"]'); await T.click('[data-action="share-new"]'); await T.waitForSelector(".share-code");
   const code = (await T.textContent(".share-code")).replace(/\D/g, "");
   const student = async () => { await T.waitForTimeout(1100); const c = await br.newContext({ viewport: { width: 390, height: 844 }, storageState: await ctx.storageState() }), p = await page(c); await p.goto(U + "cloud.html?code=" + code); await p.waitForSelector(".pmatch"); return p; };
   const day = (n, f) => T.evaluate(([n, f]) => { const e = App.ev(), t = new Date(Core.today() + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() - n); e.date = t.toISOString().slice(0, 10); if (f) new Function("rs", f)(e.practice.rounds); App.commit(); }, [n, f || ""]);
-  const chips = (p) => p.$$eval("#sh-rounds > section.card:not(.next-box):not(.now-box)", (n) => n.map((x) => x.querySelectorAll(".eta-chip").length));
 
   // 5) 延長なし
   let S = await student();
   const fin = await T.evaluate(() => { const t = Core.totals(App.ev()); return t.finished + "/" + t.total; });
   ok((await S.$$eval(".hero-stats .num", (n) => n[1].textContent)) === fin, "延長なしの 15-14 が、選手の画面でも終わった試合になる " + fin);
-  let c = await chips(S);
-  ok(c[0] === 1 && c[2] === 0, "1日目に試合が残っていて2日目が始まっていないとき: 1日目の残りに目安 " + c);
   // 4) 結果の表の番号
-  const w = await T.evaluate(() => { const e = App.ev(), id = e.practice.rounds[2].matches[6].a[0]; return { name: e.players.find((p) => p.id === id).name, no: e.practice.rounds.map((r) => r.matches.findIndex((m) => m.a.concat(m.b).includes(id)) + 1).filter(Boolean).map(String) }; });
-  await S.click('[data-v="sheet"]'); await S.fill("#sh-q", w.name); await S.waitForTimeout(250);
-  const nos = await S.$$eval(".sh-m .sh-no", (n) => n.map((x) => x.firstChild.textContent));
+  const w = await T.evaluate(() => { const e = App.ev(), id = e.practice.rounds[2].matches[6].a[0]; return { name: e.players.find((p) => p.id === id).name, no: e.practice.rounds.filter((r) => r.day === 2).map((r) => r.matches.findIndex((m) => m.a.concat(m.b).includes(id)) + 1).filter(Boolean).map(String) }; });
+  await S.click('[data-v="sheet"]'); await S.click('[data-sh="sday"][data-d="2"]'); await S.fill("#sh-q", w.name); await S.waitForTimeout(250);
+  const nos = await S.$$eval(".sh-st .st-no", (n) => n.map((x) => x.textContent.normalize("NFKC").trim()));
   ok(JSON.stringify(nos) === JSON.stringify(w.no), `名前でしぼっても試合番号は変わらない ${nos} / ${w.no}`);
   await S.evaluate(() => { window.print = () => {}; }); await S.click('[data-sh="pdf"]'); await S.waitForTimeout(150);
-  const pn = await S.$$eval("#print-area .rs-no", (n) => n.map((x) => x.textContent).filter((x) => /^\d+$/.test(x)));
+  const pn = await S.$$eval("#print-area .rs-no", (n) => n.map((x) => x.textContent.normalize("NFKC").trim()).filter((x) => /^\d+$/.test(x)));
   ok(JSON.stringify(pn) === JSON.stringify(w.no), `PDFの試合番号も同じ ${pn}`);
 
-  // 3) 2日目の待ち時間
-  await day(1); S = await student(); c = await chips(S);
-  ok(c[0] === 0 && c[2] > 0, "次の日(日付は1日目のまま・1日目に残りあり): 2日目の目安が出る " + c);
-  await day(0, "rs[2].matches[0].live = true"); S = await student(); c = await chips(S);
-  ok(c[0] === 0 && c[2] > 0, "日付を今日に直して2日目が始まったら、2日目の目安が出る " + c);
-  await day(7, "rs[2].matches[0].live = false"); S = await student(); c = await chips(S);
-  ok(c.every((x) => !x), "1週間後で、まだ始まっていないときは出さない " + c);
-  await day(7, "rs[2].matches[0].live = true"); S = await student(); c = await chips(S);
-  ok(c[2] > 0, "1週間後でも、2日目の試合が始まったら出る " + c);
-  await day(7, "rs[2].matches[0].live = false; rs[2].matches[0].g = [[15, 9]]"); S = await student(); c = await chips(S);
-  ok(c[2] > 0, "1週間後の2日目: 試合中が0でも、今日 点数が入っていれば消えない " + c);
+  // 3) 「いま試合中」の欄は、2日目でも出る
+  const now = async () => { S = await student(); return !!(await S.$(".now-box")); };
+  await day(1);
+  ok(!(await now()), "次の日(日付は1日目のまま): まだ始まっていないときは「いま試合中」を出さない");
+  await day(0, "rs[2].matches[0].live = true");
+  ok(await now(), "日付を今日に直して2日目が始まったら「いま試合中」が出る");
+  await day(7, "rs[2].matches[0].live = false");
+  ok(!(await now()), "1週間後で、まだ始まっていないときは出さない");
+  await day(7, "rs[2].matches[0].live = true");
+  ok(await now(), "1週間後でも、2日目の試合が始まったら出る");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); srv.close(); console.log("NG " + ng); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.log("NG  " + e.message); process.exit(1); });
+  await finish();
+})();

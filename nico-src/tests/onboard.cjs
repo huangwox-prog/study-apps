@@ -1,12 +1,10 @@
 // はじめての人だけ: はじめての画面の案内(3ステップ)と、練習試合の中の道しるべ。前から使っている人には出ない
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, PLAIN, launch, newPage } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const w of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: w, height: 900 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-    p.on("dialog", (d) => d.accept());
-    const U = "file://" + __dirname + "/site/clear/plain.html";
+    const { p, errs } = await newPage(br, w, 900); p.on("dialog", (d) => d.accept());
+    const U = PLAIN;
     const T = (ms = 250) => p.waitForTimeout(ms);
     const has = (s) => p.$(s).then(Boolean);
     await p.goto(U); await p.evaluate(() => localStorage.clear()); await p.reload(); await T(400);
@@ -58,6 +56,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(!(await has(".guide")), `${w}: 前から使っている人には、道しるべも出ない`);
     ok(!errs.length, `${w}: 画面のエラーなし ` + errs.join(" / "));
   }
-  console.log(ng ? `NG ${ng}件` : "全部OK");
-  await br.close(); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  await finish();
+})();

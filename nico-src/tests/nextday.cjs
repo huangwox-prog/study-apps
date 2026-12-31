@@ -1,11 +1,9 @@
 // リーグ戦の「2日目を作る」(報告 #7②): 1日目の成績が近いどうしで新しいリーグ。1日目と同じ相手・同じ県はなるべく別
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await br.newPage({ viewport: { width: 1200, height: 1000 } }); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1200, 1000);
+  await openFresh(p);
   // 20校の学校対抗戦: 学校を1チームとして登録・県を入れる・5校ずつ4リーグ・全部結果あり
   const info = await p.evaluate(() => {
     App.newEvent("league", "強化大会 1日目", "singles");
@@ -30,7 +28,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   // 2日目の結果を入れて、3日目 → 4日目 → 5日目。5日目では出ない
   const fill = () => p.evaluate(() => { const e = App.ev(); e.leagues.forEach((l) => { for (let i = 0; i < l.ids.length; i++) for (let j = i + 1; j < l.ids.length; j++) { const a = l.ids[i], b = l.ids[j]; Core.setScore(e, a, b, 0, 0, 21); Core.setScore(e, a, b, 0, 1, 12 + ((i + j) % 7)); } }); App.commit(); App.ui.tab = "overview"; App.render(); });
   const seen = new Set(); const addSeen = (L) => L.forEach((g) => g.forEach((x, i) => g.slice(i + 1).forEach((y) => seen.add([x, y].sort().join("|")))));
-  Object.values(info.prev).length; addSeen(await p.evaluate(() => [])); 
+  Object.values(info.prev).length; addSeen(await p.evaluate(() => []));
   const day1 = await p.evaluate((id) => App.events()[id].leagues.map((l) => l.ids), info.id); addSeen(day1); addSeen(d2.L);
   for (const dn of [3, 4, 5]) {
     await fill();
@@ -46,5 +44,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await fill();
   ok(!(await p.$('[data-action="next-day"]')), "5日目では「6日目を作る」は出ない(5日目まで)");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

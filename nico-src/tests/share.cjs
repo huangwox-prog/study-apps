@@ -1,35 +1,31 @@
 // 選手用コード(先生がコードを出す → 選手がコードで入って点数を入れる)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8771);
+const { ok, finish, serve, launch, newPage, openLogin, signIn, shot } = require("./lib/browser.cjs");
+serve(8771);
 const U = "http://localhost:8771/clear/cloud.html";
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 } });
-  const errs = [];
-  const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
-  const T = await ctx.newPage(); T.on("pageerror", (e) => errs.push(e.message)); T.on("dialog", (d) => d.accept());
+  const br = await launch();
+  const { p: T, errs, ctx } = await newPage(br, 390, 844); T.on("dialog", (d) => d.accept());
   // 先生: ログインして、見本の練習試合に回転を作る
-  await T.goto(U); await T.waitForSelector("#auth-form");
-  await T.fill("input[name=email]", "t@example.com"); await T.fill("input[name=password]", "password1"); await T.click("button[type=submit]");
+  await openLogin(T, U);
+  await signIn(T);
   await T.waitForSelector(".make-grid");
   await T.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await T.waitForSelector("#new-name");
   await T.evaluate(() => { App.ui.tab = "rounds"; App.render(); }); await T.waitForTimeout(200);
   for (const a of ["auto-pairs", "all-single", "first-round", "pround", "ask-create", "ask-go"]) { const b = await T.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click({ timeout: 3000 }).catch(() => {}); await T.waitForTimeout(800); } }
   const rounds = await T.evaluate(() => App.ev().practice.rounds.length);
   ok(rounds > 0, "先生: 回転がある " + rounds);
-  ok(await T.isVisible('[data-action="share-open"]'), "先生: 「選手用コード」ボタンが出る");
-  await T.click('[data-action="share-open"]'); await T.waitForSelector('[data-action="share-new"]');
+  ok(await T.isVisible('[data-action="share-open"]:visible'), "先生: 「選手用コード」ボタンが出る");
+  await T.click('[data-action="share-open"]:visible'); await T.waitForSelector('[data-action="share-new"]');
   await T.click('[data-action="share-new"]'); await T.waitForSelector(".share-code");
-  { const b = await T.$eval(".share-qr", (q) => { const r = q.getBoundingClientRect(), s = q.querySelector("svg").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(s.height)]; }); ok(Math.abs(b[0] - b[1]) <= 2 && b[2] >= b[1] - 2, "先生: QRが正方形で全部見える " + b.join("x")); await T.screenshot({ path: "/tmp/qr.png" }); }
+  { const b = await T.$eval(".share-qr", (q) => { const r = q.getBoundingClientRect(), s = q.querySelector("svg").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(s.height)]; }); ok(Math.abs(b[0] - b[1]) <= 2 && b[2] >= b[1] - 2, "先生: QRが正方形で全部見える " + b.join("x")); await shot(T, "qr"); }
   const code = (await T.textContent(".share-code")).replace(/\D/g, "");
   ok(/^\d{8}$/.test(code), "先生: 8桁のコードが出る " + code);
   ok((await T.textContent(".share-url")).includes("?code=" + code), "先生: 参加用URLが出る");
   ok(!!(await T.$(".share-qr svg")), "先生: QRコードが出る");
-  await T.screenshot({ path: "share-teacher-390.png" });
+  await shot(T, "share-teacher-390");
   await T.click(".share-qr"); await T.waitForSelector(".share-full .share-qr.big svg");
   ok((await T.textContent(".share-full")).replace(/\D/g, "").includes(code), "先生: QRコードを大きく出せる(番号も出る)");
-  await T.screenshot({ path: "share-qr-big-390.png" });
+  await shot(T, "share-qr-big-390");
   await T.click('.share-full [data-action="share-small"].btn'); await T.waitForSelector(".modal .share-code");
   ok(!(await T.$(".share-full")), "先生: 大きい表示を閉じられる");
   const first = await T.evaluate(() => { const r = App.ev().practice.rounds[0], m = r.matches[0]; return { r: r.id, m: m.id }; });
@@ -42,7 +38,7 @@ const U = "http://localhost:8771/clear/cloud.html";
   ok(!/ランク|レベル/.test(await S.innerText("body")), "選手: ランクの文字が出ない");
   const got = await S.evaluate((c) => window.Cloud.client.rpc("share_get", { p_code: c }).then((r) => JSON.stringify(r.data)), code);
   ok(!/level|note|rank/i.test(got) && /"name"/.test(got), "選手: ランク・メモのデータが届いていない");
-  await S.screenshot({ path: "share-student-390.png", fullPage: true });
+  await shot(S, "share-student-390", { fullPage: true });
   // 点数を入れる → いいえ → 何も変わらない
   await S.click(`.pm-mid[data-m="${first.m}"]`); await S.waitForSelector(".pm-extra .score");
   const ins = await S.$$(".pm-extra .score");
@@ -63,7 +59,7 @@ const U = "http://localhost:8771/clear/cloud.html";
   await S.click('[data-sh="save"]'); await S.waitForSelector(".sh-confirm");
   ok((await S.textContent(".sh-confirm")).includes("この点数を記録します。よろしいですか？"), "選手: はじめて記録するときは「この点数を記録します。よろしいですか？」");
   ok(await S.evaluate(() => [...document.querySelectorAll(".sh-confirm .sh-names .nw")].every((n) => n.getClientRects().length === 1)), "選手: 確認の名前は途中で折り返さない(1人1行)");
-  await S.screenshot({ path: "share-confirm-390.png" });
+  await shot(S, "share-confirm-390");
   await S.click('[data-sh="no"]'); await S.waitForTimeout(200);
   const g0 = await S.evaluate(([r, m]) => __mockdb.events.flatMap((e) => e.data.practice ? e.data.practice.rounds : []).find((x) => x.id === r).matches.find((x) => x.id === m).g, [first.r, first.m]);
   ok(!(g0 || []).some((g) => g && g[0] === 15), "選手: 「いいえ」なら記録しない");
@@ -94,7 +90,7 @@ const U = "http://localhost:8771/clear/cloud.html";
   ok(!(await S.$eval(`.pm-mid[data-m="${first.m}"]`, (b) => b.closest(".pmatch").classList.contains("is-live"))), "選手: 「試合中」を押すと取り消せる");
   await S.click(`[data-sh="live"][data-m="${first.m}"]`); await S.waitForTimeout(900);
   ok(await S.$eval(`.pm-mid[data-m="${first.m}"]`, (b) => b.closest(".pmatch").classList.contains("is-live")), "選手: 「試合開始」を押すと試合中になる");
-  await S.evaluate(() => scrollTo(0, 0)); await S.screenshot({ path: "/tmp/sp1.png" }); await S.evaluate(() => document.querySelector(".pgrid").scrollIntoView()); await S.evaluate(() => scrollBy(0, -200)); await S.screenshot({ path: "/tmp/sp2.png" });
+  await S.evaluate(() => scrollTo(0, 0)); await shot(S, "sp1"); await S.evaluate(() => document.querySelector(".pgrid").scrollIntoView()); await S.evaluate(() => scrollBy(0, -200)); await shot(S, "sp2");
   // コート番号を選手が入れる(全角・小文字でも)
   await S.fill(`#sc-${first.m}`, "ａ1"); await S.press(`#sc-${first.m}`, "Enter"); await S.waitForTimeout(300);
   const ct = await S.evaluate(([r, m]) => __mockdb.events.flatMap((e) => e.data.practice ? e.data.practice.rounds : []).find((x) => x.id === r).matches.find((x) => x.id === m).ct, [first.r, first.m]);
@@ -141,9 +137,11 @@ const U = "http://localhost:8771/clear/cloud.html";
   ok((await W.textContent(".auth-msg")).includes("10分"), "まちがい: 何度もまちがえると止まる");
   // ログイン画面のボタンから入れる
   const L = await ctx.newPage(); await L.goto(U); await L.waitForSelector(".make-grid, #auth-form");
-  await L.evaluate(() => localStorage.removeItem("__mocksess")); await L.goto(U); await L.waitForSelector("#auth-form");
-  ok(await L.isVisible("[data-auth-join]"), "ログイン画面に「試合コードで参加」がある");
-  await L.click("[data-auth-join]"); await L.waitForSelector("#sh-form"); ok(true, "ログイン画面から入れる");
+  await L.evaluate(() => localStorage.removeItem("__mocksess")); await openLogin(L, U);
+  ok(await L.isVisible("#auth-form [name=pcode]"), "ログイン画面に「選手用コードで参加」がある");
+  await L.fill("#auth-form [name=pcode]", "123"); await L.click("[data-auth-pgo]");
+  ok((await L.textContent("#auth-form")).includes("8桁の数字を入れてください"), "ログイン画面: 桁が足りないと知らせる");
+  await L.fill("#auth-form [name=pcode]", code); await L.click("[data-auth-pgo]"); await L.waitForSelector(".sh-tabs, .sh-rounds, .pgrid"); ok(true, "ログイン画面から入れる");
 
   // 先生が止める → 選手は入れなくなる
   await T.click('[data-action="share-toggle"]'); await T.waitForSelector(".share-code.off");
@@ -154,5 +152,6 @@ const U = "http://localhost:8771/clear/cloud.html";
   await T.click('[data-action="share-new"]'); await T.waitForFunction((c) => { const n = document.querySelector(".share-code"); return n && n.textContent.replace(/\D/g, "") !== c; }, code);
   const code2 = (await T.textContent(".share-code")).replace(/\D/g, "");
   ok(code2 !== code && /^\d{8}$/.test(code2), "先生: 新しいコードにできる");
-  console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); await br.close(); srv.close();
-})().catch((e) => { console.error(e.message); process.exit(1); });
+  ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
+  await finish();
+})();

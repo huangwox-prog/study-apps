@@ -1,12 +1,10 @@
 // 予選リーグ → 決勝トーナメント(大会運営): 各リーグの上位で新しいトーナメントの種目。1位はシード、同じリーグの1位と2位は反対の山
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, makeTaikai } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await (await br.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-  await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "新人戦"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200); await p.click('[data-action="tk-add"]');
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 1000);
+  await openFresh(p);
+  await makeTaikai(p); await p.click('[data-action="tk-add"]');
    await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150); await p.click('[data-action="tk-mode"][data-v="league"]'); await p.waitForTimeout(100);
   const lg = await p.evaluate(() => {
     const e = App.ev();
@@ -32,5 +30,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="open-taikai"]'); await p.waitForTimeout(150);
   ok((await p.$$(".tk-row")).length === 2, "種目の一覧に決勝トーナメントが増える");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

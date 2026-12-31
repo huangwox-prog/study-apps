@@ -1,26 +1,22 @@
 // 先生1人・選手2人が同じサーバー(mock-server.cjs)を使う通しのテスト。ロールプレイで見つかったバグがもどっていないかを見る
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const { spawn } = require("child_process"), path = require("path");
-const PORT = 8795, BASE = `http://localhost:${PORT}/clear/remote.html`;
-const ok = (c, m) => { console.log((c ? "OK  " : "NG  ") + m); if (!c) process.exitCode = 1; };
-const api = (p) => fetch(`http://localhost:${PORT}${p}`).then((r) => r.json());
+const { ok, finish, startMockServer, launch, newPage, openLogin, signIn } = require("./lib/browser.cjs");
+const PORT = 8846, BASE = `http://localhost:${PORT}/clear/remote.html`;
+
 (async () => {
-  const srv = spawn(process.execPath, [path.join(__dirname, "mock-server.cjs"), String(PORT)], { stdio: "ignore" });
-  await new Promise((r) => setTimeout(r, 600));
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const api = await startMockServer(PORT), br = await launch();
   const errs = [];
-  const ctx = async (ip, w = 390) => { const c = await br.newContext({ viewport: { width: w, height: 900 }, extraHTTPHeaders: { "x-test-ip": ip } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(ip + ": " + e.message)); p.on("dialog", (d) => (p._dlg ? p._dlg(d) : d.accept())); return { c, p }; };
+  const ctx = async (ip, w = 390) => { const { p, ctx: c } = await newPage(br, w, 900, { extraHTTPHeaders: { "x-test-ip": ip } }); p.on("pageerror", (e) => errs.push(ip + ": " + e.message)); p.on("dialog", (d) => (p._dlg ? p._dlg(d) : d.accept())); return { c, p }; };
   try {
     // 先生
     const { p: T } = await ctx("teacher", 1280);
-    await T.goto(BASE); await T.waitForSelector("#auth-form");
-    await T.fill("input[name=email]", "t@example.com"); await T.fill("input[name=password]", "password1"); await T.click("button[type=submit]");
+    await openLogin(T, BASE);
+    await signIn(T);
     await T.waitForSelector(".make-grid");
     await T.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await T.waitForSelector("#new-name");
     await T.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
     for (const a of ["auto-pairs", "all-single", "first-round", "pround", "ask-create", "ask-go"]) { const b = await T.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click({ timeout: 3000 }).catch(() => {}); await T.waitForTimeout(700); } }
     await T.waitForTimeout(1500);
-    await T.click('[data-action="share-open"]'); await T.click('[data-action="share-new"]'); await T.waitForSelector(".share-code");
+    await T.click('[data-action="share-open"]:visible'); await T.click('[data-action="share-new"]'); await T.waitForSelector(".share-code");
     const code = (await T.textContent(".share-code")).replace(/\D/g, "");
     await T.click('[data-action="share-close"]');
     const M = await T.evaluate(() => App.ev().practice.rounds[0].matches.map((m) => ({ r: App.ev().practice.rounds[0].id, m: m.id })));
@@ -96,9 +92,9 @@ const api = (p) => fetch(`http://localhost:${PORT}${p}`).then((r) => r.json());
     await openM(A, 4); { const b = await boxes(A); await b[0].fill("15"); await b[1].fill("6"); await b[2].fill("15"); await b[3].fill("7"); }
     await CA.setOffline(true);
     await A.click('[data-sh="save"]'); await A.waitForSelector(".sh-confirm"); await A.click('[data-sh="yes"]'); await A.waitForTimeout(800);
-    ok((await A.textContent(".sh-confirm")).includes("送れませんでした") && !(await A.$('[data-sh="yes"][disabled]')), "選手A: 電波が切れたら案内が出て、もう一度押せる");
-    await CA.setOffline(false); await A.click('[data-sh="yes"]'); await A.waitForFunction(() => !document.querySelector(".sh-confirm"));
-    ok(JSON.stringify((await srvG(4)).g) === "[[15,6],[15,7]]", "選手A: 電波がもどったら記録できる");
+    ok(!(await A.$(".sh-confirm")) && (await A.textContent(".sh-ob")).includes("1試合の点数をこの端末にためています"), "選手A: 電波が切れたら、端末にためたことが出る");
+    await CA.setOffline(false); await A.waitForFunction(() => !document.querySelector(".sh-ob"));
+    ok(JSON.stringify((await srvG(4)).g) === "[[15,6],[15,7]]", "選手A: 電波がもどったら自動で記録される");
 
     // 直すときは前の点数を見せる・閉じるときは確かめる
     await openM(A, 4); { const b = await boxes(A); await b[3].click(); await A.keyboard.type("9"); }
@@ -129,5 +125,5 @@ const api = (p) => fetch(`http://localhost:${PORT}${p}`).then((r) => r.json());
 
     ok(!errs.length, "画面のエラーなし " + errs.join(" | "));
   } catch (e) { ok(false, "止まった: " + e.message); }
-  await br.close(); srv.kill();
+  await finish();
 })();

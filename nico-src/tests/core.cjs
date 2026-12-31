@@ -10,3 +10,4 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(dir,"core.js"),"utf8"),ctx,{filename:"core.js"});
 for(const s of scripts) vm.runInContext(s,ctx,{filename:"test.html"});
 console.log(out.textContent.split("\n").filter(l=>!l.startsWith("✓")).join("\n"));
+if(!/ 0 失敗/.test(out.textContent)) process.exitCode=1; // NG があれば終了コード 1

@@ -1,9 +1,9 @@
 // アドレスの引っ越し(2026-12-20 nico-system.com へ)を、本番と同じ2つのアドレスで通しで確かめる
 // 前のアドレス https://huangwox-prog.github.io/study-apps/nico/ → ../../nico/、新しいアドレス https://nico-system.com/ → ../../../nico-system/
-const { chromium, webkit } = require(process.env.PLAYWRIGHT || "playwright");
+const { ok, finish, playwright } = require("./lib/browser.cjs");
+const { chromium, webkit } = playwright();
 const fs = require("fs"), path = require("path");
 const OLD = path.join(__dirname, "..", "..", "nico"), NEW = path.join(__dirname, "..", "..", "..", "nico-system");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 const serve = (dir, strip) => (route) => { const u = new URL(route.request().url()); let p = u.pathname.replace(strip, "") || "index.html"; if (p.endsWith("/")) p += "index.html"; const f = path.join(dir, p); if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: "" }); route.fulfill({ status: 200, body: fs.readFileSync(f), contentType: f.endsWith(".js") ? "text/javascript" : f.endsWith(".png") ? "image/png" : "text/html; charset=utf-8" }); };
 async function run(B, name) {
   console.log("== " + name);
@@ -54,4 +54,4 @@ async function run(B, name) {
   ok(!errs.length, "エラーなし " + errs.join(" / "));
   await br.close();
 }
-(async () => { for (const [B, n] of [[chromium, "chromium"], [webkit, "webkit"]]) await run(B, n); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0); })();
+(async () => { for (const [B, n] of [[chromium, "chromium"], [webkit, "webkit"]]) await run(B, n); await finish(); })();

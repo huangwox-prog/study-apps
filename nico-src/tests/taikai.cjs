@@ -1,12 +1,10 @@
 // 大会運営: ホームの「大会運営」から大会を作り、種目を足し、種目を開いて大会にもどる
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, showAllSections, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-  const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); await require("./_allsec.js")(p); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  const { p, errs } = await newPage(br, W, 900); await showAllSections(p);
+  await openFresh(p);
   const cards = await p.$$eval(".make-card", (b) => b.map((x) => x.dataset.mode));
   ok(cards.join() === "practice,taikai", `${W}: ホームの作るものは 練習試合・大会運営 (${cards})`);
   await p.click('.make-card[data-mode="taikai"]');
@@ -67,8 +65,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.evaluate(() => { const e = App.ev(); e.players.push({ id: "x1", name: "A高", school: "A高", level: 3 }, { id: "x2", name: "B高", school: "B高", level: 3 }); Core.buildBracket(e); App.render(); });
   ok(await p.$('[data-action="tk-mode"][data-v="league"][disabled]'), `${W}: 組み合わせを作ったあとは対戦方式を変えられない`);
   await p.click('.tk-crumb [data-action="open-taikai"]'); await p.click('[data-action="tk-del"]'); await p.click('[data-action="tk-del-yes"]'); await p.waitForTimeout(150);
-  const shot = `/tmp/tk-${W}.png`; await p.click('.make-card[data-mode="taikai"]'); await p.screenshot({ path: shot, fullPage: true });
+  await p.click('.make-card[data-mode="taikai"]'); await shot(p, `tk-${W}`, { fullPage: true });
   ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

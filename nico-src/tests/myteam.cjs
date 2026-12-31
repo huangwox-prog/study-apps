@@ -1,21 +1,18 @@
 // マーキング: 学校ごとにチェック(「西高 16人」の横)→ その学校の選手全員を対戦・成績で薄く塗る。マイ選手から入れた人の学校ははじめからチェック。
 // 1 通し / 2 境目 / 3 操作の順番(入力中の名前・学校が消えない) / 4 共同開催で人ごとに別・同時に変えても消えない / 5 見た目
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8785);
-const U = "http://localhost:8785/clear/cloud.html";
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage, openLogin, signIn, shot } = require("./lib/browser.cjs");
+serve(8847);
+const U = "http://localhost:8847/clear/cloud.html";
 (async () => {
   const W = Number(process.argv[2] || 390);
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: W, height: 844 } })).newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message)); P.on("dialog", (d) => d.accept());
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, W, 844); P.on("dialog", (d) => d.accept());
   const T = (ms = 300) => P.waitForTimeout(ms);
-  const shot = (n) => (process.env.SHOTS ? P.screenshot({ path: `${process.env.SHOTS}/${W}_${n}.png` }) : null);
   const tab = (t, v) => P.evaluate(([t, v]) => { App.ui.tab = t; if (v) App.ui.pView = v; App.render(); scrollTo(0, 0); }, [t, v]);
   const flush = () => P.evaluate(async () => { const S = App.Store, id = App.ev().id; clearTimeout(S.timers.get(id)); await S.flush(id); });
   const mark = (s) => P.click(`.mark-box [data-action="mark-school"][data-s="${s}"]`);
-  await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForSelector("#auth-form");
-  await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]"); await P.waitForSelector(".make-grid");
+  await P.goto(U); await P.evaluate(() => localStorage.clear()); await openLogin(P, U);
+  await signIn(P); await P.waitForSelector(".make-grid");
   await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await T(1200); await tab("players");
   // ---- 1 通し ----
   ok(!(await P.$('[data-action="mine-toggle"]')) && !(await P.$("th.c-mine")), "選手1人ずつの『自分のチーム』の欄は無い");
@@ -28,17 +25,17 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok((await P.$$(".is-mine-row")).length === ids.length, "一覧: その学校の人の行が薄く塗られる");
   await P.click('[data-action="plsort"][data-k="school"]'); await T(200);
   ok(await P.evaluate((s) => !!document.querySelector(`.school-head [data-action="mark-school"][data-s="${s}"]:checked`), S0), "学校順のときは、学校の見出しの横にもチェックがある(同じ状態)");
-  await shot("一覧");
+  await shot(P, `${W}_一覧`);
   await tab("rounds"); await P.click('[data-action="auto-pairs"]'); await T(150); await P.click('[data-action="first-round"]'); await T(500);
   const marks = () => P.evaluate((ids) => { const m = [...document.querySelectorAll("main .is-mine")]; const id = (n) => n.dataset.pid || n.dataset.id || (n.querySelector(".plink") || { dataset: {} }).dataset.id; return { names: m.filter((n) => n.matches(".plink,[data-pid]")).length, bad: m.filter((n) => !ids.includes(id(n))).length }; }, ids);
   let mk = await marks();
   ok(mk.names > 0 && mk.bad === 0, `対戦(回転ごと): その学校の選手だけ名前が塗られる(${mk.names}か所)`);
-  await shot("対戦");
+  await shot(P, `${W}_対戦`);
   await P.evaluate(() => { const e = App.ev(); e.practice.rounds[0].matches.forEach((m, i) => (m.g = [[15, 5], [15, 6 + (i % 5)]])); App.Store.save(e); App.render(); });
   for (const v of ["doubles", "sheet"]) {
     await tab("pstats", v); await T(200); mk = await marks();
     ok(mk.names > 0 && mk.bad === 0, `成績(${v === "sheet" ? "対戦結果" : "ダブルス"}): その学校の選手だけ塗られる(${mk.names}か所)`);
-    await shot("成績_" + v);
+    await shot(P, `${W}_成績_${v}`);
   }
   // チェックしてすぐ(送る前に)読み込み直しても、消えない
   await tab("players"); await mark(schools[1]);
@@ -99,7 +96,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await tab("players");
   const lay = await P.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1, wide: [...document.querySelectorAll(".table-wrap")].filter((w) => w.scrollWidth > w.clientWidth + 1).length, chk: [...document.querySelectorAll(".mine-chk")].every((c) => { const r = c.getBoundingClientRect(); return r.right <= innerWidth && r.height < 60; }) }));
   ok(!lay.over && !lay.wide && lay.chk, "見た目: はみ出さない・『マーキング』のボタンがつぶれない");
-  await (await P.$(".mark-box")).scrollIntoViewIfNeeded(); await shot("マーキング");
+  await (await P.$(".mark-box")).scrollIntoViewIfNeeded(); await shot(P, `${W}_マーキング`);
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
-  console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
-})().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });
+  await finish();
+})();

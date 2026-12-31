@@ -1,13 +1,10 @@
 // 大会の左のメニュー: iPad・パソコンは左のメニューで欄を切り替える / スマホは今までどおり縦に全部
-const BR = process.env.BROWSER === "webkit" ? "webkit" : "chromium";
-const PW = require(BR === "webkit" ? "/tmp/wk/node_modules/playwright" : process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html" }); r.end(d); }); }).listen(8794);
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage } = require("./lib/browser.cjs");
+serve(8794);
 (async () => {
-  const br = BR === "webkit" ? await PW.webkit.launch() : await PW.chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const [W, H] of [[1280, 860], [820, 1180], [390, 844]]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: H } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+    const { p, errs } = await newPage(br, W, H);
     await p.goto("http://localhost:8794/clear/plain.html"); await p.waitForTimeout(3000);
     await p.evaluate(() => { App.A["sample-taikai"](); const e = Object.values(App.events()).find((x) => x.cat === "男子シングルス"); e.bracket.results = {}; e.fin = {}; App.Store.save(e); App.render(); });
     await p.waitForTimeout(400);
@@ -50,6 +47,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     }
     ok(!errs.length, `${W}: エラーなし ${errs.join(" / ")}`);
   }
-  await br.close(); srv.close();
-  console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

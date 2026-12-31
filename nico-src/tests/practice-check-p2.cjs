@@ -1,11 +1,12 @@
 // 練習試合 通し2: 2日・6回転。回転のあいだにペアの組み替え・人の追加・休み・抜く・試合を消す。点数は画面から。
 // 毎回: 同じ回転に2回いない/休みと試合の両方にいない/「かぶり」の印が正しい。最後に成績の全タブ・日ごとの列・選手ページ・ホームの件数
-const H = require("./practice-check-h.cjs"); const { ok, note } = H;
+const H = require("./lib/practice.cjs"); const { ok, note } = H;
 const W = Number(process.argv[2] || 1280);
-const srv = H.serve(8902), U = "http://localhost:8902/clear/plain.html";
+H.serve(8902); const U = "http://localhost:8902/clear/plain.html";
 const mkey = (A, B) => { const a = A.slice().sort().join(","), b = B.slice().sort().join(","); return a < b ? a + "|" + b : b + "|" + a; };
-let O0;(async () => {
-  const br = await H.browser(); const P = await H.page(br, W);
+let O0;
+(async () => {
+  const br = await H.launch(); const P = await H.page(br, W);
   await H.newPractice(P, U, "通し2");
   await P.evaluate(() => { const e = App.ev(); const S = ["西高", "東高", "南高"]; e.players = [];
     for (let i = 0; i < 18; i++) e.players.push({ id: "q" + i, name: "選手" + String.fromCharCode(0x30A2 + i * 2), school: S[i % 3], level: 5 - (Math.floor(i / 3) % 5) });
@@ -118,5 +119,5 @@ let O0;(async () => {
   console.log("ホームのカード", JSON.stringify(card.slice(0, 1)).slice(0, 300), "答え", fin, "/", tot);
   ok(card.some((t) => t.includes(`${fin}/${tot}`) || t.includes(`${fin} / ${tot}`)) || !card.some((t) => /\d+\s*\/\s*\d+/.test(t)), `ホームの終わった数 答え ${fin}/${tot}`);
   ok(!P.errs.length, "画面のエラーなし " + P.errs.join(" / "));
-  await br.close(); srv.close(); H.done(); process.exit(H.ng ? 1 : 0);
-})().catch((x) => { console.error(x); process.exit(1); });
+  await H.done();
+})();

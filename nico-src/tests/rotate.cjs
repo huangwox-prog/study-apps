@@ -1,14 +1,11 @@
 // 回転の画面(報告9): ①「出場しない」の人をドラッグ・⇄ で試合へ ②試合を消す ③空き枠はタップして入れる人を選ぶ
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const [w, touch] of [[1280, false], [1024, true], [390, true]]) {
-    const ctx = await br.newContext({ viewport: { width: w, height: 1400 }, hasTouch: touch, isMobile: touch && w < 600 });
-    const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept());
+    const { p, errs, ctx } = await newPage(br, w, 1400, { hasTouch: touch, isMobile: touch && w < 600 }); p.on("dialog", (d) => d.accept());
     const tap = (sel) => (touch ? p.tap(sel) : p.click(sel));
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    await openFresh(p);
     await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
     // 最後の回転で、1番の試合の a の1人目を「出場しない」にする(空き枠ができる)
     const X = await p.evaluate(() => {
@@ -87,10 +84,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(await p.isVisible('[data-action="pplayer-close"]'), `${w}: 名前を押すと選手のページが開く`);
     await tap('[data-action="pplayer-close"]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${w}: 横にはみ出さない`);
-    if (w === 1024) await p.screenshot({ path: "/tmp/rotate-1024.png", fullPage: false });
+    if (w === 1024) await shot(p, "rotate-1024");
     ok(!errs.length, `${w}: 画面のエラーなし ${errs.join(" / ")}`);
     await ctx.close();
   }
-  console.log(ng ? `NG ${ng}件` : "全部OK");
-  await br.close(); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  await finish();
+})();

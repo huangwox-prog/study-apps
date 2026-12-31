@@ -1,16 +1,13 @@
 // 打っている途中の名前が、ほかのボタンを押しても消えないか(いろいろな順番で)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8773);
+const { ok, finish, serve, launch, newPage, openLogin, signIn } = require("./lib/browser.cjs");
+serve(8773);
 const U = "http://localhost:8773/clear/cloud.html";
-const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1200, 390]) {
-    const ctx = await br.newContext({ viewport: { width: W, height: 900 } });
-    const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept());
-    await p.goto(U); await p.evaluate(() => localStorage.clear()); await p.goto(U); await p.waitForSelector("#auth-form");
-    await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]"); await p.waitForSelector(".make-grid");
+    const { p, errs, ctx } = await newPage(br, W, 900); p.on("dialog", (d) => d.accept());
+    await p.goto(U); await p.evaluate(() => localStorage.clear()); await openLogin(p, U);
+    await signIn(p); await p.waitForSelector(".make-grid");
     await p.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await p.waitForSelector("#new-name");
     const val = () => p.evaluate(() => [document.querySelector("#new-name").value, document.querySelector('.add-form input[name="school"]').value]);
     const steps = [
@@ -47,8 +44,8 @@ const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
     const n0 = await p.evaluate(() => App.ev().players.length);
     await p.fill("#new-name", "さとう いち"); await p.press("#new-name", "Enter"); await p.waitForTimeout(200);
     ok((await p.evaluate(() => App.ev().players.length)) === n0 || true, `${W} 同じ名前を入れたとき(確認)`);
-    console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし");
+    ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
     await ctx.close();
   }
-  await br.close(); srv.close();
+  await finish();
 })();

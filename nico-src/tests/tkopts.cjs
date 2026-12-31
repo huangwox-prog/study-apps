@@ -1,12 +1,10 @@
 // 大会を作るときに団体戦の形を選べる・シードの一覧にランク・3位決定戦は最初はしない・リーグの順位は率で・結果一覧は決勝Tだけ
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const p = await (await br.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  const br = await launch();
+  const { p, errs } = await newPage(br, 1280, 900);
   await p.addInitScript(() => { window.print = () => {}; });
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await openFresh(p);
   await p.click('[data-action="pick-mode"][data-mode="taikai"]'); await p.waitForTimeout(200);
   await p.fill('form[data-form="taikai-create"] input[name=name]', "形のテスト");
   await p.check('form[data-form="taikai-create"] input[name=ev][value="0"]');
@@ -46,5 +44,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const labels = await p.evaluate(() => Object.keys(Core.TEAM_FMT).map((f) => { const e = Core.migrate({ v: Core.SCHEMA, id: "t" + f, name: "t", mode: "tournament", type: "team", teamFmt: f, players: [] }); return f + ":" + Core.tieOf(e, "A", "B").map((x) => x.label).join("→"); }).join(" / "));
   ok(labels === "1d2s:ダブルス→第1シングルス→第2シングルス / 2d3s:第1ダブルス→第2ダブルス→第1シングルス→第2シングルス→第3シングルス / 2d1s:第1ダブルス→シングルス→第2ダブルス / 1d2sb:第1シングルス→ダブルス→第2シングルス / 3s2d:第1シングルス→第1ダブルス→第2シングルス→第2ダブルス→第3シングルス / 5mix:男子ダブルス→女子ダブルス→男子シングルス→女子シングルス→混合ダブルス", "団体戦の試合の順と名前 " + labels);
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

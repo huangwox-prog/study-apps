@@ -1,34 +1,29 @@
 // 顧問・コーチ用コードの参加は、主催が許可してから(supabase/approve.sql)
 // 申請 → 主催に大きな知らせ → 許可/断る / 申請した人が取り消す / 許可されるまで練習試合は見られない
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8781);
+const { ok, finish, serve, launch, newPage, openLogin, signIn, shot } = require("./lib/browser.cjs");
+serve(8781);
 const U = "http://localhost:8781/clear/cloud.html";
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {
   const W = Number(process.argv[2] || 1280);
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
-  P.on("dialog", (d) => d.accept());
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, W, 900); P.on("dialog", (d) => d.accept());
   const T = (ms = 300) => P.waitForTimeout(ms);
   const login = async (email, pw) => {
-    await P.evaluate(() => localStorage.removeItem("__mocksess")); await P.goto(U); await P.waitForSelector("#auth-form");
-    await P.fill("input[name=email]", email); await P.fill("input[name=password]", pw); await P.click("button[type=submit]");
+    await P.evaluate(() => localStorage.removeItem("__mocksess")); await openLogin(P, U);
+    await signIn(P, email, pw);
     await P.waitForSelector(".make-grid"); await T(900);
   };
   const db = () => P.evaluate(() => JSON.parse(localStorage.getItem("__mockdb")));
   const flush = () => P.evaluate(async () => { const S = App.Store, id = App.ev().id; clearTimeout(S.timers.get(id)); await S.flush(id); });
   const toast = () => P.textContent("#toast");
   const join = async (code) => { await P.click('[data-action="coach-join-open"]'); await P.fill('form[data-form="coach-join"] input[name=code]', code); await P.click('form[data-form="coach-join"] button[type=submit]'); await T(700); };
-  const shot = (n) => (process.env.SHOTS ? P.screenshot({ path: `${process.env.SHOTS}/${W}_${n}.png` }) : null);
 
   await P.goto(U); await P.evaluate(() => localStorage.clear());
   // 主催: 練習試合と顧問・コーチ用コード
   await login("t@example.com", "password1");
   await P.evaluate(() => App.A.sample({ dataset: { type: "practice" } })); await P.waitForSelector("#new-name"); await T(800); await flush();
   const evId = await P.evaluate(() => App.ev().id);
-  await P.click('[data-action="coach-open"]'); await P.waitForSelector('[data-action="coach-new"]');
+  await P.click('[data-action="coach-open"]:visible'); await P.waitForSelector('[data-action="coach-new"]');
   await P.click('[data-action="coach-new"]'); await P.waitForSelector(".share-code.coach");
   const code = (await P.textContent(".share-code.coach")).replace(/\D/g, "");
   await P.click('[data-action="share-close"]');
@@ -53,7 +48,7 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(!!(await P.$(".req-banner")), "主催: はじめの画面の上に『参加の申請が来ています』が大きく出る");
   const bt = (await P.textContent(".req-banner")) || "";
   ok(bt.includes("参加の申請が来ています(1件)") && bt.includes("すずき"), "主催: 申請した人の名前が出る");
-  await shot("申請の知らせ");
+  await shot(P, `${W}_申請の知らせ`);
   await P.evaluate((id) => App.A["open-event"]({ dataset: { id } }), evId); await T(400);
   ok(!!(await P.$(".req-banner")), "主催: 練習試合を開いていても知らせが出る");
   await P.click('.req-banner [data-action="req-ok"]'); await T(600);
@@ -92,6 +87,5 @@ const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "横にはみ出さない");
 
   ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
-  console.log(ng ? `NG ${ng}件` : "全部OK");
-  await br.close(); srv.close(); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  await finish();
+})();

@@ -1,10 +1,10 @@
 // 訪問者数(src/count.js, 2026-12-24): 送る中身を確かめる。ブラウザは使わず、作ったページ(../../../nico-system/index.html と
 // ../../nico/index.html・../../loveall/)の中の数えるコードを、そのまま Node の中で動かす。本物の GoatCounter・Supabase には送らない
 // 前に node build.mjs --root を流しておく。 node tests/count.cjs
+const { ok, finish } = require("./lib/check.cjs");
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, "..", "..");
-let ng = 0;
-const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 const scripts = (f) => [...fs.readFileSync(f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const NEW = scripts(path.join(ROOT, "..", "nico-system", "index.html"));
 const OLD = scripts(path.join(ROOT, "nico", "index.html"));
@@ -136,5 +136,4 @@ ok(visit(N, { webdriver: true }).raw.length === 0, "自動操作のブラウザ(
 // 13) QR のアドレスに &from=qr が付く
 const page = fs.readFileSync(path.join(ROOT, "..", "nico-system", "index.html"), "utf8");
 ok((page.match(/from=qr/g) || []).length >= 2, "QR(選手用・招待・Web申込・監督オーダー)のアドレスに from=qr を付ける");
-console.log(ng ? `NG ${ng}` : "エラーなし");
-process.exit(ng ? 1 : 0);
+finish();

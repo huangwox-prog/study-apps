@@ -1,13 +1,11 @@
 // バドミントンのきまりに合わせた直し: 3位決定戦は最初オフ・15点延長なし・団体戦の形・第19条・コールタイマー・前年1回戦
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, showAllSections, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); await require("./_allsec.js")(p); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+    const { p, errs } = await newPage(br, W, 900); await showAllSections(p);
     await p.addInitScript(() => { window.print = () => {}; try { sessionStorage.setItem("nico-splash", "1"); } catch (e) {} });
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(300);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+    await openFresh(p);
     // 1) 3位決定戦は最初オフ
     ok(await p.evaluate(() => { App.newEvent("tournament", "テスト", "singles"); return App.ev().tThird === false; }), `${W}: 新しいトーナメントは3位決定戦なし`);
     // 2) 15点延長なし
@@ -48,7 +46,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const wo1 = await p.evaluate(({ eid, id }) => { const e = App.events()[eid]; const l = e.leagues[0]; return l.ids.filter((x) => x !== id).filter((o) => Core.outcome(e, id, o).wo === id).length; }, pr);
     ok(wo1 === 1, `${W}: 残りの試合は勝手に棄権にならない (${wo1})`);
     // 5) コールタイマーは、呼び出しの帯といっしょに12/24にやめた
-    await p.screenshot({ path: `/tmp/rules-${W}.png` });
+    await shot(p, `rules-${W}`);
     // 6) 前の年の1回戦: 男子Sを複製すると1回戦の組が写り、作り直しても同じ組は1回戦で当たらない
     const pv = await p.evaluate(() => {
       const tid = App.ui.taikaiId;
@@ -71,5 +69,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(pv.n >= 4 && pv.hit === 0, `${W}: 前の年の1回戦の組(${pv.n}組)を、20回作り直しても1回戦で当てない (当たり${pv.hit})`);
     ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

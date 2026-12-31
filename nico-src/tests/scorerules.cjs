@@ -1,9 +1,10 @@
 // 点数の決まりは core.js の1か所(scoreCap・gameWarn・gameOver・gameDone・scoreProblem)。ほかのファイルで同じ決まりを書き直していないか、
 // 決まりどうしが食いちがっていないかを確かめる
+const { ok, finish } = require("./lib/check.cjs");
 const fs = require("fs"), path = require("path");
 const src = (n) => fs.readFileSync(path.join(__dirname, "../src", n), "utf8");
 const Core = new Function(src("core.js") + ";return Core;")();
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 // 1) 上限点の式(21点なら30、15点なら21)を core.js のほかで書いていない
 const files = fs.readdirSync(path.join(__dirname, "../src")).filter((n) => n.endsWith(".js") && n !== "core.js").concat(fs.readdirSync(path.join(__dirname, "../src/base")).map((n) => "base/" + n));
 const dup = files.filter((n) => /===\s*21\s*\?\s*30/.test(src(n)));
@@ -23,4 +24,4 @@ for (const points of [11, 15, 21]) for (const noDeuce of [false, true]) {
 // 3) 審判QR・選手の画面の点数チェックは Core.scoreProblem を使う
 ok(/Core\.scoreProblem\(/.test(src("ref.js")) && /Core\.scoreProblem\(/.test(src("share.js")), "ref.js・share.js は Core.scoreProblem を使う");
 ok(Core.scoreProblem({ points: 21, games: 3 }, [[31, 2]]).includes("30点より多くはなりません") && Core.scoreProblem({ points: 21, games: 3 }, [[null, null], [21, 3]]).includes("前のゲーム"), "言葉: 上限より多い・前のゲームが空き");
-console.log(ng ? "NG " + ng : "全部OK"); process.exitCode = ng ? 1 : 0;
+finish();

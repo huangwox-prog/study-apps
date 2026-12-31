@@ -1,8 +1,8 @@
 // 点数が入った試合から抜く・入れ替えるときの確かめ / ランクを隠したときの名簿の説明 / 1ゲーム目が空いたときの知らせ
-const H = require("./practice-check-h.cjs"); const { ok } = H;
-const srv = H.serve(8904), U = "http://localhost:8904/clear/plain.html";
+const H = require("./lib/practice.cjs"); const { ok } = H;
+H.serve(8904); const U = "http://localhost:8904/clear/plain.html";
 (async () => {
-  const br = await H.browser(); const P = await H.page(br, 1280);
+  const br = await H.launch(); const P = await H.page(br, 1280);
   await H.newPractice(P, U, "抜く");
   await P.evaluate(() => { const e = App.ev(); e.players = []; for (let i = 0; i < 8; i++) e.players.push({ id: "z" + i, name: "人" + i, school: i % 2 ? "A校" : "B校", level: 3, single: true }); App.commit(); App.ui.tab = "rounds"; App.render(); });
   await P.click('[data-action="first-round"]'); await P.waitForTimeout(600);
@@ -31,5 +31,5 @@ const srv = H.serve(8904), U = "http://localhost:8904/clear/plain.html";
   await P.click('[data-action="hide-rk"]'); await P.waitForTimeout(250);
   ok(/ランク1〜5/.test(await P.evaluate(() => document.querySelector("#first-round .card-head p").innerText)), "ランクを出すと説明に戻る");
   ok(!P.errs.length, "画面のエラーなし " + P.errs.join(" / "));
-  await br.close(); srv.close(); H.done(); process.exit(H.ng ? 1 : 0);
-})().catch((x) => { console.error(x); process.exit(1); });
+  await H.done();
+})();

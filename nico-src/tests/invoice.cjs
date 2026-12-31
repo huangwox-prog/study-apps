@@ -1,16 +1,14 @@
 // 請求書払い・領収書と請求書: ?billing=1 で出る / 宛名なしでは作れない / 作ると請求書のリンク / 一覧 / Stripe 以外のリンクは出さない / 領収書の印刷
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8784);
-const U = "http://localhost:8784/clear/cloud.html";
+const { ok, finish, serve, launch, newPage, openAsTeacher } = require("./lib/browser.cjs");
+serve(8844);
+const U = "http://localhost:8844/clear/cloud.html";
 const W = Number(process.argv[2]) || 1280;
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: W, height: 860 } })).newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, W, 860);
   await P.addInitScript(() => { window.__printed = 0; window.print = () => { window.__printed++; window.__printHTML = document.getElementById("print-area").innerHTML; }; });
-  const login = async (q = "") => { await P.goto(U + q); await P.waitForSelector("#auth-form, .home-title");
-    if (await P.$("#auth-form")) { await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]"); }
+  const login = async (q = "") => { await openAsTeacher(P, U + q);
     await P.waitForSelector(".home-title"); await P.waitForTimeout(300); };
   const menu = async () => { await P.click('[data-action="acct-menu"]'); await P.waitForSelector(".acct-pop"); return P.textContent(".acct-pop"); };
   await P.goto(U); await P.evaluate(() => localStorage.clear());
@@ -58,5 +56,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(!t.includes("学校の経費で払う") && t.includes("領収書・請求書") && t.includes("お支払い・解約の管理"), "会員: 請求書払いのボタンは出さず、『領収書・請求書』と『お支払い・解約の管理』");
   if (W < 500) { const ov = await P.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1); ok(!ov, "スマホ幅で横にはみ出さない"); }
   ok(errs.length === 0, "画面のエラーなし " + errs.join(" / "));
-  console.log(ng ? `NG ${ng}件` : "全部OK"); await br.close(); srv.close();
-})().catch((e) => { console.log("NG 例外 " + e.message); process.exit(1); });
+  await finish();
+})();

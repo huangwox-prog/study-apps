@@ -1,12 +1,10 @@
 // 大会当日: 参加申込をまとめて入れる・かけもちチェック・試合の進行・受付(欠席で棄権)
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, showAllSections, shot } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390]) {
-  const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); await require("./_allsec.js")(p); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  const { p, errs } = await newPage(br, W, 1000); await showAllSections(p);
+  await openFresh(p);
   await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "通し大会");
   await p.click('form[data-form="taikai-create"] .tk-preset:has-text("男子シングルス")');
   await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(250);
@@ -43,8 +41,8 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click(`.rec-p:has-text("${notLive}")`); await p.waitForTimeout(200);
   const wo2 = await p.evaluate(() => { const e = Object.values(App.events()).find((x) => x.cat === "男子シングルス"); return Core.bracketMatches(Core.bracketState(e)).some((m) => m.o && m.o.wo); });
   ok(!wo2, `${W}: もう一度押して出席に戻すと、欠席で付けた棄権が外れる`);
-  await p.screenshot({ path: `/tmp/run-${W}.png`, fullPage: true });
+  await shot(p, `run-${W}`, { fullPage: true });
   ok(!errs.length, `${W}: エラーなし ` + errs.join(" / "));
   }
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

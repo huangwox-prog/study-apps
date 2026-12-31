@@ -1,17 +1,16 @@
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8776);
+// 部員名簿(登録・顔写真・メモ・スポーツテスト・練習試合に名簿から入れる・出場履歴)。幅は引数で変えられる(390 でスマホ)
+const { ok, finish, TAB, serve, launch, newPage, openLogin, signIn, shot } = require("./lib/browser.cjs");
+serve(8776);
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   const W = Number(process.argv[2] || 1200);
-  const p = await (await br.newContext({ viewport: { width: W, height: 900 } })).newPage(); const errs = [];
-  p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept());
-  const ok = (c, m) => console.log((c ? "OK  " : "NG  ") + m);
-  await p.goto("http://localhost:8776/clear/cloud.html"); await p.waitForSelector("#auth-form");
+  const { p, errs } = await newPage(br, W, 900); p.on("dialog", (d) => d.accept());
+
+  await openLogin(p, "http://localhost:8776/clear/cloud.html");
   await p.click("[data-auth-guest]"); await p.waitForSelector(".home-title");
   ok((await p.textContent("section.rs-home")).includes("ログインすると"), "ゲスト: 名簿はログインの案内");
   await p.click('[data-action="go-login"]'); await p.waitForSelector("#auth-form");
-  await p.fill("input[name=email]", "t@example.com"); await p.fill("input[name=password]", "password1"); await p.click("button[type=submit]");
+  await signIn(p);
   await p.waitForSelector('[data-action="roster-open"]'); await p.click('[data-action="roster-open"]'); await p.waitForSelector("#rs-name");
   for (const [n, g] of [["山田 太郎", "5"], ["佐藤 花子", "5"], ["鈴木 一郎", "4"], ["高橋 次郎", "4"]]) { await p.fill("#rs-name", n); await p.fill('form[data-form="rs-add"] input[name=school]', "新庄高"); await p.selectOption('form[data-form="rs-add"] select[name=grade]', g); await p.click('form[data-form="rs-add"] button[type=submit]'); await p.waitForTimeout(150); }
   ok((await p.$$(".rs-card")).length === 4, "部員を4人登録");
@@ -46,15 +45,15 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   await p.evaluate(() => { App.ev().players = []; App.commit(); });
   await p.click('[data-action="home"]'); await p.click('.event-open:has-text("合同練習")'); await p.waitForTimeout(300);
   // 回転を作って点数
-  await p.click('[data-action="tab"][data-tab="rounds"]'); const s1 = await p.$('[data-action="all-single"]:not([disabled])'); if (s1) { await s1.click(); await p.waitForTimeout(300); }
+  await p.click(TAB("rounds")); const s1 = await p.$('[data-action="all-single"]:not([disabled])'); if (s1) { await s1.click(); await p.waitForTimeout(300); }
   for (const a of ["first-round", "ask-create", "ask-go"]) { const b = await p.$(`[data-action="${a}"]:not([disabled])`); if (b) { await b.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(700); } }
   await p.evaluate(() => { const e = App.ev(); e.practice.rounds.forEach((r) => r.matches.forEach((m) => (m.g = [[15, 3], [15, 5], [null, null]]))); App.commit(); });
   await p.click('[data-action="home"]'); await p.click('[data-action="roster-open"]'); await p.waitForSelector(".rs-card");
   const txt = await p.$$eval(".rs-card", (x) => x.map((n) => n.textContent)); ok(txt.some((t) => t.includes("1回出場") && /1勝0敗|0勝1敗/.test(t)), "名簿に出場履歴と勝敗 " + txt[0]);
   await p.click(".rs-card"); await p.waitForSelector(".rs-hrow"); ok((await p.textContent(".rs-last")).includes("合同練習"), "カルテに「前回」の結果"); ok((await p.$$(".rs-modal .rs-ttable tbody tr")).length === 1, "カルテにスポーツテストの記録");
-  await p.screenshot({ path: `roster-card-${W}.png`, fullPage: true });
-  await p.click('[data-action="rs-close"]'); await p.screenshot({ path: `roster-list-${W}.png`, fullPage: true });
-  await p.click('[data-action="rs-tab"][data-k="tests"]'); await p.screenshot({ path: `roster-tests-${W}.png`, fullPage: true });
+  await shot(p, `roster-card-${W}`, { fullPage: true });
+  await p.click('[data-action="rs-close"]'); await shot(p, `roster-list-${W}`, { fullPage: true });
+  await p.click('[data-action="rs-tab"][data-k="tests"]'); await shot(p, `roster-tests-${W}`, { fullPage: true });
   await p.waitForTimeout(1200);
   const saved = await p.evaluate(() => (window.__mockdb.roster || []).length); ok(saved === 1, "名簿がクラウドに保存");
   // 読み込み直しても残る(端末の控えを消してクラウドから)
@@ -70,5 +69,6 @@ const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site",
   const tags = await p.$$eval(".rs-card .rs-tag", (l) => l.map((x) => x.textContent));
   const listTxt = await p.$eval(".rs-grid", (x) => x.textContent);
   ok(tags.includes("ペア たなか") && !listTxt.includes("バックが苦手"), "ひとことメモは部員の一覧に出る(くわしいメモは出ない)");
-  console.log(errs.length ? "ERR " + errs.join(" | ") : "エラーなし"); await br.close(); srv.close();
-})().catch((e) => { console.error(e.message); process.exit(1); });
+  ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
+  await finish();
+})();

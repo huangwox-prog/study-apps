@@ -4,16 +4,13 @@
 // 使い方: node crawl.cjs [幅=1280] [しぼる見本: demo,practice64,league,tournament,home]
 // 1つ押すたびに、押す前の状態に戻してから次を押す(同じ画面の同じ種類のボタンは1つだけ押す)
 // BROWSER=webkit で Safari(iPhone・iPad)と同じエンジン。TOUCH=1 で指で触る端末として動かす
-const WK = process.env.BROWSER === "webkit";
-const PW = require(WK ? process.env.WK_PLAYWRIGHT || "/tmp/wk/node_modules/playwright" : process.env.PLAYWRIGHT || "playwright");
-const chromium = WK ? PW.webkit : PW.chromium;
+const { ok, finish, WEBKIT, PLAIN, IPAD_UA, launch, serve, newPage, openLogin, signIn } = require("./lib/browser.cjs");
 const W = Number(process.argv[2] || 1280);
 const ONLY = (process.argv[3] || "").split(",").filter(Boolean);
 // CLOUD=1 のときは、ログインした状態(偽のサーバー)で押して回る
 const CLOUD = !!process.env.CLOUD;
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = CLOUD ? http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html" }); r.end(d); }); }).listen(8795) : null;
-const U = CLOUD ? "http://localhost:8795/clear/cloud.html" : "file://" + __dirname + "/site/clear/plain.html";
+if (CLOUD) serve(8795);
+const U = CLOUD ? "http://localhost:8795/clear/cloud.html" : PLAIN;
 // 押しても見た目が変わらなくてよい(または押せない)もの
 const SKIP = new Set([
   "noop", "swap-no-bg", "pplayer-close-bg", "ppair-close-bg", "share-close-bg", // 背景(中身を押したときは何もしないのが正しい)
@@ -21,9 +18,8 @@ const SKIP = new Set([
 const problems = [];
 let clicks = 0;
 (async () => {
-  const br = WK ? await chromium.launch() : await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: W, height: 900 }, hasTouch: W < 900 || !!process.env.TOUCH, ...(WK ? { userAgent: "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1" } : {}), acceptDownloads: true });
-  const P = await ctx.newPage();
+  const br = await launch();
+  const { p: P } = await newPage(br, W, 900, { hasTouch: W < 900 || !!process.env.TOUCH, ...(WEBKIT ? { userAgent: IPAD_UA } : {}), acceptDownloads: true });
   let errs = [], dialogs = 0, downloads = 0;
   P.on("pageerror", (e) => errs.push(e.message));
   P.on("dialog", (d) => { dialogs++; d.dismiss().catch(() => {}); });
@@ -47,7 +43,6 @@ let clicks = 0;
     const t = document.getElementById("toast");
     return { html: document.body.innerHTML.length + ":" + document.body.innerHTML.replace(/\d+分前|いま/g, ""), ls: JSON.stringify(Object.entries(localStorage)), toast: t ? t.textContent + t.className : "", printed: window.__printed || 0, scroll: scrollY, focus: document.activeElement && (document.activeElement.id || document.activeElement.tagName) };
   });
-
 
   // 見えているボタンの一覧(同じ種類は1つ)
   const listButtons = () => P.evaluate(() => {
@@ -154,8 +149,7 @@ let clicks = 0;
     if (ONLY.length && !ONLY.includes(name)) continue;
     await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForTimeout(300);
     if (CLOUD) {
-      await P.waitForSelector("#auth-form");
-      await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]");
+      await openLogin(P, U); await signIn(P);
       await P.waitForSelector(".make-grid"); await P.waitForTimeout(500);
     }
     await P.evaluate(() => { try { localStorage.setItem("nico-welcome-off", "1"); } catch (x) {} });
@@ -173,9 +167,7 @@ let clicks = 0;
       }
     }
   }
-  await br.close();
-  if (srv) srv.close();
   console.log(`幅 ${W}: ${clicks}個のボタンを押して、見つかったもの ${problems.length}件`);
-  problems.forEach((p) => console.log(`NG  [${p.kind}] ${p.where}  ${p.a}「${p.label}」${p.msg ? "  " + p.msg : ""}`));
-  process.exit(problems.length ? 1 : 0);
+  problems.forEach((p) => ok(false, `[${p.kind}] ${p.where}  ${p.a}「${p.label}」${p.msg ? "  " + p.msg : ""}`));
+  await finish();
 })();

@@ -1,13 +1,10 @@
 // 「ランクを隠す」ボタン: 先生の画面を選手に見せる・テレビに映すときに、ランクが1つも見えないこと
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const w of [1024, 390]) {
-    const p = await (await br.newContext({ viewport: { width: w, height: 1200 } })).newPage();
-    const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept());
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+    const { p, errs } = await newPage(br, w, 1200); p.on("dialog", (d) => d.accept());
+    await openFresh(p);
     await p.evaluate(() => { window.print = () => {}; App.A.sample({ dataset: { type: "demo" } }); }); await p.waitForTimeout(600);
     // 見えている文字にランクが出ているか(display:none は innerText に入らない)
     const seen = () => p.evaluate(() => {
@@ -53,8 +50,6 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     ok(await p.evaluate(() => localStorage.getItem("nico-hide-rank") === null), `${w}: 戻すと覚えた印も消える`);
     ok(!errs.length, `${w}: エラーなし ${errs.join(" / ")}`);
   }
-  await br.close();
-  console.log(ng ? `NG ${ng}` : "ALL OK");
-  process.exit(ng ? 1 : 0);
+  await finish();
 })();
 function App_hidden(v) { return v; }

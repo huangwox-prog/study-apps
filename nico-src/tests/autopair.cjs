@@ -1,12 +1,10 @@
 // 練習試合の通しチェックで見つけたこと: ペアのランクの初め・自動ペアでシングルスの人を残せる・勝ちボタンの上下・成績の試合数
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8797);
+const { ok, finish, TAB, serve, launch, newPage } = require("./lib/browser.cjs");
+serve(8797);
 const U = "http://localhost:8797/clear/plain.html";
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
+  const br = await launch();
+  const { p: P, errs } = await newPage(br, 390, 844);
   let dlg = "dismiss"; P.on("dialog", (d) => (dlg === "dismiss" ? d.dismiss() : d.accept()));
   await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForSelector(".make-grid");
   await P.click('[data-action="pick-mode"][data-mode="practice"]'); await P.fill("input[name=name]", "通し"); await P.click('form[data-form="create"] button[type=submit]'); await P.waitForTimeout(300);
@@ -35,12 +33,12 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(st.n === 4 && st.sg === 0, "自動ペア: 「OK」ならシングルスの人もペアにする");
   await P.click('[data-action="first-round"]'); await P.waitForTimeout(500);
   const mid = await P.evaluate(() => App.ev().practice.rounds[0].matches[0].id);
-  await P.evaluate((id) => document.getElementById("pm-" + id).scrollIntoView({ block: "center" }), mid); await P.click(`#pm-${mid} .pm-mid`); await P.waitForTimeout(300); 
+  await P.evaluate((id) => document.getElementById("pm-" + id).scrollIntoView({ block: "center" }), mid); await P.click(`#pm-${mid} .pm-mid`); await P.waitForTimeout(300);
   ok(!(await P.$(`#pm-${mid} .qwin`)), "試合カードに「左が勝ち・右が勝ち」は出さない(押すと点数が消えるので)");
   ok(await P.$('.mtable input.court-in[placeholder="コート"]'), "対戦表のコートの欄に「コート」と出る");
-  await P.click('[data-action="tab"][data-tab="pstats"]'); await P.waitForTimeout(300);
+  await P.click(TAB("pstats")); await P.waitForTimeout(300);
   await P.click(`[data-action="pview"][data-view="doubles"]`); await P.waitForTimeout(200);
   ok(/終わったダブルスの試合は、まだありません/.test(await P.innerText("main")), "成績: まだ終わっていない試合は数えず、そう書く");
   ok(!errs.length, "画面のエラーなし " + errs.join(" / "));
-  await br.close(); srv.close(); console.log(ng ? `NG ${ng}` : "ALL OK"); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  await finish();
+})();

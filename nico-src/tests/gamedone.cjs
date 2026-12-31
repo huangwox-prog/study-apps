@@ -1,8 +1,9 @@
 // 大会(トーナメント・リーグ・団体戦)の勝ち負けは、終わったゲームだけで数える
 // 打ちかけ(11-8)や終わり方がおかしい点数(15-14)のゲームを「取った」と数えて、勝ちが決まって次の回戦へ進んでしまわないか
+const { ok, finish } = require("./lib/check.cjs");
 const fs = require("fs"), path = require("path");
 const Core = new Function(fs.readFileSync(path.join(__dirname, "../src/core.js"), "utf8") + ";return Core;")();
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 const tour = (points, games) => {
   const e = Core.migrate(Core.blankEvent({ mode: "tournament", type: "singles", games: 3, points }));
   for (let i = 0; i < 4; i++) e.players.push({ id: "p" + i, name: "n" + i, school: "S" + i, level: 3 });
@@ -41,4 +42,4 @@ if (Core.extraGame) {
 { const e = Core.migrate(Core.blankEvent({ mode: "tournament", type: "team", games: 3, points: 15 }));
   const o = Core.outcomeOf(e, [[1, 0], [1, 0], [null, null]], "a", "b", null, null);
   ok(o.winner === "a" && o.ga === 2, "団体戦の対戦: 中の試合の勝ち数で決まる(今までどおり)"); }
-console.log(ng ? "NG " + ng : "全部OK"); process.exitCode = ng ? 1 : 0;
+finish();

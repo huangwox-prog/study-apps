@@ -1,19 +1,19 @@
 // Web申込(主催者・申し込む先生) と 団体戦のオーダー(封筒方式)を、偽サーバーで通す
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8785);
+const { ok, finish, serve, launch, openAsTeacher, showAllSections, shot } = require("./lib/browser.cjs");
+serve(8785);
 const U = "http://localhost:8785/clear/cloud.html";
 const W = Number(process.argv[2]) || 390;
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   const ctx = await br.newContext({ viewport: { width: W, height: 860 } });
   await ctx.addInitScript(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; try { sessionStorage.setItem("nico-splash", "1"); } catch (e) {} });
   const errs = [];
-  const T = await ctx.newPage(); T.on("pageerror", (e) => errs.push("主催: " + e.message));
-  const login = async () => { await T.goto(U); await T.waitForSelector("#auth-form, .make-grid"); if (await T.$("#auth-form")) { await T.fill("input[name=email]", "t@example.com"); await T.fill("input[name=password]", "password1"); await T.click("button[type=submit]"); } await T.waitForSelector(".make-grid"); };
+  const T = await ctx.newPage(); await showAllSections(T); T.on("pageerror", (e) => errs.push("主催: " + e.message));
+  const login = async () => { await openAsTeacher(T, U); await T.waitForSelector(".make-grid"); };
   await T.goto(U); await T.evaluate(() => localStorage.clear()); await login();
   await T.click('[data-action="sample-taikai"]'); await T.waitForSelector('[data-action="tk-share"]'); await T.waitForTimeout(1500);
+  await T.reload(); await T.waitForSelector(".make-grid"); await T.click('[data-action="open-taikai"]'); await T.waitForSelector('form[data-form="entry-make"]'); // 作ってすぐは「まだ保存中です」なので、開き直す
   // ---- Web申込 ----
   ok(await T.$(".tk-entry"), "主催: 大会の画面に「Web申込」");
   await T.click('form[data-form="entry-make"] button[type=submit]'); await T.waitForSelector(".tk-entry .en-url", { timeout: 5000 }).catch(() => {});
@@ -44,7 +44,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(/この内容で送ります/.test(conf) && /男子シングルス\s*2人/.test(conf) && /上田 花子・江口 春子/.test(conf), "申込: 確かめる画面");
   await A.click('[data-e="send"]'); await A.waitForTimeout(400);
   ok(/申込を受け付けました/.test(await A.textContent(".en-wrap")), "申込: 送れた");
-  await A.screenshot({ path: `/tmp/entry-${W}.png` });
+  await shot(A, `entry-${W}`);
   await A.reload(); await A.waitForSelector(".en-kid"); ok((await A.inputValue("#en-school")) === "白鳥台中学校", "申込: 開き直しても入れた内容が残る");
   // 主催: 届いた申込を名簿に入れる
   await T.reload(); await T.waitForSelector(".make-grid, .tk-entry"); await T.evaluate(() => { const sh = Object.values(App.events()).find((x) => x.tkShell); Object.assign(App.ui, { view: "taikai", taikaiId: sh.taikai.id }); App.render(); });
@@ -96,7 +96,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await pickAll(PB);
   await PB.click('[data-o="send"]'); await PB.waitForTimeout(400);
   ok(/両方のオーダーがそろいました/.test(await PB.textContent(".od-wrap")) && (await PB.$$(".od-tbl tbody tr")).length === 3, "監督B: 出すと両方そろって見える");
-  await PB.screenshot({ path: `/tmp/order-${W}.png` });
+  await shot(PB, `order-${W}`);
   await PA.reload(); await PA.waitForSelector(".od-wrap h1"); // 偽サーバーはページごとなので開き直す(本物は「新しくする」で読める)
   ok(/両方のオーダーがそろいました/.test(await PA.textContent(".od-wrap")), "監督A: 読み直すと両方見える");
   // 主催: 試合のオーダーに入っている
@@ -104,5 +104,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   const tie = await T.evaluate((t) => { const e = App.events()[t.id]; return Core.tieOf(e, t.a, t.b).map((s) => [s.pa.join("・"), s.pb.join("・")]); }, tm);
   ok(tie.length === 3 && tie.every((x) => x[0] && x[1]), "主催: 試合のオーダーに自動で入った " + JSON.stringify(tie));
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); srv.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

@@ -1,16 +1,12 @@
 // 大会: 選手用コード(見るだけ)をサーバー(偽)経由で開く + 顧問・コーチの連絡が大会全体で1つ
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8779);
-const U = "http://localhost:8779/clear/cloud.html";
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, serve, launch, newPage, openLogin, signIn } = require("./lib/browser.cjs");
+serve(8831);
+const U = "http://localhost:8831/clear/cloud.html";
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 } });
-  const errs = [];
-  const T = await ctx.newPage(); T.on("pageerror", (e) => errs.push(e.message));
-  await T.goto(U); await T.waitForSelector("#auth-form");
-  await T.fill("input[name=email]", "t@example.com"); await T.fill("input[name=password]", "password1"); await T.click("button[type=submit]");
+  const br = await launch();
+  const { p: T, errs, ctx } = await newPage(br, 390, 844);
+  await openLogin(T, U);
+  await signIn(T);
   await T.waitForSelector(".make-grid");
   await T.click('[data-action="sample-taikai"]'); await T.waitForSelector('[data-action="tk-share"]');
   await T.waitForTimeout(1500); // 保存を待つ
@@ -24,7 +20,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await S.goto(U + "?code=" + code); await S.waitForSelector(".tks", { timeout: 8000 }).catch(() => {});
   ok(!!(await S.$(".tks")), "選手: コードで大会のページが開く");
   ok((await S.$$(".tks-m")).length >= 16, "選手: 試合が並ぶ");
-  ok(!(await S.$(".sh-court, [data-sh='edit'], .pmatch")), "選手: 点数を入れる所はない");
+  ok(!(await S.$(".sh-court, [data-sh='edit'], .score")), "選手: 点数を入れる所はない");
   // 連絡: もう1人の先生を大会の顧問・コーチにする(偽サーバーに直接)
   await T.evaluate(() => { const sh = Object.values(App.events()).find((e) => e.tkShell); window.__mockdb.users["c@example.com"] = window.__mockdb.users["c@example.com"] || { id: "u-coach2", pw: "password1" }; window.__mockdb.event_coaches.push({ owner: window.Cloud.user.id, event_id: sh.id, coach: "u-coach2" }); });
   await T.evaluate(() => localStorage.setItem("__mockdb", JSON.stringify(window.__mockdb))); await T.reload(); await T.waitForSelector(".make-grid");
@@ -43,5 +39,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await T.click('[data-action="chat-open"]'); await T.waitForSelector(".chat-panel"); await T.waitForTimeout(500);
   ok((await T.textContent(".chat-msgs")).includes("コートが空きました"), "先生: 種目の画面でも同じ連絡が見える");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); srv.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

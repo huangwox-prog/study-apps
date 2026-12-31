@@ -1,14 +1,12 @@
 // 練習試合に持ってきた大会の機能: 届いた点数・審判用紙(回転ごと・1試合)と、回転へ飛ぶバー
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
+const { ok, finish, launch, newPage, openFresh, shot } = require("./lib/browser.cjs");
 const W = +(process.argv[2] || 1024);
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: W, height: 1100 } });
+  const br = await launch();
+  const { p, errs, ctx } = await newPage(br, W, 1100);
   await ctx.addInitScript(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
-  const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await openFresh(p);
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(600);
   await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
   ok(await p.$('[data-action="pboard-open"]') == null, "練習試合には、会場用の大きな表示を出さない");
@@ -42,11 +40,9 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(ss.printed === 1 && ss.n === info.want, `回転の「審判用紙」: まだ終わっていない試合ぶん (${ss.n}/${info.want}枚)`);
   ok(/回転/.test(ss.txt) && /コート3/.test(ss.txt) && /主審/.test(ss.txt) && /第1試合/.test(ss.txt), "回転・コート・試合番号が入る");
   await p.evaluate(() => { dispatchEvent(new Event("afterprint")); });
-  // 1試合だけ: 点数の欄を開いて
-  const mid = await p.evaluate((rid) => App.ev().practice.rounds.find((r) => r.id === rid).matches[0].id, info.rid);
-  await p.evaluate((m) => { App.ui.pOpen = m; App.render(); }, mid);
-  await p.click(`[data-action="print-scoresheet"][data-k="m:${mid}"]`); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => document.querySelectorAll("#print-area .ss-page").length === 1), "試合カードの「審判用紙」は1枚");
+  // 練習試合のカードには「審判用紙」を出さない(回転ごとだけ。しだ)
+  await p.evaluate((rid) => { App.ui.pOpen = App.ev().practice.rounds.find((r) => r.id === rid).matches[0].id; App.render(); }, info.rid);
+  ok(!(await p.$('.pmatch [data-action="print-scoresheet"]')), "試合のカードに「審判用紙」のボタンは出さない");
   await p.evaluate(() => { dispatchEvent(new Event("afterprint")); App.ui.pOpen = null; App.render(); });
   // 届いた点数
   const got = await p.evaluate((rid) => {
@@ -63,13 +59,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   await p.click('[data-action="pinlog-open"]'); await p.waitForTimeout(100);
   const li = await p.evaluate(() => [...document.querySelectorAll(".inlog li")].map((x) => x.textContent));
   ok(li.length === 1 && /勝ち/.test(li[0]) && /15-10/.test(li[0]), "一覧に試合と点数: " + li[0]);
-  await p.screenshot({ path: "/tmp/pinlog.png" });
+  await shot(p, "pinlog");
   await p.click('.inlog [data-action="pjump"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate((m) => App.ui.pOpen === m, got.mid), "「表で見る」でその試合へ");
+  ok(await p.evaluate((m) => App.ui.tab === "rounds" && !!document.getElementById("pm-" + m), got.mid), "「表で見る」でその試合が出ている画面へ");
   const same = await p.evaluate(() => { const e = App.ev(), s = App.pScoreSnap(e); const L0 = localStorage.getItem("nico-inlog-p:" + e.id); App.pScoreArrived(e.id, s); return L0 === localStorage.getItem("nico-inlog-p:" + e.id); });
   ok(same, "変わっていなければ何もしない");
   const mine = await p.evaluate((rid) => { const e = App.ev(), before = App.pScoreSnap(e), m = e.practice.rounds.find((r) => r.id === rid).matches[3]; m.g = [[15, 1], [15, 2], [null, null]]; App.pScoreMine(JSON.parse(JSON.stringify(e))); const L0 = localStorage.getItem("nico-inlog-p:" + e.id); App.pScoreArrived(e.id, before); return L0 === localStorage.getItem("nico-inlog-p:" + e.id); }, info.rid);
   ok(mine, "このブラウザで入れた点数は「届いた」に数えない");
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

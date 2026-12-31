@@ -1,15 +1,13 @@
 // 画面のエラーを自動で知らせる: 起きたら送る / 同じものは1回 / 1回開くあいだに3件まで / 拡張機能・電波のものは送らない / SQL の決まり
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, r) => { const f = path.join(__dirname, "site", q.url.split("?")[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); r.end(d); }); }).listen(8792);
+const { ok, finish, serve, launch, newPage, openAsTeacher } = require("./lib/browser.cjs");
+const fs = require("fs"), path = require("path");
+serve(8792);
 const U = "http://localhost:8792/clear/cloud.html";
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const P = await (await br.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+  const br = await launch();
+  const { p: P } = await newPage(br, 1280, 860);
   await P.goto(U); await P.evaluate(() => localStorage.clear());
-  await P.goto(U); await P.waitForSelector("#auth-form, .home-title");
-  if (await P.$("#auth-form")) { await P.fill("input[name=email]", "t@example.com"); await P.fill("input[name=password]", "password1"); await P.click("button[type=submit]"); }
+  await openAsTeacher(P, U);
   await P.waitForSelector(".home-title"); await P.waitForTimeout(300);
   const errs = () => P.evaluate(() => (JSON.parse(localStorage.getItem("__mockdb")).reports || []).filter((r) => r.kind === "error"));
   const boom = (m) => P.evaluate((m) => setTimeout(() => { throw new Error(m); }, 0), m);
@@ -30,5 +28,5 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(/interval '1 day'/.test(sql) && />= 20 then return/.test(sql) && /kind <> 'error'/.test(sql), "サーバー側も同じ中身は1日1回・1時間20件まで、人の報告の数には入れない");
   const nf = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "report-notify", "index.ts"), "utf8");
   ok(/画面でエラーが起きました/.test(nf), "メールの件名でエラーと分かる");
-  await br.close(); srv.close(); console.log(ng ? `NG ${ng}` : "ALL OK"); process.exit(ng ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  await finish();
+})();

@@ -1,6 +1,7 @@
 // 大会(リーグ戦・トーナメント)を2人の顧問・コーチで同時に入れても、両方の点数が残る — core だけで確かめる
+const { ok, finish } = require("./lib/check.cjs");
 const C = require("../src/core.js");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+
 const clone = (x) => JSON.parse(JSON.stringify(x));
 // トーナメント
 const e = C.blankEvent({ mode: "tournament", type: "singles", games: 3, points: 15 });
@@ -62,4 +63,4 @@ for (const mode of ["league", "tournament"]) {
   const TM2 = clone(TL2); C.mergeShared(TM2, TS2, TB);
   ok(C.tieOf(TM2, ta, tb)[0].o.winner === "b", `団体戦(${mode}): 同じ試合はこの端末の方`);
 }
-console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+finish();

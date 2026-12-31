@@ -1,13 +1,10 @@
 // 1回転ごとの印刷(報告 #6): 回転ごとに「印刷・PDF」ボタン。その回転の対戦だけ、ランクなしで出る
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-  const ctx = await br.newContext({ viewport: { width: 1024, height: 1300 } });
+  const br = await launch();
+  const { p, errs, ctx } = await newPage(br, 1024, 1300);
   await ctx.addInitScript(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
-  const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await openFresh(p);
   await p.evaluate(() => App.A.sample({ dataset: { type: "demo" } })); await p.waitForTimeout(500);
   await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
   const n = await p.evaluate(() => document.querySelectorAll('[data-action="print-round"]').length);
@@ -32,12 +29,13 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
   ok(await p.isVisible('select[data-change="sheet-day"]'), "成績の対戦結果に「PDFにする日」の選択がある");
   const opts = await p.$$eval('select[data-change="sheet-day"] option', (os) => os.map((o) => o.value));
   const days = await p.evaluate(() => [...new Set(App.ev().practice.rounds.map((r) => r.day || 1))].sort((a, b) => a - b).map(String));
-  ok(opts.join() === ["all", ...days].join(), `選べるのは 全日程・N日目(${opts})`);
+  const wantOpts = await p.evaluate(() => { const e = App.ev(), days = [...new Set(e.practice.rounds.map((r) => r.day || 1))].sort((a, b) => a - b); return ["all", ...days.flatMap((d) => [String(d), ...Core.venuesOf(e, d).map((v) => `${d}:${v.id}`)])]; });
+  ok(opts.join() === wantOpts.join(), `選べるのは 全日程・N日目・その日の会場ごと(${opts})`);
   await p.selectOption('select[data-change="sheet-day"]', days[days.length - 1]);
   await p.click('.sheet-round-pick [data-action="print-practice"]'); await p.waitForTimeout(200);
   const r3 = await p.evaluate(() => ({ n: document.querySelectorAll("#print-area tr.rs-m").length, heads: [...document.querySelectorAll("#print-area tr.rs-round")].map((x) => x.textContent) }));
   const want3 = await p.evaluate((d) => App.ev().practice.rounds.filter((r) => String(r.day || 1) === d).reduce((a, r) => a + r.matches.length, 0), days[days.length - 1]);
   ok(r3.n === want3 && r3.heads.every((h) => h.startsWith(days[days.length - 1] + "日目")), `選んだ日の試合だけがPDFに出る(${r3.n}試合)`);
   ok(!errs.length, "エラーなし " + errs.join(" / "));
-  await br.close(); console.log(ng ? `NG ${ng}` : "全部OK"); process.exit(ng ? 1 : 0);
+  await finish();
 })();

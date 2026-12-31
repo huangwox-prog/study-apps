@@ -1,20 +1,18 @@
 // 2026-12-20 Chrome で通しで触って見つけたところ:
 // 試合カードのゲーム数(2−0)・同じコートで2試合の注意・自分(このブラウザ)で入れた点数を「届いた点数」に数えない・かけもちの知らせでカードが崩れない・広い画面
-const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
-let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  ") + m); };
+const { ok, finish, launch, newPage, openFresh, makeTaikai } = require("./lib/browser.cjs");
 (async () => {
-  const br = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+  const br = await launch();
   for (const W of [1280, 390, 2000]) {
-    const p = await (await br.newContext({ viewport: { width: W, height: 1000 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+    const { p, errs } = await newPage(br, W, 1000);
     const toasts = [];
-    await p.goto("file://" + __dirname + "/site/clear/plain.html"); await p.waitForTimeout(400);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
-    await p.click('.make-card[data-mode="taikai"]'); await p.fill('form[data-form="taikai-create"] input[name=name]', "通し"); await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
+    await openFresh(p);
+    await makeTaikai(p, "通し");
     await p.click('[data-action="tk-add"]'); await p.click('form[data-form="taikai-add"] button[type=submit]'); await p.waitForTimeout(200); await p.click(".tk-open"); await p.waitForTimeout(150);
     await p.evaluate(() => { const e = App.ev(); e.games = 3; e.points = 15; for (let i = 0; i < 8; i++) e.players.push({ id: "s" + i, name: "選手" + i, school: "学校" + i, level: 3 }); App.makeBracket(e); App.ui.tab = "bracket"; App.render(); });
     const ids = await p.$$eval(".bcard", (xs) => xs.map((x) => x.id.slice(3)));
     const put = async (m, arr) => { for (const [g, s, v] of arr) { await p.fill(`#bs-${m}-${g}-${s}`, v); await p.waitForTimeout(60); } };
-    ok(!(await p.$(`#bm-${ids[0]} .m-tally`)), `${W}: 点数がまだないカードには、ゲーム数を出さない`);
+    ok(!(await p.$(`#bm-${ids[0]} .m-tally:not(.is-empty)`)), `${W}: 点数がまだないカードには、ゲーム数を出さない(うすい 0−0 だけ)`);
     await put(ids[0], [[0, 0, "15"], [0, 1, "10"], [1, 0, "15"], [1, 1, "12"]]);
     await put(ids[1], [[0, 0, "15"], [0, 1, "13"], [1, 0, "9"], [1, 1, "15"]]);
     const t0 = (await p.textContent(`#bm-${ids[0]} .m-tally`)).replace(/\s/g, ""), t1 = (await p.textContent(`#bm-${ids[1]} .m-tally`)).replace(/\s/g, "");
@@ -81,14 +79,12 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "OK  " : "NG  
     const n0 = await nTk();
     ok(n0 >= 1 && !!(await p.$('.tk-card [data-action="tk-del-home"]')), `${W}: 続きからの大会のカードに「削除」がある`);
     await p.click('.tk-card [data-action="tk-del-home"]'); await p.waitForTimeout(100);
-    ok(/種目\(1つ\)ごと削除しますか/.test(await p.textContent(".tk-card.is-confirm")), `${W}: 押すと、消してよいか聞く`);
+    ok(/種目\(1つ\)ごと消しますか/.test(await p.textContent(".tk-card.is-confirm")), `${W}: 押すと、消してよいか聞く`);
     await p.click('[data-action="tk-del-home-no"]'); await p.waitForTimeout(100);
     ok((await nTk()) === n0 && (await p.evaluate(() => Object.values(App.events()).some((x) => x.taikai))), `${W}: 「やめる」なら消えない`);
     await p.click('.tk-card [data-action="tk-del-home"]'); await p.click('[data-action="tk-del-home-yes"]'); await p.waitForTimeout(150);
     ok((await nTk()) === n0 - 1 && !(await p.evaluate(() => Object.values(App.events()).some((x) => x.taikai))), `${W}: 「削除する」で、大会と種目が消える`);
     ok(!errs.length, `${W}: エラーなし ${errs.join(" | ")}`);
   }
-  await br.close();
-  console.log(ng ? `NG ${ng}` : "ALL OK");
-  process.exit(ng ? 1 : 0);
+  await finish();
 })();
