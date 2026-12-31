@@ -231,7 +231,7 @@
     return (C.hosted && C.hosted[id]) || 0;
   };
   const coachCard = (act) =>
-    `<button class="card rs-home rs-home-btn join-big join-coach" data-action="${esc(act)}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">主催の顧問・コーチからもらった8桁のコードで入ると、主催の顧問・コーチと同じように回転を作る・選手を入れる・点数・成績が使えます</span></span><span class="rs-home-go">›</span></button>`;
+    `<button class="card rs-home rs-home-btn join-big join-coach" data-action="${esc(act)}"><span class="rs-home-ico" aria-hidden="true">🤝</span><span><b>顧問・コーチ用コードで参加(共同開催)</b><span class="faint">8桁のコードで、ほかの学校の試合をいっしょに運営する</span></span><span class="rs-home-go">›</span></button>`;
   /* 招待のリンク(?coach=)をログインしていない端末で開いたとき: はじめの画面のいちばん上に、何をすればいいかを大きく出す。
      前は「顧問・コーチ用コードで参加」の下に小さな字で出ていて、iPad では画面の外だった(12/24 初めての人の流れの確認) */
   App.coachInviteTop = () => {
@@ -261,7 +261,7 @@
     ${
       C.open
         ? `<div class="modal-bg"><form class="modal stack" data-form="coach-join"><div class="card-head" style="margin:0"><div><h2>顧問・コーチ用コードで参加</h2></div><button type="button" class="btn btn-ghost btn-sm" data-action="coach-join-close" aria-label="閉じる">× 閉じる</button></div>
-      <p class="faint" style="margin:0">主催の顧問・コーチからもらった、8桁の顧問・コーチ用コードを入れてください(選手用コードとは別の番号です)。入れると主催に申請が届き、主催が「許可する」を押すと開けるようになります。</p>
+      <p class="faint" style="margin:0">主催の顧問・コーチからもらった8桁の番号を入れてください。主催が「許可する」を押すと開けます。</p>
       ${C.err ? `<div class="confirm perr">${esc(C.err)}</div>` : ""}
       ${C.own ? `<button type="button" class="btn btn-primary" data-action="coach-join-close">× 閉じる</button>` : `<input class="input num" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="12345678" value="${esc(C.pend || "")}" required>
       <button class="btn btn-primary" type="submit" ${C.busy ? "disabled" : ""}>参加する</button>`}</form></div>`

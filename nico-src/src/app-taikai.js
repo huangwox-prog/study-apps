@@ -133,7 +133,7 @@
   /* 一覧のカードの「共同開催」の印(練習試合と同じ)。招待された側は主催の名前、主催の側は参加している人数 */
   const cohostChip = (t, fo) => {
     if (!t.shell) return "";
-    if (fo) return `<span class="chip chip-cohost">共同開催・主催 ${esc((App.ownerName && App.ownerName(t.shell.id)) || "ほかの先生")}</span>`;
+    if (fo) return `<span class="chip chip-cohost">共同開催・主催 ${esc((App.ownerName && App.ownerName(t.shell.id)) || "ほかの顧問・コーチ")}</span>`;
     const n = App.cohostCount ? App.cohostCount(t.shell.id) : 0;
     return n ? `<span class="chip chip-cohost">共同開催・顧問・コーチ ${n}人が参加</span>` : "";
   };
@@ -188,7 +188,7 @@
       ["plan", `${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}`],
       ["bulk", `${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}${!fo && App.tkSchoolsHTML ? App.tkSchoolsHTML(t) : ""}`],
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
-      ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">選手用コードを選手や保護者に見せると、スマホで組み合わせと結果を見られます。点数は入れられません。顧問・コーチ用コードをほかの学校の先生に渡すと、この大会を一緒に運営できます。参加は、あなたが許可してからです。</p></div><div class="row"><button class="btn btn-player" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
+      ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの顧問・コーチ)</h2><p class="faint" style="margin:4px 0 0">選手用: 組み合わせと結果を見るだけ。顧問・コーチ用: いっしょに運営できます(あなたが許可してから)。</p></div><div class="row"><button class="btn btn-player" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
       ["results", `${t.kids.length ? resScreenHTML(t) : ""}`],
       ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・審判用紙は、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果一覧(トーナメント版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果一覧(詳細版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
       ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会を複製する・消す</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
@@ -206,7 +206,7 @@
       t,
       cur,
       null,
-      `<section class="hero tk-hero${live ? " tk-live" : ""}">${fo ? `<span class="chip chip-cohost">共同開催・主催 ${esc((App.ownerName && App.ownerName(t.shell.id)) || "ほかの先生")}</span>` : ""}<span class="kicker">大会運営</span>
+      `<section class="hero tk-hero${live ? " tk-live" : ""}">${fo ? `<span class="chip chip-cohost">共同開催・主催 ${esc((App.ownerName && App.ownerName(t.shell.id)) || "ほかの顧問・コーチ")}</span>` : ""}<span class="kicker">大会運営</span>
       <input class="hero-name tk-name" data-change="tk-name" value="${esc(t.name)}" aria-label="大会名" maxlength="60">
       <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(t.date)}" data-change="tk-date"></label><label>会場 <input class="input" value="${esc(t.venue)}" data-change="tk-venue" maxlength="60" placeholder="会場"></label></div>
       <div class="hero-stats"><div><span class="stat-value num">${t.kids.length}</span><span class="stat-label">実施種目</span></div><div><span class="stat-value num">${t.kids.reduce((s, x) => s + ((x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0), 0)}</span><span class="stat-label">人・組(のべ)</span></div></div>${t.kids.some((x) => x.bracket || (x.leagues && x.leagues.length)) ? `<button class="btn btn-secondary btn-sm tk-jump" data-action="tk-jump-run">試合の進行へ ↓</button>` : ""}${t.shell && !fo && App.tkInviteHTML ? App.tkInviteHTML(t.shell) : ""}

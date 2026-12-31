@@ -352,16 +352,20 @@
     const list = activePlayers(),
       old = roster.players.filter((p) => !p.active);
     const q = (ui.rsQ || "").trim();
-    const shown = q ? list.filter((p) => p.name.includes(q) || p.school.includes(q)) : list;
-    return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員を登録する</h2></div></div>
-    <form class="add-form" data-form="rs-add"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ"></label>
+    // 空白はなくてもよい。ふりがなでも探せる(12/31)
+    const nz = (s) => String(s || "").replace(/\s/g, "");
+    const shown = q ? list.filter((p) => [p.name, p.kana, p.school, p.tag].some((s) => nz(s).includes(nz(q)))) : list;
+    // スマホ: 部員がいるときは、登録の欄を閉じておく(一覧が下に押しやられないように。12/31)。広い画面は今までどおり開いたまま
+    const shut = list.length > 0 && !ui.rsAddOpen;
+    return `<section class="card stack rs-add ${shut ? "is-shut" : ""}"><div class="card-head" style="margin:0"><div><h2>部員を登録する</h2></div></div>
+    ${shut ? `<button class="btn btn-primary rs-add-open" data-action="rs-add-open">＋ 部員を登録する</button>` : ""}<form class="add-form" data-form="rs-add"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" maxlength="30" autocomplete="off" required value="${esc(roster.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(ui.rsGrade || 0)}</select></label>
       <label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${(ui.rsGender || "") === "m" ? "selected" : ""}>男子</option><option value="f" ${(ui.rsGender || "") === "f" ? "selected" : ""}>女子</option></select></label>
       <div class="field rk"><span>ランク <em class="req">必須</em></span>${App.levelPicker(`data-action="rs-new-level"`, ui.rsLevel || 3)}</div><button class="btn btn-primary" type="submit">登録</button></form>
       ${pasteHTML()}</section>
     <section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員 ${list.length}人</h2></div></div>
-      ${list.length > 6 ? `<div class="qbox"><input class="input" type="search" data-change="rs-q" value="${esc(q)}" placeholder="名前・学校・チームで探す"></div>` : ""}
+      ${list.length > 6 ? `<div class="qbox"><input class="input" type="search" data-change="rs-q" value="${esc(q)}" placeholder="名前・ふりがな・学校で探す"></div>` : ""}
       ${
         shown.length
           ? `<div class="rs-grid">${shown
@@ -384,8 +388,8 @@
     );
     return `<div class="modal-bg" data-action="rs-close-bg"><div class="modal stack rs-modal">
     <div class="rs-head">${avatar(p, 96)}<div class="rs-head-body"><h2 style="margin:0">${App.rbp(p)}</h2><p class="faint" style="margin:2px 0 8px">${esc([gradeTxt(p.grade), Core.genderLabel(p.gender), p.school].filter(Boolean).join(" · ")) || "学年・学校は未設定"}</p>
-      <div class="row"><label class="btn btn-secondary btn-sm rs-photo-btn">${p.photo ? "写真を変える" : "顔写真を入れる"}<input type="file" accept="image/*" data-change="rs-photo" data-id="${esc(p.id)}" hidden></label>${p.photo ? `<button class="btn btn-ghost btn-sm" data-action="rs-photo-del" data-id="${esc(p.id)}">写真を消す</button>` : ""}</div></div>
-      <button class="btn btn-ghost btn-sm" data-action="rs-close" style="align-self:flex-start">× 閉じる</button></div>
+      <div class="row rs-photo-row"><label class="btn btn-secondary btn-sm rs-photo-btn">${p.photo ? "写真を変える" : "顔写真を入れる"}<input type="file" accept="image/*" data-change="rs-photo" data-id="${esc(p.id)}" hidden></label>${p.photo ? `<button class="btn btn-ghost btn-sm" data-action="rs-photo-del" data-id="${esc(p.id)}">写真を消す</button>` : ""}</div></div>
+      <button class="btn btn-ghost btn-sm rs-x" data-action="rs-close" style="align-self:flex-start">× 閉じる</button></div>
     <div class="rs-stats"><div><b>${t.events}</b><span>出場</span></div><div><b>${t.games}</b><span>試合</span></div><div><b>${t.w}<small>勝</small>${t.l}<small>敗</small></b><span>勝敗</span></div><div><b>${t.rate == null ? "—" : t.rate + "%"}</b><span>勝率</span></div></div>
     ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.name)}</b> <span class="faint">${esc(last.date || "")} · ${esc(last.kind)}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
     ${trendBoxHTML(p, t)}
@@ -453,7 +457,7 @@
             .join("")}</tbody></table></div>`
         : `<p class="faint" style="margin:0">「部員」のタブで部員を登録すると、ここに並びます。</p>`
     }</section>`
-      : `<section class="card"><p class="faint" style="margin:0">右の「＋」で測定日を足すと、記録を入れられます。</p></section>`;
+      : `<section class="card"><p class="faint" style="margin:0">上の「＋」で測定日を足すと、記録を入れられます。</p></section>`;
     return `${itemsCard}<div class="stack"><h3 style="margin:4px 0 0">測定日</h3>${dates}</div>${grid}`;
   }
 
@@ -526,6 +530,7 @@
       ui.view = "roster";
       ui.rsTab = "players";
       ui.rsPick = null;
+      ui.rsAddOpen = false;
       ui.rsPlayer = null;
       render();
       scrollTo(0, 0);
@@ -533,6 +538,12 @@
     "rs-tab": (b) => {
       ui.rsTab = b.dataset.k;
       render();
+    },
+    "rs-add-open": () => {
+      ui.rsAddOpen = true;
+      render();
+      const i = document.getElementById("rs-name");
+      if (i) i.focus();
     },
     "rs-new-level": (b) => {
       ui.rsLevel = Number(b.dataset.lv);
@@ -786,6 +797,7 @@
         active: true,
         createdAt: Date.now(),
       });
+      ui.rsAddOpen = true; // 続けて登録できるように、開いたままにする
       if (school) roster.school = school;
       ui.rsGrade = grade;
       ui.rsGender = String(d.get("gender") || "");
