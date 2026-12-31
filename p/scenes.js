@@ -2,9 +2,9 @@
 const OPEN = ";let x=p;while(x){if(x.tagName==='DETAILS')x.open=true;x=x.parentElement}";
 const SC = {
   1: "await share('12743877');to('.pmatch',190,3)",
-  2: "await taikai();await ck('.tk-open',1);await sleep(300);await ck('試合と結果');await sleep(400);to('.lmatch',150)",
+  2: "await taikai();await ck('.tk-open',1);await sleep(300);await ck('試合と結果');await sleep(400);to('.lmatch',f==='b'?285:195)",
   3: "await demo('pstats');to('.st-row',150,1)",
-  4: "await demo('rounds');const p=$('.prio')" + OPEN + ";to(p,f==='b'?290:160)",
+  4: "await demo('rounds');const p=$('.prio')" + OPEN + ";to(p,f==='b'?290:195)",
   5: "await demo('rounds');to('.pmatch',f==='b'?290:190,1)",
   6: "await taikai();if(f==='a')await ck('.tk-toc-b')",
   7: "await share('12743877')",

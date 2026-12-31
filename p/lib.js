@@ -7,8 +7,8 @@ const H={sleep,W,d,$:s=>d.querySelector(s),$$:s=>[...d.querySelectorAll(s)],vis,
  async ck(s,i){let e=typeof s==="string"?null:s;if(!e){try{e=[...d.querySelectorAll(s)].filter(vis)[i||0]}catch(x){}}if(!e&&typeof s==="string")e=[...d.querySelectorAll("button,a,summary,label,[data-action]")].filter(x=>vis(x)&&x.textContent.replace(/\s+/g," ").trim().includes(s))[i||0];if(!e)throw new Error("ない: "+s);e.click();await sleep(350);return e},
  to(s,off,i){const e=typeof s==="string"?[...d.querySelectorAll(s)].filter(vis)[i||0]:s;if(!e)throw new Error("ない: "+s);const y=e.getBoundingClientRect().top+W.scrollY-(off==null?60:off);W.scrollTo(0,y);return e},
  async typ(s,v,i){const e=typeof s==="string"?[...d.querySelectorAll(s)].filter(vis)[i||0]:s;if(!e)throw new Error("ない: "+s);e.focus();const P=e.tagName==="TEXTAREA"?W.HTMLTextAreaElement:e.tagName==="SELECT"?W.HTMLSelectElement:W.HTMLInputElement;Object.getOwnPropertyDescriptor(P.prototype,"value").set.call(e,v);e.dispatchEvent(new W.Event("input",{bubbles:true}));e.dispatchEvent(new W.Event("change",{bubbles:true}));await sleep(80)},
- async demo(tab){H.A("sample",{type:"demo"});await sleep(700);if(tab){H.A("tab",{tab});await sleep(500)}},
- async taikai(){H.A("sample-taikai",{});await sleep(1200)},
+ async demo(tab){W.__seed();H.A("sample",{type:"demo"});await sleep(700);if(tab){H.A("tab",{tab});await sleep(500)}},
+ async taikai(){W.__seed();H.A("sample-taikai",{});await sleep(1200)},
  async share(c){W.Share.open(c);await sleep(1500)},
  audit:(root)=>AUD(W,root),aud:()=>AUD(W).split('\n').filter(l=>/^幅|はみ出し|字切れ|ボタン・見出し|次の行|短い字/.test(l)).map(l=>l.slice(0,190)).join('\n')};return H};
 function AUD(W,root){const d=W.document,vw=W.innerWidth,out={};const add=(k,e,x)=>{const n=e.tagName.toLowerCase()+(e.className&&typeof e.className==="string"?"."+e.className.trim().split(/\s+/).slice(0,3).join("."):"")+(e.dataset&&e.dataset.action?"["+e.dataset.action+"]":"");const key=k+" "+n;(out[key]=out[key]||{n:0,x:[]}).n++;if(out[key].x.length<2)out[key].x.push(x)};
@@ -35,7 +35,7 @@ function AUD(W,root){const d=W.document,vw=W.innerWidth,out={};const add=(k,e,x)
  function all0(e){return e.children.length>6?0:e.textContent.replace(/\s+/g," ").trim().length}
  return "幅"+vw+(sw>vw+1?" ★ページが横に"+(sw-vw)+"px はみ出す":"")+" 高さ"+d.scrollingElement.scrollHeight+(W.__errs.length?" エラー:"+W.__errs.slice(0,3).join("/"):"")+"\n"+Object.entries(out).sort().map(([k,v])=>k+" x"+v.n+": "+v.x.join(" / ")).join("\n")}
 (async()=>{const o=document.getElementById("o"),w=document.getElementById("w"),ok=document.getElementById("ok");let P;try{P=location.hash.startsWith("#s=")?sceneList(location.hash):JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch(e){o.hidden=false;o.textContent="hash? "+e;ok.textContent="done";return}
- const F=async()=>{};let text="";
+ const F=async()=>{};let text="";await sleep(2500);
  await Promise.all(P.map(async(p)=>{const z=p.z||1,W0=p.w||390,H0=p.h||Math.floor(980/z);const box=document.createElement("div");box.className="p";box.style.cssText=`width:${W0*z}px;height:${H0*z}px`+(p.txt?";position:absolute;left:-5000px":"");const f=document.createElement("iframe");f.style.cssText=`width:${W0}px;height:${p.fh||H0}px;transform:translateY(${-(p.y||0)*z}px) scale(${z})`;f.src=(p.f||"b")+".html?"+(p.q||"");box.appendChild(f);w.appendChild(box);p.box=box;
   await new Promise(r=>f.onload=r);const W=f.contentWindow;for(let i=0;i<40&&!(W.App&&W.App.ui&&W.App.render);i++)await sleep(100);await sleep(700);const h=HELP(W);
   try{const fn=new (Object.getPrototypeOf(F).constructor)(...Object.keys(h),p.js||"");const r=await fn(...Object.values(h));if(r!=null)p.r=typeof r==="string"?r:JSON.stringify(r,null,1)}catch(e){p.r="ERR "+e.message}
