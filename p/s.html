@@ -18,11 +18,12 @@ const S={
  brk:"await taikai();await ck('.tk-open',0);await sleep(300);A('tab',{tab:'bracket'});await sleep(500);const g=$$('svg').filter(e=>vis(e)&&e.getBoundingClientRect().width>200)[0]||$$('.bracket,.bk,.tree').filter(vis)[0];to(g,130)",
  pastef:"await demo('players');await ck('名簿を貼り付け');await sleep(300);const a=['佐藤 大翔 桜ヶ丘 3','鈴木 蓮 桜ヶ丘 2','高橋 湊 桜ヶ丘 4','田中 樹 桜ヶ丘 3','伊藤 悠真 若葉 5','渡辺 陽斗 若葉 3','山本 颯太 若葉 2','中村 律 若葉 4','小林 蒼 青葉台 3','加藤 朝陽 青葉台 5'].join('\\n');await typ('#paste-box',a);await sleep(500);to('#paste-box',300)",
  nround:"await demo('rounds');const e=W.App.ev();const r=e.practice.rounds;r[r.length-1].matches.forEach(m=>{m.g=[];m.w=null;m.win=null});W.App.render();await sleep(400);to('.pmatch',190,0)",
+ pr1:"W.__seed();A('sample',{type:'practice'});await sleep(800);A('tab',{tab:'rounds'});await sleep(500);const c=q=>{const e=d.querySelector(q);if(e)e.click();return !!e};const r=[c('[data-action=auto-pairs]')];await sleep(500);r.push(c('[data-action=first-round]'));await sleep(900);window.scrollTo(0,0);const m=$$('h2,h3').filter(vis).find(e=>/^1回転目/.test(e.textContent.trim()));m&&to(m,Y0);",
  tk:"await taikai()",
  league:"await taikai();await ck('.tk-open',1);await sleep(500)",
  run:"await taikai();await ck('.tk-open',1);await sleep(300);await ck('試合と結果');await sleep(400);to('.lmatch',195)"};
 const h=decodeURIComponent(location.hash.slice(1));let P=[];
-if(h.startsWith("v:"))P=h.slice(2).split(",").map(k=>({w:390,z:1,h:960,f:"b",js:CSS+S[k]}));
+if(h.startsWith("g:"))P=h.slice(2).split(";").map(a=>{const[k,w,z,hh,y0]=a.split(",");return{w:+w,z:+z,h:+hh,f:"b",js:"const Y0="+(+y0||80)+";"+CSS+S[k]}});else if(h.startsWith("v:"))P=h.slice(2).split(",").map(k=>({w:390,z:1,h:960,f:"b",js:CSS+S[k]}));
 else if(h.startsWith("x:")){const[k,fh]=h.slice(2).split("@");const H=+fh||800;P=[0,H-490].map(y=>({w:390,z:2,h:490,fh:H,y,f:"b",js:CSS+S[k]}))}
 history.replaceState(null,"","#"+encodeURIComponent(JSON.stringify(P)));
 </script><script src="lib.js"></script></html>
