@@ -26,6 +26,7 @@ a{color:inherit}
 img{max-width:100%;height:auto;display:block}
 .in{max-width:1280px;margin:0 auto;padding:0 var(--pad)}
 h1,h2,h3{word-break:auto-phrase;text-wrap:balance}
+p,li,summary,.bar2 div,.tile b,.tile span,.tgrid b,.tgrid span,.steps b,.steps span,.note{word-break:auto-phrase;text-wrap:pretty}
 h1,h2{font-family:var(--round);font-weight:800;letter-spacing:.02em}
 h2{font-size:clamp(1.55rem,1.05rem + 1.9vw,2.6rem);line-height:1.38;margin:0 0 14px}
 .kick{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:800;letter-spacing:.12em;color:var(--blue);margin:0 0 12px}
@@ -54,7 +55,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .btn.sm{padding:8px 14px;font-size:.86rem}
 
 /* はじめの画面 */
-.hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,72px) 0 clamp(56px,7vw,96px)}
+.hero{position:relative;overflow:hidden;padding:clamp(14px,4vw,64px) 0 clamp(40px,6vw,84px)}
 .aur{position:absolute;inset:-20% -10% auto;height:120%;pointer-events:none;z-index:0}
 .aur i{position:absolute;border-radius:50%;opacity:.55;will-change:transform}
 .aur i:nth-child(1){width:46vw;height:46vw;left:48%;top:-6%;background:radial-gradient(circle,rgba(48,70,232,.42),rgba(48,70,232,0) 68%);animation:f1 16s ease-in-out infinite alternate}
@@ -62,21 +63,24 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .aur i:nth-child(3){width:34vw;height:34vw;left:30%;top:40%;background:radial-gradient(circle,rgba(15,157,138,.26),rgba(15,157,138,0) 68%);animation:f1 22s ease-in-out infinite alternate-reverse}
 @keyframes f1{to{transform:translate3d(-6vw,4vw,0) scale(1.12)}}
 @keyframes f2{to{transform:translate3d(5vw,-5vw,0) scale(.9)}}
-.hero .in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr);gap:clamp(32px,4vw,64px);align-items:center}
-@media(max-width:960px){.hero .in{grid-template-columns:1fr}}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:.82rem;font-weight:700;color:var(--sub);margin:0 0 20px;text-decoration:none;box-shadow:0 6px 18px -12px rgba(0,0,0,.25)}
-.pill b{background:var(--blue);color:#fff;border-radius:999px;padding:2px 9px;font-size:.74rem;letter-spacing:.06em}
-.hero h1{font-size:clamp(2rem,.9rem + 2.8vw,3.3rem);line-height:1.28;margin:0 0 22px;word-break:keep-all;overflow-wrap:anywhere}
+.hero .in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,10fr) minmax(0,13fr);grid-template-areas:"h s" "g s";grid-template-rows:1fr 1fr;gap:clamp(18px,2vw,28px) clamp(32px,4vw,64px)}
+.hero h1{grid-area:h;align-self:end}.hero .stage{grid-area:s;align-self:center}.hero .go2{grid-area:g}
+@media(max-width:960px){.hero .in{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "s" "g";grid-template-rows:none;gap:14px}}
+.hero h1{font-size:clamp(2rem,.9rem + 2.8vw,3.3rem);line-height:1.28;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .hero h1 .w{display:inline-block}
 .hero h1 .kw{display:block;font-size:clamp(.95rem,.85rem + .3vw,1.1rem);line-height:1.5;color:var(--sub);font-weight:700;letter-spacing:.02em;margin:0 0 10px}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--blue),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero .lead{margin-bottom:30px}
+.hero .lead{margin:0 0 18px;color:var(--ink);font-weight:700}
+.hero .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px}
+.hero .acts .btn{flex-direction:column;gap:1px;padding:11px 8px;line-height:1.35}
+.hero .acts .btn b{font-size:1rem}.hero .acts .btn small{font-size:.78rem;font-weight:700;opacity:.8}
+@media(max-width:960px){.hero .acts,.hero .go2{max-width:640px}.hero .go2{width:100%;margin:0 auto}.hero .acts{max-width:none}.hero .lead{text-align:center;margin-bottom:12px}.hero .chips{justify-content:center;margin-top:14px;gap:6px}.hero .chips li{font-size:.78rem;padding:4px 10px}.hero h1{text-align:center;font-size:clamp(1.32rem,.55rem + 3.7vw,2.6rem)}.hero h1 .kw{font-size:clamp(.8rem,.62rem + .9vw,1.05rem);margin-bottom:4px}}
 .acts{display:flex;gap:12px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0;padding:0;list-style:none}
 .chips li{font-size:.84rem;font-weight:700;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.7);border:1px solid var(--line);color:var(--sub)}
 .chips li::before{content:"✓";color:var(--teal);margin-right:6px}
 /* 画面写真の舞台 */
-.stage{position:relative;padding:0 6% 9% 0}
+.stage{position:relative;padding:0 5% 7% 0}
 .win{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 40px 80px -40px rgba(20,24,60,.45),0 2px 6px rgba(0,0,0,.04)}
 .win .chrome{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:#f4f3ef;border-bottom:1px solid var(--line)}
 .win .chrome i{width:9px;height:9px;border-radius:50%;background:#d9d7d0}
@@ -84,11 +88,11 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .stage .win{transform:perspective(1600px) rotateY(-7deg) rotateX(3deg);transform-origin:left center}
 .stage .ph{position:absolute;right:0;bottom:0;width:27%;aspect-ratio:390/844;border:6px solid #111216;border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 30px 50px -20px rgba(0,0,0,.5);animation:bob 6s ease-in-out infinite}
 .stage .ph img{width:100%;height:100%;object-fit:cover;object-position:top}
-.stage .tag2{position:absolute;left:-3%;bottom:4%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:.82rem;font-weight:700;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);animation:bob 7s ease-in-out -2s infinite}
+.stage .tag2{position:absolute;left:-3%;bottom:1%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:.82rem;font-weight:700;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);animation:bob 7s ease-in-out -2s infinite}
 .stage .tag2 .dot{width:9px;height:9px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 0 rgba(53,208,127,.6);animation:ping 1.8s infinite}
 @keyframes bob{50%{transform:translateY(-10px)}}
 @keyframes ping{70%{box-shadow:0 0 0 10px rgba(53,208,127,0)}100%{box-shadow:0 0 0 0 rgba(53,208,127,0)}}
-@media(max-width:600px){.stage{padding:0 0 10% 0}.stage .ph{width:30%;right:-2%}.stage .win{transform:none}.stage .tag2{left:2%;font-size:.76rem}}
+@media(max-width:600px){.stage{padding:0 0 10% 0}.stage .ph{width:33%;right:-1%;border-width:5px;border-radius:20px}.stage .win{transform:none}.stage .tag2{left:2%;bottom:3px;font-size:.76rem;padding:8px 13px}}
 
 /* 流れる帯 */
 .ticker{background:var(--ink);color:#e9e8e3;overflow:hidden;white-space:nowrap;border-block:1px solid #000}
@@ -122,7 +126,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .bar2 .x{display:grid;place-items:center;color:var(--blue);font-weight:800}
 .bah{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;font-size:.8rem;font-weight:800;letter-spacing:.1em;color:var(--faint)}
 .bah .n{color:var(--blue)}
-@media(max-width:700px){.bar2,.bah{grid-template-columns:1fr}.bar2 .x{transform:rotate(90deg);height:18px}.bah span:nth-child(2),.bah .n{display:none}}
+@media(max-width:700px){.bag{gap:8px;margin-top:18px}.bar2,.bah{grid-template-columns:1fr 18px 1fr;gap:4px}.bar2 .o,.bar2 .n{padding:12px;font-size:.88rem;line-height:1.5;height:100%;display:flex;align-items:center}.bar2 .n::before{display:none}}
 
 /* 練習試合の機能 */
 .sec-h{padding:clamp(56px,8vw,104px) 0 0}
@@ -140,6 +144,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .feat li b{font-family:var(--round);color:var(--blue);min-width:1.2em}
 .shot{margin:0;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 34px 70px -40px rgba(20,24,60,.45);transition:transform .5s var(--ease)}
 .shot:hover{transform:translateY(-4px)}
+.shot.nar{width:100%;max-width:440px;margin:0 auto}
 .shot figcaption{font-size:.84rem;color:var(--faint);padding:10px 16px;border-top:1px solid var(--line);background:#fff}
 .phones{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,3vw,36px);max-width:560px;margin:0 auto}
 .phones figure{margin:0}
@@ -202,18 +207,20 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .steps6 b{display:block;color:#fff;font-size:1rem;margin-bottom:4px}
 .steps6 span{display:block;font-size:.86rem;color:rgba(241,240,236,.62);line-height:1.65}
 @media(max-width:1000px){.steps6{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}.steps6 li:not(:last-child)::after{display:none}}
-@media(max-width:560px){.steps6{grid-template-columns:1fr}.steps6 li{display:grid;grid-template-columns:44px 1fr;column-gap:14px}.steps6 li::before{grid-row:span 2;margin:0}}
+.steps6 li{text-align:center}.steps6 li::before{margin:0 auto 10px}.steps6 li:not(:last-child)::after{left:calc(50% + 22px);right:calc(-50% + 8px)}
+@media(max-width:560px){.steps6{gap:18px 8px}.steps6 b{font-size:.9rem}}
 /* 機能のタイル */
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:26px}
 @media(max-width:900px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.fgrid{grid-template-columns:1fr}}
+
 .tile{position:relative;padding:20px 20px 22px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden;transition:border-color .3s,background .3s,transform .3s var(--ease)}
 .tile:hover{border-color:rgba(143,160,255,.6);background:rgba(255,255,255,.07);transform:translateY(-3px)}
 .tile::after{content:"";position:absolute;inset:auto -40% -60% auto;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(48,70,232,.35),rgba(48,70,232,0) 70%);opacity:0;transition:opacity .4s}
 .tile:hover::after{opacity:1}
 .tile svg{display:block;margin-bottom:12px}
 .tile b{display:block;color:#fff;font-size:1.02rem;margin-bottom:4px}
-.tile span{font-size:.9rem;color:rgba(241,240,236,.66);line-height:1.7}
+@media(max-width:560px){.fgrid{gap:8px;margin-top:18px}.tile:last-child{grid-column:1/-1}.tile{padding:14px 14px 16px}.tile b{font-size:.95rem;line-height:1.45}.tile svg{margin-bottom:8px}}
+.tile span{display:block;font-size:.84rem;color:rgba(241,240,236,.66);line-height:1.7}
 .tk .acts{margin-top:clamp(36px,5vw,56px)}
 .tk .btn{border-color:rgba(255,255,255,.5);color:#fff}
 .tk .btn.main{border-color:var(--blue)}
@@ -226,28 +233,31 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .story h2{margin:0;color:#fff}
 .story .sh{grid-column:1/-1}
 .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media(max-width:560px){.notes{grid-template-columns:1fr}}
-.note{background:#fbfaf7;color:var(--ink);padding:18px 18px 22px;font-size:.95rem;line-height:1.6;transform:rotate(-.8deg);box-shadow:0 10px 20px -12px rgba(0,0,0,.6);transition:transform .3s var(--ease)}
+.story .nh{margin:0 0 12px;font-size:.84rem;font-weight:700}
+@media(max-width:900px){.story .nh{margin-top:20px}}
+.note{background:#fbfaf7;color:var(--ink);padding:16px 18px 18px;font-size:.95rem;line-height:1.6;transform:rotate(-.8deg);box-shadow:0 10px 20px -12px rgba(0,0,0,.6);transition:transform .3s var(--ease)}
 .note:nth-child(2n){transform:rotate(.8deg)}
 .note:hover{transform:rotate(0) translateY(-3px)}
-.note small{display:block;color:var(--faint);font-size:.78rem;margin-bottom:6px}
+@media(max-width:560px){.notes{gap:10px}.note{padding:12px 12px 14px;font-size:.86rem}}
 
 /* そのほか */
 .blk{padding:clamp(56px,8vw,104px) 0;border-bottom:1px solid var(--line)}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
-@media(max-width:760px){.steps{grid-template-columns:1fr}}
+
 .steps div{padding:22px;border-radius:18px;background:#fff;border:1px solid var(--line)}
 .steps i{display:block;font-style:normal;font-family:var(--round);font-size:2.2rem;line-height:1;color:transparent;-webkit-text-stroke:1.2px var(--blue);margin-bottom:10px}
 .steps b{display:block;font-size:1.05rem;margin-bottom:4px}
 .steps span{color:var(--sub);font-size:.95rem}
+@media(max-width:760px){.steps{gap:8px;margin-top:18px}.steps div{padding:14px 10px 16px}.steps b{font-size:.92rem;line-height:1.45}.steps span{display:block;font-size:.8rem;line-height:1.55}.steps i{font-size:1.8rem}}
 .trust{background:var(--paper)}
 .trust .tl{color:var(--sub);margin:8px 0 0}
 .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
 @media(max-width:900px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.tgrid{grid-template-columns:1fr}}
+
 .tgrid>div{display:flex;flex-direction:column;gap:8px;padding:22px 22px 26px;border-radius:18px;background:#fff;border:1px solid var(--line)}
-.tgrid b{font-size:1.05rem}
-.tgrid span{color:var(--sub);font-size:.93rem;line-height:1.8}
+.tgrid b{font-size:1.05rem;line-height:1.5}
+.tgrid span{color:var(--sub);font-size:.9rem;line-height:1.65}
+@media(max-width:600px){.tgrid{gap:8px;margin-top:18px}.tgrid>div{padding:14px 14px 16px;gap:6px}.tgrid b{font-size:.93rem}.tgrid span{font-size:.82rem}}
 .two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px)}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 .price{align-self:start;padding:28px;border-radius:22px;background:#fff;border:1px solid var(--line)}
@@ -262,10 +272,11 @@ summary::after{content:"+";font-weight:400;font-size:1.4rem;line-height:1;color:
 details[open] summary::after{transform:rotate(45deg)}
 details p{margin:8px 0 0;color:var(--sub)}
 .reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
-@media(max-width:760px){.reads{grid-template-columns:1fr}}
+
 .reads a{text-decoration:none;padding:20px;border-radius:18px;background:#fff;border:1px solid var(--line);transition:transform .3s var(--ease),box-shadow .3s}
 .reads a:hover{transform:translateY(-3px);box-shadow:0 20px 40px -30px rgba(0,0,0,.5)}
-.reads a b{display:block}
+.reads a b{display:block;line-height:1.55}
+@media(max-width:760px){.reads{grid-template-columns:1fr;gap:0;margin-top:14px;border-top:1px solid var(--line)}.reads a{padding:12px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:.95rem}.reads a b::after{content:"›";float:right;color:var(--blue)}}
 .reads a span{color:var(--sub);font-size:.92rem}
 .end{position:relative;overflow:hidden;background:var(--blue);color:#fff;padding:clamp(56px,8vw,104px) 0}
 .end::before{content:"";position:absolute;right:-10%;top:-60%;width:60vw;height:60vw;border-radius:50%;background:radial-gradient(circle,rgba(124,77,255,.55),rgba(124,77,255,0) 65%);animation:f1 14s ease-in-out infinite alternate}
@@ -277,6 +288,9 @@ footer{color:var(--faint);font-size:.85rem;padding:32px 0 48px}
 footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
 footer p{margin:0}
 footer a{color:var(--faint)}
+
+/* スマホの余白 */
+@media(max-width:700px){.modes{padding:40px 0 20px}.ba{padding:28px 0 36px}.feat{padding:28px 0}.feat .in{gap:16px}.feat p{margin:0}.mgrid{margin-top:18px;gap:10px}.mode{padding:18px 20px;gap:6px}.mode .ic{width:52px;height:52px;border-radius:14px;margin-bottom:2px}.tk{padding:48px 0}.flow{margin-top:40px}.story{padding:44px 0}.blk{padding:40px 0}.end{padding:44px 0}h2{margin-bottom:8px}}
 
 /* スクロールで出てくる動き(JSがあるときだけ隠す。JSがなくても全部見える) */
 .js .rv{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
@@ -304,42 +318,41 @@ footer a{color:var(--faint)}
 </div><div class="bar" id="bar"></div></header>
 
 <section class="hero"><div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="in">
-  <div>
-    <a class="pill" href="#taikai"><b>NEW</b>大会運営ができるようになりました</a>
-    <h1><span class="kw">バドミントンの練習試合・大会の組み合わせを自動で作る無料アプリ</span><span class="w">ホワイトボードに</span><wbr><span class="w" style="animation-delay:.12s">組み合わせを</span><wbr><span class="w" style="animation-delay:.24s">書くのは、</span><wbr><em class="w" style="animation-delay:.36s">もう終わり。</em></h1>
-    <p class="lead rv d2">インストール不要で、iPhoneでもそのまま使えます。練習試合は、名簿を貼ってボタンを押すだけ。ランクが近い人どうし、なるべく他校と、前と同じ相手にならないように組みます。大会では、種目ごとのリーグ戦・トーナメントから審判用紙、結果の集計まで。点数は選手がスマホで入れられます。</p>
-    <div class="acts rv d3">
-      <a class="btn main" href="../nico/">対戦表を作る（顧問・コーチ）<span class="ar">→</span></a>
-      <a class="btn" href="code/">選手用コードを入れる（選手）</a>
-    </div>
-    <ul class="chips rv d4"><li>インストール不要</li><li>iPhone・iPad・Android・PC</li><li>いまは無料</li></ul>
-  </div>
-  <div class="stage rv r d2">
-    <div class="win"><div class="chrome"><i></i><i></i><i></i><span>nico-system.com</span></div><img src="shot-rounds.png" alt="1回転目の対戦表。ダブルス7試合とシングルス1試合が、番号・種目・対戦カード・学校名の列で並んでいる" width="1602" height="1160"></div>
-    <div class="ph"><img src="shot-student2.png" alt="選手のスマホの画面。試合ごとに点数を入れる欄が並んでいる" width="390" height="844"></div>
+  <h1><span class="kw">バドミントンの練習試合・大会の組み合わせを自動で作る無料アプリ</span><span class="w">ホワイトボードに</span><wbr><span class="w" style="animation-delay:.12s">組み合わせを</span><wbr><span class="w" style="animation-delay:.24s">書くのは、</span><wbr><em class="w" style="animation-delay:.36s">もう終わり。</em></h1>
+  <div class="stage">
+    <div class="win"><div class="chrome"><i></i><i></i><i></i><span>nico-system.com</span></div><picture><source media="(max-width:700px)" srcset="hero-rounds-sp.webp" width="966" height="933"><img src="hero-rounds.webp" alt="1回転目の対戦表。ダブルスの試合が、番号・コート・対戦カード・学校名で並んでいる" width="1378" height="967" fetchpriority="high"></picture></div>
+    <div class="ph"><img src="hero-player.webp" alt="選手のスマホの画面。自分の試合の点数を入れている" width="620" height="1342"></div>
     <div class="tag2"><span class="dot"></span>選手の点数がその場で届く</div>
+  </div>
+  <div class="go2">
+    <p class="lead">名簿を貼って、ボタンを押すだけ。</p>
+    <div class="acts">
+      <a class="btn" href="code/"><b>選手の方</b><small>コードを入れる</small></a>
+      <a class="btn main" href="../nico/"><b>顧問・コーチの方</b><small>対戦表を作る</small></a>
+    </div>
+    <ul class="chips"><li>インストール不要</li><li>iPhone・iPad・Android・PC</li><li>いまは無料</li></ul>
   </div>
 </div></section>
 
-<div class="ticker" aria-hidden="true"><div class="tr" id="tr"><span>練習試合の自動組み合わせ</span><span>リーグ戦・星取表</span><span>トーナメント・シード</span><span>団体戦 1複2単・2複3単</span><span>審判用紙の印刷</span><span>QRで選手が点数入力</span><span>会場用の大きな表示</span><span>Excelにそのまま貼り付け</span><span>出欠確認・タイムテーブル</span></div></div>
+<div class="ticker" aria-hidden="true"><div class="tr" id="tr"><span>練習試合の自動組み合わせ</span><span>リーグ戦・星取表</span><span>トーナメント・シード</span><span>団体戦 1複2単・2複3単</span><span>審判用紙の印刷</span><span>QRで選手が点数入力</span></div></div>
 
 <section class="modes"><div class="in">
   <p class="kick rv">2つの使い方</p>
   <h2 class="rv d1">ふだんの練習試合も、大会の本部も。</h2>
   <div class="mgrid">
-    <a class="mode rv d1" href="#practice"><span class="ic"><svg width="40" height="28" viewBox="0 0 40 28" fill="none" aria-hidden="true"><rect x="0" y="0" width="15" height="6" rx="3" fill="#3046e8"/><rect x="25" y="0" width="15" height="6" rx="3" fill="#9aa6f3"/><rect x="0" y="11" width="15" height="6" rx="3" fill="#9aa6f3"/><rect x="25" y="11" width="15" height="6" rx="3" fill="#3046e8"/><rect x="0" y="22" width="15" height="6" rx="3" fill="#3046e8"/><rect x="25" y="22" width="15" height="6" rx="3" fill="#9aa6f3"/><path d="M17 3h6M17 14h6M17 25h6" stroke="#9aa6f3" stroke-width="2"/></svg></span><h3>練習試合・合同練習</h3><p>来た人だけで、回転ごとに組み合わせを自動で作ります。ランク・学校・前に当たった相手を見て組みます。</p><span class="go">練習試合の機能を見る ↓</span></a>
-    <a class="mode b rv d2" href="#taikai"><span class="new">NEW</span><span class="ic"><svg width="44" height="30" viewBox="0 0 44 30" fill="none" aria-hidden="true"><g stroke="#0f9d8a" stroke-width="1.6"><rect x="1" y="1" width="18" height="18" rx="2"/><path d="M7 1v18M13 1v18M1 7h18M1 13h18"/></g><rect x="1" y="1" width="6" height="6" fill="#0f9d8a"/><rect x="7" y="7" width="6" height="6" fill="#0f9d8a"/><rect x="13" y="13" width="6" height="6" fill="#0f9d8a"/><path d="M25 3h6v6h-6M25 15h6V9M31 9h6" stroke="#0f9d8a" stroke-width="1.8" fill="none"/><circle cx="39" cy="9" r="2.6" fill="#0f9d8a"/><path d="M1 26h40" stroke="#0f9d8a" stroke-width="1.6" opacity=".5"/></svg></span><h3>大会運営</h3><p>種目ごとにリーグ戦かトーナメント。組み合わせ表・審判用紙・試合の進行・結果まで、本部の仕事をまとめて。</p><span class="go">大会運営の機能を見る ↓</span></a>
+    <a class="mode rv d1" href="#practice"><span class="ic"><svg width="40" height="28" viewBox="0 0 40 28" fill="none" aria-hidden="true"><rect x="0" y="0" width="15" height="6" rx="3" fill="#3046e8"/><rect x="25" y="0" width="15" height="6" rx="3" fill="#9aa6f3"/><rect x="0" y="11" width="15" height="6" rx="3" fill="#9aa6f3"/><rect x="25" y="11" width="15" height="6" rx="3" fill="#3046e8"/><rect x="0" y="22" width="15" height="6" rx="3" fill="#3046e8"/><rect x="25" y="22" width="15" height="6" rx="3" fill="#9aa6f3"/><path d="M17 3h6M17 14h6M17 25h6" stroke="#9aa6f3" stroke-width="2"/></svg></span><h3>練習試合・合同練習</h3><p>来た人だけで、回転ごとに自動で組みます。</p><span class="go">練習試合の機能を見る ↓</span></a>
+    <a class="mode b rv d2" href="#taikai"><span class="new">NEW</span><span class="ic"><svg width="44" height="30" viewBox="0 0 44 30" fill="none" aria-hidden="true"><g stroke="#0f9d8a" stroke-width="1.6"><rect x="1" y="1" width="18" height="18" rx="2"/><path d="M7 1v18M13 1v18M1 7h18M1 13h18"/></g><rect x="1" y="1" width="6" height="6" fill="#0f9d8a"/><rect x="7" y="7" width="6" height="6" fill="#0f9d8a"/><rect x="13" y="13" width="6" height="6" fill="#0f9d8a"/><path d="M25 3h6v6h-6M25 15h6V9M31 9h6" stroke="#0f9d8a" stroke-width="1.8" fill="none"/><circle cx="39" cy="9" r="2.6" fill="#0f9d8a"/><path d="M1 26h40" stroke="#0f9d8a" stroke-width="1.6" opacity=".5"/></svg></span><h3>大会運営</h3><p>リーグ戦もトーナメントも、結果までまとめて。</p><span class="go">大会運営の機能を見る ↓</span></a>
   </div>
 </div></section>
 
 <section class="ba"><div class="in">
-  <h2 class="rv">合同練習の前の晩にやっていたこと</h2>
+  <h2 class="rv">合同練習の<span style="white-space:nowrap">前の晩に</span>やっていたこと</h2>
   <div class="bag">
     <div class="bah rv"><span>これまで</span><span></span><span class="n">にこシステムなら</span></div>
-    <div class="bar2 rv d1"><div class="o">32人・64人の名簿から、強さが近い相手を手で探す</div><div class="x">→</div><div class="n">ランク（1〜5）の差が前後1までの相手を自動で選ぶ</div></div>
-    <div class="bar2 rv d2"><div class="o">気づいたら同じ学校どうし、同じ相手ばかり当たっている</div><div class="x">→</div><div class="n">別の学校を優先し、前に当たった組み合わせは避ける</div></div>
-    <div class="bar2 rv d3"><div class="o">休みや途中で抜ける人が出るたびに、ボードを書き直す</div><div class="x">→</div><div class="n">抜く人をドラッグするだけで、その回転を組み直す</div></div>
-    <div class="bar2 rv d4"><div class="o">紙の結果を集めて、あとで勝率を手で数える</div><div class="x">→</div><div class="n">点数を入れた時点で、個人・ペアの成績がたまっていく</div></div>
+    <div class="bar2 rv d1"><div class="o">強さの近い相手を手で探す</div><div class="x">→</div><div class="n">ランクの近い相手を自動で</div></div>
+    <div class="bar2 rv d2"><div class="o">同じ学校、同じ相手ばかり</div><div class="x">→</div><div class="n">別の学校、別の相手を優先</div></div>
+    <div class="bar2 rv d3"><div class="o">休みが出るたび書き直す</div><div class="x">→</div><div class="n">抜く人を動かすだけ</div></div>
+    <div class="bar2 rv d4"><div class="o">勝率をあとで手で数える</div><div class="x">→</div><div class="n">点数を入れれば成績に</div></div>
   </div>
 </div></section>
 
@@ -347,44 +360,36 @@ footer a{color:var(--faint)}
   <div class="txt rv l">
     <p class="no"><i>01</i>練習試合</p>
     <h2>1回転ずつ、その場で組む</h2>
-    <p>来た人だけで回転を作り、終わったら次の回転へ。組み方は、顧問・コーチの方針に合わせて大事な順に並べ替えられます。</p>
-    <ul>
-      <li><b>1</b>前に当たった組み合わせを避ける</li>
-      <li><b>2</b>別の学校の人と当てる</li>
-      <li><b>3</b>ランクが近い人と当てる（差は前後1まで）</li>
-      <li><b>4</b>休みの回数がかたよらないようにする</li>
-    </ul>
+    <p>名簿を貼れば、来た人だけで組めます。</p>
   </div>
-  <figure class="shot rv r"><img src="shot-rounds.png" alt="回転ごとの対戦表" width="1602" height="1160" loading="lazy"><figcaption>見本（架空の3校・32人）の1回転目。休みの組も下に出ます。</figcaption></figure>
+  <figure class="shot nar rv r"><img src="paste-sp.webp" alt="名簿を貼り付ける画面。名前・学校・ランクを貼ると、10人を取り込みますと出ている" width="565" height="690" loading="lazy"></figure>
 </div></section>
 
 <section class="feat rev" id="prio"><div class="in">
   <div class="txt rv r">
     <p class="no"><i>02</i>組み方の優先順位</p>
     <h2>何を優先して組むかを、顧問・コーチが決める</h2>
-    <p>「前と同じ相手にしない」「別の学校と当てる」「ランクが近い人と当てる」など、組むときに大事にしたいことを、上から順に並べるだけ。上にあるものほど優先して組みます。</p>
-    <p>つかんで動かすか ▲▼ で入れ替えられて、使わない項目はチェックを外せば外れます。学年・県・ブロックで分けることもできます。</p>
+    <p>大事にしたい順に並べるだけです。</p>
   </div>
-  <figure class="shot rv l"><img src="shot-prio.png" alt="組むときの優先順位の画面。1番目が前に当たった組み合わせを避ける、2番目が別の学校の人と当てる、3番目がランクが近い人と当てる。その下に使わない項目が並んでいる" width="1360" height="1084" loading="lazy"><figcaption>上ほど優先。左の矢印が「優先の高さ」です。</figcaption></figure>
+  <figure class="shot rv l"><picture><source media="(max-width:700px)" srcset="prio-sp.webp" width="465" height="595"><img src="shot-prio.png" alt="組むときの優先順位の画面。1番目が前に当たった組み合わせを避ける、2番目が別の学校の人と当てる、3番目がランクが近い人と当てる。その下に使わない項目が並んでいる" width="1360" height="1084" loading="lazy"></picture></figure>
 </div></section>
 
 <section class="feat" id="student"><div class="in">
   <div class="txt rv l">
     <p class="no"><i>03</i>選手の入力</p>
     <h2>QRコードを読み取れば、選手が自分のスマホで点数を入れられる</h2>
-    <p>顧問・コーチが画面に出したQRコードを、選手がスマホのカメラで読み取るだけで入れます。8桁の選手用コードを打ち込んで入ることもできます。</p>
-    <p>入ると対戦表が見られて、自分の試合の点数を入れられます。ほかの人が入れた点数も自動で出てきます。ランクは選手には見えません。</p>
+    <p>8桁のコードでも入れます。ランクは選手には見えません。</p>
   </div>
-  <div class="phones"><figure class="rv d1"><div class="phone"><img src="shot-qr3.png" alt="顧問・コーチの画面に出る選手用コードのQRコードと8桁の番号" width="390" height="844" loading="lazy"></div><figcaption>顧問・コーチがQRコードを見せる</figcaption></figure><figure class="rv d3"><div class="phone"><img src="shot-student2.png" alt="選手の画面。1回転目の試合と、点数を入れるボタンが並んでいる" width="390" height="844" loading="lazy"></div><figcaption>選手のスマホで点数を入れる</figcaption></figure></div>
+  <div class="phones"><figure class="rv d1"><div class="phone"><img src="shot-qr3.png" alt="顧問・コーチの画面に出る選手用コードのQRコードと8桁の番号" width="390" height="844" loading="lazy"></div><figcaption>顧問・コーチが見せる</figcaption></figure><figure class="rv d3"><div class="phone"><img src="hero-player.webp" alt="選手の画面。試合の点数を入れて、記録するボタンを押すところ" width="620" height="1342" loading="lazy"></div><figcaption>選手が点数を入れる</figcaption></figure></div>
 </div></section>
 
 <section class="feat rev" id="stats"><div class="in">
   <div class="txt rv r">
     <p class="no"><i>04</i>成績</p>
     <h2>入れた点数が、そのまま成績になる</h2>
-    <p>個人ごと・ペアごとの試合数と勝率、日ごとの出場、対戦結果表を学校ごとに出します。Excelにそのまま貼れて、印刷やPDF保存もできます。</p>
+    <p>勝率も結果の表も自動。印刷もExcelもできます。</p>
   </div>
-  <figure class="shot rv l"><img src="shot-stats.png" alt="成績の画面。学校ごとに選手の試合数・勝敗・勝率が並んでいる" width="1572" height="1218" loading="lazy"><figcaption>学校ごとの成績。勝率の棒と、回転ごとの出場（●）が並びます。</figcaption></figure>
+  <figure class="shot rv l"><picture><source media="(max-width:700px)" srcset="stats-sp.webp" width="518" height="644"><img src="shot-stats.png" alt="成績の画面。学校ごとに選手の試合数・勝敗・勝率が並んでいる" width="1572" height="1218" loading="lazy"></picture></figure>
 </div></section>
 
 <section class="tk" id="taikai"><span id="tournament"></span><div class="in">
@@ -392,7 +397,7 @@ footer a{color:var(--faint)}
     <div>
       <p class="kick rv">大会運営 ― NEW</p>
       <h2 class="rv d1">大会の本部も、1つの画面で。</h2>
-      <p class="lead rv d2">「大会」を1つ作って、その中に男子シングルス・女子ダブルス・団体戦…と種目を足していきます。種目ごとにリーグ戦かトーナメントを選んで、組み合わせ・当日の進行・結果の入力・印刷まで、ここで終わります。</p>
+      <p class="lead rv d2">種目ごとに、リーグ戦かトーナメント。</p>
     </div>
     <div class="nums rv d2" id="nums"><div><b data-n="128">128</b><span>人・組まで<br>（1種目）</span></div><div><b data-n="40">40</b><span>コートまで<br>（1会場）</span></div><div><b data-n="16">16</b><span>シードまで<br>（1種目）</span></div><small>下の画面は見本の大会（架空の学校）です</small></div>
   </div>
@@ -407,81 +412,73 @@ footer a{color:var(--faint)}
     <div class="view">
       <div class="frames">
         <div class="fr on" id="v0" role="tabpanel" aria-labelledby="t0"><img src="tk-overview.png" alt="大会の画面。左に試合の進行・出欠確認・会場・タイムテーブル・Web申込・印刷などのメニュー。右に大会名と、男子シングルス(トーナメント)・女子ダブルス(リーグ戦)・男子団体(トーナメント)の3種目" width="1067" height="642"></div>
-        <div class="fr" id="v1" role="tabpanel" aria-labelledby="t1"><img src="tk-bracket.png" alt="32人のトーナメント表。シードの選手に番号が付き、勝ち上がった線が青く太くなっている。決勝と3位決定戦がある" width="850" height="552" loading="lazy"></div>
+        <div class="fr" id="v1" role="tabpanel" aria-labelledby="t1"><picture><source media="(max-width:700px)" srcset="tk-bracket-sp.webp" width="522" height="352"><img src="tk-bracket.png" alt="32人のトーナメント表。シードの選手に番号が付き、勝ち上がった線が青く太くなっている。決勝と3位決定戦がある" width="850" height="552" loading="lazy"></picture></div>
         <div class="fr" id="v2" role="tabpanel" aria-labelledby="t2"><img src="tk-league.png" alt="Aリーグの星取表。4ペアの対戦結果が○●とゲーム数で並び、勝ち・負け・得失ゲーム・得失点・順位の列がある" width="816" height="514" loading="lazy"></div>
         <div class="fr" id="v3" role="tabpanel" aria-labelledby="t3"><img src="tk-score.png" alt="試合ごとのカード。コート番号の欄、第1〜第3ゲームの点数、勝ったほうに緑の勝ちの印、スコアシートを印刷のボタン" width="807" height="508" loading="lazy"></div>
       </div>
       <div class="caps" aria-live="polite">
-        <div class="cap on"><h3>種目ごとに、リーグ戦かトーナメント</h3><p>男子はトーナメント、女子はリーグ戦のように、種目ごとに選べます。名簿の入れ方は練習試合と同じです。</p><ul><li>シングルス・ダブルス・団体戦</li><li>名簿はExcelからまとめて貼り付け</li><li>Web申込で各校から受け付けて、そのまま名簿へ</li></ul></div>
-        <div class="cap"><h3>シードと学校のばらけを、自動で</h3><p>日本の組み合わせ表の形でシードを置き、同じ学校・地区・県がなるべく早く当たらないように並べます。</p><ul><li>シードは手で指定できる</li><li>3位決定戦・5〜8位決定戦</li><li>A4で印刷（結果入り・結果なし）</li></ul></div>
-        <div class="cap"><h3>順位は規程どおりに自動で</h3><p>リーグの順位は、BWF（世界バドミントン連盟）の一般競技規程どおり、勝ち数・直接対決・得失ゲーム・得失点で決めます。</p><ul><li>リーグ分けは強さ別・均等の両方</li><li>順位一覧から決勝トーナメントへ</li><li>棄権の扱いは大会ごとに選べる</li></ul></div>
-        <div class="cap"><h3>点数を入れるだけで、表が進む</h3><p>コート番号と点数を入れるか「勝ち」を押すだけ。勝ち上がりも星取表も、その場で書き換わります。</p><ul><li>21点・15点のどちらの試合形式も</li><li>審判用紙（スコアシート）を印刷</li><li>選手がスマホから点数を送れる</li></ul></div>
+        <div class="cap on"><h3>種目ごとに、リーグ戦かトーナメント</h3><p>シングルス・ダブルス・団体戦。</p></div>
+        <div class="cap"><h3>シードと学校のばらけを、自動で</h3><p>同じ学校が早く当たらないように。</p></div>
+        <div class="cap"><h3>順位は規程どおりに自動で</h3><p>BWF（世界バドミントン連盟）の規程どおり。</p></div>
+        <div class="cap"><h3>点数を入れるだけで、表が進む</h3><p>勝ち上がりも星取表も、その場で。</p></div>
       </div>
     </div>
   </div>
 
   <div class="flow">
     <h3 class="rv">大会の日までと、当日の流れ</h3>
-    <p class="rv d1">いつもの大会の段取りの順に、画面が並んでいます。</p>
     <ol class="steps6" id="steps6">
-      <li><b>大会と種目</b><span>大会名・日付・会場を入れて、種目を足す</span></li>
-      <li><b>参加者</b><span>名簿の貼り付けか、Web申込で受け付け</span></li>
-      <li><b>組み合わせ</b><span>シード・所属・ペアを見て自動で作る</span></li>
-      <li><b>印刷</b><span>組み合わせ表・タイムテーブル・審判用紙</span></li>
-      <li><b>当日の進行</b><span>出欠確認、空いたコートに次の試合を呼ぶ</span></li>
-      <li><b>結果</b><span>点数を入れると勝ち上がりと順位が決まる</span></li>
+      <li><b>大会と種目</b></li><li><b>参加者</b></li><li><b>組み合わせ</b></li><li><b>印刷</b></li><li><b>当日の進行</b></li><li><b>結果</b></li>
     </ol>
   </div>
 
   <div class="flow">
     <h3 class="fg-h rv">本部の「あったらいいな」も</h3>
-    <p class="fg-p rv d1">大会の画面の左のメニューから使えます。</p>
     <div class="fgrid">
-      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="#8fa0ff"/></svg><b>試合の進行</b><span>全部の種目の「試合中」と「次に呼べる試合」を1か所に。別の種目で試合中の選手や、休み中の選手がいる試合には印が出ます。</span></div>
-      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><b>会場用の大きな表示</b><span>試合中のコートと次に呼ぶ試合を、体育館のテレビやプロジェクターに大きく映せます。</span></div>
-      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><b>出欠確認</b><span>来ていない選手のチェックを外すと、その人の試合をまとめて棄権にします。</span></div>
-      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>タイムテーブル（目安）</b><span>開始時刻・コート数・1試合の目安の時間から、試合ごとの予定時刻とコートを出します。</span></div>
-      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><b>Web申込</b><span>申込のURLを各校に送ると、届いた申込を確かめてから名簿に取り込めます（ログインして使います）。</span></div>
-      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><b>審判用紙・PDF</b><span>試合ごと・リーグごとの審判用紙（スコアシート）や組み合わせ表を、印刷やPDFで出せます。</span></div>
-      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 14.3c.6-.2 1.3-.3 2-.3 3.3 0 6 2.7 6 6"/></svg><b>団体戦</b><span>1複2単・2複3単・2複1単・3単2複などから形を選べます。勝ちが決まったら残りを打ち切るかも選べます。</span></div>
-      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>監督用コードでオーダー</b><span>団体戦は、チームごとの監督用コードからオーダーを出してもらえます。中身は両チームそろうまで見えません。</span></div>
-      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg><b>試合のあとの休み</b><span>同じ選手が次の試合に出るまで空ける時間を、大会の要項に合わせて決められます。</span></div>
+      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="#8fa0ff"/></svg><b>試合の進行</b><span>次に呼べる試合が分かる</span></div>
+      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><b>会場用の大きな表示</b><span>テレビに映せる</span></div>
+      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><b>出欠確認</b><span>来ていない人はまとめて棄権</span></div>
+      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>タイムテーブル（目安）</b><span>試合ごとの予定時刻</span></div>
+      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><b>Web申込</b><span>URLを送って受け付け</span></div>
+      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><b>審判用紙・PDF</b><span>そのまま印刷</span></div>
+      <div class="tile rv d1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 14.3c.6-.2 1.3-.3 2-.3 3.3 0 6 2.7 6 6"/></svg><b>団体戦</b><span>1複2単・2複3単など</span></div>
+      <div class="tile rv d2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>監督用コードでオーダー</b><span>そろうまで見えない</span></div>
+      <div class="tile rv d3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8fa0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg><b>試合のあとの休み</b><span>空ける時間を決められる</span></div>
     </div>
   </div>
 
-  <div class="acts rv"><a class="btn main" href="../nico/">大会を作ってみる<span class="ar">→</span></a><span style="color:rgba(241,240,236,.6);font-size:.9rem;align-self:center">アプリのはじめの画面の「大会運営の見本」で、結果入りの見本を開けます。</span></div>
+  <div class="acts rv"><a class="btn main" href="../nico/">大会を作ってみる<span class="ar">→</span></a></div>
 </div></section>
 
 <section class="story"><div class="in">
   <h2 class="sh rv">山形の高校生が、顧問の先生と一緒に作っています</h2>
   <div class="rv d1">
-    <p>「こういう機能がほしい」「こういう不具合があった」という報告があれば、なるべく反映します。ぜひお問い合わせください。</p>
+    <p>ほしい機能や不具合は、送ってもらえればなるべく反映します。</p>
     <p><a class="btn" style="border-color:#f1f0ec;color:#f1f0ec" href="mailto:sumatchi408@gmail.com">お問い合わせ（メール）</a></p>
   </div>
-  <div class="notes">
-    <div class="note rv d1"><small>これまでにもらった要望</small>自分の学校の結果だけをPDFにしたい</div>
-    <div class="note rv d2"><small>これまでにもらった要望</small>遠征全体での順位を見たい</div>
-    <div class="note rv d3"><small>これまでにもらった要望</small>シングルスとダブルスで勝率を分けて出したい</div>
-    <div class="note rv d4"><small>これまでにもらった要望</small>試合中のコートが分かるようにしたい</div>
-    <div class="note rv d1"><small>これまでにもらった要望</small>審判用紙（スコアシート）を印刷したい</div>
-    <div class="note rv d2"><small>これまでにもらった要望</small>団体戦も組めるようにしたい</div>
-  </div>
+  <div><p class="nh">これまでにもらった要望</p><div class="notes">
+    <div class="note rv d1">自分の学校の結果だけをPDFにしたい</div>
+    <div class="note rv d2">遠征全体での順位を見たい</div>
+    <div class="note rv d3">シングルスとダブルスで勝率を分けて出したい</div>
+    <div class="note rv d4">試合中のコートが分かるようにしたい</div>
+    <div class="note rv d1">審判用紙（スコアシート）を印刷したい</div>
+    <div class="note rv d2">団体戦も組めるようにしたい</div>
+  </div></div>
 </div></section>
 
 <section class="blk trust" id="trust"><div class="in">
   <p class="kick rv">データの守り方</p>
   <h2 class="rv d1">このシステムのセキュリティ対策</h2>
-  <p class="tl rv d2">にこシステムに入れた名簿や点数は、次のように扱っています。</p>
-  <div class="tgrid"><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>見られるのは、作った本人だけ</b><span>データベースの決まりで、ログインした本人しか読み書きできません。共同開催も、主催が許可した人だけです。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><b>ランクは選手に見えない</b><span>選手用コードで入る選手の画面には、対戦表と点数だけが出ます。顧問・コーチが付けたランクやメモは出ません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><b>毎週、暗号化してバックアップ</b><span>データは東京のサーバーに置いています。毎週1回、暗号化したバックアップを取っています。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><b>広告なし。データを売らない</b><span>広告は入れていません。入れた名前や点数を、ほかの会社に渡したり売ったりしません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><b>やめるときは、全部消せる</b><span>アカウントを削除すると、作った練習試合や名簿もいっしょに消えます。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>報告には、作った本人が返事をします</b><span>アプリの「報告」から送ってもらえれば、作った本人が読みます。</span></div></div>
+  <div class="tgrid"><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>見られるのは、作った本人だけ</b><span>共同開催も、主催が許可した人だけです。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><b>ランクは選手に見えない</b><span>顧問・コーチのメモも出ません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><b>毎週、暗号化してバックアップ</b><span>データは東京のサーバーに置いています。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><b>広告なし。データを売らない</b><span>ほかの会社にも渡しません。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><b>やめるときは、全部消せる</b><span>練習試合や名簿もいっしょに消えます。</span></div><div class="rv"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3046e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>報告には、作った本人が返事をします</b><span>アプリの「報告」から送れます。</span></div></div>
   <p class="tl">くわしくは <a href="privacy.html">プライバシーポリシー</a> をご覧ください。</p>
 </div></section>
 
 <section class="blk"><div class="in">
   <h2 class="rv">使い方（練習試合）</h2>
   <div class="steps">
-    <div class="rv d1"><i>1</i><b>名簿を貼る</b><span>Excelの名簿（名前・学校）をコピーして貼るだけ。1行に1人でも、1行に1ペアでも読めます。</span></div>
-    <div class="rv d2"><i>2</i><b>ランクを付ける</b><span>1〜5のボタンを押すだけ。ペアは自動でも、手でも組めます。</span></div>
-    <div class="rv d3"><i>3</i><b>回転を作る</b><span>ボタンを押すと、その回転の対戦表ができます。</span></div>
+    <div class="rv d1"><i>1</i><b>名簿を貼る</b><span>Excelからコピーして貼るだけ。</span></div>
+    <div class="rv d2"><i>2</i><b>ランクを付ける</b><span>1〜5のボタンを押すだけ。</span></div>
+    <div class="rv d3"><i>3</i><b>回転を作る</b><span>押すと対戦表ができます。</span></div>
   </div>
 </div></section>
 
@@ -489,7 +486,7 @@ footer a{color:var(--faint)}
   <div class="price rv">
     <h2>料金</h2>
     <b>いまは無料</b>
-    <p>メールアドレスで登録すると、PCとスマホで同じデータを使えます。登録しなくても、この端末だけに保存する形で使えます。</p>
+    <p>登録なしでも、この端末だけで使えます。</p>
   </div>
   <div class="rv d1">
     <h2>よくある質問</h2>
@@ -506,13 +503,13 @@ footer a{color:var(--faint)}
 <section class="blk"><div class="in">
   <h2 class="rv">読みもの</h2>
   <div class="reads">
-    <a class="rv d1" href="guide/kumiawase.html"><b>練習試合の組み合わせの作り方</b><span>ランク・学校・かぶりを考えて組む手順</span></a>
-    <a class="rv d2" href="guide/goudou.html"><b>合同練習で同じ学校どうしを当てないコツ</b><span>他校の選手と打てる対戦表にする</span></a>
-    <a class="rv d3" href="guide/league-juni.html"><b>リーグ戦の順位の決め方</b><span>勝ち数が並んだときはどうする？</span></a>
-    <a class="rv d1" href="guide/tournament.html"><b>トーナメント表の作り方</b><span>枠の数・シードの置き方・不戦勝</span></a>
-    <a class="rv d2" href="guide/dantai-order.html"><b>団体戦のオーダーの出し方</b><span>1複2単・2複3単と、要項で確かめること</span></a>
-    <a class="rv d3" href="guide/shinpan-youshi.html"><b>審判用紙(スコアシート)の書き方</b><span>S・Rと得点、インターバル</span></a>
-    <a class="rv d1" href="guide/timetable.html"><b>大会のタイムテーブルの作り方</b><span>試合数とコート数から終わる時間を出す</span></a>
+    <a class="rv d1" href="guide/kumiawase.html"><b>練習試合の組み合わせの作り方</b></a>
+    <a class="rv d2" href="guide/goudou.html"><b>合同練習で同じ学校どうしを当てないコツ</b></a>
+    <a class="rv d3" href="guide/league-juni.html"><b>リーグ戦の順位の決め方</b></a>
+    <a class="rv d1" href="guide/tournament.html"><b>トーナメント表の作り方</b></a>
+    <a class="rv d2" href="guide/dantai-order.html"><b>団体戦のオーダーの出し方</b></a>
+    <a class="rv d3" href="guide/shinpan-youshi.html"><b>審判用紙(スコアシート)の書き方</b></a>
+    <a class="rv d1" href="guide/timetable.html"><b>大会のタイムテーブルの作り方</b></a>
   </div>
 </div></section>
 
