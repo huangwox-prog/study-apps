@@ -94,6 +94,14 @@
     e.practice.kind === "doubles" ? (e.practice.pairMode === "fixed" ? "fixed" : "rotate") : "singles";
   const restAll = (e, r, ri) => [...new Set([...r.rest, ...Core.keptAt(e, ri)])];
   const isKept = (e, id, ri) => Core.keptAt(e, ri).includes(id);
+  /* 次に作る回転で休む人(前の回転で「次も抜く」を押した人のうち、名簿でダブルス・シングルスになっている人) */
+  const keptNext = (e) => {
+    const here = Core.venueMembers(e, curDay(e), curVn(e));
+    return Core.keptAt(e, insertAt(e, curDay(e))).filter((id) => {
+      const p = playerMap(e)[id];
+      return p && (!here || here.has(id)) && playMode(e, p) !== "out";
+    });
+  };
   const matchById = (e, mid) => {
     for (const r of e.practice.rounds) {
       const m = r.matches.find((x) => x.id === mid);
@@ -790,11 +798,15 @@
   }
   function mixedBenchHTML(e, SC, r, ri, iss) {
     const pm = playerMap(e),
-      { rest, other } = benchList(e, r, iss);
+      { rest, other } = benchList(e, r, iss),
+      kept = new Set(Core.keptAt(e, ri)),
+      auto = r.autoRest || []; // 人数の余りで休みになった人には「次も抜く」を出さない(次は出る人なので)
+    const keep = (id, cls) =>
+      cls === "spare" || auto.includes(id) ? "" : `<button data-action="pkeep" data-r="${esc(ri)}" data-id="${esc(id)}" aria-pressed="${kept.has(id)}">${kept.has(id) ? "次も抜く ✓" : "次も抜く"}</button>`;
     const chip = (id, tag, cls) =>
-      `<span class="bchip ${esc(cls)} ${esc(SC.cls(pm[id].school))}" data-drag="pbenchp" data-drag-id="${esc(ri)}:${esc(id)}" data-drag-label="${esc(pm[id].name)}"><span class="btag">${tag}</span><button class="plink" style="border:none;background:none;font-weight:650;padding:0" data-action="pplayer" data-id="${esc(id)}">${esc(pm[id].name)}</button><button class="swap-btn" data-action="pick" data-kind="pbenchp" data-id="${esc(ri)}:${esc(id)}" data-label="${esc(pm[id].name)}" title="${esc(pm[id].name)} を試合に入れる" aria-label="${esc(pm[id].name)} を試合に入れる"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button></span>`;
+      `<span class="bchip ${esc(cls)} ${esc(SC.cls(pm[id].school))}" data-drag="pbenchp" data-drag-id="${esc(ri)}:${esc(id)}" data-drag-label="${esc(pm[id].name)}"><span class="btag">${tag}</span><button class="plink" style="border:none;background:none;font-weight:650;padding:0" data-action="pplayer" data-id="${esc(id)}">${esc(pm[id].name)}</button><button class="swap-btn" data-action="pick" data-kind="pbenchp" data-id="${esc(ri)}:${esc(id)}" data-label="${esc(pm[id].name)}" title="${esc(pm[id].name)} を試合に入れる" aria-label="${esc(pm[id].name)} を試合に入れる"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>${keep(id, cls)}</span>`;
     return `<div class="bench" data-drop="pteam pmember" data-drop-id="${esc(ri)}"><b>試合に入っていない人</b><span class="faint">名前を試合の枠へドラッグすると入ります(⇄ を押してから、枠をタップしても入ります)</span>
-    <div class="bench-list">${rest.length || other.length ? rest.map((id) => chip(id, "休み", "rest")).join("") + other.map((id) => chip(id, "出場しない", "spare")).join("") : `<span class="muted">全員が試合に入っています</span>`}</div></div>`;
+    <div class="bench-list">${rest.length || other.length ? rest.map((id) => chip(id, "休み", kept.has(id) && !auto.includes(id) ? "rest keep" : "rest")).join("") + other.map((id) => chip(id, "出場しない", "spare")).join("") : `<span class="muted">全員が試合に入っています</span>`}</div></div>`;
   }
   /* 空き枠をタップしたとき: 入れる人を選ぶ */
   function slotAskHTML(e) {
@@ -871,6 +883,19 @@
   function playMode(e, p) {
     return Core.pairOfPlayer(e, p.id) ? "pair" : p.single ? "single" : "out";
   }
+  /* 「前の回転に出ていない人に入れ替え」。押したあとは「入れ替える前に戻す」になる(次の回転を作る・日や会場を替えると、戻せなくなる)。
+     前の回転に全員が出ているとき(入れ替える人が2人いないとき)は出さない */
+  const swapUndo = (e) => {
+    const u = ui.swapUndo,
+      last = e.practice.rounds[e.practice.rounds.length - 1];
+    return u && last && u.ev === e.id && u.day === curDay(e) && u.vn === curVn(e) && u.n === e.practice.rounds.length && u.last === last.id ? u : null;
+  };
+  const formKey = (e) => JSON.stringify([e.pairs.map((p) => [p.a, p.b].sort().join("|")).sort(), e.players.filter((p) => p.single).map((p) => p.id).sort()]);
+  function swapBtnHTML(e) {
+    if (swapUndo(e)) return `<button class="btn btn-secondary btn-sm" data-action="swap-idle-undo">入れ替える前に戻す</button>`;
+    return Core.idleIds(e, curDay(e), curVn(e)).length >= 2 ? `<button class="btn btn-secondary btn-sm" data-action="swap-idle">前の回転に出ていない人に入れ替え</button>` : "";
+  }
+  App.pOff = keptNext;
   function firstRoundHTML(e, SC) {
     const pmap = playerMap(e),
       pairIdx = {},
@@ -941,8 +966,11 @@
       schoolCount[k] = (schoolCount[k] || 0) + 1;
     });
     let lastSchool = null;
-    const nPair = e.pairs.filter((pr) => atV(pmap[pr.a]) && atV(pmap[pr.b])).length,
-      nSingle = e.players.filter((p) => atV(p) && ((p.single && !pairOf[p.id]) || away(p))).length,
+    // 「次も抜く」の人は、この回転では休み。相方は、この回転だけシングルス(組むときも同じ)
+    const off = new Set(keptNext(e)),
+      mateOff = (p) => !!(pairOf[p.id] && !away(p) && !off.has(p.id) && off.has(Core.partnerOf(e, p.id)));
+    const nPair = e.pairs.filter((pr) => atV(pmap[pr.a]) && atV(pmap[pr.b]) && !off.has(pr.a) && !off.has(pr.b)).length,
+      nSingle = e.players.filter((p) => atV(p) && !off.has(p.id) && ((p.single && !pairOf[p.id]) || away(p) || mateOff(p))).length,
       nOut = e.players.filter((p) => playMode(e, p) === "out" && atV(p)).length,
       allOut = !(nPair + nSingle); // まだだれも出ないとき: 上に理由を出す(出場しない人は、いつでも赤で強調する。しだ 12/25)
     const firstOfPair = new Set();
@@ -966,7 +994,7 @@
         const gap = `<tr class="pair-gap"><td colspan="5"></td></tr>`;
         return `${head}${first ? gap : ""}<tr class="${mode === "out" ? "row-out" : ""} ${esc(pr ? `row-pair ${first ? "pair-first" : "pair-second"}` : "")}" ${pr ? `style="--pc:var(--lg-${"abcdefgh"[idx % 8]})"` : ""}>
       <td class="c-chk"><input type="checkbox" class="chk" data-action="sel" data-id="${esc(p.id)}" ${ui.sel.includes(p.id) ? "checked" : ""} aria-label="${esc(p.name)} を選ぶ"></td>
-      <td class="c-name ${esc(SC.cls(p.school))}"><b><button type="button" class="plink nmt" data-action="pplayer" data-id="${esc(p.id)}">${rbp(p)}</button></b>${pr ? ` <span class="pairlabel">ペア${Core.LETTERS[idx % 26]}</span>` : ""}${lone ? ` <span class="faint vn-away">ペアの ${pnr(e, Core.partnerOf(e, p.id))} は${esc(awayName(Core.partnerOf(e, p.id)))}</span>` : ""}${mode === "out" ? ` <span class="outlabel">出場しない</span>` : ""}</td>
+      <td class="c-name ${esc(SC.cls(p.school))}"><b><button type="button" class="plink nmt" data-action="pplayer" data-id="${esc(p.id)}">${rbp(p)}</button></b>${pr ? ` <span class="pairlabel">ペア${Core.LETTERS[idx % 26]}</span>` : ""}${lone ? ` <span class="faint vn-away">ペアの ${pnr(e, Core.partnerOf(e, p.id))} は${esc(awayName(Core.partnerOf(e, p.id)))}</span>` : ""}${off.has(p.id) ? ` <span class="offlabel">休み</span><button type="button" class="btn btn-ghost btn-sm off-back" data-action="pkeep-off" data-id="${esc(p.id)}" aria-label="${esc(p.name)} を試合に戻す">戻す</button>` : ""}${mateOff(p) ? ` <span class="faint mate-off">相方が休み・シングルス</span>` : ""}${mode === "out" ? ` <span class="outlabel">出場しない</span>` : ""}</td>
       <td class="c-sch">${esc(p.school)}</td>
       ${pr ? (first ? `<td rowspan="2" class="pair-rank-cell c-lv"><div class="faint" style="margin-bottom:4px">ペアのランク</div>${App.levelPicker(`data-action="pair-level-set" data-pair="${esc(pr.id)}"`, Math.round(Core.pairLevel(e, pr)))}</td>` : "") : `<td class="c-lv">${App.levelPicker(`data-action="set-level" data-id="${esc(p.id)}"`, p.level)}</td>`}
       <td class="c-rd">${lone ? `<span class="faint">この会場ではシングルス</span>` : `<div class="rds">${rd("pair", "ダブルス")}${rd("single", "シングルス")}${rd("out", "出場しない")}</div>`}</td></tr>${pr && !first ? gap : ""}`;
@@ -987,13 +1015,13 @@
     if (here && !here.size)
       return `<section class="card stack" id="first-round"><h2>${dayHead}1回転目を作る</h2><p class="muted" style="margin:0">この会場に来る人がまだいません。「選手」のタブの「会場を分ける」で、この会場に行く人を選んでください。</p><div class="row"><button class="btn btn-primary btn-sm" data-action="side-venues">行く人を選ぶ</button></div></section>`;
     return `<section class="card stack" id="first-round"><div class="card-head" style="margin:0"><div><h2>${dayHead}${nRound}回転目を作る</h2><p class="faint">${e.practice.rounds.length ? "前の回転の設定が入っています。この回転で変えたいところだけ直してください。" : ""}名簿で1人ずつ、ダブルス・シングルス・出場しないのどれか<span class="rk">と、ランク1〜5</span>を決めます。ペアは2人にチェックして「この2人をペアにする」を押します。学校がちがっても組めます。</p></div></div>
-    <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>${allOut ? `<p class="faint" style="margin:0">ダブルスかシングルスで出る人を、1人以上決めてください</p>` : ""}
+    <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut ? "chip-err" : ""}">出場しない ${nOut}人</span>${off.size ? `<span class="chip chip-warn">休み ${off.size}人</span>` : ""}</div>${allOut ? `<p class="faint" style="margin:0">ダブルスかシングルスで出る人を、1人以上決めてください</p>` : ""}
     ${warn.length ? `<div class="confirm"><b>確認:</b><span>${warn.join(" ")}休みの人は、表の枠の外に出ます。</span></div>` : ""}
-    <div class="row"><button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校でペアを自動作成</button><button class="btn btn-secondary btn-sm" data-action="all-single">ペアになっていない人を、全員シングルスに</button><button class="btn btn-ghost btn-sm" data-action="all-out">全員を「出場しない」に戻す</button></div>
+    <div class="row">${swapBtnHTML(e)}<button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校でペアを自動作成</button><button class="btn btn-secondary btn-sm" data-action="all-single">ペアになっていない人を、全員シングルスに</button><button class="btn btn-ghost btn-sm" data-action="all-out">全員を「出場しない」に戻す</button></div>
     <div class="table-wrap"><table class="ptable roster"><thead><tr><th>選ぶ</th><th>名前</th><th>学校・チーム</th><th class="rk">ランク</th><th>出場形式</th></tr></thead><tbody>${body}</tbody></table></div>
     ${e.pairs.some((pr) => atV(pmap[pr.a]) && atV(pmap[pr.b])) ? `<div class="row">${e.pairs.map((pr, i) => !(atV(pmap[pr.a]) && atV(pmap[pr.b])) ? "" : `<span class="pairchip" style="--pc:var(--lg-${esc("abcdefgh"[i % 8])})"><span class="pairlabel">ペア${Core.LETTERS[i % 26]}</span> ${pnr(e, pr.a)}・${pnr(e, pr.b)}<button class="btn btn-ghost btn-sm" data-action="pair-del" data-id="${esc(pr.id)}">解除</button></span>`).join("")}</div>` : ""}
     ${(() => {
-      const sg = rows.filter((p) => away(p) || playMode(e, p) === "single"),
+      const sg = rows.filter((p) => !off.has(p.id) && (away(p) || mateOff(p) || playMode(e, p) === "single")),
         ot = rows.filter((p) => !away(p) && playMode(e, p) === "out"),
         nm = (p) =>
           `${rbp(p)}<span class="pschool" style="display:inline;margin-left:4px">${esc(p.school || "")}</span>`;
@@ -1015,7 +1043,7 @@
     const rows = r.matches
       .map((m, i) => {
         const dbl = m.a.length === 2;
-        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in${esc(Core.ctCls(m.ct))}" id="ctt-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${esc(i + 1)}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
+        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court"><button type="button" class="mt-go" data-action="p-score" data-m="${esc(m.id)}" aria-label="${esc(i + 1)}番の試合の点数へ" title="点数の欄へ">${CIRC[i] || i + 1}</button></td><td class="mt-ct"><input class="court-in${esc(Core.ctCls(m.ct))}" id="ctt-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${esc(i + 1)}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
       })
       .join("");
     const info = (r.restInfo || [])
@@ -1142,6 +1170,43 @@
           : `${ids.map((x) => pn(e, x)).join("・")} を試合に戻しました`
       );
     },
+    "swap-idle": () => {
+      const e = ev(),
+        day = curDay(e),
+        vn = curVn(e),
+        rs = e.practice.rounds,
+        undo = { ev: e.id, day, vn, n: rs.length, last: rs[rs.length - 1].id, pairs: e.pairs.map((p) => ({ ...p })), single: new Map(e.players.map((p) => [p.id, !!p.single])) };
+      const ids = Core.swapToIdle(e, day, vn);
+      undo.after = formKey(e);
+      ui.swapUndo = undo;
+      ui.sel = [];
+      commit();
+      render();
+      toast(`前の回転に出ていない ${ids.length}人に入れ替えました`);
+    },
+    "swap-idle-undo": () => {
+      const e = ev(),
+        u = swapUndo(e);
+      if (!u) return render();
+      if (formKey(e) !== u.after && !App.askOk("入れ替えたあとに直したペアやシングルスも、入れ替える前に戻ります。戻しますか？")) return;
+      const pm = playerMap(e);
+      e.pairs.slice().forEach((p) => Core.removePair(e, p.id)); // 解いたペアのランクは控えておく
+      e.pairs = u.pairs.filter((p) => pm[p.a] && pm[p.b]);
+      e.players.forEach((p) => u.single.has(p.id) && (p.single = u.single.get(p.id))); // あとから足した選手はそのまま
+      ui.swapUndo = null;
+      ui.sel = [];
+      commit();
+      render();
+      toast("入れ替える前に戻しました");
+    },
+    /* 名簿の「戻す」: 「次も抜く」をやめて、次の回転から出す */
+    "pkeep-off": (b) => {
+      const e = ev();
+      e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== b.dataset.id);
+      commit();
+      render();
+      toast(`${pn(e, b.dataset.id)} は次の回転から出ます`);
+    },
     "all-single": () => {
       const e = ev(),
         here = Core.venueMembers(e, curDay(e), curVn(e)); // 会場を分けた日は、この会場の人だけ
@@ -1166,7 +1231,7 @@
         day = curDay(e),
         vn = curVn(e),
         n = insertAt(e, day),
-        g = Core.genMixed(e, n, [], undefined, [], day, vn);
+        g = Core.genMixed(e, n, keptNext(e), undefined, [], day, vn);
       if (!g.matches.length) {
         toast(
           `試合を作れません(今はペア${e.pairs.length}組)。ダブルスはペアが2組以上、シングルスは2人以上いると試合になります。`
@@ -1256,6 +1321,21 @@
       const e = ev(),
         ri = Number(b.dataset.r),
         id = b.dataset.id;
+      if (e.practice.rounds[ri].kind === "mixed") {
+        // 混ぜた回転: 印だけ付ける。次の回転を作るときに休みになる(もうある回転は変えない)
+        const on = !isKept(e, id, ri),
+          mate = Core.partnerOf(e, id);
+        e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id);
+        if (on) e.practice.dayOff.push({ id, from: ri });
+        commit();
+        App.keepInPlace(b, render);
+        toast(
+          on
+            ? `${pn(e, id)} は次の回転も休みにします${mate && !isKept(e, mate, ri) ? `(相方の ${pn(e, mate)} はシングルスで出ます)` : ""}`
+            : `${pn(e, id)} は次の回転から出ます`
+        );
+        return;
+      }
       if (isKept(e, id, ri)) {
         e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id);
         e.practice.rounds.forEach((x, k) => {
@@ -1352,7 +1432,9 @@
       render();
     },
     "pdel-yes": (b) => {
-      const e = ev();
+      const e = ev(),
+        at = e.practice.rounds.findIndex((r) => r.id === b.dataset.r);
+      if (at >= 0) e.practice.dayOff.forEach((x) => x.from > at && x.from--); // 「次も抜く」の開始位置もずらす
       e.practice.rounds = e.practice.rounds.filter((r) => r.id !== b.dataset.r);
       ui.confirm = null;
       commit();
@@ -1604,6 +1686,16 @@
       showRound(n, "instant");
       App.pRtabsMark && App.pRtabsMark();
     },
+    /* 対戦表の番号: その試合のカードを上のバーのすぐ下に出して、まだ入っていない点数の欄にカーソルを置く。終わった試合は、カードへ動くだけ */
+    "p-score": (b) => {
+      const n = document.getElementById(`pm-${b.dataset.m}`);
+      if (!n) return;
+      showRound(n, "instant");
+      const box = n.classList.contains("is-done") ? null : [...n.querySelectorAll("input.score")].find((x) => !x.value);
+      if (box) box.focus({ preventScroll: true });
+      n.style.boxShadow = "0 0 0 4px var(--accent)";
+      setTimeout(() => (n.style.boxShadow = ""), 1400);
+    },
     pjump: (b) => {
       {
         const e = ev(),
@@ -1671,6 +1763,7 @@
       }
       if (pr) Core.removePair(e, pr.id);
       p.single = v === "single";
+      if (p.single) e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id); // 名簿で出ると決めたら「次も抜く」は終わり
       commit();
       render();
     },

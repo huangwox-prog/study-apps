@@ -1984,6 +1984,65 @@ const Core = (() => {
     return [...new Set(e.practice.dayOff.filter((x) => ri >= keepFrom(x)).map((x) => x.id))];
   }
 
+  /* 次の回転を「前の回転に出ていない人」に入れ替える(しだ 2027-01-01)。
+     前の回転 = 同じ日・同じ会場のいちばん後ろの回転。試合に入った人と、手で抜いた人は、入れない(人数の余りで休みになった人は入れる) */
+  function idleIds(e, day, vn) {
+    const last = e.practice.rounds.filter((r) => sameSheet(e, r, { day, vn })).pop();
+    if (!last) return [];
+    const auto = last.autoRest || [],
+      was = new Set(pPlaced(last).concat((last.rest || []).filter((id) => !auto.includes(id)))),
+      here = venueMembers(e, day, vn);
+    return e.players.map((p) => p.id).filter((id) => !was.has(id) && (!here || here.has(id)));
+  }
+  /* 前に組んだペアの相方。cand の中で、いちばん後の回転でいっしょだった人。ペアで出たことがなければ null(シングルス) */
+  function lastMate(e, id, cand) {
+    const rs = e.practice.rounds;
+    for (let i = rs.length - 1; i >= 0; i--) {
+      const r = rs[i],
+        side = r.matches.flatMap((m) => [m.a, m.b]).find((x) => x.includes(id)),
+        ts = r.toSingles || [];
+      if (!side && !(r.rest || []).includes(id)) continue;
+      if (side && side.length === 2 && side.every(Boolean)) {
+        const q = side.find((x) => x !== id);
+        return cand.has(q) ? q : null;
+      }
+      if (side && side.length === 1 && !ts.includes(id)) return null;
+      // この回転だけシングルスに回った人・相方を抜いた人: 解いたペアの控えから相方を探す
+      const alone = r.matches.flatMap((m) => [m.a, m.b]).filter((x) => x.length === 2 && !x.every(Boolean)),
+        q = ts.concat(r.rest || [], ...alone).find((x) => x && x !== id && cand.has(x) && e.pairMemo && e.pairMemo[keyOf(id, x)] != null);
+      if (q || side) return q || null;
+    }
+    return null;
+  }
+  /* 入れ替える。入る人は、もうペア・シングルスに決めてあればそのまま、なければ前に出たときの形(ペアかシングルス)に戻す。ほかの人は「出場しない」に。戻り値は入れた人のid */
+  function swapToIdle(e, day, vn) {
+    const ids = idleIds(e, day, vn),
+      inn = new Set(ids),
+      here = venueMembers(e, day, vn),
+      pm = playerMap(e);
+    e.pairs.slice().forEach((pr) => {
+      const mine = [pr.a, pr.b].filter((id) => !here || here.has(id));
+      if (!mine.length || mine.every((id) => inn.has(id))) return;
+      removePair(e, pr.id);
+      // 相方がほかの会場にいるペア: ほかの会場では今までどおりシングルスで出す
+      [pr.a, pr.b].forEach((id) => here && !here.has(id) && pm[id] && (pm[id].single = true));
+    });
+    e.players.forEach((p) => {
+      if ((!here || here.has(p.id)) && !inn.has(p.id)) p.single = false;
+    });
+    const free = new Set(ids.filter((id) => !pairOfPlayer(e, id) && !pm[id].single));
+    ids.forEach((id) => {
+      if (!free.has(id)) return;
+      free.delete(id);
+      const q = lastMate(e, id, free);
+      if (q) {
+        free.delete(q);
+        makePair(e, id, q);
+      } else pm[id].single = true;
+    });
+    return ids;
+  }
+
   /* 組み合わせの探し方(焼きなまし): arr の2つずつ(0と1、2と3…)が試合、nSlot から後ろは休み。
      2か所を入れ替えて、重さ(costAt)が軽くなれば残し、重くなっても初めのうちはときどき残す(3500回)。
      いちばん軽かった並び local とその重さ localCost を返す(rand を呼ぶ順番は前と同じ) */
@@ -3004,6 +3063,8 @@ const Core = (() => {
     tempPairs,
     autoPairs,
     keptAt,
+    idleIds,
+    swapToIdle,
     genRound,
     partnerCandidates,
     pCum,
