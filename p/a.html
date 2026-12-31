@@ -8814,7 +8814,7 @@ html body .tkp-row {
 }
 
 /* ===== スマホの総点検 2周目(12/31) ===== */
-.run-nm { white-space: nowrap; }
+.run-nm, .run-side small { display: inline-block; max-width: 100%; }
 .run-x { font-style: normal; margin: 0 2px; }
 .run-end, .run-end .row { min-width: 0; }
 /* 「○○・○○の勝ち」は、長いときはボタンの中で折り返す(画面の外に出さない) */
@@ -8825,7 +8825,7 @@ html body .tkp-row {
   /* 試合の進行: コートの番号は種目の左に、対戦は1人(1組)ずつ1行に、よく使うボタンは押しやすく */
   .run h2 > .btn:first-of-type { margin-left: 0; }
   .run-row { padding: 12px; }
-  .run-ct { min-width: 2.2em; }
+  .run-ct { min-width: 1.8em; }
   .run-m { min-width: 0; flex: 1 1 0; }
   .run-vs { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 2px; align-items: baseline; }
   .run-vs .run-side:first-child { grid-column: 2; }
@@ -25978,7 +25978,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const next = list.filter((x) => x.ready && !x.done && !x.live && vp(x)).sort((x, y) => (waitOf(x) > 0) - (waitOf(y) > 0) || waitOf(x) - waitOf(y) || x.order - y.order || String(x.e.catOrder).localeCompare(String(y.e.catOrder)));
     const sch = (q) => (q && q.school && q.school !== q.name ? q.school : ""); // 団体戦はチーム名=学校名なので出さない
     // 名前は「・」の所でだけ折り返す(名前の途中で切らない)。スマホでは1人(1組)ずつ1行に(12/31)
-    const nmH = (q) => ((q.names || []).filter(Boolean).length > 1 ? q.names.filter(Boolean) : [q.name]).map((n) => `<span class="run-nm">${esc(n)}</span>`).join("・<wbr>");
+    const nmH = (q) => ((q.names || []).filter(Boolean).length > 1 ? q.names.filter(Boolean) : [q.name]).map((n, i, l) => `<span class="run-nm">${esc(n)}${i < l.length - 1 ? "・" : ""}</span>`).join("");
     const side = (x, id, q) => `<span class="run-side"><b>${q ? App.tapNm(x.e, id, nmH(q)) : ""}</b><small>${esc(sch(q))}</small></span>`;
     const vs = (x) => `${side(x, x.a, x.A)} <i class="run-x">対</i> ${side(x, x.b, x.B)}`;
     const no = (x) => (typeof x.num === "number" ? `第${x.num}試合` : x.num);
