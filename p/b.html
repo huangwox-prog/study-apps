@@ -7477,6 +7477,8 @@ body.board-on { overflow: hidden; }
 .p-tip { display: none; position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 10px; border-radius: 18px; background: var(--ink, #111); color: #fff; font-size: 0.95rem; font-weight: 700; }
 .p-scroll.is-drag .p-tip:not(:empty) { display: block; }
 [id^="round-"] { scroll-margin-top: 72px; }
+/* トーナメント表を作ったあと、表のカードへ動く(app-league.js showBracket) */
+.card:has(> .bracket-wrap) { scroll-margin-top: calc(var(--nav-h, 72px) + 10px); }
 @media print { .p-scroll { display: none; } }
 body:has(.p-scroll) #app { padding-right: 32px; }
 @media (max-width: 600px) { .p-scroll { width: 18px; right: 0; } body:has(.p-scroll) #app { padding-right: 20px; } }
@@ -14128,8 +14130,16 @@ if (typeof module !== "undefined") module.exports = Core;
       const dt = sh && !((S.sview === "win" || S.sview === "graph") && !S.coach) ? sTabsHTML(e, sh) : "";
       return dt || rTabs || views ? `<div class="sh-bar">${views}${dt}${rTabs}</div>` : "";
     })();
-    const rounds0 = rs
-      .map((r, ri) => {
+    /* 名前で探したとき: まだ終わっていない試合がある回転を先に出す(前の回転の結果を通りすぎなくても、これからの試合に点数を入れられる 12/31)。
+       顧問・コーチの画面と、名前で探していないときは、今までどおり回転の順 */
+    const order = rs.map((r, ri) => ri);
+    if (q && !S.coach) {
+      const yet = order.filter((ri) => rs[ri].matches.some((m) => hit(m) && !Core.pOutcome(e, m).winner));
+      if (yet.length) order.splice(0, order.length, ...yet, ...order.filter((ri) => !yet.includes(ri)));
+    }
+    const rounds0 = order
+      .map((ri) => {
+        const r = rs[ri];
         if (!inTab(r) || !inRound(r)) return "";
         const done = r.matches.filter((m) => Core.pOutcome(e, m).winner).length;
         liveElse = Core.pLiveElsewhere(e, ri);
@@ -19700,8 +19710,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     (evt) => {
       const t = evt.target;
       if (t && t.classList && t.classList.contains("seedbox")) {
-        if (t.classList.contains("drawpri")) ui.priOpen = t.open;
-        else ui.seedOpen = t.open;
+        if (!t.classList.contains("drawpri")) ui.seedOpen = t.open; // 優先順位の欄は priKey のところで
       }
     },
     true
@@ -20034,6 +20043,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const all = Core.drawPriOf(e);
     e.drawPri = [...shown, ...all.filter((k) => !shown.includes(k))];
   };
+  const priKey = (e) => `${e.id}:${e.bracket ? 1 : 0}`;
   function drawPriHTML(e, st) {
     const list = dpriShown(e),
       firstOff = list.findIndex((k) => !dpriOn(e, k)),
@@ -20057,7 +20067,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             ? `いまは、ランクの高い${unit}の位置を先に決めます。強い${unit}どうしはまず早く当たりませんが、同じ学校どうしが1回戦で当たることが、たまにあります。`
             : `いまは、同じ学校を分けるのを先にします。同じ学校どうしの1回戦はまずありませんが、強い${unit}どうしが早く当たることがあります。`
           : "";
-    const open = ui.priOpen != null ? ui.priOpen : !st;
+    /* 作る前は開いて、作ったらたたむ(表がすぐ下に見えるように)。手で開け閉めした分は、種目と「作る前/あと」ごとに覚える。
+       開いた形で描くだけでも toggle が来るので、1つの印だけで覚えると、作ったあとも開いたままになっていた(12/31) */
+    const open = ui.priOpen && ui.priOpen.k === priKey(e) ? ui.priOpen.on : !st;
     return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。<span class="prio-grab">つかむか </span>▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
   }
   const dpriMove = (from, to) => {
@@ -20069,7 +20081,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     l.splice(i, 1);
     l.splice(j, 0, from);
     dpriSave(e, l);
-    ui.priOpen = true;
+    ui.priOpen = { k: priKey(e), on: true };
     commit();
     render();
   };
@@ -20083,10 +20095,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.addEventListener(
     "toggle",
     (evt) => {
-      if (evt.target && evt.target.classList && evt.target.classList.contains("drawpri")) ui.priOpen = evt.target.open;
+      if (evt.target && evt.target.classList && evt.target.classList.contains("drawpri") && ev()) ui.priOpen = { k: priKey(ev()), on: evt.target.open };
     },
     true
   );
+  /* 作った表が見える所へ動く(練習試合で回転を作ったときと同じ) */
+  const showBracket = () =>
+    setTimeout(() => {
+      const w = document.querySelector(".bracket-wrap"),
+        c = w && w.closest(".card");
+      if (c) c.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 50);
   /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
   function partnersFor(e) {
     if (!e.taikai || isDbl(e)) return {};
@@ -20498,6 +20517,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ui.bmatch = null;
         commit();
         render();
+        toast("表を作りました");
+        showBracket();
       }
     },
     "late-in": (b) => {
@@ -20523,6 +20544,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       commit();
       render();
       toast("表を作り直しました");
+      showBracket();
     },
     "seed-clear": () => {
       const e = ev();
@@ -20573,7 +20595,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         dpriSave(e, [...on, k, ...rest]);
       } else off.add(k);
       e.drawOff = [...off];
-      ui.priOpen = true;
+      ui.priOpen = { k: priKey(e), on: true };
       commit();
       render();
     },
