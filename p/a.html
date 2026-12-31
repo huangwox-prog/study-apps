@@ -8763,6 +8763,8 @@ html body .tkp-row {
   .field.rk .lv-b, .add-form .lv-b { flex: 1 1 0; width: auto; min-width: 40px; height: 42px; }
   .link-btn[data-action="tk-player"], .link-btn[data-action="pplayer"], .samples .link-btn { min-height: 34px; }
   .tkx-n { min-height: 34px; }
+  .sh-page .pmatch .tks-nb { padding-top: 6px; padding-bottom: 6px; margin-top: -6px; margin-bottom: -6px; }
+  .sh-page .link-btn, .sh-wait .link-btn { min-height: 34px; }
 
   /* 長い学校名・名前でもはみ出さない、1文字だけ次の行に落ちない */
   .mark-sch { max-width: 100%; min-width: 0; }
@@ -19635,7 +19637,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const st = Core.standings(e, l);
       return st.total && st.finished >= st.total;
     });
-    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">各リーグの上位で「決勝トーナメント」、残りの人で「下位トーナメント」を、同じ大会の実施種目として作ります(ボタン1つで)。リーグ1位はシード(Aリーグ1位が第1シード…)、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">上位で「決勝トーナメント」、残りの人で「下位トーナメント」を作ります。リーグ1位がシードで、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
       ui.finAsk != null && done && lotLeagues(e, n).length
         ? `<div class="confirm"><b>${lotLeagues(e, n).map((x) => x + "リーグ").join("・")}に、同じ順位(抽選で決める)の${isDbl(e) ? "組" : "人"}がいます。いまの並びのまま${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">このまま作ると、抽選をしないで表の並び順で決まります。抽選をしたら、作ったあとトーナメント表で${isDbl(e) ? "組" : "人"}を入れ替えてください。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの並びで作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
         : !done && ui.finAsk != null
@@ -20194,7 +20196,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (n < 2) return "";
     return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める<span class="seed-max">第1〜第${max}シードまで選べます</span>${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
     <p class="seed-lead"><b>シードは最大16人(第1〜第16シード)まで決められます。</b>${cnt ? "" : `1人も決めないときは、ランクがほかより高い${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}を、表の大きさの4分の1まで、シードの位置に入れます。`}${n < 16 ? `いまは${n}人なので、第${n}シードまでです。` : "名前の右の欄で、第何シードかを選んでください。"}</p>
-    <p class="faint" style="margin:.4rem 0">シードの位置は日本バドミントン協会の規程どおりです。第1シードが一番上、第2シードが一番下、第3・第4シードはまん中の2か所(どちらに入るかは抽選)、5〜8・9〜16シードも規程の位置に抽選で入ります。</p>
+    <p class="faint" style="margin:.4rem 0">シードは日本バドミントン協会の規程の位置に入ります(第1が一番上、第2が一番下。第3からは決まった位置の中で抽選)。</p>
     <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${esc(p.id)}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${esc(i + 1)}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
   /* トーナメントの1試合(相手が決まっている): 練習試合と同じ形(番号・コート・試合開始・点数・勝ち・棄権) */
@@ -23222,7 +23224,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return out;
   };
   const stuckHTML = (e, L) =>
-    `<div class="inlog stuck-list"><div class="row" style="justify-content:space-between"><b>試合中のまま残っている試合</b><button class="btn btn-ghost btn-sm" data-action="pstuck-open">× 閉じる</button></div><p class="faint" style="margin:0">前の回転・前の日で「試合中」のまま、勝ち負けがついていない試合です。勝ち負けがつくまで成績には数えません。点数を入れるか、「試合中」を押して取り消すと、ここから消えます。</p><ul>${L.map(
+    `<div class="inlog stuck-list"><div class="row" style="justify-content:space-between"><b>試合中のまま残っている試合</b><button class="btn btn-ghost btn-sm" data-action="pstuck-open">× 閉じる</button></div><p class="faint" style="margin:0">「試合中」のまま勝ち負けがついていない、前の試合です。成績に入りません。点数を入れるか、「試合中」を取り消してください。</p><ul>${L.map(
       (x) =>
         `<li><span class="inlog-t">${esc(x.m.ct || "−")}</span><span class="inlog-m"><span class="faint">${esc(Core.roundTitle(e, x.ri))} ${x.mi + 1}番</span><span>${esc(names(e, x.m.a))} 対 ${esc(names(e, x.m.b))}</span><b>${ptsText(e, x.m) ? `途中 ${esc(ptsText(e, x.m))}` : "「試合開始」を押したまま"}</b></span><button class="btn btn-ghost btn-sm" data-action="pjump" data-m="${esc(x.m.id)}">表で見る</button></li>`
     ).join("")}</ul></div>`;
@@ -26183,7 +26185,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ps.forEach((p) => (by[p.school || "(学校なし)"] = by[p.school || "(学校なし)"] || []).push(p));
     const open = !!ui.tkRecOpen;
     const nAbs = ps.filter((p) => abs.has(p.k)).length;
-    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">来ていない選手のチェックを外すと欠席になり、その人の試合を全部の種目でまとめて棄権にします。ダブルスはペアごと棄権です。団体戦は、その人をオーダーから外してください。もう一度押すと出席に戻ります。</p>${Object.keys(by)
+    return `<details class="card rec" ${open ? "open" : ""} data-rec><summary><h2 style="margin:0;display:inline">出欠確認</h2> <span class="faint">出席 ${ps.length - nAbs}人${nAbs ? ` · 欠席 ${nAbs}人` : ""}(全${ps.length}人)</span></summary><p class="faint">チェックを外すと欠席になり、その人の試合が全種目まとめて棄権になります(ダブルスはペアごと)。もう一度押すと戻ります。団体戦はオーダーから外してください。</p>${Object.keys(by)
       .sort((a, b) => a.localeCompare(b, "ja"))
       .map((sc) => {
         const l = by[sc],
@@ -27094,7 +27096,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tab === "op" && open
         ? `${printRow(sh, "op")}${opHTML(tid, sh)}`
         : `      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${esc(o.courts)}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${esc(o.matchMin)}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${esc(o.teamMin)}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${esc(o.lunchMin)}" data-change="plan" data-k="lunchMin"></label></div>
-            <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けて、トーナメントは前の回が終わってから入れています。昼休みの時間を入れると、その間は新しい試合を始めません。</p>${open ? printRow(sh, "plan") : ""}${body}`
+            <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けます。昼休みのあいだは新しい試合を始めません。</p>${open ? printRow(sh, "plan") : ""}${body}`
     }</details>`;
   }
   // 印刷ボタン。試合の予定のタブではタイムテーブル、公式練習のタブでは公式練習(と、いっしょに)
@@ -27597,7 +27599,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <span class="${closed ? "busy-chip" : "faint"}">${closed ? "受け付けを止めています" : r.deadline ? `受付中(締め切り ${fmtAt(r.deadline)})` : "受付中(締め切りなし)"}</span></div></div>
       <form class="row" data-form="entry-make">${dl}<button class="btn btn-ghost btn-sm" type="submit">締め切りを変える</button>${r.enabled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-stop">受け付けを止める</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-action="entry-start">また受け付ける</button>`}</form>
       <div class="row" style="justify-content:space-between"><b>届いた申込 ${subs.length}件${todo ? `(まだ名簿に入れていない ${todo}件)` : ""}</b></div>${list}
-      <p class="faint" style="margin:0">「名簿に入れる」を押すと、「名簿の一括入力」の欄に入ります。中身を確かめてから「入れる」を押してください。同じ学校から2回届いたときは、新しい方だけ入れてください。</p></section>`;
+      <p class="faint" style="margin:0">「名簿に入れる」を押すと「名簿の一括入力」の欄に入るので、確かめて「入れる」を押します。同じ学校から2回届いたら、新しい方だけ。</p></section>`;
   };
   const shellNow = () => {
     const t = App.tkInfo && App.tkInfo(ui.taikaiId);
@@ -27700,7 +27702,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const orderUrl = (code) => `${base()}?order=${encodeURIComponent(code)}`;
   App.teamOrderHTML = (e) => {
     if (!e || e.type !== "team" || !e.taikai || (App.Store.foreign && App.Store.foreign(e.id))) return "";
-    const head = `<div><h2 style="margin:0">監督用コード(オーダーを封筒方式で出す)</h2><p class="faint" style="margin:4px 0 0">チームごとのコードを監督に渡すと、監督はスマホから次の対戦のオーダーを出せます。相手のオーダーは、両方のチームが出すまでおたがいに見えません。両方そろうと、試合のオーダーに自動で入ります。</p></div>`;
+    const head = `<div><h2 style="margin:0">監督用コード(オーダーを封筒方式で出す)</h2><p class="faint" style="margin:4px 0 0">監督にコードを渡すと、監督のスマホからオーダーを出せます。両方のチームが出すまで相手には見えず、そろうと自動で入ります。</p></div>`;
     if (!cloud()) return `<section class="card stack tk-order">${head}<p class="faint" style="margin:0">監督用コードは、ログインすると使えます。</p></section>`;
     const teams = Core.entries(e);
     if (!teams.length) return "";
@@ -28041,7 +28043,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         : `<p class="faint" style="margin:0">リーグ分けやトーナメントを作ると、ここでどこの会場でするか決められます。</p>`;
     }
     return `<section class="card stack venues"><h2 style="margin:0">会場</h2>
-    <p class="faint" style="margin:0">会場が2つ以上ある大会で使います。会場ごとにコートの数を入れると、タイムテーブルも会場ごとのコートで組みます。会場が1つなら、入れなくて大丈夫です。</p>
+    <p class="faint" style="margin:0">会場が2つ以上のときだけ入れます。タイムテーブルも会場ごとに組みます。</p>
     ${rows || ""}<div class="row"><button class="btn btn-secondary btn-sm" data-action="venue-add">${vs.length ? "会場を足す" : "会場を入れる(2つ)"}</button></div>${assign}</section>`;
   };
   const saveShell = (sh) => {
