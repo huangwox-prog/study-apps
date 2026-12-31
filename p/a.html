@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>/*確認用(偽のサーバー。本物にはつながない)。保存は、この画面の中だけ*/(function(){
+<html lang="ja"><head><script>/*seed*/(()=>{let a=20261231;window.__seed=()=>{a=20261231};Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})()</script><meta charset="utf-8"><meta name="robots" content="noindex"><script>/*確認用(偽のサーバー。本物にはつながない)。保存は、この画面の中だけ*/(function(){
 var mem=function(){var d={};return new Proxy({getItem:k=>Object.prototype.hasOwnProperty.call(d,k)?d[k]:null,setItem:(k,v)=>{d[k]=String(v)},removeItem:k=>{delete d[k]},clear:()=>{d={}},key:i=>Object.keys(d)[i]||null},{get:(t,k)=>k==="length"?Object.keys(d).length:(k in t?t[k]:d[k]),set:(t,k,v)=>{d[k]=String(v);return true},ownKeys:()=>Object.keys(d),getOwnPropertyDescriptor:(t,k)=>k in d?{value:d[k],enumerable:true,configurable:true}:undefined})};
 var L=mem(),S=mem();Object.defineProperty(window,"localStorage",{value:L,configurable:true});Object.defineProperty(window,"sessionStorage",{value:S,configurable:true});
 var q=new URLSearchParams(location.search);window.__Q=q;
