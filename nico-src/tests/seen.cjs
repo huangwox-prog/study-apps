@@ -172,6 +172,7 @@ const WRITES = ["share_score", "share_court", "share_live", "coach_add_players",
     const r0 = w.__mockdb.events.find((r) => r.id === pe.id).data.practice.rounds.slice(-1)[0], m0 = r0.matches[0], keep = JSON.stringify(m0);
     m0.g = [[15, 7], [15, 9]]; m0.win = null;
     qi.value = ""; qi.dispatchEvent(new w.Event("input", { bubbles: true })); D.activeElement && D.activeElement.blur && D.activeElement.blur();
+    const all = D.querySelector('[data-sh="sround"][data-r="all"]'); if (all) click(w, all); // 開いている回転は見本の点数で変わるので、全部出してから
     const k = w.__rpc.filter((f) => f === "seen_get").length;
     ok(typeof w.__poll === "function", "20秒ごとの読み直しがある");
     w.__poll();
