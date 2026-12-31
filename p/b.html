@@ -8616,6 +8616,203 @@ html body .tkp-row {
   filter: brightness(1.06);
 }
 
+/* ---------- スマホの崩れ・使いやすさの総点検(12/31) ---------- */
+/* 色をそろえる: 選手用コード=緑(ホームの入口と同じ)、顧問・コーチ用コード=青紫(.btn-coach) */
+.btn-player { background: #0b8063; color: #fff; border: 1px solid #0b8063; }
+.btn-player:hover { filter: brightness(1.08); }
+/* 選手の画面の「点数を入れる」: 押せるとわかるボタンの形に */
+.sh-page .pm-inbtn { display: inline-block; padding: 7px 9px; border-radius: 12px; border: 1.5px solid #0b8063; background: color-mix(in srgb, #0f9d78 10%, var(--surface-strong)); color: #0b8063; font-size: 0.76rem; font-weight: 800; line-height: 1.25; word-break: keep-all; max-width: 5.2em; text-align: center; }
+:root[data-theme="dark"] .tk-toc-b, :root[data-theme="dark"] .tk-toc-l button { background: #24262d; }
+:root[data-theme="dark"] .sh-page .pm-inbtn { color: #5fd6b4; border-color: #2fa584; }
+.tk-toc { display: none; }
+.tk-clear { flex-basis: 100%; }
+/* 窓の「× 閉じる」は、いつも題の右上 */
+.modal > .card-head:first-child { flex-wrap: nowrap; align-items: flex-start; }
+.modal > .card-head:first-child > .btn { flex: none; white-space: nowrap; }
+/* 小さいラベルは1行のまま(「会/場」「地/区」にならないように) */
+.tk-hero .hero-sub label, .tks-f > span { white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .modal > .card-head:first-child { gap: 6px; align-items: center; }
+  .modal > .card-head:first-child h2 { font-size: 1.12rem; word-break: keep-all; letter-spacing: -0.02em; }
+  .modal > .card-head:first-child > .btn { padding-left: 6px; padding-right: 2px; }
+  .prio-title small { font-size: 0.76rem; text-wrap: balance; }
+  /* ホームの上のバー: ログインしていないとき3段になっていたので、下の案内と同じことを言う「この端末に保存」を外して2段に */
+  .nav.is-home:has(.acct-off) .save-state { display: none; }
+  .nav.is-home .nav-right { flex-wrap: nowrap; }
+  .nav.is-home .save-state { font-size: 0; gap: 0; }
+
+  /* 優先順位のカード: つかむ印と「優先 高/低」の線を外し、番号を小さく、▲▼を縦に。説明が細い列にならないように */
+  .prio-axis, .prio-card .grip, .prio-grab { display: none; }
+  .prio-wrap { display: block; }
+  .prio-card { grid-template-columns: 2.7rem minmax(0, 1fr) auto; gap: 8px; padding: 9px 8px; }
+  .prio-no { width: 2.7rem; height: 2.7rem; }
+  .prio-no b { font-size: 1.05rem; }
+  .prio-no small { font-size: 0.58rem; white-space: nowrap; }
+  .prio-main { gap: 8px; }
+  .check.prio-main { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; align-items: center; }
+  .prio-main > span { display: contents; }
+  .prio-main > span > br { display: none; }
+  .prio-main b { font-size: 0.93rem; line-height: 1.35; word-break: auto-phrase; }
+  .check.prio-main input { width: 20px; height: 20px; margin: 0; }
+  .check.prio-main { column-gap: 6px; }
+  .prio-main .faint { grid-column: 1 / -1; font-size: 0.8rem; line-height: 1.4; }
+  .prio-mv { flex-direction: column; gap: 4px; }
+
+  /* 練習試合のコーチの試合カード: 点数3つを横に並べて、カードを低く。二重の余白も減らして名前の幅を広く */
+  .page:not(.sh-page) .card[id^="round-"] { padding-left: 9px; padding-right: 9px; }
+  .cards-box.cards-box { padding-left: 0; padding-right: 0; border-left: 0; border-right: 0; background: none; }
+  .pm-lk .team { display: flex; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; row-gap: 2px; }
+  .pm-lk .team > .member { flex: 1 1 100%; }
+  .pm-lk .team > .faint { flex: 1 1 auto; }
+  .pm-lk .team > .mem-x[data-action="pout-team"], .pm-lk .team.b > .mem-x[data-action="pout-team"] { align-self: center; }
+  .pm-lk > .pm-mid.m-scores { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px clamp(3px, 1.4vw, 10px); }
+  .pm-lk > .pm-mid.m-scores > .m-tally { flex: 1 1 100%; justify-content: center; }
+  .pm-lk > .pm-mid .game.has-lb { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center; width: auto; flex: 0 1 auto; gap: 3px; }
+  .pm-lk > .pm-mid .game.has-lb::after { display: none; }
+  .pm-lk > .pm-mid .game .game-label { grid-column: 1 / -1; width: auto; text-align: center; }
+  .pm-lk > .pm-mid .score { width: clamp(31px, 9vw, 42px); min-width: 0; padding-left: 0; padding-right: 0; }
+
+  /* 成績の「対戦結果」: 名前は名字と名前を1行に(入らない長い名前は小さく) */
+  .st-row { position: relative; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "kind kind kind" "a sc b"; column-gap: 2px; }
+  .st-row > .st-no { position: absolute; left: 0; top: 12px; padding: 0; font-size: 1.25rem; }
+  .st-row > .st-kind { padding-left: 1.9em; min-height: 1.5em; }
+  .card:has(.st-row) { padding-left: 9px; padding-right: 9px; }
+  .st-side { padding: 5px 2px 5px 6px; }
+  .st-side.b { padding: 5px 6px 5px 2px; }
+  .st-names { font-size: clamp(0.72rem, 3.35vw, 0.9rem); letter-spacing: -0.04em; }
+  .pairlabel { white-space: nowrap; }
+  .st-score .glines .gl { column-gap: 1px; }
+  .st-meta { word-break: keep-all; overflow-wrap: anywhere; }
+
+  /* 上に貼りつく日・回転のバー: 貼りついているあいだは小さい字を隠して低く。「＋ 4日目」「＋ 会場」「消す」「＋ 次の回転」は残す(しだ 12/31) */
+  .p-dbar.is-stuck .day-tab small, .p-dbar.is-stuck .vn-row-label { display: none; }
+  .p-dbar.is-stuck .day-tabs { padding-top: 3px; gap: 4px 3px; }
+  .p-dbar.is-stuck .day-tab, .p-dbar.is-stuck .p-rtabs .day-tab { min-height: 34px; min-width: 0; padding: 1px 4px; font-size: 0.75rem; letter-spacing: -0.03em; word-spacing: -0.2em; white-space: nowrap; }
+  .p-dbar.is-stuck .day-adds { gap: 3px; }
+  .p-dbar.is-stuck .day-add-txt { height: 34px; padding: 0 4px; font-size: 0.72rem; letter-spacing: -0.03em; word-spacing: -0.2em; }
+
+  /* 成績のマーキング: □ だけにして、学校を2列に */
+  .stack > .school-legend .mark-sch .mine-chk { padding: 4px 6px; border: 0; background: none; }
+  .stack > .school-legend .mark-sch .mine-chk span { display: none; }
+  .stack > .school-legend:has(.mark-sch) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+  .stack > .school-legend .mark-sch { justify-content: flex-start; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; min-width: 0; }
+  .stack > .school-legend .mark-sch .chip { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 大会: 種目のタブは小さい字を外して段を減らす・目次を上に残す */
+  .tk-tabs .tab small, .tk-tab-w { display: none; }
+  .tk-tabs { gap: 6px; }
+  [data-form="taikai-create"] .row > .field { flex: 1 1 100% !important; }
+  .tk-hero .hero-sub { flex-direction: column; align-items: stretch; }
+  .tk-hero .hero-sub label { display: flex; }
+  .tk-hero .hero-sub label .input { flex: 1 1 0; width: 0; min-width: 0; }
+  .page:not(.sh-page) .hero-stats:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px; }
+  .page:not(.sh-page) .hero-stats:has(> :nth-child(4)) .stat-value { font-size: 1.15rem; }
+  .page:not(.sh-page) .hero-stats:has(> :nth-child(4)) .stat-label { font-size: 0.62rem; letter-spacing: 0; white-space: nowrap; }
+  .tks-f .input { padding-left: 9px; padding-right: 9px; }
+  .tkx-p small, .tkx-a small, .tkx-b small { display: inline-block; }
+  .tm-sub.is-cut .tm-lab { white-space: nowrap; flex: none; }
+
+  /* 選手の画面: 上の黒い枠を低く(最初の試合が早く見えるように) */
+  .sh-page .hero { padding: 12px 14px !important; gap: 4px !important; }
+  .sh-page .hero-stats { gap: 18px; margin-top: 2px; }
+  .sh-page .hero-stats > div { display: flex; align-items: baseline; gap: 5px; }
+  .sh-page .hero-stats .stat-value { font-size: 1.25rem; }
+  .sh-page .sh-views button { white-space: nowrap; }
+  /* 選手の試合カード: 番号・コート・試合開始を上の1行に。試合の合間に指で押せる大きさにして、名前の幅も広げる */
+  .sh-page .pmatch.pmatch.pmatch { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; row-gap: 5px !important; padding: 7px 7px 8px !important; }
+  .sh-page .pmatch.pmatch.pmatch > .pm-num { grid-column: 1 / -1 !important; grid-row: 1 !important; flex-direction: row !important; justify-content: flex-start !important; gap: 8px !important; width: 100%; }
+  .sh-page .pmatch.pmatch.pmatch > .team.a { grid-column: 1 !important; grid-row: 2 !important; }
+  .sh-page .pmatch.pmatch.pmatch > .pm-mid { grid-column: 2 !important; grid-row: 2 !important; }
+  .sh-page .pmatch.pmatch.pmatch > .team.b { grid-column: 3 !important; grid-row: 2 !important; }
+  .sh-page .pmatch.pmatch.pmatch > .pm-extra { grid-row: 3 !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .court-in { width: 74px !important; height: 34px !important; font-size: 0.9rem; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .court-lb { order: 1; font-size: 0.72rem !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .live-btn, .sh-page .pmatch.pmatch.pmatch .pm-num .eta-chip { margin-left: auto !important; font-size: 0.8rem !important; padding: 0 14px !important; min-height: 34px !important; display: inline-flex; align-items: center; }
+  .sh-page .pmatch.pmatch.pmatch .pm-inbtn { min-height: 44px; display: inline-flex; align-items: center; }
+  .sh-page .pmatch .member .pname { font-size: clamp(0.72rem, 3.6vw, 0.86rem) !important; }
+  .nav.sh-nav .nav-right .btn { min-height: 34px; }
+
+  /* 小さすぎて押しにくい所を大きく(12/31 に測って30px未満だった所) */
+  .check { min-height: 38px; }
+  .check input { width: 22px; height: 22px; flex: none; }
+  .ptable .chk { width: 24px; height: 24px; }
+  .add-form .field.rk { flex: 1 1 100%; grid-column: 1 / -1; }
+  .field.rk .lv-b, .add-form .lv-b { flex: 1 1 0; width: auto; min-width: 40px; height: 42px; }
+  .link-btn[data-action="tk-player"], .link-btn[data-action="pplayer"], .samples .link-btn { min-height: 34px; }
+  .tkx-n { min-height: 34px; word-break: keep-all; overflow-wrap: anywhere; }
+  .sh-page .pmatch .tks-nb { padding-top: 6px; padding-bottom: 6px; margin-top: -6px; margin-bottom: -6px; }
+  .sh-page .link-btn, .sh-wait .link-btn { min-height: 34px; }
+
+  /* 長い学校名・名前でもはみ出さない、1文字だけ次の行に落ちない */
+  .mark-sch { max-width: 100%; min-width: 0; }
+  .mark-sch > .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bchip .btag, .rank-table td.stat, .lg-table td.stat, td.stat { white-space: nowrap; }
+  .add-form .input { padding-left: 9px; padding-right: 9px; }
+  .ptable .cell-input { padding-left: 4px; padding-right: 4px; }
+  .nav.sh-nav { flex-wrap: wrap; justify-content: flex-end; }
+  .nav.sh-nav .lockup { margin-right: auto; }
+  .sh-page td, .sh-page th { word-break: keep-all; }
+  em.req { white-space: nowrap; }
+  /* 端末の文字を大きくしている人: 横にはみ出さず、折り返す */
+  .btn[data-action="all-single"], .btn[data-action="tk-del"], .btn[data-action="tk-bulk-tpl"] { white-space: normal; max-width: 100%; }
+  .gd-steps { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
+  h2, h3 { text-wrap: balance; word-break: keep-all; overflow-wrap: break-word; }
+  .tkp-op, .tkp-cat, .bm-vs, .pname, .pschool, .tk-player b, .modal b { word-break: keep-all; overflow-wrap: break-word; }
+  .tkp-cat { white-space: nowrap; }
+  .detail-btn { min-height: 34px; }
+  .faint, .muted, .check, .mk-desc { text-wrap: pretty; }
+}
+/* iPadの縦(768〜834)など: 上のバーが右にはみ出して画面が横に動いていたので、「要望」「ダーク」の字を外してアイコンだけに */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .nav:not(.is-home):not(.sh-nav) .nav-right { min-width: 0; flex-wrap: nowrap; }
+  .nav:not(.is-home):not(.sh-nav) .nav-right .theme-btn .ts, .nav:not(.is-home):not(.sh-nav) .nav-right .report-btn .ts,
+  .nav:not(.is-home):not(.sh-nav) .nav-right .theme-btn .tt, .nav:not(.is-home):not(.sh-nav) .nav-right .report-btn .tt { display: none; }
+  .nav:not(.is-home):not(.sh-nav) #ev-switch { flex: 1 1 0; min-width: 6em; }
+}
+/* 指で押す端末(iPadも): 選手の試合カードの「コート」「試合開始」と、チェックの□を大きく */
+@media (min-width: 601px) {
+  .sh-page .pmatch.pmatch.pmatch { grid-template-columns: 78px minmax(0, 1fr) auto minmax(0, 1fr) !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .court-in { width: 68px !important; height: 32px !important; }
+  .sh-page .pmatch.pmatch.pmatch .pm-num .live-btn { font-size: 0.78rem !important; padding: 0 10px !important; min-height: 32px !important; }
+}
+@media all {
+  .ptable .chk { width: 22px; height: 22px; }
+  .check { min-height: 38px; }
+  .check input { width: 20px; height: 20px; flex: none; }
+}
+/* 大会のタイムテーブル: スマホでは1試合を2行に(時刻・コート・種目 / 対戦)。5つの列に押しこむと名前が縦に割れる */
+@media screen and (max-width: 600px) {
+  .plan .plan-t, .plan .plan-t tbody { display: block; border: 0; }
+  .plan .plan-t thead { display: none; }
+  .plan .plan-t tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 1px 10px; align-items: baseline; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+  .plan .plan-t td { display: block; border: 0; padding: 0; word-break: keep-all; overflow-wrap: break-word; }
+  .plan .plan-t tr:not(.plan-lunch) td:nth-child(2)::before { content: "コート "; font-size: 0.8em; color: var(--text-tertiary); }
+  .plan .plan-t td:nth-child(3), .plan .plan-t td:nth-child(4) { font-size: 0.82rem; color: var(--text-secondary); }
+  .plan .plan-t td:nth-child(5) { grid-column: 1 / -1; font-weight: 650; }
+  .plan .plan-t td:nth-child(5) br { display: none; }
+  .plan .plan-t td:nth-child(5) small, .plan .plan-t td:nth-child(5) .faint { display: inline; margin: 0 2px; font-weight: 400; color: var(--text-tertiary); }
+}
+@media (max-width: 799px) {
+  .page:has(.tk-hero.tk-live) .tk-toc { order: -3; }
+  .tk-toc { display: block; position: sticky; top: var(--nav-h, 0px); z-index: 31; }
+  .tk-toc-b { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 14px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface-strong); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; box-shadow: 0 8px 16px -14px rgba(0, 0, 0, 0.5); }
+  .tk-toc-go { margin-left: auto; color: var(--text-secondary); font-size: 0.8rem; }
+  .tk-toc .tk-side-n { font-style: normal; }
+  .tk-toc-l { position: absolute; left: 0; right: 0; top: calc(100% + 6px); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.45); }
+  .tk-toc-l button { min-height: 44px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border-soft); background: var(--surface-strong); color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 700; text-align: left; cursor: pointer; }
+}
+@media (max-width: 430px) {
+  .nav.sh-nav { gap: 4px; padding-left: 8px; padding-right: 6px; }
+  .nav.sh-nav .lockup svg, .nav.sh-nav .lockup img { height: 25px !important; }
+  .nav.sh-nav .nav-right { gap: 4px; }
+  .nav.sh-nav .nav-right .btn { padding: 5px 6px; font-size: 0.68rem; letter-spacing: -0.02em; }
+}
+@media (max-width: 380px) {
+  /* 細いスマホ(360 など) */
+  .sh-page .sh-views button { padding-left: 6px; padding-right: 6px; font-size: 0.8rem; letter-spacing: -0.02em; }
+}
+
 </style><style>html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}html{scrollbar-width:none}</style></head>
 <body>
 <!-- にこシステム 起動アニメーション(build で <body> の直後に入る。公開ページだけ)。
@@ -13043,7 +13240,7 @@ if (typeof module !== "undefined") module.exports = Core;
 .sh-page .pmatch .pm-mid .glines .gl{position:static!important;display:grid!important;grid-template-columns:1.1em 2em .5em 2em!important;column-gap:2px!important;align-items:center!important}
 .sh-page .pmatch .pm-mid .glines .gl.one{grid-template-columns:2em .5em 2em!important}
 /* 名前は1行(2行にしない。しだ 12/29)。細いスマホ(380px以下)は「第1」の字を外して名前の幅をあける */
-@media (max-width:380px){.sh-page .pmatch .pm-mid .glines small{display:none!important}.sh-page .pmatch .pm-mid .glines .gl,.sh-page .pmatch .pm-mid .glines .gl.one{grid-template-columns:1.9em .45em 1.9em!important}.sh-page .pmatch.pmatch{grid-template-columns:28px minmax(0,1fr) auto minmax(0,1fr)!important;column-gap:3px!important}.sh-page .pmatch .pm-num .court-in{width:28px!important}}
+@media (max-width:380px){.sh-page .pmatch.pmatch .pm-mid .glines small{display:none!important}.sh-page .pmatch.pmatch .pm-mid .glines .gl,.sh-page .pmatch.pmatch .pm-mid .glines .gl.one{grid-template-columns:1.9em .45em 1.9em!important}.sh-page .pmatch.pmatch{grid-template-columns:28px minmax(0,1fr) auto minmax(0,1fr)!important;column-gap:3px!important}.sh-page .pmatch .pm-num .court-in{width:28px!important}}
 .sh-page .pmatch .pm-mid .glines small{display:block!important;position:static!important;transform:none!important;margin:0!important;font-size:.6rem!important;color:var(--text-tertiary);text-align:right}
 .sh-page .pmatch .pm-mid .glines b{display:block;text-align:center!important;font-size:.86rem!important;font-weight:700;line-height:1.7;border-radius:9px;background:color-mix(in srgb,var(--text) 6%,transparent)}
 .sh-page .pmatch .pm-mid .glines i{text-align:center}
@@ -13551,7 +13748,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const kidI = typeof cur === "number" ? cur : typeof S.tkLast === "number" ? S.tkLast : 0,
       kid = (d.kids || [])[kidI],
       kSC = kid && window.App && App.schoolColors ? App.schoolColors(tkEv(kid)) : { cls: () => "", list: [] };
-    const chips = kSC.list.length > 1 ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${kSC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(kSC.cls(x))} ${q && tkNorm(x) === q ? "on" : ""}" data-tksk="${esc(x)}" aria-pressed="${q && tkNorm(x) === q ? "true" : "false"}">${esc(x)}</button>`).join("")}</div><p class="faint sh-sch-note">名前の横の色の線は学校・チームです。押すと、その学校・チームの試合だけ出ます。</p>` : "";
+    const chips = kSC.list.length > 1 ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${kSC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(kSC.cls(x))} ${q && tkNorm(x) === q ? "on" : ""}" data-tksk="${esc(x)}" aria-pressed="${q && tkNorm(x) === q ? "true" : "false"}">${esc(x)}</button>`).join("")}</div><p class="faint sh-sch-note">色は学校・チーム。押すと、そこだけ出ます。</p>` : "";
     return `${hero}<section class="card stack tks">
       <div class="qbox"><input class="input" id="tks-q" type="search" value="${esc(S.tkQ || "")}" placeholder="名前・学校・チームで探す" autocomplete="off"></div>${chips}
       ${tkLiveHTML(ms)}${tabs}<div class="tks-list">${body}</div><p class="faint" style="margin:0;font-size:.8rem">見るだけのページです(点数は顧問・コーチが入れます)。自動で新しくなります。</p></section>`;
@@ -13691,7 +13888,7 @@ if (typeof module !== "undefined") module.exports = Core;
         <h2 style="margin:0">選手用コードで参加</h2>${msg}
         <p class="faint" style="margin:0">顧問・コーチから聞いた${CODE_LEN}桁の数字を入れてください。</p>
         <input class="input sh-code" name="code" inputmode="numeric" autocomplete="off" maxlength="${CODE_LEN}" pattern="[0-9]*" value="${esc(S.code)}" placeholder="${"0".repeat(CODE_LEN)}" aria-label="選手用コード">
-        <button class="btn btn-primary" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? "確かめています…" : "参加する"}</button></form></div>`;
+        <button class="btn btn-player" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? "確かめています…" : "参加する"}</button></form></div>`;
       const f = document.getElementById("sh-form");
       const inp = f.elements.code;
       inp.addEventListener("input", () => {
@@ -13830,7 +14027,7 @@ if (typeof module !== "undefined") module.exports = Core;
       <div class="pm-mid" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">−</span>`}${tot}</div>
       ${team(m.b, "b", o.winner === "b", !o.winner)}</div>`;
       return `<div class="pmatch ${o.winner ? "is-done" : liveOf(o, m) ? "is-live" : ""} ${open ? "is-edit" : ""} ${S.flash && S.flash.has(m.id) ? "sh-flash" : ""}"><span class="pm-num">${mi + 1}<input class="court-in sh-court${esc(Core.ctCls(m.ct))} ${m.ct && r.matches.some((x) => x !== m && x.ct === m.ct) ? "dup" : ""}" id="sc-${esc(m.id)}" data-r="${esc(r.id)}" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" placeholder="コート" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${esc(mi + 1)}番の試合のコート番号"><label class="court-lb" for="sc-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${liveOf(o, m) ? "on" : ""}" data-sh="live" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-pressed="${esc(liveOf(o, m))}">${liveOf(o, m) ? "試合中" : "試合開始"}</button>`}</span>${team(m.a, "a", o.winner === "a", !o.winner)}
-      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="faint" style="font-size:.72rem">点数を入れる</span>`}${qd ? "" : tot}${qd ? `<span class="ob-chip ${qd.conflict ? "is-clash" : ""}">${qd.conflict ? "確かめる" : "送信待ち"}</span>` : ""}</button>
+      <button class="pm-mid" data-sh="edit" data-r="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="点数を入れる" style="text-align:center;min-width:64px">${gtxt ? `<span class="glines num">${gtxt}</span>` : `<span class="pm-inbtn">点数を<wbr>入れる</span>`}${qd ? "" : tot}${qd ? `<span class="ob-chip ${qd.conflict ? "is-clash" : ""}">${qd.conflict ? "確かめる" : "送信待ち"}</span>` : ""}</button>
       ${team(m.b, "b", o.winner === "b", !o.winner)}${inputs}</div>`;
     };
     /* 回転のタブ(しだ 12/27: 7・8回転目まで進むと縦に長くなって迷う)。
@@ -13916,10 +14113,10 @@ if (typeof module !== "undefined") module.exports = Core;
       }<div class="qbox"><input class="input" id="sh-q" type="search" placeholder="名前・学校・チームで探す" value="${esc(S.q)}" autocomplete="off">${S.coach ? `<button class="btn btn-secondary btn-sm" data-sh="reload">↻ 最新にする</button>` : ""}</div>${
         /* 学校・チームでしぼる: コーチ用の画面と同じ学校のチップ(色は名前の横の線と同じ)。押すとその学校だけ、もう一度押すと全部(初心者の点検 12/29) */
         !S.coach && SC.list.length > 1
-          ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${SC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(SC.cls(x))} ${S.sk === x ? "on" : ""}" data-sh="sk" data-s="${esc(x)}" aria-pressed="${S.sk === x ? "true" : "false"}">${esc(x)} ${e.players.filter((p) => (p.school || "").trim() === x).length}人</button>`).join("")}</div><p class="faint sh-sch-note">名前の横の色の線は学校・チームです。押すと、その学校・チームだけ出ます。</p>`
+          ? `<div class="school-legend sh-sch" role="group" aria-label="学校・チームでしぼる">${SC.list.map((x) => `<button type="button" class="chip sh-skc ${esc(SC.cls(x))} ${S.sk === x ? "on" : ""}" data-sh="sk" data-s="${esc(x)}" aria-pressed="${S.sk === x ? "true" : "false"}">${esc(x)} ${e.players.filter((p) => (p.school || "").trim() === x).length}人</button>`).join("")}</div><p class="faint sh-sch-note">色は学校・チーム。押すと、そこだけ出ます。</p>`
           : ""
       }
-      <p class="faint" style="margin:0">${S.sview === "graph" && !S.coach ? "選手ごとの、日ごとの勝率のグラフです。" : S.sview === "win" && !S.coach ? "シングルス・ダブルスそれぞれの勝率です(勝率の高い順)。勝率と勝ち数が同じ人は同じ順位です。「—」はその日に試合がなかったしるしです。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数のところを押すと入れられます。ほかの人が入れた点数は、20秒ごとに自動で出ます。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
+      <p class="faint" style="margin:0">${S.sview === "graph" && !S.coach ? "選手ごとの、日ごとの勝率のグラフです。" : S.sview === "win" && !S.coach ? "勝率の高い順です。「—」は試合がなかった日です。" : S.sview === "sheet" && !S.coach ? "試合の結果を表で見られます。PDFで保存もできます。" : S.seen ? "点数は20秒ごとに自動で新しくなります。" : "点数は20秒ごとに自動で新しくなります。"}${S.coach ? "" : ` <button class="link-btn" data-sh="reload">今すぐ読み込む</button>`}</p></section>
       <div id="sh-rounds" style="display:contents">${
         (S.sview === "win" || S.sview === "graph") && !S.coach
           ? window.App && App.studentWinHTML
@@ -17748,7 +17945,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             ],
             [`${t.finished}/${t.total}`, "試合 終了/全体"],
           ];
-    const fmt = `${e.points}点・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
+    const fmt = `${e.points}点${e.noDeuce ? "(延長なし)" : ""}・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
     return `<section class="hero"><span class="kicker">${modeName(e)}${e.type === "team" ? `・団体戦(${(Core.TEAM_FMT[e.teamFmt] || {}).label || ""})` : isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
     <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
@@ -17761,7 +17958,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return `<div class="hero-settings">
     <label>ゲーム <select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label>
     <label>点数 <select class="select" data-change="ev-points">${[["21", "21点"], ["15", "15点"], ["15n", "15点(延長なし)"], ["11", "11点"]].map(([v, l]) => `<option value="${esc(v)}" ${(e.noDeuce ? e.points + "n" : String(e.points)) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-    ${e.mode === "practice" ? `<label title="選手の画面の「何分後に呼ばれるか」の目安に使います">1試合の目安 <select class="select" data-change="ev-matchmin"><option value="" ${e.matchMin ? "" : "selected"}>おまかせ(${Core.matchMinOf(Object.assign({}, e, { matchMin: 0 }))}分)</option>${[5, 8, 10, 12, 15, 18, 20, 25, 30, 40].map((v) => `<option value="${esc(v)}" ${e.matchMin === v ? "selected" : ""}>${v}分</option>`).join("")}</select></label>` : ""}
     ${
       Store.foreign(e.id)
         ? ui.confirm === "del-event"
@@ -17862,7 +18058,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${GUEST_LIMITS && isGuest() && !e.guestMade ? `<p class="note ${guestLeft(e) ? "" : "warn"}" style="margin:0 0 8px">ログインしていないので、追加できるのはあと${guestLeft(e)}人です(1つにつき${GUEST_ADDS}人まで)。<button class="link-btn" data-action="go-login">ログイン・新規登録</button></p>` : ""}
     ${
       ui.addMode === "one"
-        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
+        ? `<form class="add-form" data-form="add-player"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="new-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" list="schools" maxlength="30" autocomplete="off" required></label>
       ${noRk ? "" : `<div class="field rk"><span>ランク <em class="req">必須</em></span>${levelPicker(`data-action="new-level"`, ui.newLevel)}</div>`}<button class="btn btn-primary" type="submit">追加</button>
       <div class="add-more"><div class="detail-grid">${detailFields({}, (n) => `name="${esc(n)}" id="new-${n}"`)}</div></div></form>`
@@ -19802,7 +19998,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             : `いまは、同じ学校を分けるのを先にします。同じ学校どうしの1回戦はまずありませんが、強い${unit}どうしが早く当たることがあります。`
           : "";
     const open = ui.priOpen != null ? ui.priOpen : !st;
-    return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。つかむか ▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
+    return `<details class="seedbox drawpri" ${open ? "open" : ""}><summary>組み方の優先順位(上ほど優先)</summary><div class="field prio" style="margin-top:.5rem"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。<span class="prio-grab">つかむか </span>▲▼ で並べかえます。変えたら「表を作り直す」を押してください</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>${note ? `<p class="faint" style="margin:.5rem 0 0">${note}</p>` : ""}</details>`;
   }
   const dpriMove = (from, to) => {
     const e = ev(),
@@ -20784,7 +20980,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           `<option value="${esc(k)}" ${cur === k ? "selected" : ""}>${k === 0 ? "前後0まで(同じランクだけ)" : `前後${k}まで`}</option>`
       )
       .join("");
-    return `<div class="field prio"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。つかむか ▲▼ で並べかえます</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>
+    return `<div class="field prio"><div class="prio-title"><strong>組むときの優先順位</strong><small>上ほど優先。<span class="prio-grab">つかむか </span>▲▼ で並べかえます</small></div><div class="prio-wrap"><div class="prio-axis" aria-hidden="true"><b>優先<br>高</b><i></i><b>低</b></div><ol class="prio-list">${cards}</ol></div></div>
     <div class="settings"><label class="field"><span>ランク差の上限</span><select class="select" data-change="p-tol">${tolOpts}</select></label>
     <div class="field"><span>かぶりをなくす範囲</span><div class="rds" role="radiogroup" aria-label="かぶりをなくす範囲">${[
       ["day", "その日の回転だけ"],
@@ -23136,8 +23332,27 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     });
   };
+  /* スマホ: 日・回転のバーが上に貼りついているあいだだけ、小さい字を隠し、ボタンを詰めて低くする。「＋ 4日目」「＋ 会場」「消す」「＋ 次の回転」は残す(しだ 12/31)(画面を広く使えるように。12/31)。
+     低くなった分は下に余白を足して、ページの長さが変わらないようにする(がたつかないように) */
+  function barStuck() {
+    const bar = document.querySelector(".p-dbar");
+    if (!bar || innerWidth > 600) return;
+    const top = parseFloat(getComputedStyle(bar).top) || 0,
+      on = bar.classList.contains("is-stuck"),
+      prev = bar.previousElementSibling,
+      y = prev ? prev.getBoundingClientRect().bottom : bar.getBoundingClientRect().top;
+    if (!on && y < top - 60) {
+      const h = bar.offsetHeight;
+      bar.classList.add("is-stuck");
+      bar.style.marginBottom = h - bar.offsetHeight + "px";
+    } else if (on && y >= top - 40) {
+      bar.classList.remove("is-stuck");
+      bar.style.marginBottom = "";
+    }
+  }
   function place() {
     raf = 0;
+    barStuck();
     App.pRtabsMark();
     const x = els();
     if (!x) return;
@@ -23941,25 +24156,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ui.pView === "sheet"
         ? sheetViewHTML(e)
         : ui.pView === "trend"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>日ごとの勝率</h2><p class="faint">シングルスとダブルスを合わせた、その日の勝率です。勝敗がついた試合だけ数えます。右上の数は、最初の日から最後の日で勝率が何ポイント変わったかです。名前を押すと試合の一覧です。</p></div></div>${trendHTML(e)}</section>`
+          ? `<section class="card st-card"><div class="card-head"><div><h2>日ごとの勝率</h2><p class="faint">シングルスとダブルスを合わせた勝率です。右上の数は、最初の日からの変わり方です。名前を押すと試合の一覧です。</p></div></div>${trendHTML(e)}</section>`
         : ui.pView === "rankvs"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>相手のランク別の勝率</h2><p class="faint">相手のランクが自分より上(格上)・同じ(同格)・下(格下)の試合に分けた勝率です。ダブルスはペアのランクどうしでくらべます。ランクはいまの値で数えます。名前を押すと試合の一覧、見出しを押すと並べ替えです。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまは自分のランクのグループ順です。"}この表は、選手やほかの先生には見えません。</p></div></div>${rvKindSeg()}${wrModeSeg()}${rankVsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
+          ? `<section class="card st-card"><div class="card-head"><div><h2>相手のランク別の勝率</h2><p class="faint">相手のランクが自分より上(格上)・同じ・下(格下)に分けた勝率です。ダブルスはペアのランクでくらべます。選手やほかの顧問・コーチには見えません。</p></div></div>${rvKindSeg()}${wrModeSeg()}${rankVsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
         : ui.pView === "dindiv"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの個人の勝率</h2><p class="faint">ペアを組み替えても、1人ずつの勝ち負けをまとめます。組んだ人は、組んだ相手の人数です。名前を押すと試合の一覧、見出しを押すと並べ替えです。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${doublesIndivTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの個人の勝率</h2><p class="faint">ペアを組み替えても、1人ずつまとめた勝率です。名前を押すと試合の一覧、見出しを押すと並べ替えです。${App.hideRk ? "" : "ランクは選手やほかの顧問・コーチには見えません。"}</p></div></div>${wrModeSeg()}${doublesIndivTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
           : ui.pView === "doubles"
-          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">勝敗がついた試合だけで、ペアごとの勝ち負けを出します。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じペアは同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${pairsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
-          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">シングルスに出た人だけです。名前を押すと試合の一覧、見出しを押すと並べ替えです。勝率と勝ち数が同じ人は同じ順位です。${wrM() === "rate" ? "いまは勝率の高い順です。" : "いまはランクの高いグループ順です。"}${App.hideRk ? "" : "ランク別の並びは、選手やほかの先生には見えません。"}</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: wrM() !== "rate" })}</section>`;
+          ? `<section class="card st-card"><div class="card-head"><div><h2>ダブルスの勝率</h2><p class="faint">名前を押すと試合の一覧、見出しを押すと並べ替えです。${App.hideRk ? "" : "ランクは選手やほかの顧問・コーチには見えません。"}</p></div></div>${wrModeSeg()}${pairsTableHTML(e, { byRank: wrM() !== "rate" })}</section>`
+          : `<section class="card st-card"><div class="card-head"><div><h2>シングルスの勝率</h2><p class="faint">名前を押すと試合の一覧、見出しを押すと並べ替えです。${App.hideRk ? "" : "ランクは選手やほかの顧問・コーチには見えません。"}</p></div></div>${wrModeSeg()}${singlesTableHTML(e, { byRank: wrM() !== "rate" })}</section>`;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>成績</h2></div><button class="btn btn-secondary btn-sm" data-action="print-practice">PDFで保存</button></div>
     <div class="view-switch seg pv-switch" style="align-self:flex-start">${views.map(([k, l]) => `<button class="${ui.pView === k ? "on" : ""}" data-action="pview" data-view="${esc(k)}">${l}</button>`).join("")}</div>
     ${ui.pView === "sheet" ? (() => {
       // PDFにする日: 全日程 / 1日目 / 2日目 …(回転ごとの印刷は「対戦」の各回転の「印刷・PDF」ボタンから。にこ先生 12/21)
       const ds = pdfDays(e),
         cur = pdfDayOf(e);
-      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${esc(d)}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button>${App.sendSheetPdf ? `<button class="btn btn-line" data-action="line-practice">LINEで送る(PDF)</button>` : ""}</div><p class="faint" style="margin:0;font-size:.85rem">1回転だけのときは、「対戦」の画面で各回転の「印刷・PDF」を押してください。</p>`;
+      return `<div class="sheet-round-pick"><label class="field"><span>PDFにする日</span><select class="select" data-change="sheet-day"><option value="all">全日程(${e.practice.rounds.length}回転)</option>${ds.map((d) => `<option value="${esc(d)}" ${cur === d ? "selected" : ""}>${d}日目${Core.venuesOf(e, d).length ? "(全部の会場)" : ""}(${e.practice.rounds.filter((r) => (r.day || 1) === d).length}回転)</option>${sheetsOf(e).filter((x) => x.day === d && x.vn).map((x) => `<option value="${esc(String(x.key))}" ${cur === x.key ? "selected" : ""}>${d}日目 ${esc(x.sub)}(${x.n}回転)</option>`).join("")}`).join("")}</select></label><button class="btn btn-primary" data-action="print-practice">この内容でPDFにする</button>${App.sendSheetPdf ? `<button class="btn btn-line" data-action="line-practice">LINEで送る(PDF)</button>` : ""}</div><p class="faint" style="margin:0;font-size:.85rem">1回転だけなら、「対戦」の各回転の「印刷・PDF」で出せます。</p>`;
     })() : ""}
-    ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(自分の学校・チームの結果だけ見る・PDFにする)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
+    ${SC.list.length > 1 ? `<label class="field sch-pick"><span>学校・チームでしぼる(PDFもその分だけ)</span><select class="select" data-change="pschool"><option value="">全部の学校・チーム</option>${SC.list.map((x) => `<option value="${esc(x)}" ${sk === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <div class="qbox"><input class="input" id="q" type="search" data-input="q" value="${esc(ui.q)}" placeholder="名前・学校・チームで探す" autocomplete="off"><button class="btn btn-ghost btn-sm" data-action="qclear" ${ui.q ? "" : "hidden"}>消す</button></div>
-    ${SC.list.length ? `<div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${esc(SC.cls(s))}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>${App.markChk ? App.markChk(e, s) : ""}</span>`).join("")}</div><p class="faint" style="margin:0;font-size:.85rem">「マーキング」にチェックすると、その学校・チームの選手の名前が薄く塗られます(自分の画面だけ)。</p>` : ""}</section>
+    ${SC.list.length ? `<div class="school-legend">${SC.list.map((s) => `<span class="mark-sch"><span class="chip ${esc(SC.cls(s))}">${esc(s)} ${e.players.filter((p) => (p.school || "").trim() === s).length}人</span>${App.markChk ? App.markChk(e, s) : ""}</span>`).join("")}</div><p class="faint" style="margin:0;font-size:.85rem">□ にチェックすると、その学校・チームの名前が薄く塗られます(マーキング。自分の画面だけ)。</p>` : ""}</section>
     <div id="pstats-body" class="stack" data-part="pbody">${body}</div>${ui.pPlayer ? playerPageHTML(e, ui.pPlayer) : ""}${ui.pPair ? pairPageHTML(e, ui.pPair) : ""}`;
   }
   App.playerPageHTML = playerPageHTML;
@@ -24342,7 +24557,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ["plan", `${App.tkPlanHTML && t.kids.length ? App.tkPlanHTML(t.id) : ""}`],
       ["bulk", `${!fo && App.tkBulkHTML ? App.tkBulkHTML(t) : ""}${!fo && App.tkSchoolsHTML ? App.tkSchoolsHTML(t) : ""}`],
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
-      ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">選手用コードを選手や保護者に見せると、スマホで組み合わせと結果を見られます。点数は入れられません。顧問・コーチ用コードをほかの学校の先生に渡すと、この大会を一緒に運営できます。参加は、あなたが許可してからです。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
+      ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの先生)</h2><p class="faint" style="margin:4px 0 0">選手用コードを選手や保護者に見せると、スマホで組み合わせと結果を見られます。点数は入れられません。顧問・コーチ用コードをほかの学校の先生に渡すと、この大会を一緒に運営できます。参加は、あなたが許可してからです。</p></div><div class="row"><button class="btn btn-player" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
       ["results", `${t.kids.length ? resScreenHTML(t) : ""}`],
       ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。トーナメント表・審判用紙は、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果一覧(トーナメント版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果一覧(詳細版・PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
       ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会を複製する・消す</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
@@ -24404,8 +24619,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             .join("")}</div>`
         : ""
     }</nav>`;
-    return `<div class="tk-shell${kidId ? " is-kid" : ""}" data-cur="${esc(kidId ? "kid" : cur)}">${side}<div class="tk-main">${inner}</div></div>`;
+    return `<div class="tk-shell${kidId ? " is-kid" : ""}" data-cur="${esc(kidId ? "kid" : cur)}">${side}<div class="tk-main">${kidId ? "" : tocHTML(keys, live)}${inner}</div></div>`;
   }
+  /* スマホの大会の画面: 縦に長いので、上に貼りつく「目次」から欄へ移る(広い画面は左のメニューがあるので出さない)。12/31 */
+  function tocHTML(keys, live) {
+    return `<nav class="tk-toc" aria-label="目次"><button class="tk-toc-b" data-action="tk-toc" aria-expanded="${!!ui.tkToc}"><span aria-hidden="true">☰</span> 目次${live ? `<i class="tk-side-n">試合中 ${live}</i>` : ""}<span class="tk-toc-go" aria-hidden="true">${ui.tkToc ? "▲" : "▼"}</span></button>${
+      ui.tkToc ? `<div class="tk-toc-l">${keys.map((k) => `<button data-action="tk-toc-go" data-sec="${esc(k)}">${SEC[k][0]}</button>`).join("")}</div>` : ""
+    }</nav>`;
+  }
+  A["tk-toc"] = () => {
+    ui.tkToc = !ui.tkToc;
+    render();
+  };
+  A["tk-toc-go"] = (b) => {
+    ui.tkToc = false;
+    if (b.dataset.sec === "plan") ui.tkPlanOpen = true;
+    if (b.dataset.sec === "reception") ui.tkRecOpen = true;
+    if (b.dataset.sec === "bulk") ui.tkBulkOpen = true;
+    render();
+    const x = document.querySelector(`.tk-sec[data-sec="${b.dataset.sec}"] > *`),
+      toc = document.querySelector(".tk-toc");
+    if (x) scrollTo(0, x.getBoundingClientRect().top + scrollY - (toc ? toc.offsetHeight + (parseFloat(getComputedStyle(toc).top) || 0) : 0) - 10);
+  };
   A["tk-sec"] = (b) => {
     const cev = App.ev && App.ev(),
       tid = (ui.view === "taikai" && ui.taikaiId) || (cev && cev.taikai && cev.taikai.id) || ui.taikaiId;
@@ -24430,7 +24665,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const crumb = `<nav class="tk-crumb" aria-label="いまの場所"><button class="link-btn" data-action="home">はじめの画面</button><span aria-hidden="true">›</span>${
       cur ? `<button class="link-btn" data-action="open-taikai" data-id="${esc(tid)}">${esc(t.name)}</button><span aria-hidden="true">›</span><b>${esc(cur.cat || cur.name)}</b>` : `<b>${esc(t.name)}</b>`
     }</nav>`;
-    const tabs = `<div class="tabs tk-tabs" role="tablist"><button class="tab ${cur ? "" : "is-active"}" role="tab" data-action="open-taikai" data-id="${esc(tid)}">大会(実施種目の一覧)</button>${t.kids
+    const tabs = `<div class="tabs tk-tabs" role="tablist"><button class="tab ${cur ? "" : "is-active"}" role="tab" data-action="open-taikai" data-id="${esc(tid)}">大会<span class="tk-tab-w">(実施種目の一覧)</span></button>${t.kids
       .map((x) => `<button class="tab ${cur && cur.id === x.id ? "is-active" : ""}" role="tab" data-action="open-event" data-id="${esc(x.id)}">${esc(x.cat || x.name)}<small>${x.mode === "league" ? "リーグ" : "トーナメント"}</small></button>`)
       .join("")}</div>`;
     return crumb + tabs;
@@ -24442,7 +24677,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${esc(name)}" data-v="${esc(v)}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
     return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
       e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${esc(k)}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>${e.mode === "league" && e.tieCut !== false ? `<span class="faint tk-mb-n">リーグ戦の順位はマッチの差でも決まるので、打ち切ると順位が変わることがあります。要項で確かめてください。</span>` : ""}` : ""
-    }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません(作り直すときは組み合わせを消してから)</span>` : ""}</div>`;
+    }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません。</span>${App.Store.foreign && App.Store.foreign(e.id) ? "" : ui.confirm === "tk-clear" ? `<div class="confirm tk-clear"><b>組み合わせを消しますか？</b><span>選手は残ります。入れた点数も消えて、元に戻せません。</span><button class="btn btn-del btn-sm" data-action="tk-clear-yes">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : `<button class="btn btn-secondary btn-sm" data-action="tk-clear">組み合わせを消して選び直す</button>`}` : ""}</div>`;
   }
   App.taikaiBackHTML = (e) => modeBarHTML(e);
 
@@ -24915,6 +25150,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       App.seenReset && App.seenReset();
       render();
       scrollTo(0, 0);
+    },
+    /* 組み合わせだけを消す(選手・設定は残す)。対戦方式を選び直せるようにする。12/31 */
+    "tk-clear": () => {
+      ui.confirm = "tk-clear";
+      render();
+    },
+    "tk-clear-yes": () => {
+      const e = App.ev();
+      ui.confirm = null;
+      if (!e || !started(e) || (App.Store.foreign && App.Store.foreign(e.id))) return render();
+      Object.assign(e, { bracket: null, leagues: [], results: {}, tie: {}, ct: {}, lv: {} });
+      ui.league = null;
+      ui.bmatch = null;
+      App.Store.save(e);
+      App.ui.tab = "players";
+      render();
+      toast("組み合わせを消しました。選手はそのままです");
     },
     "tk-mode": (b) => {
       const e = App.ev();
@@ -27559,9 +27811,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return `<label class="tks-f"><span>${label}${x.mixed ? ` <span class="chip chip-warn">ばらばら</span>` : ""}</span><input class="input" list="tks-${esc(k)}s" maxlength="12" autocomplete="off" placeholder="${esc(ph)}" value="${esc(x.v)}" data-change="tk-sch" data-k="${esc(k)}" data-school="${esc(r.school)}" aria-label="${esc(r.school)}の${esc(label)}"></label>`;
     };
     const body = rows.length
-      ? `<div class="tks-list">${rows.map((r) => `<div class="tks-row"><div class="tks-name"><b>${esc(r.school)}</b><span class="faint">全種目で${r.names.size}人</span></div>${fld(r, "pref", "県", "例: 山形県")}${fld(r, "block", "地区", "例: 最上地区")}</div>`).join("")}</div>`
+      ? `<div class="tks-list">${rows.map((r) => `<div class="tks-row"><div class="tks-name"><b>${esc(r.school)}</b><span class="faint">全種目で${r.names.size}人</span></div>${fld(r, "pref", "県", "例:山形県")}${fld(r, "block", "地区", "例:中央")}</div>`).join("")}</div>`
       : `<p class="faint" style="margin:0">選手を入れると、ここに学校が出ます。</p>`;
-    return `<section class="card tks"><div class="card-head"><div><h2 style="margin:0">学校ごとの県・地区</h2><p class="faint" style="margin:4px 0 0">選手を入れたあとに、学校ごとにまとめて入れたり直したりできます。入れると、この大会の全部の種目の、その学校の選手全員に入ります。組み合わせの「同じ県・地区を早く当てない」に使います。空のままでもかまいません。</p></div>${rows.length ? `<span class="chip">${rows.length}校</span>` : ""}</div>${body}${lists}</section>`;
+    return `<section class="card tks"><div class="card-head"><div><h2 style="margin:0">学校ごとの県・地区</h2><p class="faint" style="margin:4px 0 0">組み合わせの「同じ県・地区を早く当てない」に使います。学校ごとに入れると全種目に入ります。空のままでもかまいません。</p></div>${rows.length ? `<span class="chip">${rows.length}校</span>` : ""}</div>${body}${lists}</section>`;
   };
   Ch["tk-sch"] = (el) => {
     const cur = App.ev ? App.ev() : null,
@@ -28235,7 +28487,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const q = (ui.rsQ || "").trim();
     const shown = q ? list.filter((p) => p.name.includes(q) || p.school.includes(q)) : list;
     return `<section class="card stack"><div class="card-head" style="margin:0"><div><h2>部員を登録する</h2></div></div>
-    <form class="add-form" data-form="rs-add"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例: やまだ たろう"></label>
+    <form class="add-form" data-form="rs-add"><label class="field"><span>名前 <em class="req">必須</em></span><input class="input" name="name" id="rs-name" maxlength="30" autocomplete="off" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" autocomplete="off" placeholder="例:やまだ"></label>
       <label class="field"><span>学校・チーム <em class="req">必須</em></span><input class="input" name="school" maxlength="30" autocomplete="off" required value="${esc(roster.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(ui.rsGrade || 0)}</select></label>
       <label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${(ui.rsGender || "") === "m" ? "selected" : ""}>男子</option><option value="f" ${(ui.rsGender || "") === "f" ? "selected" : ""}>女子</option></select></label>
@@ -28271,7 +28523,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ${last ? `<div class="rs-last"><span class="chip chip-live">前回</span> <b>${esc(last.name)}</b> <span class="faint">${esc(last.date || "")} · ${esc(last.kind)}</span> ${last.games ? `<span class="rs-last-res">${last.games}試合 ${last.w}勝${last.l}敗${last.rate != null ? `(${last.rate}%)` : ""}</span>` : ""}</div>` : ""}
     ${trendBoxHTML(p, t)}
     <details class="more" open><summary>名前・学年・ランク・メモを直す</summary><form class="stack" data-form="rs-edit" data-id="${esc(p.id)}" style="margin-top:10px">
-      <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" value="${esc(p.kana || "")}" placeholder="例: やまだ たろう"></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
+      <div class="add-form"><label class="field"><span>名前</span><input class="input" name="name" maxlength="30" value="${esc(p.name)}" required></label><label class="field"><span>ふりがな</span><input class="input" name="kana" maxlength="40" value="${esc(p.kana || "")}" placeholder="例:やまだ"></label><label class="field"><span>学校・チーム</span><input class="input" name="school" maxlength="30" value="${esc(p.school)}"></label>
       <label class="field"><span>学年 ${App.gradeOrderBtn()}</span><select class="select" name="grade">${App.gradeOpts(p.grade)}</select></label><label class="field"><span>男女</span><select class="select" name="gender"><option value="">—</option><option value="m" ${p.gender === "m" ? "selected" : ""}>男子</option><option value="f" ${p.gender === "f" ? "selected" : ""}>女子</option></select></label></div>
       <div class="field rk"><span>ランク</span>${App.levelPicker(`data-action="rs-level" data-id="${esc(p.id)}"`, p.level)}</div>
       <label class="field"><span>ひとことメモ(部員の一覧に出ます。例: ペア たなか / 左きき)</span><input class="input" name="tag" maxlength="40" value="${esc(p.tag || "")}" placeholder="例: ペア たなか"></label>
@@ -28792,7 +29044,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const isForeign = (e) => !!(e && App.Store && App.Store.foreign(e.id));
   App.shareBtn = (e) =>
     window.Cloud && e.mode === "practice"
-      ? `<button class="btn btn-secondary btn-sm" data-action="share-open">選手用コード(QR)</button>${isForeign(e) ? "" : `<button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`}`
+      ? `<button class="btn btn-player btn-sm" data-action="share-open">選手用コード(QR)</button>${isForeign(e) ? "" : `<button class="btn btn-coach btn-sm" data-action="coach-open">顧問・コーチ用コード</button>`}`
       : "";
 
   App.shareHTML = (e) => {
@@ -28822,7 +29074,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       body = `<p style="margin:0">主催の顧問・コーチが選手用コードを止めています。使うときは、主催の顧問・コーチに頼んでください。</p>`;
     else if (!S.code)
       body = `<p style="margin:0">${e.tkShell ? "コードを作ると、選手が自分のスマホで、この大会の全部の実施種目の組み合わせ・自分の試合・結果を見られるようになります(点数は入れられません)。" : "コードを作ると、選手が自分のスマホで対戦を見て、点数を入れられるようになります。"}</p>
-      <button class="btn btn-primary" data-action="share-new">コードを作る</button>`;
+      <button class="btn btn-player" data-action="share-new">コードを作る</button>`;
     else
       body = `${S.enabled && qrSvg(S.code) ? `<button class="share-qr" data-action="share-big" aria-label="QRコードを大きく表示">${qrSvg(S.code)}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">スマホのカメラで読み取ると入れます。押すと大きく表示します。</p>` : ""}
       <div class="share-code num ${S.enabled ? "" : "off"}">${spaced(S.code)}</div>
@@ -28843,13 +29095,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function coachHTML(alone) {
     if (S.loading) return "";
     return `<div class="${alone ? "" : "coach-box "}stack">${alone ? "" : `<h3 style="margin:0">顧問・コーチ用コード(ほかの学校の顧問・コーチ用)</h3>`}
-    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡すコードです。顧問・コーチが自分のアカウントでログインして「顧問・コーチ用コードで参加」に入れると、${App.ev() && App.ev().tkShell ? `<b>あなたと同じように</b>この大会の実施種目を全部使えます(あとから追加した種目も。選手を入れる・組み合わせ・点数・審判用紙印刷)。大会を消す・実施種目を追加する・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。` : `<b>あなたと同じように</b>この練習試合を使えます(選手を入れる・回転を作る・点数・成績・PDF・顧問・コーチどうしの連絡)。試合を消す・コードを作り直すのは、あなただけです。参加は、あなたが「許可する」を押してからです。`}</p>
+    <p class="faint" style="margin:0;font-size:.85rem">ほかの学校の顧問・コーチに渡します。あなたが「許可する」を押すと、いっしょに使えます。</p>
     ${S.coachErr ? `<div class="confirm perr">${esc(S.coachErr)}</div>` : ""}
     ${
       S.coach
         ? `${qrSvg(S.coach, coachUrl(S.coach)) ? `<button class="share-qr" data-action="coach-big" aria-label="QRコードを大きく表示">${qrSvg(S.coach, coachUrl(S.coach))}</button><p class="faint" style="margin:0;text-align:center;font-size:.82rem">カメラで読み取ると、ログインのあと参加の画面が出ます。押すと大きく表示します。</p>` : ""}<div class="share-code num coach">${spaced(S.coach)}</div><div class="share-url faint">${esc(coachShow(S.coach))}</div><div class="row"><button class="btn btn-secondary btn-sm" data-action="coach-copy">コードをコピー</button><button class="btn btn-secondary btn-sm" data-action="coach-copy" data-k="url">URLをコピー</button><button class="btn btn-ghost btn-sm" data-action="coach-new">新しいコードにする</button></div>`
-        : `<button class="btn btn-secondary" data-action="coach-new">顧問・コーチ用コードを作る</button>`
-    }</div>`;
+        : `<button class="btn btn-coach" data-action="coach-new">顧問・コーチ用コードを作る</button>`
+    }<p class="faint" style="margin:0;font-size:.8rem">${App.ev() && App.ev().tkShell ? "大会を消す・実施種目を足す" : "試合を消す"}・コードを作り直すのは、あなただけです。</p></div>`;
   }
   async function fetchCoach() {
     const c = cloud(),
