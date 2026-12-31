@@ -9,7 +9,7 @@ const SC = {
   6: "await taikai();if(f==='a')await ck('.tk-toc-b')",
   7: "await share('12743877')",
   8: "await taikai();await ck('.tk-open',0);if(f==='a')await ck('[data-action=tk-clear]')",
-  9: "await demo('rounds');const i=$$('.pm-lk .score').filter(vis);await typ(i[0],'20');await typ(i[1],'5');i[1].blur();await sleep(400);to('.pmatch',f==='b'?290:190,0)",
+  9: "await demo('rounds');const q=()=>$$('.pm-lk .score').filter(vis);await typ(q()[0],'20');await sleep(500);await typ(q()[1],'5');await sleep(300);q()[1].blur();await sleep(500);to('.pm-lk .m-scores',f==='b'?330:300,0)",
   10: "await demo('rounds');const e=W.App.ev();e.noDeuce=true;W.App.render();await sleep(300)",
   11: "await demo('rounds');A('coach-open');await sleep(900);const b=$('[data-action=coach-new]');if(b){await ck(b);await sleep(900)}",
   12: "await demo('pstats');to('.school-legend',260)",
