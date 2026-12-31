@@ -10,7 +10,7 @@ const H={sleep,W,d,$:s=>d.querySelector(s),$$:s=>[...d.querySelectorAll(s)],vis,
  async demo(tab){H.A("sample",{type:"demo"});await sleep(700);if(tab){H.A("tab",{tab});await sleep(500)}},
  async taikai(){H.A("sample-taikai",{});await sleep(1200)},
  async share(c){W.Share.open(c);await sleep(1500)},
- audit:(root)=>AUD(W,root)};return H};
+ audit:(root)=>AUD(W,root),aud:()=>AUD(W).split('\n').filter(l=>/^幅|はみ出し|字切れ|ボタン・見出し|次の行|短い字|字の重なり/.test(l)).map(l=>l.slice(0,190)).join('\n')};return H};
 function AUD(W,root){const d=W.document,vw=W.innerWidth,out={};const add=(k,e,x)=>{const n=e.tagName.toLowerCase()+(e.className&&typeof e.className==="string"?"."+e.className.trim().split(/\s+/).slice(0,3).join("."):"")+(e.dataset&&e.dataset.action?"["+e.dataset.action+"]":"");const key=k+" "+n;(out[key]=out[key]||{n:0,x:[]}).n++;if(out[key].x.length<2)out[key].x.push(x)};
  const sw=d.scrollingElement.scrollWidth;const T=e=>e.textContent.replace(/\s+/g," ").trim().slice(0,26);
  const scr=(e)=>{for(let p=e.parentElement;p&&p!==d.body;p=p.parentElement){const o=W.getComputedStyle(p).overflowX;if(/auto|scroll|hidden|clip/.test(o))return p}return null};
