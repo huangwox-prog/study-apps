@@ -16,3 +16,4 @@ await sleep(900);
 if(P.get("time")){const o=document.createElement("pre");o.id="out";o.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:999999;background:#fff;color:#000;padding:10px;font-size:15px;max-height:60vh;overflow:auto";document.body.append(o);for(const n of P.get("time").split(",")){o.textContent+=JSON.stringify(await timeBig(+n))+"\n";await sleep(200)}o.textContent+="DONE"}
 else if(P.get("n")){const e=mkBig(+P.get("n"));App.makeBracket(e);openBig(e,P.get("show")||"bracket");window.E=e}
 if(window.moreDrive)window.moreDrive(P)})();
+;(async()=>{const P=new URLSearchParams(location.search);if(!P.get("y"))return;for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,150));const w=document.querySelector(".bracket-wrap");if(w&&window.E){const c=w.closest(".card");window.scrollTo(0,c.getBoundingClientRect().top+scrollY-(document.querySelector("nav.nav")||{offsetHeight:0}).offsetHeight-10);await new Promise(r=>setTimeout(r,400));return}}})();
