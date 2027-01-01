@@ -38,7 +38,7 @@ window.showPaper=(html)=>{let out="";for(const sh of document.styleSheets){let r
  Object.assign(App.ui,{view:"taikai",taikaiId:"TP",tkPlanOpen:true});App.render();await z(300);
  const st=P.get("plan").split(",");
  const btn=()=>{const d=document.querySelector("details[data-plan]");return [...(d?d.querySelectorAll(".pl-pen"):[])]};
- if(!btn().length){const b=document.querySelector('[data-action="tk-sec"][data-sec="plan"]');b&&b.click();await z(400)}
+ {const b=document.querySelector('[data-action="tk-sec"][data-sec="plan"]');if(b&&innerWidth>799){b.click();await z(400)}}
  if(st[0]>=1){btn()[+st[1]||5].click();await z(300)}
  if(st[0]>=2){document.querySelector("#pl-t").value=st[2];document.querySelector("#pl-c").value=st[3];document.querySelector('[data-action="plan-move"]').click();await z(300)}
  if(st[0]>=3){btn()[+st[1]||5].click();await z(300)}
