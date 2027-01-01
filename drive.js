@@ -30,3 +30,16 @@ window.showPaper=(html)=>{let out="";for(const sh of document.styleSheets){let r
 (async()=>{const P=new URLSearchParams(location.search);if(!P.get("paper")&&!P.get("team"))return;await new Promise(r=>setTimeout(r,1100));const k=(P.get("paper")||P.get("team")).split(",");const e=mkTeam(k[0],+k[1]||3,true);App.setCurrent(e.id);Object.assign(App.ui,{view:"event",tab:"bracket"});App.render();
  if(P.get("paper")){const all=Core.bracketMatches(Core.bracketState(e)).filter(n=>n.a!=="?"&&n.b!=="?").map(n=>"b:"+n.mid);showPaper('<div class="ss-wrap">'+(k[2]||"0,1").split("-").map(i=>App.tieSheetsHTML(e,all[+i])).join("")+"</div>");document.title=[...document.querySelectorAll(".ss-page")].map(p=>{const k=p.lastElementChild.getBoundingClientRect(),q=p.getBoundingClientRect();return Math.round((q.bottom-k.bottom)*25.4/96*10)/10+"mm/"+p.scrollHeight+"/"+p.clientHeight+"/"+[...p.querySelectorAll("b,span,th")].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent).join("|")}).join("  ")}
  else{const w=document.querySelector(".bm-cards");if(w)scrollTo(0,w.closest(".card").getBoundingClientRect().top+scrollY-70)}})();
+;(async()=>{const P=new URLSearchParams(location.search);if(!P.get("plan"))return;const z=ms=>new Promise(r=>setTimeout(r,ms));await z(1100);const C=Core,{FAM,GIV}=NICO_FAKE,SC=["桜ヶ丘高","青葉台高","若葉高","緑ヶ丘高","白樺高","朝日ヶ丘高","若松高","千歳高"];
+ Object.values(App.events()).filter(x=>x.taikai&&x.taikai.id==="TP").forEach(x=>delete App.events()[x.id]);
+ const base=x=>C.blankEvent(Object.assign({date:"2027-01-10",taikai:{id:"TP",name:"見本 新人戦",venue:"中央総合体育館"},createdAt:Date.now()},x));
+ const sh=base({id:"PSH",mode:"league",type:"singles",name:"見本 新人戦",tkShell:true,plan:{start:"09:00",courts:4,matchMin:20,teamMin:60,lunch:"",lunchMin:45}});App.events().PSH=sh;
+ [["男子シングルス",16],["女子シングルス",12]].forEach(([c,n],g)=>{const e=base({id:"P"+g,mode:"tournament",type:"singles",name:c,cat:c,catOrder:g+1,games:3,points:15});for(let i=0;i<n;i++)e.players.push({id:`q${g}_${i}`,name:FAM[(i*5+g*11)%24]+" "+GIV[(i*7+g*3)%24],kana:"",school:SC[i%8],level:3,grade:4});C.buildBracket(e,3);App.events()[e.id]=e});
+ Object.assign(App.ui,{view:"taikai",taikaiId:"TP",tkPlanOpen:true});App.render();await z(300);
+ const st=P.get("plan").split(",");
+ const btn=()=>{const d=document.querySelector("details[data-plan]");return [...(d?d.querySelectorAll(".pl-pen"):[])]};
+ if(!btn().length){const b=document.querySelector('[data-action="tk-sec"][data-sec="plan"]');b&&b.click();await z(400)}
+ if(st[0]>=1){btn()[+st[1]||5].click();await z(300)}
+ if(st[0]>=2){document.querySelector("#pl-t").value=st[2];document.querySelector("#pl-c").value=st[3];document.querySelector('[data-action="plan-move"]').click();await z(300)}
+ if(st[0]>=3){btn()[+st[1]||5].click();await z(300)}
+ const t=document.querySelector(st[4]||".plan-t");scrollTo(0,t.getBoundingClientRect().top+scrollY-(+st[5]||120));await z(200);const w=document.documentElement;document.title=btn().length+"/"+(w.scrollWidth-w.clientWidth)+"/"+[...document.querySelectorAll(".plan-t")].map(x=>x.scrollWidth-x.parentElement.clientWidth)})();
