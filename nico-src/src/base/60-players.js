@@ -160,6 +160,11 @@
     KANA_ONLY = /^[\u3040-\u30ff]+$/,
     NOT_NAME = /^(男|女|男子|女子|[小中高大]?[一二三四五六]年)$/,
     DASH = /([\u3005\u3040-\u30ff\u3400-\u9fff)）])([\s\u3000]*)[-‐‑–—―−－]([\s\u3000]*)(?=[\u3005\u3040-\u30ff\u3400-\u9fff])/;
+  /* 「田中」「日高」「阿部」は、「東中」「東高」「〜部」と同じ終わり方なので学校に見える。ペアの行では、後ろに下の名前が続けば名字と読む */
+  const SEI_LIKE = /^.{1,2}[中高小部]$/,
+    SEI = new Set(
+      "田中 山中 竹中 武中 畑中 野中 浜中 濱中 弘中 村中 川中 谷中 日高 小高 大高 尾高 矢高 穂高 阿部 安部 渡部 服部 岡部 磯部 矢部 田部 長谷部 園部 綾部 黒部 宮部 石部 江部 海部 刑部 建部 軽部 財部 川部 草部 日下部 曽我部 長部 苅部 刈部 武部 多部 坂部 真部 眞部 間部".split(" ")
+    );
   function readPair(line, isSch, force) {
     if (HEAD_RE.test(line.trim())) return null;
     let t = line.trim().replace(/^(?:[(（]?[0-9０-９]{1,3}[)）.．:：]|[0-9０-９]{1,3}(?=[\s\u3000])|[①-⑳])[\s\u3000]*/, ""),
@@ -170,8 +175,10 @@
       level = lvOf(num[2], parseInt(toHalf(num[2]), 10) > RANK_MAX);
     }
     const words = (x) => x.split(/[\s\u3000]+/).filter(Boolean),
-      sch = (x) => !!x && isSch(x),
-      nameOnly = (a, b) => [...a, ...b].every((x) => JP_WORD.test(x) && !NOT_NAME.test(x) && !sch(x)) && !(KANA_ONLY.test(b.join("")) && !KANA_ONLY.test(a.join(""))), // 後ろがかなだけなら、ふりがな
+      word = (x) => SCHOOL_RE.test(x) || CLUB_RE.test(x),
+      sch = (x) => !!x && isSch(x), // もう入っている学校も学校と見る。まちがえて下の名前が学校に入っていても、氏名と氏名の行では下の名前を学校にしない(word だけで見る)
+      sei = (x, other) => SEI.has(x) || (SEI_LIKE.test(x) && !SEI_LIKE.test(other || "")), // 2人とも学校に見えるときは、よくある名字だけ
+      nameOnly = (a, b) => [a, b].every((w, k) => w.every((x, i) => JP_WORD.test(x) && !NOT_NAME.test(x) && (!(i ? word : sch)(x) || (!i && w.length > 1 && sei(x, [b, a][k][0]))))) && !(KANA_ONLY.test(b.join("")) && !KANA_ONLY.test(a.join(""))), // 後ろがかなだけなら、ふりがな
       out = (a, b, s1, s2, weak) => ({ weak, names: [a.join(" "), b.join(" ")], school: s1 && s2 && s1 !== s2 ? `${s1}・${s2}` : s1 || s2 || "", level });
     // (学校) をはずして取っておく
     const paren = (x) => {
@@ -199,18 +206,22 @@
         s1 = ls,
         s2 = rs;
       if (!a.length || !b.length) return null;
-      if (a.length > 1 && sch(a[0])) s1 = s1 || a.shift();
+      const cnt = (w) => w.length - (w.length > 1 && (w.length > 2 ? sch : word)(w[w.length - 1]) ? 1 : 0), // 学校をのぞいた言葉の数
+        full2 = cnt(a) === 2 && cnt(b) === 2,
+        seiB = cnt(b) > 1 && sei(b[0], a[0]);
+      if (a.length > 1 && sch(a[0]) && !(full2 && sei(a[0], b[0]))) s1 = s1 || a.shift();
       // 「相川 美緒 東高・石田 楓 西高」は2人それぞれの学校。「相川 美緒　東高・西高」は1人の行なので読まない
-      if (a.length > 1 && sch(a[a.length - 1])) {
+      const given = (w) => w.length === 2 && cnt(b) > 1 && !word(w[1]); // 右も氏名なら、2つ目は下の名前
+      if (a.length > 1 && sch(a[a.length - 1]) && !given(a)) {
         if (b.length < 2 || !sch(b[b.length - 1])) return null;
         s1 = s1 || a.pop();
       }
-      if (sch(b[0])) return null;
-      const school = b.length > 1 && sch(b[b.length - 1]);
+      if (sch(b[0]) && !seiB) return null;
+      const school = b.length > 1 && sch(b[b.length - 1]) && !(a.length > 1 && given(b));
       if (a.length > 2 || (a.length > 1 && b.length < 2 && !s1 && !s2 && !force) || [...a, ...b].some((x) => /^[0-9０-９]/.test(x) && !/年/.test(x))) return null;
       if (dash && (/[-‐‑–—―−－]/.test(a.join("")) || (!force && a.length === 1 && b.length === 1 && dash === "wide" && !s1 && !s2))) return null; // 「相川 - 青空」は名前と学校かもしれない
       // 右の名前は、左と同じ数の言葉まで。残りが学校
-      const n = school ? (b.length === 2 ? 1 : Math.min(2, b.slice(0, -1).filter((x) => !sch(x)).length)) : Math.min(a.length, b.length);
+      const n = school ? (b.length === 2 ? 1 : Math.min(2, b.slice(0, -1).filter((x, i) => !(i && a.length > 1 ? word : sch)(x) || (!i && seiB)).length)) : Math.min(a.length, b.length);
       const rest = b.slice(n).join(" ");
       if (dash && !nameOnly(a, b.slice(0, n))) return null;
       if (rest) s2 = s2 || rest;
@@ -220,8 +231,8 @@
     const [t0, ps] = paren(t);
     let w = words(t0),
       s = ps;
-    if (!s && w.length > 2 && sch(w[w.length - 1])) s = w.pop();
-    else if (!s && w.length > 2 && sch(w[0])) s = w.shift();
+    if (!s && w.length > 2 && (w.length === 4 ? word : sch)(w[w.length - 1])) s = w.pop();
+    else if (!s && w.length > 2 && sch(w[0]) && !SEI.has(w[0]) && !(w.length === 4 && sei(w[0], w[2]))) s = w.shift();
     if (!s && w.length === 5 && force) s = w.pop();
     const full = w.length === 2 && s && w.every((x) => x.length >= 4);
     const h = w.length / 2;

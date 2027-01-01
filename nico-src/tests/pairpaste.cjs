@@ -74,6 +74,31 @@ const ones = [
     const lay = () => { const b = q("#paste-box"); b.value = "相川 美緒"; b.dispatchEvent(new w.Event("input", { bubbles: true })); return !!q('[data-k="two"]'); };
     ok(lay() === (mode !== "practice"), lab + "「2行で1ペア」は" + (mode === "practice" ? "出ない" : "出る"));
   }
+  // 学校と同じ終わり方の名字(田中・日高・阿部など)は、左でも右でも名字のまま
+  for (const mode of ["tournament", "practice"]) {
+    open(mode, mode === "practice" ? "singles" : "doubles");
+    for (const x of ["田中", "日高", "阿部", "長谷部", "倉中"]) {
+      const A = `${x} 美里`, B = "佐藤 花", s = "若葉高校";
+      const list = [[`${A}・${B}　${s}`, A, B, s], [`${B}・${A}　${s}`, B, A, s], [`${A}・${B} ${s}`, A, B, s], [`${B}・${A} ${s}`, B, A, s], [`${A}・${B}`, A, B, ""], [`${B}・${A}`, B, A, ""], [`${A}・${B}（${s}）`, A, B, s], [`${B}・${A}(${s})`, B, A, s], [`${s}　${A}・${B}`, A, B, s], [`${s}　${B}・${A}`, B, A, s], [`${A} 東高・${B} 西高`, A, B, "東高,西高"], [`${A} - ${B} ${s}`, A, B, s], [`${A} ${B} ${s}`, A, B, s], [`${A} ${B}`, A, B, ""], [`${B} ${A}`, B, A, ""]];
+      const bad = list.filter(([text, a, b, sc]) => show(paste(text)) !== `${a}+${b}/${sc}`).map(([text]) => text + " → " + show(paste(text)));
+      ok(!bad.length, `${mode} 名字「${x}」${list.length}通り ${bad.join(" | ")}`);
+      const one = paste(`${A}　${s}\n${B}　${s}`);
+      ok(one.pairs.length === 0 && one.players[0].name === A && one.players[0].school === s, `${mode} 名字「${x}」1人の行はそのまま`);
+    }
+    for (const [text, want] of [["田中 美里・阿部 花　若葉高校", "田中 美里+阿部 花/若葉高校"], ["田中・阿部　若葉高校", "田中+阿部/若葉高校"], ["東高 相川・石田", "相川+石田/東高"], ["東高　相川 美緒・石田 楓", "相川 美緒+石田 楓/東高"], ["東中 田中 美里・佐藤 花", "田中 美里+佐藤 花/東中"]]) {
+      const got = show(paste(text));
+      ok(got === want, `${mode} ${text} → ${got}`);
+    }
+  }
+  // まちがえて下の名前が学校に入っている人がいても、貼り足したペアの下の名前は学校にしない
+  open("tournament", "doubles");
+  for (const text of ["高木 凛・土屋 花　若葉高校", "高木 凛・土屋 花", "高木 凛・土屋 花 若葉高校", "若葉高校　高木 凛・土屋 花", "高木 凛・土屋 花（若葉高校）", "高木 凛 土屋 花 若葉高校", "高木 凛 土屋 花", "高木 凛 - 土屋 花 若葉高校"]) {
+    const e = w.App.ev(); e.players.length = 0; e.pairs.length = 0; w.App.ui.imp = null;
+    for (const s of ["凛", "花"]) e.players.push({ id: "k" + s, name: "相川 " + s + "子", school: s, level: 3 });
+    const b = q("#paste-box"); b.value = text; b.dispatchEvent(new w.Event("input", { bubbles: true })); click(q('[data-action="imp-go"]'));
+    const got = show(w.App.ev());
+    ok(got === "高木 凛+土屋 花/" + (text.includes("若葉") ? "若葉高校" : ""), `学校が「凛」「花」の人がいる: ${text} → ${got}`);
+  }
   // 確かめる名簿は、1組(1人)で1行
   const prev = (text, k) => { const b = q("#paste-box"); b.value = text; b.dispatchEvent(new w.Event("input", { bubbles: true })); if (k) click(q(`[data-action="imp-layout"][data-k="${k}"]`)); return [q(".imp-box p b").parentElement.textContent, ...[...qa(".imp-list li")].map((x) => [...x.children].map((y) => y.textContent).join("|") || x.textContent)].join(" / "); };
   open("tournament", "doubles");
