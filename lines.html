@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>確認</title><body style="margin:0;background:#fff"><iframe id="f" style="border:0;display:block"></iframe><pre id="o" style="font:11px/1.4 monospace;white-space:pre-wrap;margin:4px"></pre><script>
+const Q=new URLSearchParams(location.search),O=document.getElementById("o"),log=(s)=>O.append(s+"\n"),sleep=(n)=>new Promise(r=>setTimeout(r,n)),F=document.getElementById("f");
+const P=[["相川 美緒","石田 楓"],["上野 沙羅","江口 凛"],["大森 結衣","加藤 奈々"],["木下 花","小西 真央"],["佐野 千夏","清水 詩織"]],S=["青空高校","若葉高校","東高校","南高校","西高校"];
+const L=[["長谷川 ひまり","五十嵐 さくらこ"],["佐々木 優美香","小野寺 菜々子"],["東海林 かすみ","阿部 美里"],["木下 花","小西 真央"]],LS=["県立みどり野中央高校","青空学園高校","若葉高校","東高校"];
+const J=(p,g)=>p.map((x,i)=>g(x[0],x[1],i)).join("\n");
+const C=[
+ ["大会D 名前だけのペア","tournament","doubles",J(P,(a,b)=>`${a}・${b}`)],
+ ["大会D 2行で1ペア 学校あり","tournament","doubles",J(P,(a,b,i)=>`${a}　${S[i]}\n${b}　${S[i]}`),"two"],
+ ["大会D 長い名前","tournament","doubles",J(L,(a,b,i)=>`${a}・${b}（${LS[i]}）`)],
+ ["大会S 1人ずつ 学校あり","tournament","singles",J(P,(a,b,i)=>`${a}　${S[i]}\n${b}　${S[i]}`)],
+ ["大会S 1人ずつ 長い","tournament","singles",J(L,(a,b,i)=>`${a}　${LS[i]}\n${b}　${LS[i]}`)],
+ ["練習 1人ずつ 学校あり","practice","singles",J(P,(a,b,i)=>`${a}　${S[i]}\n${b}　${S[i]}`)],
+ ["練習 名前だけ","practice","singles",J(P,(a,b)=>`${a}\n${b}`)],
+ ["練習 ペア","practice","singles",J(P,(a,b,i)=>`${a}・${b}　${S[i]}`)],
+ ["練習 1人とペア","practice","singles","相川 美緒　青空高校\n石田 楓・上野 沙羅　若葉高校\n江口 凛　東高校\n大森 結衣　南高校\n加藤 奈々・木下 花　西高校"],
+ ["リーグD","league","doubles",J(P,(a,b,i)=>`${a}・${b}　${S[i]}`)]];
+(async()=>{try{const w=+Q.get("w")||360;F.style.width=w+"px";F.style.height="900px";localStorage.clear();sessionStorage.setItem("nico-splash","1");localStorage.setItem("nico-welcome-off","1");await new Promise(r=>{F.onload=r;F.src="new.html?"+Math.random();});await sleep(900);const W=F.contentWindow,D=W.document;if(Q.get("dark"))D.documentElement.dataset.theme="dark";
+ const keep=[];let card=null;
+ for(const [lab,mode,type,text,k] of C){try{W.App.newEvent(mode,"春の大会(見本)",type);await sleep(60);const t=[...D.querySelectorAll("button")].find(b=>b.textContent.trim()==="名簿を貼り付け");t&&t.click();await sleep(60);
+  const b=D.querySelector("#paste-box");b.value=text;b.dispatchEvent(new W.Event("input",{bubbles:true}));await sleep(60);if(k){D.querySelector(`[data-action="imp-layout"][data-k="${k}"]`).click();await sleep(60);}
+  const box=D.querySelector(".imp-box"),lis=[...box.querySelectorAll(".imp-list li")].map(li=>{const sp=[...li.children],nm=sp[0]?sp[0].getBoundingClientRect():0,sc=sp[1]?sp[1].getBoundingClientRect():0;const lines=sp.length<2?1:(sc.top>nm.bottom-2?2:1);return lines+"行"+Math.round(li.getBoundingClientRect().height)+(sp.some(x=>x.scrollWidth>x.clientWidth+1)?"!切れ":"");});
+  log(lab+" | 箱"+Math.round(box.getBoundingClientRect().width)+" | "+lis.join(" ")+" | 横 "+(D.documentElement.scrollWidth-D.documentElement.clientWidth));
+  keep.push([lab,box.cloneNode(true)]);card=box.parentElement;}catch(e){log("NG "+lab+" "+e.message);}}
+ const host=card;host.innerHTML="";keep.forEach(([lab,x])=>{const h=D.createElement("div");h.textContent=lab;h.style.cssText="font-size:11px;opacity:.6;margin-top:14px";host.append(h,x);});
+ let p=host;while(p&&p!==D.body){[...p.parentElement.children].forEach(s=>{if(s!==p&&p.parentElement!==D.documentElement)s.style.display="none";});p=p.parentElement;}
+ await sleep(200);F.style.height=Math.min(host.getBoundingClientRect().bottom+W.scrollY+30,5000)+"px";if(Q.get("log"))F.style.display="none";log("おわり");
+}catch(e){log("NG "+e.stack);}})();
+</script>
