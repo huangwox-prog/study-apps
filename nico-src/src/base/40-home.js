@@ -413,12 +413,22 @@
       .join("");
   }
   App.eventCardHTML = eventCardHTML;
+  /* 練習試合の名前を入れずに作ったときの名前: 「1月1日の練習試合」。同じ名前がもうあれば「(2)」「(3)」…を付ける(しだ 1/1) */
+  function practiceAutoName() {
+    const [, m, d] = Core.today().split("-").map(Number),
+      base = `${m}月${d}日の練習試合`,
+      used = new Set(Object.values(App.events()).map((x) => x.name));
+    let name = base;
+    for (let i = 2; used.has(name); i++) name = `${base}(${i})`;
+    return name;
+  }
   function createHTML(mode) {
     if (mode === "taikai" && App.taikaiCreateHTML) return App.taikaiCreateHTML();
     const dbl = mode !== "practice";
     return `<button class="back-btn" data-action="cancel-create"><span>‹</span>戻る</button>
     <form class="card stack" data-form="create"><h2>${MODES[mode][0]}を作る</h2>
-      <label class="field"><span>名前</span><input class="input" name="name" maxlength="60" placeholder="例:春の部内戦" required></label>
+      <label class="field"><span>名前</span><input class="input" name="name" maxlength="60" placeholder="例:春の部内戦"${dbl ? " required" : ""}></label>
+      ${dbl ? "" : `<p class="faint" style="margin:0">名前を入れなくても作れます。そのときは「${esc(practiceAutoName())}」になります。</p>`}
       ${
         dbl
           ? `<div class="field"><span>種目</span><div class="choice-grid two">
