@@ -770,7 +770,7 @@ const Core = (() => {
    試合の点数・勝ち・コートを、顧問・コーチのデータ(local)に取り込む。両方が変えていたら顧問・コーチのほうを残す。
    取り込んだら true */
   /* 大会(リーグ戦・トーナメント)で、試合ごとに入れるもの。顧問・コーチが別々の試合を同時に入れても、両方残す */
-  const SHARED_MAPS = ["results", "ct", "lv", "tie", "fin", "absWo"];
+  const SHARED_MAPS = ["results", "ct", "lv", "tie", "fin", "absWo", "ssp"];
   function mergeMaps(local, server, base, clashes) {
     const J = (v) => JSON.stringify(v === undefined ? null : v);
     let changed = false;
@@ -2737,6 +2737,12 @@ const Core = (() => {
     e.lv = {};
     Object.keys(lvIn).slice(0, 4000).forEach((k) => {
       if (typeof lvIn[k] === "boolean") e.lv[k] = lvIn[k];
+    });
+    // 審判用紙を刷った印(試合の鍵 → 刷ったときの対戦の中身の短い印)。まだ刷っていなければ持たない
+    const spIn = e.ssp && typeof e.ssp === "object" && !Array.isArray(e.ssp) ? e.ssp : {};
+    delete e.ssp;
+    Object.keys(spIn).slice(0, 4000).forEach((k) => {
+      if (typeof spIn[k] === "string" && /^[0-9a-z]{1,12}$/.test(spIn[k])) (e.ssp = e.ssp || {})[k] = spIn[k];
     });
     e.maxPerDay = 99; /* 1人1日の上限は使わない(前のデータの 6 なども外す) */
     e.mode = ["league", "tournament", "practice"].includes(e.mode) ? e.mode : "league";

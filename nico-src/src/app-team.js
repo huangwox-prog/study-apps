@@ -75,7 +75,7 @@
   App.teamLineupWarnings = lineupWarnings;
   /* その形の団体戦に要る最低の人数(兼ねてよい範囲で) */
   App.teamMinMembers = (fmt) => ({ "1d2s": 3, "1d2sb": 3, "2d3s": 5, "2d1s": 5, "3s2d": 5, "5mix": 4 })[fmt] || 3;
-  function tieHTML(e, a, b, oIn) {
+  function tieHTML(e, a, b, oIn, tk) {
     const em = Core.entryMap(e);
     const subs = Core.tieOf(e, a, b),
       o = oIn || Core.outcome(e, a, b),
@@ -110,9 +110,9 @@
       .join("");
     const won = (x) => subs.filter((s) => s.o.winner === x).length;
     const warns = lineupWarnings(e, subs, em, a, b);
-    return `<div class="tm-tie ${o.winner ? "is-done" : ""}">${warns.length ? `<div class="tm-warn" role="note">${warns.map((w) => `<span class="busy-chip">${esc(w)}</span>`).join("")}</div>` : ""}<div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${App.tapNm(e, a, esc(em[a].name))}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${App.tapNm(e, b, esc(em[b].name))}</b><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">審判用紙を印刷</button>${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
+    return `<div class="tm-tie ${o.winner ? "is-done" : ""}">${warns.length ? `<div class="tm-warn" role="note">${warns.map((w) => `<span class="busy-chip">${esc(w)}</span>`).join("")}</div>` : ""}<div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${App.tapNm(e, a, esc(em[a].name))}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${App.tapNm(e, b, esc(em[b].name))}</b><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">審判用紙を印刷</button>${o.winner ? "" : App.ssTag(e, tk || "l:" + Core.keyOf(a, b), em[a], em[b])}${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
   }
-  App.tieHTML = (e, a, b, o) => (isTeam(e) ? tieHTML(e, a, b, o) : "");
+  App.tieHTML = (e, a, b, o, k) => (isTeam(e) ? tieHTML(e, a, b, o, k) : "");
 
   /* 入れたら: リーグ戦は results、トーナメントは bracket の結果にそろえる */
   function sync(e, a, b) {

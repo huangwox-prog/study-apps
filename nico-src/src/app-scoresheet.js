@@ -188,7 +188,99 @@
     });
     return out;
   }
-  async function printSheets(onlyKey) {
+  /* ---------- 刷った印(1/2) ----------
+     刷った試合は e.ssp[試合の鍵] に、刷ったときの対戦の中身(名前と所属)の短い印を残す。相手や名前が変わると印が合わなくなり、
+     ひとりでに「まだ」に戻る。まとめて印刷は「まだ」の用紙だけを出す。練習試合には付けない */
+  const sigOf = (m) => {
+    const s = JSON.stringify([m.A, m.B].map((x) => [x.names || [x.name || ""], x.school || ""]));
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  };
+  const isPrinted = (e, m) => !!(m.key && e.ssp && e.ssp[m.key] === sigOf(m));
+  const tally = (e) => {
+    const list = e.mode === "practice" ? [] : expandTeam(e, matchesFor(e, null), null),
+      done = list.filter((m) => isPrinted(e, m));
+    return { list, done: done.length, left: list.length - done.length };
+  };
+  const inAppNow = () => !!(App.inAppBrowser && App.inAppBrowser());
+  /* 刷った印を付ける。jobs = [[種目, 試合の並び], …]。最後の1回分は、刷れなかったときに外せるように覚えておく */
+  let last = null;
+  function markPrinted(jobs) {
+    const undo = [];
+    jobs.forEach(([e, list]) => {
+      const keys = list.filter((m) => m.key && !isPrinted(e, m));
+      if (!keys.length) return;
+      e.ssp = e.ssp || {};
+      keys.forEach((m) => {
+        undo.push([e.id, m.key, e.ssp[m.key]]);
+        e.ssp[m.key] = sigOf(m);
+      });
+      App.Store.save(e);
+    });
+    last = undo.length ? undo : null;
+    if (undo.length) App.render();
+  }
+  const undoBtn = (ids) => {
+    const n = last ? last.filter((x) => ids.includes(x[0])).length : 0;
+    return n ? `<button class="btn btn-secondary btn-sm" data-action="ss-undo">刷れなかった(${n}枚の印を外す)</button>` : "";
+  };
+  /* 試合のカードの「刷った」の印 */
+  App.ssTag = (e, k, a, b) => {
+    if (!e.ssp || !k || !a || !b) return "";
+    const list = expandTeam(e, [{ A: a, B: b, key: k }], null);
+    return list.length && list.every((m) => isPrinted(e, m)) ? `<span class="ss-done">✓ 用紙は刷った</span>` : "";
+  };
+  /* まとめて印刷のボタン: まだの用紙だけ。全部刷ってあるときは、もう一度全部 */
+  App.ssMainBtn = (e, label) => {
+    const t = tally(e);
+    return `<button class="btn btn-secondary btn-sm" data-action="print-scoresheets">${!t.done ? label : t.left ? `まだの審判用紙を印刷(${t.left}枚)` : `もう一度、審判用紙を印刷(${t.done}枚)`}</button>`;
+  };
+  App.ssStateHTML = (e) => {
+    const t = tally(e);
+    if (!t.done) return "";
+    return `<div class="ss-state"><span><b class="ss-done">✓ 刷った ${t.done}枚</b>${t.left ? `<b class="ss-left">まだ ${t.left}枚</b>` : ""}</span>${t.left ? `<button class="btn btn-secondary btn-sm" data-action="print-scoresheets" data-all="1">刷った分も入れて全部印刷</button>` : ""}${undoBtn([e.id])}</div>`;
+  };
+  A["ss-undo"] = () => {
+    const l = last || [],
+      hit = new Set();
+    last = null;
+    l.forEach(([id, k, old]) => {
+      const e = App.events()[id];
+      if (!e || !e.ssp) return;
+      if (old) e.ssp[k] = old;
+      else delete e.ssp[k];
+      hit.add(e);
+    });
+    hit.forEach((e) => App.Store.save(e));
+    App.render();
+    toast(`${l.length}枚の印を外しました。もう一度印刷できます`);
+  };
+  /* 試合の進行: 大会の全部の種目の、まだ刷っていない用紙をまとめて出す。jobs は [[種目, 試合の並び], …] */
+  const tkJobs = (rows) => {
+    const by = new Map();
+    rows.forEach((x) => by.set(x.e, [...(by.get(x.e) || []), x]));
+    return [...by].map(([e, xs]) => {
+      const list = expandTeam(e, xs.map((x) => ({ A: x.A, B: x.B, no: x.num, round: x.label, court: x.court, key: x.k })), null);
+      return [e, list.filter((m) => !isPrinted(e, m)), list.length];
+    });
+  };
+  App.ssRunHTML = (rows) => {
+    const jobs = tkJobs(rows),
+      left = jobs.reduce((t, j) => t + j[1].length, 0),
+      done = jobs.reduce((t, j) => t + j[2] - j[1].length, 0),
+      undo = undoBtn(jobs.map((j) => j[0].id));
+    if (!left && !done) return "";
+    return `<div class="ss-state ss-run">${left ? `<button class="btn btn-secondary btn-sm" data-action="print-run-all">まだの審判用紙をまとめて印刷(${left}枚)</button>` : ""}${done ? `<b class="ss-done">✓ 刷った ${done}枚</b>` : ""}${undo}</div>`;
+  };
+  App.ssPrintRows = (rows) => {
+    if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+    const jobs = tkJobs(rows).filter((j) => j[1].length);
+    if (!jobs.length) return toast("まだ刷っていない審判用紙はありません");
+    window.ppPrint(`<div class="ss-wrap">${jobs.map(([e, l]) => l.map((m) => sheetHTML(e, m)).join("")).join("")}</div>`, "print-ss");
+    if (!inAppNow()) markPrinted(jobs);
+  };
+  async function printSheets(onlyKey, again) {
     const e = ev();
     if (!e) return;
     if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
@@ -203,15 +295,21 @@
         }
       } catch (x) {}
     }
-    const list = expandTeam(e, matchesFor(e, onlyKey), onlyKey);
+    let list = expandTeam(e, matchesFor(e, onlyKey), onlyKey);
+    // まとめて印刷: まだの用紙だけ(全部刷ってあれば、もう一度全部)
+    if (!onlyKey && !again && e.mode !== "practice") {
+      const left = list.filter((m) => !isPrinted(e, m));
+      if (left.length) list = left;
+    }
     if (!list.length && e.mode === "practice") return toast("今、審判用紙を出せる試合はありません。まだ終わっていない試合の用紙を出します");
     if (!list.length) return toast(onlyKey ? "この試合は、まだ相手が決まっていません。前の試合が終わると、審判用紙を出せます" : "今、審判用紙を出せる試合はありません。相手が決まっていて、まだ終わっていない試合の用紙をまとめて出します");
     const html = `<div class="ss-wrap">${list.map((m) => sheetHTML(e, m)).join("")}</div>`;
     window.ppPrint(html, "print-ss");
+    if (e.mode !== "practice" && !inAppNow()) markPrinted([[e, list]]);
   }
   App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey), onlyKey).map((m) => sheetHTML(e, m)).join("");
   Object.assign(A, {
-    "print-scoresheets": () => printSheets(null),
+    "print-scoresheets": (b) => printSheets(null, !!(b && b.dataset && b.dataset.all)),
     "print-scoresheet": (b) => {
       if (ui.bmenu) {
         ui.bmenu = null;

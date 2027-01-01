@@ -320,7 +320,7 @@
     };
     const liveRows = live
       .map(
-        (x) => `<div class="run-row is-live"><span class="run-ct${esc(Core.ctCls(x.court))}">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${liveRef(x)}</span><span class="row run-live-btns"><button class="btn btn-ghost btn-sm" data-action="run-stop" ${dk(x)}>開始を取り消す</button><button class="btn btn-primary btn-sm" data-action="run-end" ${dk(x)}>試合終了</button><button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" ${dk(x)}>審判用紙</button></span>${endHTML(x)}</div>`
+        (x) => `<div class="run-row is-live"><span class="run-ct${esc(Core.ctCls(x.court))}">${esc(x.court || "−")}<small>コート</small></span><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}${" " + App.ssTag(x.e, x.k, x.A, x.B)}</span><span class="run-vs">${vs(x)}</span>${liveRef(x)}</span><span class="row run-live-btns"><button class="btn btn-ghost btn-sm" data-action="run-stop" ${dk(x)}>開始を取り消す</button><button class="btn btn-primary btn-sm" data-action="run-end" ${dk(x)}>試合終了</button><button class="btn btn-secondary btn-sm" data-action="run-open" ${dk(x)}>点数を入れる</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" ${dk(x)}>審判用紙</button></span>${endHTML(x)}</div>`
       )
       .join("");
     // 呼べる試合と、休みが終わるのを待っている試合を分けて出す(休み待ちが後ろに隠れないように)
@@ -334,7 +334,7 @@
         const busy = x.keys.filter((k) => bm.has(k)).map(nameOfKey),
           ab = x.keys.filter((k) => abs.has(k)).map(nameOfKey),
           rs = restOf(x);
-        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${esc(Core.ctCls(x.court))}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" placeholder="コート" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">審判用紙</button></span></div>`;
+        return `<div class="run-row ${busy.length || rs.length ? "is-busy" : ""}"><span class="run-m"><span class="run-cat">${vn(x)}${esc(x.e.cat || "")} · ${no(x)} · ${esc(x.label)}${" " + App.ssTag(x.e, x.k, x.A, x.B)}</span><span class="run-vs">${vs(x)}</span>${busy.length ? `<span class="busy-chip">かけもち中: ${busy.map(esc).join("・")}</span>` : ""}${ab.length ? `<span class="busy-chip">欠席: ${ab.map(esc).join("・")}</span>` : ""}${x.keys.some((k) => w19.has(k)) ? `<span class="busy-chip">別の種目で棄権: ${x.keys.filter((k) => w19.has(k)).map(nameOfKey).map(esc).join("・")}(第19条・上で決めてください)</span>` : ""}${rs.length ? `<span class="busy-chip rest-chip">休み中: ${rs.map((k) => esc(restText(k, rmx(x).get(k)))).join(" / ")}</span>` : ""}${refHint(x)}</span><span class="run-go"><input class="court-in${esc(Core.ctCls(x.court))}" data-run-ct="${esc(x.e.id + "|" + x.k)}" value="${esc(x.court)}" maxlength="${Core.COURT_MAX}" inputmode="text" placeholder="コート" aria-label="コート"><button class="btn ${busy.length || rs.length ? "btn-ghost" : "btn-primary"} btn-sm" data-action="run-start" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">試合開始</button><button class="btn btn-ghost btn-sm" data-action="print-run-ss" data-id="${esc(x.e.id)}" data-k="${esc(x.k)}">審判用紙</button></span></div>`;
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
@@ -342,7 +342,7 @@
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${esc(v)}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">次の試合まで空ける時間です。種目ごとにも変えられます。</span></label>
       ${App.tkRefRuleHTML ? App.tkRefRuleHTML(t.id) : ""}
       ${App.tkVenueFilterHTML ? App.tkVenueFilterHTML(t.id) : ""}<h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
-      <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3><div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
+      <h3 class="run-h">次に呼べる試合 <small>${nowNext.length}</small></h3>${App.ssRunHTML(next)}<div class="run-list">${nextRows || `<p class="faint" style="margin:0">いまはありません(組み合わせを作るか、前の試合が終わると出ます)。</p>`}</div>${nowNext.length > 24 ? `<p class="faint" style="margin:0">ほか ${nowNext.length - 24}試合</p>` : ""}
       ${waitNext.length ? `<h3 class="run-h">休みが終わるのを待っている試合 <small>${waitNext.length}</small></h3><div class="run-list">${waitRows}</div>${waitNext.length > 12 ? `<p class="faint" style="margin:0">ほか ${waitNext.length - 12}試合</p>` : ""}` : ""}</section>`;
   }
   App.tkRunHTML = (t) => (t.kids.length ? runHTML(t) : "");
@@ -536,6 +536,10 @@
       render();
       const el = b.dataset.k.startsWith("b:") ? document.getElementById("bm-" + b.dataset.k.slice(2)) : document.getElementById("m-" + b.dataset.k.slice(2));
       if (el) el.scrollIntoView({ block: "center" });
+    },
+    "print-run-all": () => {
+      const pass = (x) => (App.tkVenuePass ? App.tkVenuePass(ui.taikaiId, x) : true);
+      App.ssPrintRows(matchesOf(ui.taikaiId).filter((x) => x.ready && !x.done && !x.live && pass(x)).sort((x, y) => String(x.e.catOrder).localeCompare(String(y.e.catOrder), "ja", { numeric: true }) || x.order - y.order));
     },
     "print-run-ss": (b) => {
       const e = evById(b.dataset.id);
