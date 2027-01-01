@@ -7343,6 +7343,18 @@ body.board-on { overflow: hidden; }
 .op-t tr.op-new td { border-top-width: 2px; }
 .plan .plan-in .field { flex: 1 1 120px; }
 .plan-t td:first-child { font-variant-numeric: tabular-nums; font-weight: 700; }
+/* タイムテーブルを手で直す */
+.plan-t .pl-e { width: 1%; padding-block: 2px; text-align: center; vertical-align: middle; }
+.pl-pen { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 999px; background: none; color: var(--text-tertiary); cursor: pointer; }
+.pl-pen.on { color: var(--accent, currentColor); }
+.pl-pen[aria-expanded="true"] { background: var(--surface-soft); color: var(--text); }
+.plan-t .pl-form td { background: var(--surface-soft); }
+.pl-form .row { align-items: flex-end; gap: 10px; }
+.pl-form .field { flex: 0 1 130px; margin: 0; }
+.pl-form .btn, .pl-form .input { height: 44px; min-height: 44px; }
+.pl-form p { margin: 6px 0 0; }
+.plan-t .pl-warn { display: block; color: var(--error, #d33); font-weight: 600; }
+.plan-fix { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 /* 届いた点数 */
 .inlog-n { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 18px; background: var(--error, #d33); color: #fff; font-size: .78rem; line-height: 1.4em; text-align: center; }
 .inlog { border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-soft); }
@@ -8926,6 +8938,14 @@ html body .tkp-row {
   .plan .plan-t td:nth-child(3), .plan .plan-t td:nth-child(4) { font-size: 0.82rem; color: var(--text-secondary); }
   .plan .plan-t td:nth-child(5) { grid-column: 1 / -1; font-weight: 650; }
   .plan .plan-t td:nth-child(5) br { display: none; }
+  .plan .plan-t tr:has(> .pl-e) { padding-bottom: 2px; }
+  .plan .plan-t tr:has(> .pl-e) td:nth-child(5) { grid-column: 1 / 5; grid-row: 2; align-self: center; padding-right: 42px; }
+  .plan .plan-t .pl-e { grid-column: 4; grid-row: 2; justify-self: end; width: auto; }
+  .plan .plan-t .pl-form .field { flex: 1 1 100px; }
+  .plan .plan-t .pl-form .btn { flex: 1 1 100%; }
+  .plan .plan-t tr.pl-form { display: block; padding: 10px 8px; background: var(--surface-soft); }
+  .plan .plan-t .pl-form td { background: none; }
+  .plan .plan-t td:nth-child(5) .pl-warn { display: block; margin: 0; color: var(--error, #d33); font-weight: 600; }
   .plan .plan-t td:nth-child(5) small, .plan .plan-t td:nth-child(5) .faint { display: inline; margin: 0 2px; font-weight: 400; color: var(--text-tertiary); }
 }
 @media (max-width: 799px) {
