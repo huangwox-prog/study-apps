@@ -314,7 +314,7 @@
       cell = (r, k) => (ci(k) >= 0 ? String(r[ci(k)] || "").trim() : "");
     const n = body.length;
     return {
-      cols: a.roles.filter((x) => x && x !== "skip" && x !== "name2"),
+      cols: a.roles.filter((x) => x && x !== "skip" && x !== "name2" && x !== "mei"),
       rows: body
         .map((r) => {
           const school = cell(r, "school") || roster.school || "";
@@ -323,7 +323,7 @@
             rk = parseInt(T.toHalf(cell(r, "rank")), 10);
           if (lv >= 1 && lv <= 5) level = lv;
           else if (rk) level = Math.max(1, Math.min(5, 5 - Math.floor(((rk - 1) * 5) / Math.max(n, 1))));
-          return { name: cell(r, "name"), kana: cell(r, "kana").slice(0, 40), school, grade: Core.gradeParse(cell(r, "grade"), school), gender: Core.genderParse(cell(r, "gender")), level };
+          return { name: [cell(r, "name"), cell(r, "mei")].filter(Boolean).join(" "), kana: cell(r, "kana").slice(0, 40), school, grade: Core.gradeParse(cell(r, "grade"), school), gender: Core.genderParse(cell(r, "gender")), level };
         })
         .filter((x) => x.name),
     };

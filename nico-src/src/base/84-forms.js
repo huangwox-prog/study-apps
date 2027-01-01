@@ -135,7 +135,9 @@
   });
   App.input = (t) => {
     if (t.dataset.input === "paste") {
+      const two = ui.imp && ui.imp.two; // 「2つ目は下の名前」の選びは、続けて書き足しても残す
       ui.imp = analyzeImport(t.value);
+      if (ui.imp && two) ui.imp.two = two;
       if (ui.imp) ui.imp.text = t.value;
       $("#import-preview").innerHTML = importPreviewHTML(ev());
       return true;

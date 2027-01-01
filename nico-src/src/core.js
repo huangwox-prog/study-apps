@@ -1953,16 +1953,24 @@ const Core = (() => {
     }
     return out;
   }
+  /* 名前だけの名簿(だれの学校も空)。このときは、「同じ学校でペアを自動作成」で、全員を同じ学校の人とみなして組む(しだ 2027-01-01)。
+     1人でも学校が入っていれば、学校が空の人は今までどおり組まない(ちがう学校の人どうしを組まないように) */
+  const noSchoolAtAll = (e) => e.players.every((p) => !(p.school || "").trim());
+  /* 自動ペアで組める人 */
+  const autoPairable = (e) => {
+    const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b])),
+      all = noSchoolAtAll(e);
+    return e.players.filter((p) => !inP.has(p.id) && (all || (p.school || "").trim()));
+  };
   /* 固定ペアを自動で作る:同じ学校の中でランクが近い人どうし。余った人はペアなし。登録済みのペアはそのまま。keepSingles なら、シングルスで出る人も組まない */
   function autoPairs(e, opt = {}) {
-    const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b]));
     const near = !!(e.practice && e.practice.nearGrade); // 近い学年どうしを組むときは、学年の順に並べてから組む
-    const left = e.players
-      .filter((p) => !inP.has(p.id) && !(opt.keepSingles && p.single) && (p.school || "").trim() && (!opt.only || opt.only.has(p.id))) // keepSingles: 「シングルスで出る」人は組まない。only: この人たちだけで組む(会場)
+    const left = autoPairable(e)
+      .filter((p) => !(opt.keepSingles && p.single) && (!opt.only || opt.only.has(p.id))) // keepSingles: 「シングルスで出る」人は組まない。only: この人たちだけで組む(会場)
       .sort((a, b) => (near ? gradeOrd(b.grade || 0) - gradeOrd(a.grade || 0) : 0) || b.level - a.level);
     const made = [];
     for (let i = 0; i < left.length; i++) {
-      const j = left.findIndex((q, k) => k > i && q.school.trim() === left[i].school.trim());
+      const j = left.findIndex((q, k) => k > i && (q.school || "").trim() === (left[i].school || "").trim());
       if (j > 0) {
         const memo = pairRank(e, left[i].id, left[j].id);
         made.push({ id: uid(), a: left[i].id, b: left[j].id, level: memo == null ? startLevel(left[i], left[j]) : memo });
@@ -3003,6 +3011,7 @@ const Core = (() => {
     pMatchCost,
     tempPairs,
     autoPairs,
+    autoPairable,
     keptAt,
     genRound,
     partnerCandidates,
