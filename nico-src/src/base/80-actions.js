@@ -506,7 +506,7 @@
       const sh = e.mode === "practice" && App.pSheet ? App.pSheet(e) : null,
         only = sh ? Core.venueMembers(e, sh.day, sh.vn) : null;
       const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b])),
-        free = e.players.filter((p) => !inP.has(p.id) && (p.school || "").trim() && (!only || only.has(p.id))),
+        free = Core.autoPairable(e).filter((p) => !only || only.has(p.id)),
         sg = free.filter((p) => p.single);
       /* 練習試合: 出る人を決めたあとは「出場しない」の人を組まない(しだ 2027-01-01)。
          まだだれも決めていないとき(と、1回転目で手でペアだけ作ったとき)は、今までどおり、残りの全員を組む */
@@ -523,6 +523,18 @@
     "imp-clear": () => {
       ui.imp = null;
       render();
+    },
+    /* 「みお」は 下の名前 / 学校(1行に言葉が2つだけのとき)、下の名前 / 2人目(Excelの列のとき) */
+    "imp-two": (b) => {
+      const imp = ui.imp,
+        k = b.dataset.k;
+      if (!imp) return;
+      if (imp.free) imp.two = k;
+      else {
+        imp.roles = imp.roles.map((x) => (x === "mei" || x === "name2" ? "skip" : x));
+        imp.roles[imp.roles.indexOf("name") + 1] = k;
+      }
+      $("#import-preview").innerHTML = importPreviewHTML(ev());
     },
     "imp-layout": (b) => {
       if (!ui.imp) return;

@@ -159,6 +159,7 @@
       .trim();
   const IMP_ROLES = [
     ["name", "名前"],
+    ["mei", "下の名前"],
     ["name2", "2人目(1行1ペアのとき)"],
     ["school", "学校・チーム"],
     ["level", "ランク(1〜5)"],
@@ -169,6 +170,9 @@
     ["skip", "使わない"],
   ];
   const IMP_KW = [
+    [/^(姓|名字|苗字|氏)$/, "name"],
+    [/^(名|下の名前)$/, "mei"],
+    [/^(せい|セイ|めい|メイ)$/, "skip"],
     [/2人目|パートナー|相方/, "name2"],
     [/名前|氏名|選手|プレーヤー|プレイヤー|ペア|1人目|^name$/i, "name"],
     [/学校|所属|チーム|校名|団体|クラブ/, "school"],
@@ -192,6 +196,13 @@
   const roleOfHeader = (h) => {
     for (const [re, r] of IMP_KW) if (re.test(h)) return r;
     return null;
+  };
+  /* 名前の列のとなりが「下の名前」らしいか: ほとんどがかなで、左の列(名字)は空白のない、かなでない言葉。
+     漢字どうし(相川|石田)は、名字だけのペアと見分けられないので、今までどおり2人目にする(先生が選び直せる) */
+  const KANA_RE = /^[ぁ-んァ-ヶー]+$/;
+  const isGiven = (body, j) => {
+    const two = body.map((r) => [(r[j - 1] || "").trim(), (r[j] || "").trim()]).filter(([a, b]) => a && b);
+    return two.length > 0 && two.filter(([a, b]) => !/[\s\u3000]/.test(a) && !KANA_RE.test(a) && KANA_RE.test(b)).length >= two.length * 0.6;
   };
   function guessRoles(rows, header) {
     const width = Math.max(...rows.map((r) => r.length)),
@@ -234,7 +245,7 @@
         repeats = vals.length >= 3 && new Set(vals).size < vals.length * 0.8;
       if ((schoolish || repeats) && !taken("school")) roles[j] = "school";
       else if (!taken("name")) roles[j] = "name";
-      else if (!taken("name2")) roles[j] = "name2";
+      else if (!taken("name2")) roles[j] = !taken("mei") && j > 0 && roles[j - 1] === "name" && isGiven(body, j) ? "mei" : "name2";
       else if (!taken("school")) roles[j] = "school";
       else roles[j] = "skip";
     }
@@ -253,8 +264,30 @@
     v = parseInt(toHalf(v), 10);
     return v ? (ten ? to5(v) : clamp(v, 1, RANK_MAX)) : 3;
   };
+  /* 「相川 みお」のように言葉が2つだけの行は、2つ目が学校か下の名前か、1行だけでは決まらない。貼った全部の行を見て決める。
+     学校らしい言葉(高・中・クラブなど)・もう入っている学校・3つ書いた行の学校と同じ → 学校。
+     残りは、同じ言葉が何度も出れば学校、ばらばらなら下の名前。当てただけのときは、先生が選べるようにする(unsure) */
+  const CLUB_RE = /(クラブ|ジュニア|教室|チーム|附属|付属|校|部)$/;
+  function twoWords(e, imp) {
+    const two = [],
+      known = new Set(e.players.map((p) => canonSchool(p.school)).filter(Boolean));
+    imp.text.split(/\r?\n/).forEach((l) => {
+      if (/[\t,、]/.test(l)) return;
+      let c = l.trim().split(/\s{2,}|\u3000+/);
+      if (c.length === 1) c = l.trim().split(/\s+/);
+      if (c.length > 1 && /^[0-9０-９]+$/.test(c[c.length - 1])) c.pop();
+      if (c.length === 2 && !/[\s\u3000]/.test(c[0]) && !PAIR_SEP.test(c[0])) two.push(c);
+      else if (c.length > 1) known.add(canonSchool(c[c.length - 1]));
+    });
+    const isSch = (b) => SCHOOL_RE.test(b) || CLUB_RE.test(b) || known.has(canonSchool(b)),
+      rest = two.filter((c) => !isSch(c[1])),
+      many = rest.length >= 3 && new Set(rest.map((c) => c[1])).size < rest.length * 0.7, // 8人で6通りは下の名前、3人で2通りは学校
+      sure = !rest.length || two.length - rest.length >= two.length / 2 || rest.filter((c) => c[0].length >= 4).length > rest.length / 2; // 左がもう姓名なら、右は学校
+    const as = imp.two || (sure || many ? "school" : "name");
+    return { ask: !sure, as, word: rest.length ? rest[0][1] : "", of: (b) => (isSch(b) ? "school" : as) };
+  }
   /* 貼り付けの1行(自由な書き方)→ { names:[…], school, level } */
-  function parseLine(line, layout) {
+  function parseLine(line, layout, two) {
     const sep = line.includes("\t") || line.includes(",") || line.includes("、");
     let cols = line.includes("\t")
       ? line.split("\t")
@@ -309,6 +342,10 @@
     } else {
       name = cols[0];
       school = cols[1] || "";
+      if (!sep && two && cols.length === 2 && !/[\s\u3000]/.test(name) && two.of(school) === "name") {
+        name += " " + school;
+        school = "";
+      }
     }
     return { names: [name], school, level };
   }
@@ -317,16 +354,25 @@
     const imp = ui.imp;
     if (!imp) return { rows: [], empty: 0, dup: 0 };
     let rows;
+    imp.ask2 = null;
+    const two = imp.free && imp.layout !== "pair" ? twoWords(e, imp) : null;
+    if (two && two.ask) imp.ask2 = { word: two.word, on: two.as, opts: [["name", "下の名前"], ["school", "学校・チーム"]] };
     if (imp.free)
       rows = imp.text
         .split(/\r?\n/)
         .filter((l) => l.trim())
-        .map((l) => parseLine(l, imp.layout))
+        .map((l) => parseLine(l, imp.layout, two))
         .filter(Boolean);
     else {
       const body = imp.header ? imp.rows.slice(1) : imp.rows,
-        ci = Object.fromEntries(["name", "name2", "school", "level", "rank", "kana", "grade", "gender"].map((r) => [r, imp.roles.indexOf(r)]));
+        ci = Object.fromEntries(["name", "mei", "name2", "school", "level", "rank", "kana", "grade", "gender"].map((r) => [r, imp.roles.indexOf(r)]));
       if (ci.name < 0) return { rows: [], empty: 0, dup: 0, noName: true };
+      // 名字と名前が別の列か、2人のペアか、見出しで分からないときは選べるようにする
+      const j2 = ci.name + 1,
+        was = imp.roles[j2],
+        w2 = (body.find((r) => (r[ci.name] || "").trim() && (r[j2] || "").trim()) || [])[j2];
+      if ((was === "name2" || was === "mei") && w2 && !(imp.header && ["name2", "mei"].includes(roleOfHeader(imp.rows[0][j2] || ""))) && !body.some((r) => /[\s\u3000]/.test((r[ci.name] || "").trim())))
+        imp.ask2 = { word: w2.trim(), on: was, opts: [["mei", "下の名前"], ["name2", "2人目"]] };
       const ten = ci.level >= 0 && body.some((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX),
         n = body.length;
       imp.tenScaled = ten;
@@ -334,7 +380,7 @@
       imp.tenCount = ci.level >= 0 ? body.filter((r) => parseInt(toHalf(r[ci.level]), 10) > RANK_MAX).length : 0;
       imp.badLv = ci.level >= 0 ? body.filter((r) => (r[ci.name] || "").trim() && String(r[ci.level] || "").trim() && !(parseInt(toHalf(r[ci.level]), 10) >= 1)).length : 0;
       rows = body.map((r) => {
-        let names = [(r[ci.name] || "").trim()];
+        let names = [[r[ci.name], ci.mei >= 0 ? r[ci.mei] : ""].map((x) => (x || "").trim()).filter(Boolean).join(" ")];
         const n2 = ci.name2 >= 0 ? (r[ci.name2] || "").trim() : "";
         if (imp.layout !== "one") {
           if (n2) names.push(n2);
@@ -407,7 +453,8 @@
       ${imp.rows.length > shown.length ? `<p class="faint" style="margin:0">ほか ${imp.rows.length - shown.length} 行</p>` : ""}<label class="check"><input type="checkbox" data-change="imp-header" ${imp.header ? "checked" : ""}>1行目は見出し(取り込まない)</label>`;
     }
     const lay = `<div class="seg"><button class="${imp.layout === "auto" ? "on" : ""}" data-action="imp-layout" data-k="auto">自動</button><button class="${imp.layout === "one" ? "on" : ""}" data-action="imp-layout" data-k="one">1行に1人</button>${pairCapable(e) ? `<button class="${imp.layout === "pair" ? "on" : ""}" data-action="imp-layout" data-k="pair">1行に1ペア</button>` : ""}</div>`;
-    return `<div class="imp-box">${lay}${table}${res.noName ? `<p class="imp-warn">「名前」の列を1つ選んでください。</p>` : `<p style="margin:0"><b>${ones}人${pairs ? ` + ペア${pairs}組(${pairs * 2}人)` : ""}</b> を取り込みます${sample ? `:${sample}${res.rows.length > 3 ? " …" : ""}` : ""}</p>`}
+    const ask2 = imp.ask2 ? `<div class="row imp-two" role="group" aria-label="2つ目の言葉は何か"><b>「${esc(imp.ask2.word)}」は</b><div class="seg">${imp.ask2.opts.map(([k, l]) => `<button class="${imp.ask2.on === k ? "on" : ""}" data-action="imp-two" data-k="${esc(k)}" aria-pressed="${imp.ask2.on === k}">${l}</button>`).join("")}</div></div>` : "";
+    return `<div class="imp-box">${lay}${table}${ask2}${res.noName ? `<p class="imp-warn">「名前」の列を1つ選んでください。</p>` : `<p style="margin:0"><b>${ones}人${pairs ? ` + ペア${pairs}組(${pairs * 2}人)` : ""}</b> を取り込みます${sample ? `:${sample}${res.rows.length > 3 ? " …" : ""}` : ""}</p>`}
     ${notes ? `<p class="faint" style="margin:0">${notes}</p>` : ""}<div class="row"><button class="btn btn-primary" data-action="imp-go" ${res.rows.length ? "" : "disabled"}>取り込む</button><button class="btn btn-ghost btn-sm" data-action="imp-clear">やめる</button></div></div>`;
   }
   function importGo(e) {
