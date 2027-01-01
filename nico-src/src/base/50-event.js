@@ -79,7 +79,8 @@
     void c.offsetWidth;
     c.classList.add("gd-flash");
   };
-  /* 下の「選手・対戦・成績」: タブを切り替えて、そのタブの始まり(上のタブの列)を画面の上に出す */
+  /* 上の帯の「選手・対戦・成績」: タブを切り替えて、下のほうにいたら、そのタブの中身の始まりを帯のすぐ下に出す。
+     途中の「1 選手 2 対戦 3 成績」の列は、この幅では12/29から出していない(位置が取れない)ので、その次の見えている物で数える */
   App.A["p-bnav"] = (b) => {
     const same = ui.tab === b.dataset.tab;
     ui.tab = b.dataset.tab;
@@ -87,10 +88,12 @@
     ui.sel = [];
     ui.confirm = null;
     render();
-    const row = document.querySelector(".page .tabs[role=tablist]:not(.tk-tabs)");
-    if (!row) return;
+    let n = document.querySelector(".page .tabs[role=tablist]:not(.tk-tabs)");
+    if (n) do n = n.nextElementSibling;
+      while (n && !n.getClientRects().length);
+    if (!n) return;
     const nav = document.querySelector("nav.nav"),
-      top = row.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 8;
+      top = n.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 12;
     if (same || window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
   };
   App.A["guide-off"] = () => {
@@ -136,14 +139,18 @@
       b("settings", "設定を変える", 'data-action="side-settings"', !!ui.showSettings),
     ].join("");
     const side = `<nav class="tk-side pr-side" aria-label="練習試合のメニュー"><div class="tk-side-g">${items}</div><div class="tk-side-h">ほかの操作</div><div class="tk-side-g">${tools}</div></nav>`;
-    /* スマホ・iPad縦(左のメニューが出ない幅): 下に「選手・対戦・成績」を固定。上のタブはそのまま残す(しだ 12/28「他は本番へ」) */
+    return `<div class="tk-shell pr-shell" data-cur="${esc(ui.tab)}">${side}<div class="tk-main">${inner}</div></div>`;
+  }
+  /* スマホ・iPad縦(左のメニューが出ない幅): 上の帯(ナビ)の中の、いちばん下の段に「選手・対戦・成績」。スクロールしても残る
+     (12/28 は画面の下に固定 → しだ 1/1「これ上にだせないか」) */
+  App.pBnavHTML = (e) => {
+    if (!e || e.taikai || e.mode !== "practice") return "";
     const t = Core.totals(e),
       cnt = { players: `${e.players.length}人`, rounds: `${e.practice.rounds.length}回転`, pstats: `${t.finished}/${t.total}試合` };
-    const bnav = `<nav class="p-bnav" aria-label="練習試合の切り替え">${tabs
+    return `<div class="p-bnav" role="group" aria-label="練習試合の切り替え">${tabsFor(e)
       .map(([k, n]) => `<button type="button" class="p-bnav-b${ui.tab === k ? " on" : ""}" data-action="p-bnav" data-tab="${esc(k)}" ${ui.tab === k ? 'aria-current="page"' : ""}>${k === "rounds" ? "対戦" : esc(n)}<small>${esc(cnt[k] || "")}</small></button>`)
-      .join("")}</nav>`;
-    return `<div class="tk-shell pr-shell" data-cur="${esc(ui.tab)}">${side}<div class="tk-main">${inner}</div></div>${bnav}`;
-  }
+      .join("")}</div>`;
+  };
   /* メニューの「会場を分ける」: 選手のタブの「会場を分ける」の欄を開いて、そこまで動く */
   App.A["side-venues"] = () => {
     const e = App.ev();

@@ -10,7 +10,7 @@ const SITE = process.env.SITE || path.join(__dirname, "..", "site");
 const PLAIN = "file://" + path.join(SITE, "clear", "plain.html");
 
 /** Safari のまね(iPad)。iPad の Safari は指タッチ */
-/* 「選手・対戦・成績」などのタブの、見えているほう(広い画面は左のメニュー、スマホは下のバー、大会は上のタブ) */
+/* 「選手・対戦・成績」などのタブの、見えているほう(広い画面は左のメニュー、スマホは上の帯の中、大会は上のタブ) */
 const TAB = (k) => `:is([data-action="tab"], [data-action="p-bnav"])${k ? `[data-tab="${k}"]` : ""}:visible`;
 const IPAD_UA = "Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1";
 

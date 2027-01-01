@@ -8318,25 +8318,29 @@ html body .tkp-row {
 .p-rtabs .day-tab.is-now:not(.on) { border-color: var(--accent); color: var(--accent); }
 .p-rtabs .day-tab.p-rnew:not(.on) { border-style: dashed; }
 .p-dbar .p-rtabs .day-tab { min-height: 40px; }
-/* 練習試合: スマホ・iPad縦の下の「選手・対戦・成績」(左のメニューが出ない1023px以下だけ。しだ 12/28) */
+/* 練習試合: スマホ・iPad縦の「選手・対戦・成績」。上の帯(.nav)のいちばん下の段(左のメニューが出ない1023px以下だけ。下に固定 12/28 → 上へ しだ 1/1)。
+   帯の中にあるので、帯の高さ --nav-h に入り、日・回転のバー(.p-dbar)はその下に貼りつく */
 .p-bnav { display: none; }
 @media (max-width: 1023px) {
-  .p-bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; gap: 6px; padding: 6px max(10px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -8px 20px -14px rgba(0, 0, 0, 0.45); }
-  .p-bnav-b { flex: 1; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 6px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; font-weight: 800; line-height: 1.15; cursor: pointer; touch-action: manipulation; }
-  .p-bnav-b small { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+  .nav.has-pb { --pb-h: 42px; flex-wrap: wrap; row-gap: 6px; padding-bottom: 6px; }
+  .p-bnav { display: flex; order: 20; flex: 0 0 100%; min-width: 0; gap: 6px; }
+  .p-bnav-b { flex: 1 1 0; min-width: 0; height: var(--pb-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 4px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 800; line-height: 1.15; cursor: pointer; touch-action: manipulation; }
+  .p-bnav-b small { font-size: 0.72rem; font-weight: 700; line-height: 1.1; color: var(--text-secondary); white-space: nowrap; }
   .p-bnav-b.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
   .p-bnav-b.on small { color: inherit; opacity: 0.9; }
-  body:has(.p-bnav) #app { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body:has(.p-bnav) .toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
-  body:has(.p-bnav) .chat-fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body:has(.p-bnav) #pick-bar { bottom: calc(80px + env(safe-area-inset-bottom)); }
-  body:has(.p-bnav) .pairbar { bottom: calc(80px + env(safe-area-inset-bottom)); }
-  body:has(.p-bnav) .p-scroll { bottom: calc(80px + env(safe-area-inset-bottom)); }
-  /* 字を打っている間は出さない(iPhone のキーボードの上にのって、欄が隠れないように) */
-  body:has(input:focus, textarea:focus, select:focus) .p-bnav { display: none; }
+  /* 帯が高くなった分、飛んだ先が帯に隠れないように。右はしのつまみも帯の下から */
+  .nav.has-pb ~ .page :is([id^="round-"], #first-round, .day-tabs, .vn-card) { scroll-margin-top: calc(var(--nav-h, 130px) + 12px); }
+  .nav.has-pb ~ .page .p-dbar .day-tabs { scroll-margin-top: 0; }
+  .nav.has-pb ~ .page .p-dbar + * { scroll-margin-top: calc(var(--nav-h, 130px) + 120px); }
+  .nav.has-pb ~ .page .p-scroll { top: calc(var(--nav-h, 130px) + 12px); }
+  .p-typing .nav.has-pb { margin-bottom: calc(var(--pb-h) + 6px); }
+  .p-typing .p-bnav { display: none; }
 }
+/* iPad縦・横向きのスマホ: 横に長いので、字と数を1行に */
 @media (min-width: 600px) and (max-width: 1023px) {
-  .p-bnav { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); bottom: calc(12px + env(safe-area-inset-bottom)); padding: 6px; border: 1px solid var(--border); border-radius: 20px; }
+  .nav.has-pb { --pb-h: 38px; }
+  .p-bnav-b { flex-direction: row; gap: 8px; }
+  .p-bnav-b small { font-size: 0.8rem; }
 }
 @media print { .p-bnav { display: none !important; } }
 /* 言葉をそろえる(しだ 12/28): 閉じるボタンは「× 閉じる」の字つきに。消すボタンは字の「消す」に */
@@ -8442,7 +8446,7 @@ html body .tkp-row {
 .bracket-legend { margin: 0 0 4px; font-size: 0.78rem; }
 /* 大会の選手画面の黒い枠: 練習試合の選手画面と同じ */
 .sh-tk-wrap .tks-hero { margin-bottom: 12px; }
-/* コーチ用(スマホ・iPad縦): 下に「選手・対戦・成績」があるので、上の同じタブは出さない */
+/* コーチ用(スマホ・iPad縦): 上の帯に「選手・対戦・成績」があるので、上の同じタブは出さない */
 @media (max-width: 1023px) {
   .pr-shell .tk-main > .tabs[role="tablist"] { display: none; }
 }
