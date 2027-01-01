@@ -1015,7 +1015,7 @@
     const rows = r.matches
       .map((m, i) => {
         const dbl = m.a.length === 2;
-        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court">${CIRC[i] || i + 1}</td><td class="mt-ct"><input class="court-in${esc(Core.ctCls(m.ct))}" id="ctt-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${esc(i + 1)}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
+        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court"><button type="button" class="mt-go" data-action="p-score" data-m="${esc(m.id)}" aria-label="${esc(i + 1)}番の試合の点数へ" title="点数の欄へ">${CIRC[i] || i + 1}</button></td><td class="mt-ct"><input class="court-in${esc(Core.ctCls(m.ct))}" id="ctt-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${esc(i + 1)}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
       })
       .join("");
     const info = (r.restInfo || [])
@@ -1603,6 +1603,16 @@
       if (!n) return;
       showRound(n, "instant");
       App.pRtabsMark && App.pRtabsMark();
+    },
+    /* 対戦表の番号: その試合のカードを上のバーのすぐ下に出して、まだ入っていない点数の欄にカーソルを置く。終わった試合は、カードへ動くだけ */
+    "p-score": (b) => {
+      const n = document.getElementById(`pm-${b.dataset.m}`);
+      if (!n) return;
+      showRound(n, "instant");
+      const box = n.classList.contains("is-done") ? null : [...n.querySelectorAll("input.score")].find((x) => !x.value);
+      if (box) box.focus({ preventScroll: true });
+      n.style.boxShadow = "0 0 0 4px var(--accent)";
+      setTimeout(() => (n.style.boxShadow = ""), 1400);
     },
     pjump: (b) => {
       {
