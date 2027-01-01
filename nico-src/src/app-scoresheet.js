@@ -109,8 +109,48 @@
     </section>`;
   }
 
-  /* 印刷する試合: 相手が決まっていて、まだ終わっていないもの(onlyId があればその1試合) */
-  function matchesFor(e, onlyKey) {
+  /* ---------- 団体戦の記録用紙(1/2) ----------
+     1対戦(学校 対 学校)で1枚、A4の縦。中の試合(複1・単1…)を上から順に並べ、ゲームの点は縦に積む。見た目は審判用紙の「大会用」とそろえる。
+     オーダー・点数が入っていれば印刷し、まだなら手で書けるよう空けておく。合計は、対戦の勝ちが決まったときだけ入れる */
+  function tieSheetHTML(e, m) {
+    const t = e.taikai || null,
+      ng = e.subGames === 1 ? 1 : 3,
+      subs = Core.tieOf(e, m.A.id, m.B.id),
+      need = Core.needOf(e),
+      won = (x) => subs.filter((s) => s.o.winner === x).length,
+      end = won("a") >= need || won("b") >= need || subs.every((s) => s.o.winner || s.cut);
+    const has = (g) => !!g && g[0] != null && g[1] != null;
+    const sum = (f) => subs.reduce((c, s) => (s.g || []).filter(has).reduce((d, g) => [d[0] + f(g[0], g[1]), d[1] + f(g[1], g[0])], c), [0, 0]);
+    const pt = sum((x) => x),
+      gm = subs.reduce((c, s) => [c[0] + (s.o.ga || 0), c[1] + (s.o.gb || 0)], [0, 0]);
+    const pair = (v, show) => `<i>${show ? esc(v[0]) : ""}</i><em>–</em><i>${show ? esc(v[1]) : ""}</i>`;
+    const f = (l, v) => `<div class="ss-f"><span>${l}:</span><b${[...(v || "")].length > 22 ? ` class="ss-long"` : ""}>${v ? esc(v) : ""}</b></div>`;
+    const box = (l, v, c = "") => `<div class="ss-box ${esc(c)}"><span>${l}</span><b>${v ? esc(v) : ""}</b></div>`;
+    const names = (s, ns, w) => `<td class="tmr-n"><div><span class="tmr-ps">${(s.k[0] === "D" ? [0, 1] : [0]).map((j) => `<b>${esc(ns[j] || "")}</b>`).join("")}</span><i class="tmr-w ${s.o.winner === w ? "on" : ""}">勝</i></div></td>`;
+    const row = (s, i) =>
+      `<tr><th class="tmr-l"><small>${esc(i + 1)}</small>${esc(s.label)}${s.cut ? `<em>打ち切り</em>` : s.wo ? `<em>棄権</em>` : ""}</th>${names(s, s.pa, "a")}<td class="tmr-g">${Array.from({ length: ng }, (_, g) => `<div>${ng > 1 ? `<small>第${esc(g + 1)}</small>` : ""}${pair(s.g[g] || [], has(s.g[g]))}</div>`).join("")}</td>${names(s, s.pb, "b")}<td class="tmr-k">${pair([s.o.ga || 0, s.o.gb || 0], !!s.o.winner || s.cut)}</td></tr>`;
+    const rule = `${(Core.TEAM_FMT[e.teamFmt] || {}).label || "団体戦"}・${e.points}点${e.noDeuce ? "・延長なし" : ""}・${ng}ゲーム`;
+    return `<section class="ss-page tmr${ng === 1 ? " tmr-1g" : ""}">
+      <div class="ss-head"><div class="ss-title">団体戦の記録用紙</div><div class="ss-boxes">${box("試合番号", m.no ? `第${m.no}試合` : "")}${box("コート", m.court || "")}</div></div>
+      <div class="tmr-f">${f("大会名", t ? t.name : e.name)}${f("種目", (t && e.cat) || "団体戦")}${f("期日", jpDate(e.date))}${f("試合形式", rule)}${f("場所", t ? t.venue || "" : "")}${f("回戦", m.round || "")}</div>
+      <div class="tmr-vs"><b>${esc(m.A.name)}</b><div><small>取ったマッチ</small><p>${pair([won("a"), won("b")], end)}</p></div><b>${esc(m.B.name)}</b></div>
+      <table class="tmr-t"><colgroup><col class="tmr-c1"><col class="tmr-c2"><col class="tmr-c3"><col class="tmr-c2"><col class="tmr-c4"></colgroup><thead><tr><th>試合</th><th>${esc(m.A.name)}</th><th>ゲームの点</th><th>${esc(m.B.name)}</th><th>ゲーム</th></tr></thead><tbody>${subs.map(row).join("")}</tbody></table>
+      <div class="tmr-sum">${[["マッチの合計", [won("a"), won("b")]], ["ゲームの合計", gm], ["ポイントの合計", pt]].map(([l, v]) => `<div><span>${l}</span><p>${pair(v, end)}</p></div>`).join("")}</div>
+      <div class="tmr-b">${box("勝ったチーム", end && won("a") !== won("b") ? (won("a") > won("b") ? m.A : m.B).name : "", "tmr-win")}${["開始", "終了"].map((x) => `<div class="ss-box tmr-tm"><span>${x}</span><b>:</b></div>`).join("")}${box("記録した人", "")}${box("レフェリー", "")}</div>
+      <div class="tmr-s">${[m.A, m.B].map((x) => box(`${esc(x.name)} 責任者のサイン`, "")).join("")}</div>
+      <div class="ss-key">勝った側の「勝」に丸を付ける。途中で終わった試合は、試合の名前の下に「棄権」か「打ち切り」と書く。${need}マッチ取ったチームの勝ち${e.tieCut === false ? "(残りの試合も最後まで行う)" : ""}。</div>
+      <div class="ss-made">にこシステムで作成</div>
+    </section>`;
+  }
+  /* 出す対戦: 1つ押したらその対戦。まとめては、まだ終わっていない対戦(全部終わっていれば、全部の記録) */
+  function tieList(e, onlyKey) {
+    const l = matchesFor(e, onlyKey);
+    return l.length || onlyKey ? l : matchesFor(e, null, true);
+  }
+  App.tieSheetsHTML = (e, onlyKey) => tieList(e, onlyKey).map((m) => tieSheetHTML(e, m)).join("");
+
+  /* 印刷する試合: 相手が決まっていて、まだ終わっていないもの(onlyId があればその1試合。done なら終わった試合も) */
+  function matchesFor(e, onlyKey, done) {
     const em = Core.entryMap(e),
       out = [];
     if (e.mode === "practice") return practiceMatches(e, onlyKey);
@@ -120,7 +160,7 @@
       Core.bracketMatches(st).forEach((n) => {
         if (!(n.a && n.a !== "?" && n.b && n.b !== "?")) return;
         const k = "b:" + n.mid;
-        if (onlyKey ? k !== onlyKey : n.o && n.o.winner) return;
+        if (onlyKey ? k !== onlyKey : !done && n.o && n.o.winner) return;
         out.push({ A: em[n.a], B: em[n.b], no: n.num, round: n.label, court: (e.ct || {})[k] || "", key: k });
       });
     } else if (e.mode === "league") {
@@ -132,7 +172,7 @@
             no++;
             const k = "l:" + Core.keyOf(a, b);
             const o = Core.outcome(e, a, b);
-            if (onlyKey ? k !== onlyKey : o.winner) return;
+            if (onlyKey ? k !== onlyKey : !done && o.winner) return;
             if (em[a] && em[b]) out.push({ A: em[a], B: em[b], no: `${Core.letter(li)}${no}`, round: `${Core.letter(li)}リーグ`, court: (e.ct || {})[k] || "", key: k });
           })
         );
@@ -234,7 +274,7 @@
   /* まとめて印刷のボタン: まだの用紙だけ。全部刷ってあるときは、もう一度全部 */
   App.ssMainBtn = (e, label) => {
     const t = tally(e);
-    return `<button class="btn btn-secondary btn-sm" data-action="print-scoresheets">${!t.done ? label : t.left ? `まだの審判用紙を印刷(${t.left}枚)` : `もう一度、審判用紙を印刷(${t.done}枚)`}</button>`;
+    return `<button class="btn btn-secondary btn-sm" data-action="print-scoresheets">${!t.done ? label : t.left ? `まだの審判用紙を印刷(${t.left}枚)` : `もう一度、審判用紙を印刷(${t.done}枚)`}</button>${e.type === "team" ? `<button class="btn btn-secondary btn-sm" data-action="print-tiesheet">団体戦の記録用紙を印刷</button>` : ""}`;
   };
   App.ssStateHTML = (e) => {
     const t = tally(e);
@@ -308,6 +348,17 @@
     if (e.mode !== "practice" && !inAppNow()) markPrinted([[e, list]]);
   }
   App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey), onlyKey).map((m) => sheetHTML(e, m)).join("");
+  // 団体戦の対戦カードから: チーム2つから試合の鍵を探す
+  const keyFrom = (b) => {
+    const ta = b.dataset.teamA,
+      tb = b.dataset.teamB,
+      e = ev();
+    if (ta && tb && e && e.mode === "tournament") {
+      const n = Core.bracketMatches(Core.bracketState(e)).find((x) => (x.a === ta && x.b === tb) || (x.a === tb && x.b === ta));
+      if (n) return "b:" + n.mid;
+    }
+    return b.dataset.k;
+  };
   Object.assign(A, {
     "print-scoresheets": (b) => printSheets(null, !!(b && b.dataset && b.dataset.all)),
     "print-scoresheet": (b) => {
@@ -315,16 +366,16 @@
         ui.bmenu = null;
         App.render();
       }
-      let k = b.dataset.k;
-      // 団体戦の対戦カードから: チーム2つから試合の鍵を探す
-      const ta = b.dataset.teamA,
-        tb = b.dataset.teamB,
-        e = ev();
-      if (ta && tb && e && e.mode === "tournament") {
-        const n = Core.bracketMatches(Core.bracketState(e)).find((x) => (x.a === ta && x.b === tb) || (x.a === tb && x.b === ta));
-        if (n) k = "b:" + n.mid;
-      }
-      printSheets(k);
+      printSheets(keyFrom(b));
+    },
+    /* 団体戦の記録用紙: 対戦カードからはその1枚、上のボタンからはまとめて */
+    "print-tiesheet": (b) => {
+      const e = ev();
+      if (!e || e.type !== "team") return;
+      if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+      const html = App.tieSheetsHTML(e, keyFrom(b) || null);
+      if (!html) return toast("今、記録用紙を出せる対戦はありません。相手が決まった対戦の用紙を出します");
+      window.ppPrint(`<div class="ss-wrap">${html}</div>`, "print-ss");
     },
   });
 })();

@@ -238,6 +238,7 @@
       const t = evt.target;
       if (t && t.classList && t.classList.contains("seedbox")) {
         if (!t.classList.contains("drawpri")) ui.seedOpen = t.open; // 優先順位の欄は priKey のところで
+        if (t.open && t.dataset.lazy) render(); // 大人数のとき: 開いたら、シードの選択肢を描く
       }
     },
     true
@@ -819,12 +820,14 @@
         .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, "ja")),
       n = list.length,
       max = Math.min(n, 16),
-      cnt = Object.keys(e.seeds).length;
+      cnt = Object.keys(e.seeds).length,
+      // 65人からは、閉じているあいだはシードの選択肢を作らない(512人で8千個になり、点数を入れるたびに重かった)。開いたときに描く
+      lazy = n > 64 && !ui.seedOpen;
     if (n < 2) return "";
-    return `<details class="seedbox" ${ui.seedOpen ? "open" : ""}><summary>シードを決める<span class="seed-max">第1〜第${max}シードまで選べます</span>${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
+    return `<details class="seedbox" ${lazy ? 'data-lazy="1"' : ""} ${ui.seedOpen ? "open" : ""}><summary>シードを決める<span class="seed-max">第1〜第${max}シードまで選べます</span>${cnt ? ` <span class="chip chip-live">${cnt}人指定</span>` : ""}</summary>
     <p class="seed-lead"><b>シードは最大16人(第1〜第16シード)まで決められます。</b>${cnt ? "" : `1人も決めないときは、ランクがほかより高い${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}を、表の大きさの4分の1まで、シードの位置に入れます。`}${n < 16 ? `いまは${n}人なので、第${n}シードまでです。` : "名前の右の欄で、第何シードかを選んでください。"}</p>
     <p class="faint" style="margin:.4rem 0">シードは日本バドミントン協会の規程の位置に入ります(第1が一番上、第2が一番下。第3からは決まった位置の中で抽選)。</p>
-    <div class="seed-list">${list.map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${esc(p.id)}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${esc(i + 1)}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
+    <div class="seed-list">${(lazy ? [] : list).map((p) => `<div class="seed-row"><span class="pname">${esc(p.name)}<span class="pschool">${esc(p.school)}<span class="seed-rk">ランク${esc(String(p.level ?? "−"))}</span></span></span><select class="select" data-change="seed" data-id="${esc(p.id)}"><option value="">—</option>${Array.from({ length: Math.min(n, 16) }, (_, i) => `<option value="${esc(i + 1)}" ${e.seeds[p.id] === i + 1 ? "selected" : ""}>シード${i + 1}</option>`).join("")}</select></div>`).join("")}</div>${cnt ? `<button class="btn btn-ghost btn-sm" data-action="seed-clear">指定を解除</button>` : ""}</details>`;
   }
   /* トーナメントの1試合(相手が決まっている): 練習試合と同じ形(番号・コート・試合開始・点数・勝ち・棄権) */
   function bcardHTML(e, st, n) {
@@ -885,9 +888,9 @@
     return `<section class="card"><h2 style="margin-bottom:12px">順位</h2><div class="ranks">${card("優勝", champ)}${card("準優勝", runner)}${(thirds.length ? thirds : [null]).map((id) => card("3位", id)).join("")}${more}</div></section>`;
   }
   App.views.leagues = leaguesHTML;
-  App.views.matches = matchesHTML;
+  App.views.matches = (e) => Core.oneDraw(() => matchesHTML(e));
   App.views.overview = overviewHTML;
-  App.views.bracket = bracketHTML;
+  App.views.bracket = (e) => Core.oneDraw(() => bracketHTML(e));
 
   /* ---------- 操作 ---------- */
   function scoreCommit(e, t, set, getGames, key) {

@@ -7017,6 +7017,49 @@ ruby.nm rt {
 .ss-who .ss-box b { min-height: 0; }
 .ss-who .ss-win span { background: #ececec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ss-key { font-size: 7.5pt; margin-top: 1.2mm; }
+/* 団体戦の記録用紙(1対戦1枚・A4縦)。Safari は紙の区切りが低い(約258mm)ので、それより低くする */
+@page tmr { size: A4 portrait; margin: 8mm 9mm; @bottom-right { content: none; } }
+.ss-page.tmr { page: tmr; width: 192mm; height: 255mm; display: flex; flex-direction: column; }
+.tmr .ss-made { position: static; text-align: right; margin-top: auto; }
+.tmr-f { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.6mm 6mm; }
+.tmr-vs { display: grid; grid-template-columns: 1fr 52mm 1fr; align-items: stretch; border: 2px solid #000; margin: 4mm 0 3mm; height: 19mm; box-sizing: border-box; flex: none; }
+.tmr-vs > b { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15pt; line-height: 1.15; padding: 0 2mm; overflow: hidden; }
+.tmr-vs > div { border: solid #000; border-width: 0 1px; text-align: center; display: flex; flex-direction: column; }
+.tmr-vs small { font-size: 7.5pt; border-bottom: 1px solid #000; padding: 0.4mm 0; }
+.tmr p { margin: 0; flex: 1; display: grid; grid-template-columns: 1fr 6mm 1fr; align-items: center; text-align: center; font-size: 17pt; font-weight: 700; }
+.tmr i, .tmr em { font-style: normal; }
+.tmr-t { width: 191mm; margin: 0 auto; table-layout: fixed; border: 2px solid #000; flex: none; }
+.tmr-c1 { width: 28mm; } .tmr-c2 { width: 48mm; } .tmr-c3 { width: 44mm; } .tmr-c4 { width: 23mm; }
+#print-area .tmr-t th, #print-area .tmr-t td { border: 1px solid #000; padding: 0 1.5mm; font-size: 9.5pt; }
+#print-area .tmr-t thead th { height: 6.5mm; font-size: 8.5pt; font-weight: 400; text-align: center; background: #ececec; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#print-area .tmr-t tbody td, #print-area .tmr-t tbody th { height: 23.4mm; }
+#print-area .tmr-1g .tmr-t tbody td, #print-area .tmr-1g .tmr-t tbody th { height: 18mm; }
+#print-area .tmr-t th.tmr-l { text-align: left; font-weight: 700; line-height: 1.3; letter-spacing: 0; }
+.tmr-l small { display: block; font-size: 8pt; font-weight: 400; }
+.tmr-l em { display: block; font-size: 8pt; font-weight: 400; }
+.tmr-n > div { display: flex; align-items: center; gap: 1.5mm; }
+.tmr-ps { flex: 1; min-width: 0; display: grid; gap: 1.2mm; }
+.tmr-ps b { display: block; border-bottom: 1px dotted #888; min-height: 7.5mm; line-height: 7.5mm; font-size: 11pt; white-space: nowrap; overflow: hidden; }
+.tmr-w { flex: none; width: 7mm; height: 7mm; line-height: 7mm; text-align: center; font-size: 9pt; color: #999; }
+.tmr-w.on { color: #000; font-weight: 700; border: 1.6px solid #000; border-radius: 50%; line-height: 6.2mm; box-sizing: border-box; }
+#print-area .tmr-t td.tmr-g { padding: 0; }
+.tmr-g > div { display: grid; grid-template-columns: 8mm 1fr 5mm 1fr; align-items: center; height: 7.8mm; text-align: center; font-size: 12pt; }
+.tmr-1g .tmr-g > div { grid-template-columns: 1fr 5mm 1fr; }
+.tmr-g > div + div { border-top: 1px solid #aaa; }
+.tmr-g small { font-size: 7.5pt; }
+.tmr-g i, .tmr-k i { font-weight: 700; }
+#print-area .tmr-t td.tmr-k { font-size: 13pt; text-align: center; }
+.tmr-k i { display: inline-block; min-width: 6mm; }
+.tmr-sum { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 2px solid #000; margin-top: 3mm; flex: none; }
+.tmr-sum > div { height: 14mm; display: flex; flex-direction: column; }
+.tmr-sum > div + div { border-left: 1px solid #000; }
+.tmr-sum span { font-size: 7.5pt; padding: 0.4mm 1.5mm; border-bottom: 1px solid #000; }
+.tmr-sum p { font-size: 13pt; }
+.tmr-b { display: grid; grid-template-columns: 1.7fr 0.8fr 0.8fr 1.2fr 1.2fr; gap: 2mm; margin-top: 3mm; flex: none; }
+.tmr-s { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 2.5mm; flex: none; }
+.tmr-b .ss-box, .tmr-s .ss-box { min-width: 0; height: 14mm; box-sizing: border-box; }
+.tmr-b .ss-box b { min-height: 0; overflow: hidden; }
+.tmr-win b { font-size: 12pt; }
 .ss-made { position: absolute; right: 0; bottom: 0; font-size: 7pt; color: #666; }
 .tk-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.88rem; margin: 0 0 10px; color: var(--text-secondary); }
 .tk-crumb .link-btn { font-weight: 650; }

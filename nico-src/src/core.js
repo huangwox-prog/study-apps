@@ -81,10 +81,32 @@ const Core = (() => {
   const keyOf = (a, b) => (a < b ? `${a}__${b}` : `${b}__${a}`);
 
   /* ---------- 選手とペア(全形式で共通) ---------- */
+  /* 1回の描画のあいだだけ、同じ計算(名簿の引き表・大会の全試合など)を使い回す(2027-01-02)。
+     前は試合のカード1枚ごとに全員分を作り直していたので、512人の表で描画に時間がかかっていた。
+     fn の中では大会の中身を変えないこと。fn が終わったら捨てる */
+  let drawMemo = null;
+  function oneDraw(fn) {
+    if (drawMemo) return fn();
+    drawMemo = new Map();
+    try {
+      return fn();
+    } finally {
+      drawMemo = null;
+    }
+  }
+  function memo(kind, key, make) {
+    if (!drawMemo) return make();
+    let m = drawMemo.get(kind);
+    if (!m) drawMemo.set(kind, (m = new Map()));
+    if (!m.has(key)) m.set(key, make());
+    return m.get(key);
+  }
   function playerMap(e) {
-    const m = {};
-    e.players.forEach((p) => (m[p.id] = p));
-    return m;
+    return memo("pm", e, () => {
+      const m = {};
+      e.players.forEach((p) => (m[p.id] = p));
+      return m;
+    });
   }
   function pairMap(e) {
     const m = {};
@@ -241,9 +263,11 @@ const Core = (() => {
       }));
   }
   function entryMap(e) {
-    const m = {};
-    entries(e).forEach((x) => (m[x.id] = x));
-    return m;
+    return memo("em", e, () => {
+      const m = {};
+      entries(e).forEach((x) => (m[x.id] = x));
+      return m;
+    });
   }
   /* ダブルスで、どのペアにも入っていない選手(リーグ・トーナメントには出られない) */
   function unpairedPlayers(e) {
@@ -1219,73 +1243,187 @@ const Core = (() => {
     const SCALE = [1e12, 1e9, 1e6, 1e3, 1];
     pri.forEach((k, i) => (W[k] = SCALE[i]));
     const tier0 = slots.map((id) => (id ? tier[id] : 0));
-    // 早く当たるほど重い(1回戦で当たるのがいちばん重い)
-    const contrib = (i) => {
-      const sc = school(i),
-        [pf, bk] = area(i),
-        me = slots[i];
-      let c = 0;
-      for (let j = 0; j < N; j++) {
-        if (j === i || !slots[j]) continue;
-        const w = Math.pow(4, K - meet(i, j));
-        if (sc && school(j) === sc) c += w * W.school;
-        const [pf2, bk2] = area(j);
-        if (bk && bk2 === bk) c += w * W.block;
-        if (pf && pf2 === pf) c += w * W.pref;
-        if (me && partner[me] && partner[me] === slots[j] && meet(i, j) < K) c += 4096 * W.pair;
-        // リーグから作った決勝トーナメント: 同じ学校どうしを1回戦で当てないことを、1位と2位を反対の山に入れることより先に(しだ 12/24)
-        if (e.r1School && sc && school(j) === sc && meet(i, j) === 1) c += 1e17;
-        if (prev.size && meet(i, j) === 1 && prev.has([pkeyOf(i), pkeyOf(j)].sort().join("~"))) c += 1e18;
-      }
-      if (me) c += Math.abs(tier[me] - tier0[i]) * 4096 * W.rank;
-      return c;
+    /* 重さの決まり(早く当たるほど重い。1回戦で当たるのがいちばん重い)
+       - 同じ学校・地区・県: 当たる回戦 r ごとに 4^(K-r)
+       - ダブルスのペアの相手が同じ山: 4096 / ランクの位置からのずれ: 差×4096
+       - リーグから作った決勝トーナメント(e.r1School): 1回戦で同じ学校は 1e17(1位と2位を反対の山に入れることより先に。しだ 12/24)
+       - 前の年の1回戦と同じ相手(prevR1): 1e18
+       計算のしかた(2027-01-02): 決まりと、入れ替えを試す順番は前のまま。前は1回試すたびに表の全員を見直していたので、
+       512人で2分半かかった。今は「この学校の人がこの枠に入ったら、どれだけ重いか」を表(D)に持ち、試すときは表を引くだけにした。
+       前と同じ並びになることは tests/drawspeed.cjs で確かめる */
+    const who = slots.filter(Boolean),
+      idx = {};
+    who.forEach((id, n) => (idx[id] = n));
+    const at = slots.map((id) => (id ? idx[id] : -1)), // 枠 → 人の番号
+      pos = new Int32Array(who.length); // 人の番号 → 枠
+    at.forEach((n, i) => n >= 0 && (pos[n] = i));
+    /* 人ごとの学校・地区・県を番号に。1人しかいない所は、だれとも重ならないので -1 */
+    const number = (vals) => {
+      const c = {},
+        no = {};
+      let g = 0;
+      vals.forEach((v) => v && (c[v] = (c[v] || 0) + 1));
+      const of = vals.map((v) => (v && c[v] > 1 ? (no[v] == null ? (no[v] = g++) : no[v]) : -1));
+      return { of, n: g };
     };
-    const movable = (i) => slots[i] && !(locked && locked.has(slots[i]));
-    const tierOk = (a, b) => !(pri[0] === "rank" && Math.abs(tier[a] - tier[b]) > tol);
+    const areas = at.map((n, i) => (n >= 0 ? area(i) : null)),
+      byWho = (f) => who.map((_, n) => f(pos[n]));
+    const sch = number(byWho(school)),
+      same = [
+        [W.school, sch],
+        [W.block, number(byWho((i) => areas[i][1]))],
+        [W.pref, number(byWho((i) => areas[i][0]))],
+      ]
+        .filter(([w, g]) => w && g.n)
+        .map(([w, g]) => ({ w, of: g.of, n: g.n, D: null }));
+    const mate = who.map((id) => (W.pair && partner[id] && idx[partner[id]] != null ? idx[partner[id]] : -1));
+    const lv = who.map((id) => tier[id]);
+    const pk = prev.size ? byWho(pkeyOf) : null;
+    const P4 = Array.from({ length: K + 1 }, (_, r) => Math.pow(4, K - r));
+    const near = (x, y) => P4[32 - Math.clz32(x ^ y)]; // x と y の枠の人が当たるときの重さ(x ≠ y)
+    const half = (x, y) => (x >> (K - 1) === y >> (K - 1) ? 1 : 0);
+    const table = () =>
+      same.forEach((g) => {
+        g.D = Array.from({ length: g.n }, () => new Float64Array(N));
+        for (let y = 0; y < N; y++) {
+          const d = at[y] >= 0 && g.of[at[y]] >= 0 ? g.D[g.of[at[y]]] : null;
+          if (d) for (let x = 0; x < N; x++) if (x !== y) d[x] += near(x, y);
+        }
+      });
+    /* 枠 ps の人を ns(人の番号)に替えたときの、重さの増え方(マイナスなら良くなる)。替えるのは2人か3人 */
+    const change = (ps, ns) => {
+      const M = ps.length;
+      let d = 0;
+      for (const g of same) {
+        let c = 0;
+        for (let t = 0; t < M; t++) {
+          const a = g.of[at[ps[t]]],
+            b = g.of[ns[t]];
+          if (a >= 0) c -= g.D[a][ps[t]];
+          if (b >= 0) {
+            c += g.D[b][ps[t]];
+            for (let u = 0; u < M; u++) if (u !== t) c += ((g.of[ns[u]] === b ? 1 : 0) - (g.of[at[ps[u]]] === b ? 1 : 0)) * near(ps[t], ps[u]);
+          }
+        }
+        d += c * g.w;
+      }
+      const now = (x) => {
+        const u = ps.indexOf(x);
+        return u < 0 ? at[x] : ns[u];
+      };
+      for (let t = 0; t < M; t++) {
+        const x = ps[t],
+          a = at[x],
+          b = ns[t];
+        if (W.pair) {
+          if (mate[a] >= 0) d -= half(x, pos[mate[a]]) * 4096 * W.pair;
+          if (mate[b] >= 0) {
+            const u = ns.indexOf(mate[b]);
+            d += half(x, u < 0 ? pos[mate[b]] : ps[u]) * 4096 * W.pair;
+          }
+        }
+        if (W.rank) d += (Math.abs(lv[b] - tier0[x]) - Math.abs(lv[a] - tier0[x])) * 4096 * W.rank;
+        if (e.r1School || pk) {
+          const m0 = at[x ^ 1],
+            m1 = now(x ^ 1);
+          if (e.r1School) d += ((m1 >= 0 && sch.of[b] >= 0 && sch.of[m1] === sch.of[b] ? 1 : 0) - (m0 >= 0 && sch.of[a] >= 0 && sch.of[m0] === sch.of[a] ? 1 : 0)) * 1e17;
+          if (pk) d += ((m1 >= 0 && prev.has([pk[b], pk[m1]].sort().join("~")) ? 1 : 0) - (m0 >= 0 && prev.has([pk[a], pk[m0]].sort().join("~")) ? 1 : 0)) * 1e18;
+        }
+      }
+      return d;
+    };
+    /* 2人の入れ替え(change と同じ答え)。何十万回も試すので、早く分かるものから見る */
+    const plain = !W.pair && !e.r1School && !pk;
+    const change2 = (i, j) => {
+      const a = at[i],
+        b = at[j];
+      if (!plain && (mate[a] >= 0 || mate[b] >= 0 || e.r1School || pk)) return change([i, j], [b, a]);
+      const w = near(i, j);
+      let d = 0;
+      for (const g of same) {
+        const ga = g.of[a],
+          gb = g.of[b];
+        if (ga === gb) continue;
+        let c = 0;
+        if (ga >= 0) c += g.D[ga][j] - w - g.D[ga][i];
+        if (gb >= 0) c += g.D[gb][i] - w - g.D[gb][j];
+        d += c * g.w;
+      }
+      if (W.rank && lv[a] !== lv[b]) d += (Math.abs(lv[b] - tier0[i]) - Math.abs(lv[a] - tier0[i]) + Math.abs(lv[a] - tier0[j]) - Math.abs(lv[b] - tier0[j])) * 4096 * W.rank;
+      return d;
+    };
+    const put = (ps, ns) => {
+      for (const g of same)
+        for (let t = 0; t < ps.length; t++) {
+          const x = ps[t],
+            a = g.of[at[x]],
+            b = g.of[ns[t]];
+          if (a === b) continue;
+          const da = a >= 0 ? g.D[a] : null,
+            db = b >= 0 ? g.D[b] : null;
+          for (let y = 0; y < N; y++) {
+            if (y === x) continue;
+            const w = near(x, y);
+            if (da) da[y] -= w;
+            if (db) db[y] += w;
+          }
+        }
+      ps.forEach((x, t) => {
+        at[x] = ns[t];
+        pos[ns[t]] = x;
+        slots[x] = who[ns[t]];
+      });
+    };
+    const fixed = who.map((id) => !!(locked && locked.has(id)));
+    const movable = (i) => at[i] >= 0 && !fixed[at[i]];
+    const tierOk = (a, b) => !(pri[0] === "rank" && Math.abs(lv[a] - lv[b]) > tol);
     const stuck = (i) => {
-      const me = slots[i];
-      if (!me) return false;
-      const j = partner[me] && W.pair ? slots.indexOf(partner[me]) : -1;
-      if (j >= 0 && meet(i, j) < K) return true;
+      const me = at[i];
+      if (me < 0) return false;
+      if (mate[me] >= 0 && half(i, pos[mate[me]])) return true;
       // 1回戦で同じ学校に当たっている人も、回す候補に(リーグから作った決勝トーナメント)
-      return !!(e.r1School && school(i) && school(i ^ 1) === school(i));
+      return !!(e.r1School && sch.of[me] >= 0 && at[i ^ 1] >= 0 && sch.of[at[i ^ 1]] === sch.of[me]);
     };
     const climb = () => {
+      table();
       for (let iter = 0; iter < 30; iter++) {
         let improved = false;
-        for (let i = 0; i < N; i++)
+        for (let i = 0; i < N; i++) {
+          if (!movable(i)) continue;
           for (let j = i + 1; j < N; j++) {
-            if (!movable(i) || !movable(j) || !tierOk(slots[i], slots[j])) continue;
-            const before = contrib(i) + contrib(j);
-            [slots[i], slots[j]] = [slots[j], slots[i]];
-            if (contrib(i) + contrib(j) < before) improved = true;
-            else [slots[i], slots[j]] = [slots[j], slots[i]];
+            if (!movable(j) || !tierOk(at[i], at[j])) continue;
+            if (change2(i, j) < 0) {
+              put([i, j], [at[j], at[i]]);
+              improved = true;
+            }
           }
+        }
         /* 2人の入れ替えでは良くならないときは、反対の山に入れたい相手(partnerOf)と同じ山にいる人(と、決勝トーナメントで1回戦が同じ学校の人)を、ほかの2人と回す。
            例: 同じリーグの1位と2位を反対の山に入れたいが、1人動かすと1回戦で同じ学校に当たってしまうとき。
            2人の入れ替えだけでは、ここで止まって山が分かれないことがあった(12/25) */
         if (!improved)
           for (let i = 0; i < N && !improved; i++) {
             if (!movable(i) || !stuck(i)) continue;
-            for (let j = 0; j < N && !improved; j++)
+            for (let j = 0; j < N && !improved; j++) {
+              if (j === i || !movable(j)) continue;
               for (let k = j + 1; k < N && !improved; k++) {
-                if (j === i || k === i || !movable(j) || !movable(k)) continue;
-                const before = contrib(i) + contrib(j) + contrib(k);
-                const [a, b, c] = [slots[i], slots[j], slots[k]];
+                if (k === i || !movable(k)) continue;
+                const ps = [i, j, k],
+                  [a, b, c] = ps.map((x) => at[x]);
                 // 回し方は2通り: i←j←k←i と i←k←j←i
-                for (const [x, y, z] of [
+                for (const ns of [
                   [b, c, a],
                   [c, a, b],
                 ]) {
-                  if (!tierOk(a, x) || !tierOk(b, y) || !tierOk(c, z)) continue;
-                  [slots[i], slots[j], slots[k]] = [x, y, z];
-                  if (contrib(i) + contrib(j) + contrib(k) < before) {
+                  if (!tierOk(a, ns[0]) || !tierOk(b, ns[1]) || !tierOk(c, ns[2])) continue;
+                  if (change(ps, ns) < 0) {
+                    put(ps, ns);
                     improved = true;
                     break;
                   }
-                  [slots[i], slots[j], slots[k]] = [a, b, c];
                 }
               }
+            }
           }
         if (!improved) break;
       }
@@ -1293,18 +1431,34 @@ const Core = (() => {
     climb();
     /* それでも反対の山に分かれない人が残るとき(リーグから作った決勝トーナメントなど、16枠まで): 動かせる人を並べ直して何度か探し直し、
        いちばん良かった並びを使う。3人を回すだけでは届かない形(4人を回すと分かれる)もあったため(12/25) */
-    const total = () => slots.reduce((t, _, i) => t + (slots[i] ? contrib(i) : 0), 0);
+    const total = () => {
+      let c = 0;
+      at.forEach((n, x) => {
+        if (n < 0) return;
+        for (const g of same) if (g.of[n] >= 0) c += g.D[g.of[n]][x] * g.w;
+        if (mate[n] >= 0) c += half(x, pos[mate[n]]) * 4096 * W.pair;
+        c += Math.abs(lv[n] - tier0[x]) * 4096 * W.rank;
+        const m = at[x ^ 1];
+        if (e.r1School && m >= 0 && sch.of[n] >= 0 && sch.of[m] === sch.of[n]) c += 1e17;
+        if (pk && m >= 0 && prev.has([pk[n], pk[m]].sort().join("~"))) c += 1e18;
+      });
+      return c;
+    };
     const left = () => slots.some((_, i) => movable(i) && stuck(i));
     if (Object.keys(partner).length && N <= 16 && pri[0] !== "rank" && left()) {
-      const pos = slots.map((_, i) => i).filter(movable);
+      const free = slots.map((_, i) => i).filter(movable);
       let best = slots.slice(),
         bestCost = total();
       for (let t = 0; t < 40 && left(); t++) {
         const ids = shuffle(
-          pos.map((i) => slots[i]),
+          free.map((i) => at[i]),
           Math.random
         );
-        pos.forEach((i, k) => (slots[i] = ids[k]));
+        free.forEach((i, k) => {
+          at[i] = ids[k];
+          pos[ids[k]] = i;
+          slots[i] = who[ids[k]];
+        });
         climb();
         const c = total();
         if (c < bestCost) {
@@ -2906,6 +3060,8 @@ const Core = (() => {
     keyOf,
     isEmptyGames,
     setSingle,
+    oneDraw,
+    memo,
     playerMap,
     pairMap,
     pairOfPlayer,

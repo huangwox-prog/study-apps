@@ -163,16 +163,18 @@
     const em = Core.entryMap(e),
       pm = Core.playerMap(e);
     const mine = [a, b].flatMap((id) => ((em[id] && em[id].ids) || []).map((i) => pm[i]).filter(Boolean).map(pkey));
-    const bm = busyMap(e.taikai.id),
+    // 全試合は、1回の描画で1度だけ数える(カードごとに数え直すと、512人で遅かった 1/2)
+    const tid = e.taikai.id,
+      all = Core.memo("tkAll", tid, () => matchesOf(tid)),
+      bm = Core.memo("tkBusy", tid, () => busyMap(tid, all)),
       hits = [];
     mine.forEach((pk) => {
       const x = bm.get(pk);
       if (x && !(x.e.id === e.id && x.k === k)) hits.push(`${nameOfKey(pk)}は ${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}${x.court ? `(${Core.courtLabel(x.court)})` : ""}で試合中`);
     });
-    const all = matchesOf(e.taikai.id),
-      me = all.find((x) => x.e.id === e.id && x.k === k);
+    const me = Core.memo("tkByKey", tid, () => new Map(all.map((x) => [x.e.id + "|" + x.k, x]))).get(e.id + "|" + k);
     // 休みの帯は「これから呼ぶ試合」だけ。もう始まった(試合中)・終わった試合には出さない
-    const rm = me && (me.live || me.done) ? new Map() : restFor(e, mine, lastEndMap(all)),
+    const rm = me && (me.live || me.done) ? new Map() : restFor(e, mine, Core.memo("tkEnd", tid, () => lastEndMap(all))),
       rest = e.fin && e.fin[k] ? [] : [...rm].map(([pk, until]) => restText(pk, until));
     return (hits.length ? `<div class="busy-chip" role="note">かけもち: ${hits.map(esc).join(" / ")}</div>` : "") + (rest.length ? `<div class="busy-chip rest-chip" role="note">休み中: ${rest.map(esc).join(" / ")}</div>` : "");
   };
