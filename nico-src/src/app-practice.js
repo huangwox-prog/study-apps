@@ -871,6 +871,18 @@
   function playMode(e, p) {
     return Core.pairOfPlayer(e, p.id) ? "pair" : p.single ? "single" : "out";
   }
+  /* 1回転目で、まだだれもペアにもシングルスにもしていないとき: 「1回転目を作成」で、同じ学校のペアも一緒に作る(しだ 2027-01-01)。
+     作れる組の数を返す(0 なら今までどおり、先に出る人を決めてもらう)。
+     先生がペアかシングルスを1人でも決めていれば 0(勝手に作り直したり足したりしない)。2回転目から後ろと、2日目からも 0 */
+  function autoFirst(e) {
+    const day = curDay(e),
+      here = Core.venueMembers(e, day, curVn(e)),
+      at = (id) => !here || here.has(id);
+    if (e.practice.rounds.some((r) => inSheet(e, r) || r.day !== day)) return 0;
+    if (e.pairs.some((pr) => at(pr.a) || at(pr.b)) || e.players.some((p) => p.single && at(p.id))) return 0;
+    const n = Core.autoPairCount(e, here);
+    return n > 1 ? n : 0; // 1組だけでは試合にならない
+  }
   function firstRoundHTML(e, SC) {
     const pmap = playerMap(e),
       pairIdx = {},
@@ -944,6 +956,8 @@
     const nPair = e.pairs.filter((pr) => atV(pmap[pr.a]) && atV(pmap[pr.b])).length,
       nSingle = e.players.filter((p) => atV(p) && ((p.single && !pairOf[p.id]) || away(p))).length,
       nOut = e.players.filter((p) => playMode(e, p) === "out" && atV(p)).length,
+      autoN = autoFirst(e),
+      autoLeft = autoN ? nOut - autoN * 2 : 0, // 一緒に作っても、ペアにならずに残る人
       allOut = !(nPair + nSingle); // まだだれも出ないとき: 上に理由を出す(出場しない人は、いつでも赤で強調する。しだ 12/25)
     const firstOfPair = new Set();
     const body = rows
@@ -983,11 +997,12 @@
     const day = curDay(e),
       vn = curVn(e),
       nRound = e.practice.rounds.filter((r) => inSheet(e, r)).length + 1,
+      autoNote = autoN ? `このまま下の「${nRound}回転目を作成」を押すと、${Core.noSchoolAtAll(e) ? "" : "同じ学校で"}ペアを${autoN}組作って、ダブルスで組みます。${autoLeft ? `あまる${autoLeft}人は「出場しない」のままです。` : ""}` : "",
       dayHead = vn ? `${Core.sheetLabel(e, day, vn)} ` : day > 1 || daysOf(e).length > 1 ? `${day}日目 ` : "";
     if (here && !here.size)
       return `<section class="card stack" id="first-round"><h2>${dayHead}1回転目を作る</h2><p class="muted" style="margin:0">この会場に来る人がまだいません。「選手」のタブの「会場を分ける」で、この会場に行く人を選んでください。</p><div class="row"><button class="btn btn-primary btn-sm" data-action="side-venues">行く人を選ぶ</button></div></section>`;
     return `<section class="card stack" id="first-round"><div class="card-head" style="margin:0"><div><h2>${dayHead}${nRound}回転目を作る</h2><p class="faint">${e.practice.rounds.length ? "前の回転の設定が入っています。この回転で変えたいところだけ直してください。" : ""}名簿で1人ずつ、ダブルス・シングルス・出場しないのどれか<span class="rk">と、ランク1〜5</span>を決めます。ペアは2人にチェックして「この2人をペアにする」を押します。学校がちがっても組めます。</p></div></div>
-    <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>${allOut ? `<p class="faint" style="margin:0">ダブルスかシングルスで出る人を、1人以上決めてください</p>` : ""}
+    <div class="row"><span class="chip chip-live">ダブルス ${nPair}組</span><span class="chip chip-ok">シングルス ${nSingle}人</span><span class="chip ${nOut ? "chip-err" : ""}">出場しない ${nOut}人</span></div>${allOut ? `<p class="faint" style="margin:0">${autoNote || "ダブルスかシングルスで出る人を、1人以上決めてください"}</p>` : ""}
     ${warn.length ? `<div class="confirm"><b>確認:</b><span>${warn.join(" ")}休みの人は、表の枠の外に出ます。</span></div>` : ""}
     <div class="row"><button class="btn btn-secondary btn-sm" data-action="auto-pairs">同じ学校でペアを自動作成</button><button class="btn btn-secondary btn-sm" data-action="all-single">ペアになっていない人を、全員シングルスに</button><button class="btn btn-ghost btn-sm" data-action="all-out">全員を「出場しない」に戻す</button></div>
     <div class="table-wrap"><table class="ptable roster"><thead><tr><th>選ぶ</th><th>名前</th><th>学校・チーム</th><th class="rk">ランク</th><th>出場形式</th></tr></thead><tbody>${body}</tbody></table></div>
@@ -1003,7 +1018,7 @@
       ${prioHTML(e)}
       <label class="field"><span>点数</span><select class="select" data-change="ev-points">${[["21", "21点"], ["15", "15点"], ["15n", "15点(延長なし)"], ["11", "11点"]].map(([v, l]) => `<option value="${esc(v)}" ${(e.noDeuce ? e.points + "n" : String(e.points)) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <label class="field"><span>ゲーム</span><select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label></div></details>
-    <div class="row"><button class="btn btn-aurora btn-lg" data-action="first-round" ${nPair + nSingle ? "" : "disabled"}>${nRound}回転目を作成</button>${nPair + nSingle ? "" : `<span class="faint">ダブルスかシングルスで出る人を、1人以上決めてください</span>`}</div></section>`;
+    <div class="row"><button class="btn btn-aurora btn-lg" data-action="first-round" ${nPair + nSingle || autoN ? "" : "disabled"}>${nRound}回転目を作成</button>${autoN ? `<span class="faint">ペアも一緒に作ります</span>` : nPair + nSingle ? "" : `<span class="faint">ダブルスかシングルスで出る人を、1人以上決めてください</span>`}</div></section>`;
   }
   /* 1回転目の対戦表: 番号 ①〜 / 種目 / 対戦カード / 学校名。シングルスとダブルスが同じ表に並ぶ。休みの人は、表の枠の外 */
   function mixedTableHTML(e, r, ri) {
@@ -1166,8 +1181,11 @@
         day = curDay(e),
         vn = curVn(e),
         n = insertAt(e, day),
+        before = e.pairs,
+        made = autoFirst(e) ? Core.autoPairs(e, { only: Core.venueMembers(e, day, vn) }) : 0, // ペアがまだないときは、ペアも一緒に作る
         g = Core.genMixed(e, n, [], undefined, [], day, vn);
       if (!g.matches.length) {
+        if (made) e.pairs = before; // 試合にならなかったら、ペアも作らなかったことにする
         toast(
           `試合を作れません(今はペア${e.pairs.length}組)。ダブルスはペアが2組以上、シングルスは2人以上いると試合になります。`
         );
@@ -1192,7 +1210,7 @@
       commit();
       render();
       toast(
-        `${Core.roundTitle(e, n)}を作りました(${g.matches.length}試合${g.restInfo.length ? "・休みの人がいます" : ""})`
+        `${Core.roundTitle(e, n)}を作りました(${made ? `ペア${made}組・` : ""}${g.matches.length}試合${g.restInfo.length ? "・休みの人がいます" : ""})`
       );
       setTimeout(() => {
         showRound(document.getElementById(`round-${r.id}`));
