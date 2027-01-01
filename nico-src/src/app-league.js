@@ -163,6 +163,8 @@
     return pts.length ? pts : [`${o.ga}-${o.gb}`];
   }
   App.gameTexts = gameTexts;
+  /* 点数の字の幅(字の大きさ px のとき)。太い数字は端末で幅がちがうので、いちばん広いもの(Windows・iPhone の太字)で見積もる */
+  App.gameTextW = (s, px) => [...s].reduce((n, c) => n + (c === "-" ? 0.48 : c.charCodeAt(0) < 256 ? 0.68 : 1) * px, 0);
   function tallyHTML(e, o, games) {
     if (e.games < 2 || !o || o.wo || o.quick) return "";
     // まだ始まっていない試合も、同じ高さの場所をとっておく(見えない)。1つ目の点数を入れたときにカードの高さが変わって、
@@ -440,8 +442,12 @@
       { N, K, rounds, slots } = st,
       rowH = 30,
       gap = 150,
-      top = 62,
-      nameW = isDbl(e) ? 260 : 210,
+      textsOf = (n) => (n.real ? gameTexts(e, n.o, n.g) : []),
+      textW = (n) => Math.max(0, ...textsOf(n).map((t) => App.gameTextW(t, 10)));
+    let top = 62;
+    // 線の上の点数が、となりの列の番号の枠に重ならない列の幅(準決勝のとなりは、まん中のあきに入る)。「途中棄権」「打ち切り」があるときは、その分だけ広げる
+    colW = Math.max(colW, Math.ceil(33 + Math.max(e.type === "team" ? 0 : 32, ...rounds.slice(0, Math.max(0, K - 2)).flat().map(textW))));
+    const nameW = isDbl(e) ? 260 : 210,
       half = N / 2,
       leafY = {};
     let maxRows = 0;
@@ -469,6 +475,17 @@
         yOf[n.mid] = ok.length === 2 ? (ok[0] + ok[1]) / 2 : ok.length ? ok[0] : null;
       })
     );
+    // 優勝の名前(表のまん中の上)に、いちばん上の試合の点数がかかるときは、表を下げる
+    if (st.champion && st.champion !== "?" && st.final.real) {
+      const cw = (34 + [...nameFlat(em[st.champion])].length * 13) / 2 + 4;
+      const over = Math.max(0, ...rounds.slice(0, K - 1).flat().filter((n) => textsOf(n).length && gap / 2 + (K - 1 - n.r) * colW - 16 - textW(n) < cw).map((n) => 46 - (yOf[n.mid] - 6 - (textsOf(n).length - 1) * 11 - 9)));
+      if (over) {
+        top += over;
+        Object.keys(leafY).forEach((k) => (leafY[k] += over));
+        Object.keys(yOf).forEach((k) => yOf[k] != null && (yOf[k] += over));
+        rounds.flat().forEach((n) => (n.childY = n.childY.map((v) => (v == null ? v : v + over))));
+      }
+    }
     const bottom = top + maxRows * rowH,
       thirdY = bottom + 46,
       ex = st.extra || [],
@@ -483,7 +500,7 @@
       const ts = gameTexts(e, n.o, n.g);
       if (!ts.length) return "";
       if (one || ts.length === 1) return `<text class="bsc" x="${esc(x)}" y="${esc(one ? y : y - 6)}">${esc(ts.join(" "))}</text>`;
-      const lh = 11;
+      const lh = ts.length > 3 ? 9.5 : 11; // 途中棄権+3ゲームの4行は、上の線に当たらないように少し詰める
       return `<text class="bsc bsc-g" x="${esc(x)}" y="${y - 6 - (ts.length - 1) * lh}">${ts.map((t, i) => `<tspan x="${esc(x)}"${i ? ` dy="${esc(lh)}"` : ""}>${esc(t)}</tspan>`).join("")}</text>`;
     };
     // 線を青くする: その試合に勝った側。不戦勝(相手のいない枠)の線は、勝ち上がった先の試合に勝っていれば青くする(線が途中で切れないように)
@@ -515,7 +532,9 @@
         });
         if (n.real) {
           fg += box(n, X(h, ri + 1), y);
-          fg += scoreLabel(n, X(h, ri + 1) + (h === 0 ? colW / 2 + 3 : -colW / 2 - 3), y);
+          // 番号の枠と枠のまん中(準決勝は、まん中のあきが広いので、長い字の分だけ外へ)
+          const dx = ri === K - 2 ? Math.max(colW / 2 + 1, 17 + textW(n) / 2) : colW / 2 + 1;
+          fg += scoreLabel(n, X(h, ri + 1) + (h === 0 ? dx : -dx), y);
         }
       });
     }
@@ -536,7 +555,8 @@
       out += `<text class="blabel" x="${esc(cx)}" y="22">決勝</text>`;
       if (st.champion && st.champion !== "?")
         out += tapG(st.champion, cx - 100, 27, 200, `<text class="bchamp" x="${esc(cx)}" y="40">優勝 ${esc(nameFlat(em[st.champion]))}</text>`);
-      fg += scoreLabel(f, cx, fy + 24, true);
+      // 左右の線の高さがちがうとき(人数がきりのよい数でない表)は、低いほうの線より下に書く
+      fg += scoreLabel(f, cx, Math.max(fy, ...f.childY.filter((v) => v != null)) + 24, true);
     }
     const t = st.third;
     if (t) {

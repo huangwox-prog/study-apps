@@ -42,13 +42,28 @@
       return l.length ? `${l[0]}〜${l[l.length - 1]}番` : "";
     };
     const box = (n, x, y) => `<g class="bnode ${n.o && n.o.winner ? "done" : ""}"><rect class="bbg" x="${esc(x - 13)}" y="${esc(y - 9)}" width="26" height="18" rx="6"/><rect x="${esc(x - 13)}" y="${esc(y - 9)}" width="26" height="18" rx="6"/><text x="${esc(x)}" y="${esc(y + 4)}">${esc(n.num)}</text></g>`;
+    /* 1試合の点数の行。「途中棄権」「打ち切り」は短く書き、3ゲームあるときは点数と同じ行に入れて、いちばん多くても3行にする
+       (4行になると行の間が広がり、表ぜんぶの字が小さくなるため)。up: まん中の列は上が広いので、そのまま積む */
+    const short = { 途中棄権: "棄権", 打ち切り: "打切" };
+    const texts = (n, up) => {
+      if (!n || !n.real) return [];
+      const ts = App.gameTexts(e, n.o, n.g),
+        pts = ts.filter((v) => !short[v]),
+        m = ts.filter((v) => short[v]).map((v) => short[v])[0];
+      if (!m) return ts;
+      if (up || pts.length < 3) return [m, ...pts];
+      return n.i % 2 ? [`${m} ${pts[0]}`, ...pts.slice(1)] : [...pts.slice(0, -1), `${pts[pts.length - 1]} ${m}`]; // 自分の線にいちばん近い行に
+    };
+    const textW = (ts, px) => Math.max(0, ...ts.map((v) => App.gameTextW(v, px)));
     // 点数は1ゲームずつ縦に積む。上の山から来た線は線の上、下の山から来た線は線の下に書く(次の試合の番号の枠に重ならないように)
+    let sf = 9; // 点数の字の大きさ。あきがあれば大きくする
     const score = (n, x, y, one, right, up) => {
-      const ts = App.gameTexts(e, n.o, n.g);
+      const ts = one ? App.gameTexts(e, n.o, n.g) : texts(n, up);
       if (!ts.length) return "";
-      if (one) return `<text class="bsc" x="${esc(x)}" y="${esc(y)}">${esc(ts.join(" "))}</text>`;
-      const y0 = up ? y - 12 - (ts.length - 1) * 9 : n.i % 2 ? y + 10 : y - 4 - (ts.length - 1) * 9;
-      return `<text class="bsc" x="${esc(x + (right ? -15 : 15))}" y="${esc(y0)}" style="text-anchor:${right ? "end" : "start"}">${ts.map((s, i) => `<tspan x="${esc(x + (right ? -15 : 15))}"${i ? ` dy="9"` : ""}>${esc(s)}</tspan>`).join("")}</text>`;
+      const fs = `font-size:${esc(sf)}px`;
+      if (one) return `<text class="bsc" x="${esc(x)}" y="${esc(y)}" style="${fs}">${esc(ts.join(" "))}</text>`;
+      const y0 = up ? y - 12 - (ts.length - 1) * sf : n.i % 2 ? y + 1 + sf : y - 4 - (ts.length - 1) * sf;
+      return `<text class="bsc" x="${esc(x + (right ? -15 : 15))}" y="${esc(y0)}" style="${fs};text-anchor:${right ? "end" : "start"}">${ts.map((s, i) => `<tspan x="${esc(x + (right ? -15 : 15))}"${i ? ` dy="${esc(sf)}"` : ""}>${esc(s)}</tspan>`).join("")}</text>`;
     };
     const line = (d, on) => `<path class="bl${on ? " hl" : ""}" d="${esc(d)}"/>`;
     const txt = (cls, x, y, s, anchor) => `<text class="${esc(cls)}" x="${esc(x)}" y="${esc(y)}"${anchor ? ` text-anchor="${esc(anchor)}"` : ""}>${s}</text>`;
@@ -106,13 +121,37 @@
       half = SIZE / 2,
       cols = k - 1,
       noW = 26;
+    /* 点数が、番号の枠・線・となりの試合の点数に重ならないように、行の高さ・まん中のあき・点数の字の大きさを決める */
+    const unitY = {}, // 行の高さを1としたときの、試合の位置
+      facing = []; // 下の山の点数(線の下)と、次の試合の点数(線の上)が向かい合う所 [2つの行数の合計, あいだ]
+    let uneven = false;
+    for (let h = 0; h < 2 * P; h++) {
+      let r = 0;
+      for (let s = h * half; s < (h + 1) * half; s++) if (slots[s]) unitY["s" + s] = r++;
+    }
+    for (let ri = 0; ri < cols; ri++)
+      rounds[ri].forEach((n) => {
+        const ys = (ri ? [rounds[ri - 1][2 * n.i].mid, rounds[ri - 1][2 * n.i + 1].mid] : ["s" + 2 * n.i, "s" + (2 * n.i + 1)]).map((q) => unitY[q]).filter((v) => v != null);
+        if (!ys.length) return;
+        unitY[n.mid] = ys.reduce((a, b) => a + b, 0) / ys.length;
+        const prev = n.i % (half >> (ri + 1)) ? rounds[ri][n.i - 1] : null;
+        if (ri === cols - 1) {
+          if (n.i % 2 && unitY[n.mid] !== unitY[rounds[ri][n.i - 1].mid]) uneven = true;
+        } else if (n.i % 2 === 0 && prev && texts(prev).length && texts(n).length) facing.push([texts(prev).length + texts(n).length, unitY[n.mid] - unitY[prev.mid]]);
+      });
+    const rowNeed = (px) => Math.max(30, ...facing.map(([c, d]) => (5 + px * c) / d)),
+      colNeed = (px) => Math.max(0, ...rounds.slice(0, cols - 1).flat().map((n) => textW(texts(n).filter((v) => !/ /.test(v)), px))),
+      // まん中(決勝・次の紙への印)のあき
+      gapNeed = (px) => Math.max(100, 2 * (Math.ceil(textW(rounds[cols - 1].flatMap((n) => texts(n, true)), px)) + (uneven ? 32 : 18)), ...rounds[cols].map((n) => Math.ceil(App.gameTextW(n.real ? App.gameTexts(e, n.o, n.g).join(" ") : "", px)) + 8)),
+      rowMin = rowNeed(sf),
+      minCol = 34,
+      gap = gapNeed(sf);
+    rowH = rowMin;
     let rows = 0;
     for (let h = 0; h < 2 * P; h++) rows = Math.max(rows, slots.slice(h * half, (h + 1) * half).filter(Boolean).length);
     const bot = P < 2 && extras.length ? extraRows(900) * 72 + 14 : 0,
       H0 = top + rows * rowH + 8 + bot,
-      hMax = P < 2 ? 245 : 226, // 紙に入る高さ(mm)。CSS の max-height と同じ
-      gap = 100, // まん中(決勝・次の紙への印)のあき
-      minCol = 34;
+      hMax = P < 2 ? 245 : 226; // 紙に入る高さ(mm)。CSS の max-height と同じ
     const need = (f) => Math.min(slots.reduce((m, id) => Math.max(m, nmW(id, f)), 0) + 12, 20 * f);
     const wide0 = (f) => Math.max((H0 * 194) / hMax, gap + 2 * (noW + need(f) + cols * minCol));
     // 紙の上でいちばん大きくなる字を選ぶ(大きすぎると横が入らず、全体が縮む)
@@ -122,8 +161,10 @@
       colW = Math.min(64, (W - gap - 2 * noW - 2 * nameW) / (2 * cols)),
       mid = W - 2 * (noW + nameW + cols * colW); // 名前が短いときは、あまった幅をまん中に回す
     // 横で大きさが決まったときは、あまった高さを行の間に回す(手で書きこみやすい)
-    rowH = Math.max(30, Math.min(44, ((W * hMax) / 194 - top - 8 - bot) / rows));
+    rowH = Math.max(rowMin, Math.min(44, ((W * hMax) / 194 - top - 8 - bot) / rows));
     const H = top + rows * rowH + 8 + bot;
+    // 行の間や列にあまりがある表(ダブルスなど)は、点数の字を大きくする
+    sf = [11, 10.5, 10, 9.5].find((px) => rowNeed(px) <= rowH && colNeed(px) <= colW && gapNeed(px) <= mid) || sf;
     const partPage = (p) => {
       const cx = W / 2,
         x0 = noW + nameW,
@@ -166,23 +207,26 @@
       const w = rounds[k - 1][p],
         ch = [rounds[k - 2][2 * p], rounds[k - 2][2 * p + 1]],
         ys = ch.map((q) => y[q.mid]).filter((v) => v != null),
-        wy = ys.reduce((a, b) => a + b, 0) / ys.length;
+        wy = ys.reduce((a, b) => a + b, 0) / ys.length,
+        low = Math.max(...ys), // 左右の線の高さがちがうときは、点数は低いほうの線より下、次の紙への印は高いほうの線より上
+        high = Math.min(...ys),
+        out = high - Math.max(46, 23 + (Math.max(...ch.map((q) => texts(q, true).length)) - 1) * sf); // 次の紙への印の下の端(点数が4行でも重ならない高さ)
       ch.forEach((q, h) => {
         if (y[q.mid] != null) o += line(`M${h ? W - x0 - cols * colW : x0 + cols * colW} ${y[q.mid]}H${cx}V${wy}`, hl(w, q.out));
       });
-      if (w.real) fg += box(w, cx, wy) + score(w, cx, wy + 24, true);
+      if (w.real) fg += box(w, cx, wy) + score(w, cx, low + 24, true);
       if (P < 2) {
         // 1枚で終わる表: 優勝。名前は、線の少ない上のほうに
         const ty = Math.max(70, Math.min(...[0, 1, 2, 3].map((i) => y[rounds[k - 3][4 * p + i].mid]).filter((v) => v != null)) - 52),
           ok = st.champion && st.champion !== "?";
         o += line(`M${cx} ${wy}V${ty + 12}`, !!ok) + txt("blabel", cx, ty - 20, "優勝");
         if (ok) o += fitTxt("bchamp", cx, ty, esc(nameOf(em[st.champion])), wide(nameOf(em[st.champion]), 15), mid + 1.4 * colW, "middle");
-        o += txt("blabel", cx, wy + (App.gameTexts(e, w.o, w.g).length ? 42 : 28), "決勝");
+        o += txt("blabel", cx, low + (App.gameTexts(e, w.o, w.g).length ? 42 : 28), "決勝");
         if (extras.length) o += extraSVG(W, top + rows * rowH + 8);
       } else {
         const up = rounds[k][w.i >> 1];
-        o += line(`M${cx} ${wy}V${wy - 46}`, !!up && hl(up, w.out));
-        fg += `<g class="bks-out"><rect x="${esc(cx - 33)}" y="${esc(wy - 98)}" width="66" height="52" rx="6"/>${txt("bks-big", cx, wy - 74, AZ(p))}${txt("bks-to", cx, wy - 55, `${esc(all)}枚目へ`)}</g>`;
+        o += line(`M${cx} ${wy}V${out}`, !!up && hl(up, w.out));
+        fg += `<g class="bks-out"><rect x="${esc(cx - 33)}" y="${esc(out - 52)}" width="66" height="52" rx="6"/>${txt("bks-big", cx, out - 28, AZ(p))}${txt("bks-to", cx, out - 9, `${esc(all)}枚目へ`)}</g>`;
       }
       return page(p, `${AZ(p)}の山 <small>${esc(range(p))}</small>`, `勝ち上がった${unit(e)}は、${all}枚目の「${AZ(p)}」に進みます`, W, H, o + fg);
     };
@@ -202,6 +246,7 @@
         y = {};
       let o = "",
         fg = "";
+      sf = 11; // この紙は広いので大きく
       const nm = (id, lim) => (id && id !== "?" && em[id] ? `${esc(nameOf(em[id]))}${!lim && schoolOf(em[id]) ? `<tspan class="bs"> ${esc(schoolOf(em[id]))}</tspan>` : ""}` : "");
       for (let p = 0; p < P; p++) {
         const h = p < half ? 0 : 1,
@@ -239,7 +284,10 @@
       o += txt("blabel", cx, fy - 66, "決勝") + line(`M${cx} ${fy}V${fy - 26}`, !!st.champion && st.champion !== "?");
       if (st.champion && st.champion !== "?") o += txt("bchamp", cx, fy - 40, `優勝 ${esc(nameOf(em[st.champion]))}`);
       else o += txt("bks-from", cx, fy - 40, "優勝", "middle");
-      fg += box(f, cx, fy) + score(f, cx, fy + 26, true);
+      // 「途中棄権」などで決勝の点数が長いときは、右の準決勝の点数(線の下)より下に書く
+      const rs = P > 2 ? texts(fc[1]) : [],
+        longF = rs.length && App.gameTextW(App.gameTexts(e, f.o, f.g).join(" "), sf) / 2 > gap / 2 - 18 - textW(rs, sf);
+      fg += box(f, cx, fy) + score(f, cx, fy + (longF ? 12 + sf * (rs.length + 1) : 26), true);
       const by = tp + half * rh + 24;
       if (extras.length) o += extraSVG(w, by);
       return page(P, P === 2 ? "決勝" : `${rounds[k][0].label}から決勝まで`, `A〜${AZ(P - 1)}は、1〜${P}枚目の山で勝ち上がった${unit(e)}です`, w, by + extraRows(w) * 72 + 20, o + fg);
