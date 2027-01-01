@@ -43,3 +43,16 @@ window.showPaper=(html)=>{let out="";for(const sh of document.styleSheets){let r
  if(st[0]>=2){document.querySelector("#pl-t").value=st[2];document.querySelector("#pl-c").value=st[3];document.querySelector('[data-action="plan-move"]').click();await z(300)}
  if(st[0]>=3){btn()[+st[1]||5].click();await z(300)}
  const t=document.querySelector(st[4]||".plan-t");scrollTo(0,t.getBoundingClientRect().top+scrollY-(+st[5]||120));await z(200);const w=document.documentElement;document.title=btn().length+"/"+(w.scrollWidth-w.clientWidth)+"/"+[...document.querySelectorAll(".plan-t")].map(x=>x.scrollWidth-x.parentElement.clientWidth)})();
+;window.mkFrame=(done,type)=>{const C=Core,{FAM,GIV}=NICO_FAKE,SC=["桜ヶ丘高","青葉台高","若葉高","緑ヶ丘高","白樺高"];Object.values(App.events()).filter(x=>x.taikai&&x.taikai.id==="TF").forEach(x=>delete App.events()[x.id]);
+ const base=x=>C.blankEvent(Object.assign({date:C.today(),taikai:{id:"TF",name:"見本 冬のリーグ大会",venue:"中央総合体育館"},createdAt:Date.now()},x));
+ App.events().FSH=base({id:"FSH",mode:"league",type:"singles",name:"見本 冬のリーグ大会",tkShell:true,plan:{start:"09:00",courts:4,matchMin:20,teamMin:60,lunch:"",lunchMin:45}});
+ const e=base({id:"FL",mode:"league",type:"singles",name:"男子シングルス",cat:"男子シングルス",catOrder:1,games:1,points:21});for(let i=0;i<12;i++)e.players.push({id:"f"+i,name:FAM[(i*5)%24]+" "+GIV[(i*7)%24],kana:"",school:SC[i%5],level:3,grade:4});
+ e.leagues=[0,1,2,3].map(g=>({id:"g"+g,ids:e.players.filter((_,i)=>i%4===g).map(p=>p.id)}));App.events().FL=e;App.setCurrent("FL");Object.assign(App.ui,{view:"event",tab:"overview",taikaiId:"TF",finTop:2,finAsk:null});
+ App.A["make-finals"]();const f=Object.values(App.events()).find(x=>x.fromLeague==="FL");
+ for(let li=0;li<done;li++){const ids=e.leagues[li].ids;ids.forEach((a,i)=>ids.slice(i+1).forEach((b,j)=>C.setScore?0:0));ids.forEach((a,i)=>ids.slice(i+1).forEach(b=>C.setWin(e,a,b,a)))}
+ return f};
+(async()=>{const P=new URLSearchParams(location.search);if(!P.get("frame"))return;const z=ms=>new Promise(r=>setTimeout(r,ms));await z(1100);const [d,what]=P.get("frame").split(",");const f=mkFrame(+d);
+ let t;if(what==="plan"){Object.assign(App.ui,{view:"taikai",taikaiId:"TF",tkPlanOpen:true});App.render();await z(300);const b=document.querySelector('[data-action="tk-sec"][data-sec="plan"]');if(b&&innerWidth>799){b.click();await z(400)}const r=[...document.querySelectorAll(".plan-t tbody tr")].find(x=>/決勝T/.test(x.textContent));t=r}
+ else if(what==="make"){App.setCurrent("FL");delete App.events()[f.id];Object.assign(App.ui,{view:"event",tab:"overview",finAsk:P.get("ask")?false:null});App.render();await z(300);t=document.querySelector(".next-day")||document.querySelector('[data-action="make-finals"]')}
+ else{App.setCurrent(f.id);Object.assign(App.ui,{view:"event",tab:"bracket"});App.render();await z(300);t=document.querySelector(".bracket-wrap")}
+ if(t)scrollTo(0,t.getBoundingClientRect().top+scrollY-(+P.get("up")||260));await z(200);document.title=(t?"ok":"NG")+"/"+(document.documentElement.scrollWidth-document.documentElement.clientWidth)})();
