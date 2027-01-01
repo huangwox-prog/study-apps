@@ -2992,6 +2992,16 @@ button.empty-slot small {
   background: var(--surface-soft);
   border: 1px solid var(--border-soft);
 }
+/* 「2行で1ペア」がある4つのときは、せまい画面で2つずつ2段 */
+.imp-lay4 button {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .imp-lay4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
 .imp-table {
   font-size: 0.86rem;
 }
@@ -6922,11 +6932,12 @@ ruby.nm rt {
 .ss-box span { font-size: 7.5pt; padding: 0.4mm 1.5mm; border-bottom: 1px solid #000; }
 .ss-box b { font-size: 14pt; text-align: center; padding: 0.5mm 2mm; min-height: 7mm; line-height: 7mm; white-space: nowrap; }
 /* 上の段: 左右の記入欄 + まん中の選手名・スコア */
-.ss-top { display: grid; grid-template-columns: 1fr 166mm 1fr; gap: 6mm; align-items: start; margin-bottom: 3.5mm; }
+.ss-top { display: grid; grid-template-columns: minmax(0, 1fr) 166mm minmax(0, 1fr); gap: 6mm; align-items: start; margin-bottom: 3.5mm; }
 .ss-fields { display: flex; flex-direction: column; gap: 2.4mm; padding-top: 1mm; }
 .ss-f { display: flex; align-items: baseline; gap: 1.5mm; border-bottom: 1px solid #000; padding: 0 1mm 0.6mm; min-height: 6.5mm; box-sizing: border-box; }
 .ss-f span { white-space: nowrap; font-size: 9.5pt; }
 .ss-f b { flex: 1; font-weight: 700; font-size: 9.5pt; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ss-f b.ss-long { font-size: 7.5pt; line-height: 1.1; white-space: normal; max-height: 2.2em; }
 .ss-f.ss-big b { font-size: 12pt; }
 .ss-vs { width: 166mm; table-layout: fixed; border: 2px solid #000; }
 .ss-vs col.ss-clr { width: 6mm; }
@@ -6960,6 +6971,27 @@ ruby.nm rt {
 .ss-sign th, .ss-sign td { border: 1px solid #000; height: 9mm; }
 .ss-sign th { width: 14mm; font-size: 8pt; font-weight: 400; background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ss-sign td.ss-time { width: 18mm; text-align: center; }
+/* 大会用の形(.ss-full): 欄を足し、ダブルスは1人1行。下の2行(相手のペア)は薄い色 */
+.ss-full .ss-top { margin-bottom: 2mm; }
+.ss-full .ss-head { margin-bottom: 2mm; }
+#print-area .ss-full .ss-grid th, #print-area .ss-full .ss-grid td { height: 8.9mm; padding-top: 0; padding-bottom: 0; }
+#print-area .ss-full .ss-four .ss-grid th, #print-area .ss-full .ss-four .ss-grid td { height: 4.45mm; }
+.ss-full .ss-game { margin-top: 1.8mm; }
+.ss-full .ss-four .ss-grid th.ss-gn { font-size: 8.5pt; line-height: 1; }
+.ss-full .ss-four .ss-grid tr + tr td, .ss-full .ss-four .ss-grid tr + tr th { border-top: 0.5px solid #888; }
+.ss-full .ss-four .ss-grid tr.ss-mid td, .ss-full .ss-four .ss-grid tr.ss-mid th { border-top: 1.4px solid #000; }
+.ss-under td, .ss-under th.ss-gn { background: #ececec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ss-sign2 { margin-top: 2.5mm; }
+#print-area .ss-sign2 th, #print-area .ss-sign2 td { height: 7mm; padding: 0 1.5mm; }
+.ss-sign2 th { width: 13mm; }
+.ss-sign2 td.ss-time { width: 21mm; }
+.ss-sign2 td.ss-time ~ th:nth-last-child(4), .ss-sign2 th:nth-last-child(2) { width: 25mm; }
+.ss-sign2 td.ss-u { text-align: right; padding-right: 2mm; font-size: 8pt; }
+.ss-who { display: grid; grid-template-columns: 1fr 1fr 1fr 1.35fr; gap: 3mm; margin-top: 2mm; }
+.ss-who .ss-box { min-width: 0; height: 12.5mm; box-sizing: border-box; }
+.ss-who .ss-box b { min-height: 0; }
+.ss-who .ss-win span { background: #ececec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ss-key { font-size: 7.5pt; margin-top: 1.2mm; }
 .ss-made { position: absolute; right: 0; bottom: 0; font-size: 7pt; color: #666; }
 .tk-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.88rem; margin: 0 0 10px; color: var(--text-secondary); }
 .tk-crumb .link-btn { font-weight: 650; }
@@ -7596,6 +7628,39 @@ html body .tkp-row {
 #print-area .tkb-l .bracket-svg { max-height: 172mm; }
 #print-area .tkb-p .bracket-svg { max-height: 236mm; }
 #print-area .tkb-page .bracket-svg .bnode rect.bbg { fill: #fff; }
+/* 大きい表を分けて印刷(app-bracket-print.js)。1枚に64枠、名前は約9ポイント */
+#print-area .bks .pp-head { margin-bottom: 2mm; gap: 4mm; font-size: 11pt; white-space: nowrap; }
+#print-area .bks .pp-head span, #print-area .bks .pp-head b { overflow: hidden; text-overflow: ellipsis; }
+#print-area .bks .bracket-svg { max-height: 226mm; }
+#print-area .bks-one .bracket-svg { max-height: 245mm; }
+.bks-bar { display: flex; align-items: center; gap: 5mm; border: 1.5px solid #000; padding: 1mm 2.5mm; margin-bottom: 2.5mm; height: 17mm; box-sizing: border-box; }
+.bks-no { font-size: 10pt; white-space: nowrap; }
+.bks-no b { font-size: 24pt; line-height: 1; margin-right: 0.5mm; }
+.bks-no small { display: block; font-size: 8pt; }
+.bks-what { flex: 1; min-width: 0; }
+.bks-what b { display: block; font-size: 15pt; line-height: 1.2; }
+.bks-what b small { font-size: 10pt; font-weight: 600; margin-left: 1.5mm; }
+.bks-what span { font-size: 9.5pt; }
+#print-area .bks-map { width: 36mm; height: 14.5mm; max-width: none; flex: none; }
+.bks-map rect { fill: #fff; stroke: #000; stroke-width: 1; }
+.bks-map text { font-size: 8px; font-weight: 700; text-anchor: middle; fill: #000; }
+.bks-map .on rect { fill: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bks-map .on text { fill: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bks .bracket-svg .bt { font-size: 15px; }
+.bks .bracket-svg .bs { font-size: 0.77em; }
+.bks .bracket-svg .bsc { font-size: 9px; }
+.bks .bracket-svg .bchamp { font-size: 15px; }
+.bks .bracket-svg .bnode text { font-size: 11px; }
+.bks-n { font-size: 11px; fill: #333; font-variant-numeric: tabular-nums; }
+.bks-r { font-size: 11px; font-weight: 700; text-anchor: middle; fill: #333; }
+.bks-out rect { fill: #fff; stroke: #000; stroke-width: 1.6; }
+.bks-big { font-size: 22px; font-weight: 800; text-anchor: middle; }
+.bks-to { font-size: 12px; font-weight: 700; text-anchor: middle; }
+.bks-from { font-size: 11.5px; fill: #333; }
+.bks-az { font-size: 20px; font-weight: 800; fill: #000; }
+.bks-wait { font-size: 10px; fill: #333; }
+.bks-w { stroke: #777; stroke-width: 0.8; fill: none; }
+.bk-paper { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0; }
 .tkd-pl { display: flex; flex-wrap: wrap; gap: 1mm 6mm; font-size: 9pt; margin: 0 0 2mm; }
 .tkd-pl b { margin-right: 1.5mm; }
 .tkd-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }

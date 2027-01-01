@@ -228,7 +228,7 @@
       )
       .join("");
     return `${leaguePillsHTML(e)}<section class="card ${esc(lgClass(li))}"><div class="card-head"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h2 style="color:var(--lg)">${letter(li)}リーグ 星取表</h2><p class="faint">○ 勝ち ● 負け。順位は BWF 一般競技規程 16.2 のとおり。</p></div></div></div>${hoshiHTML(e, li)}</section>
-    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">コート番号・点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">このリーグの審判用紙を印刷</button></div>
+    <section class="card"><div class="card-head"><div><h2>試合</h2><p class="faint">コート番号・点数を入れるか「勝ち」を押します。1人 ${mx}試合。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">このリーグの審判用紙を印刷</button></div>${App.ssFormHTML(e)}
       <div class="stack">${dayBlocks}</div></section>`;
   }
   /* シードの欄: 1人選ぶたびに閉じないよう、開いているかを覚えておく */
@@ -422,6 +422,18 @@
       .join("")}</div>`;
   }
   /* ---------- トーナメント ---------- */
+  /* その線を青くするか(bracketSVG と、分けて印刷する表で同じもの) */
+  const bkWon = ({ rounds, K }) => (n, c) => {
+    if (!c || c === "?") return false;
+    if (n.real) return !!(n.o && n.o.winner && n.o.winner === c);
+    for (let r = n.r; r < K; r++) {
+      const up = rounds[r] && rounds[r][n.i >> (r - n.r + 1)];
+      if (!up) return false;
+      if (up.real) return !!(up.o && up.o.winner && up.o.winner === c);
+    }
+    return false;
+  };
+  App.bkWon = bkWon;
   function bracketSVG(e, st, colW = 58) {
     const em = entryMap(e),
       { N, K, rounds, slots } = st,
@@ -474,16 +486,7 @@
       return `<text class="bsc bsc-g" x="${esc(x)}" y="${y - 6 - (ts.length - 1) * lh}">${ts.map((t, i) => `<tspan x="${esc(x)}"${i ? ` dy="${esc(lh)}"` : ""}>${esc(t)}</tspan>`).join("")}</text>`;
     };
     // 線を青くする: その試合に勝った側。不戦勝(相手のいない枠)の線は、勝ち上がった先の試合に勝っていれば青くする(線が途中で切れないように)
-    const hl = (n, c) => {
-      if (!c || c === "?") return false;
-      if (n.real) return !!(n.o && n.o.winner && n.o.winner === c);
-      for (let r = n.r; r < K; r++) {
-        const up = rounds[r] && rounds[r][n.i >> (r - n.r + 1)];
-        if (!up) return false;
-        if (up.real) return !!(up.o && up.o.winner && up.o.winner === c);
-      }
-      return false;
-    };
+    const hl = bkWon(st);
     slots.forEach((id, s) => {
       if (!id) return;
       const h = s < half ? 0 : 1,
@@ -797,7 +800,7 @@
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${drawPriHTML(e, st)}
+    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${st && App.bkPaperHTML ? App.bkPaperHTML(e) : ""}${drawPriHTML(e, st)}
     ${seedBoxHTML(e)}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st);
@@ -806,7 +809,7 @@
       shown = matches.filter((n) => (flt === "todo" ? !(n.o && n.o.winner) : flt === "done" ? n.o && n.o.winner : true)),
       cnt = (f) => matches.filter((n) => (f === "todo" ? !(n.o && n.o.winner) : f === "done" ? n.o && n.o.winner : true)).length;
     return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">点数は下の「試合と点数」で入れます。試合の番号を押すと審判用紙を印刷できます。［1］はシード、太い線は勝ち上がりです。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
-    <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">コート番号と点数を入れるか、「勝ち」を押します。棄権は点数の下の欄で選びます。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">審判用紙(スコアシート)を印刷</button></div>
+    <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">コート番号と点数を入れるか、「勝ち」を押します。棄権は点数の下の欄で選びます。</p></div><button class="btn btn-secondary btn-sm" data-action="print-scoresheets">審判用紙(スコアシート)を印刷</button></div>${App.ssFormHTML(e)}
       <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${esc(k)}">${l} ${cnt(k)}</button>`).join("")}</div>
       <div class="stack bm-cards">${shown.map((n) => (isReady(n) ? bcardHTML(e, st, n) : bwaitHTML(e, n))).join("") || `<p class="faint">ありません。</p>`}</div></section>${ranksHTML(e, st)}`;
   }

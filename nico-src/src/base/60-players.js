@@ -153,6 +153,86 @@
 
   /* ---- 名簿の貼り付け(1行に1ペア / 1行に1人 のどちらでも) ---- */
   const PAIR_SEP = /[・\/／&＆]/;
+  /* 「相川 美緒・石田 楓」のような、自由な書き方のペアの1行を読む。ペアと言い切れないときは null(今までの読み方にまかせる)。
+     学校は、(学校)・後ろ・前・2人それぞれの後ろのどれでもよく、書いていなくてもよい。force は「1行に1ペア」を選んだとき */
+  const JP_WORD = /^[\u3005\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]+$/,
+    HEAD_RE = /^(名前|氏名|選手|ペア|1人目)/, // 見出しの行
+    KANA_ONLY = /^[\u3040-\u30ff]+$/,
+    NOT_NAME = /^(男|女|男子|女子|[小中高大]?[一二三四五六]年)$/,
+    DASH = /([\u3005\u3040-\u30ff\u3400-\u9fff)）])([\s\u3000]*)[-‐‑–—―−－]([\s\u3000]*)(?=[\u3005\u3040-\u30ff\u3400-\u9fff])/;
+  function readPair(line, isSch, force) {
+    if (HEAD_RE.test(line.trim())) return null;
+    let t = line.trim().replace(/^(?:[(（]?[0-9０-９]{1,3}[)）.．:：]|[0-9０-９]{1,3}(?=[\s\u3000])|[①-⑳])[\s\u3000]*/, ""),
+      level = 3;
+    const num = /^(.*[^0-9０-９])[\s\u3000]+([0-9０-９]+)$/.exec(t);
+    if (num) {
+      t = num[1].trim();
+      level = lvOf(num[2], parseInt(toHalf(num[2]), 10) > RANK_MAX);
+    }
+    const words = (x) => x.split(/[\s\u3000]+/).filter(Boolean),
+      sch = (x) => !!x && isSch(x),
+      nameOnly = (a, b) => [...a, ...b].every((x) => JP_WORD.test(x) && !NOT_NAME.test(x) && !sch(x)) && !(KANA_ONLY.test(b.join("")) && !KANA_ONLY.test(a.join(""))), // 後ろがかなだけなら、ふりがな
+      out = (a, b, s1, s2, weak) => ({ weak, names: [a.join(" "), b.join(" ")], school: s1 && s2 && s1 !== s2 ? `${s1}・${s2}` : s1 || s2 || "", level });
+    // (学校) をはずして取っておく
+    const paren = (x) => {
+      const m = /^(.*?)[\s\u3000]*[(（]([^()（）]+)[)）]$/.exec(x.trim());
+      return m ? [m[1], m[2].trim()] : [x, ""];
+    };
+    let L,
+      R,
+      dash = false;
+    const k = t.search(PAIR_SEP);
+    if (k > 0) [L, R] = [t.slice(0, k), t.slice(k + 1)];
+    else {
+      const d = DASH.exec(t);
+      if (d) {
+        const i = d.index + d[1].length;
+        [L, R] = [t.slice(0, i), t.slice(d.index + d[0].length)];
+        dash = d[2] || d[3] ? "wide" : "tight";
+      }
+    }
+    if (L != null) {
+      const [l0, ls] = paren(L),
+        [r0, rs] = paren(R);
+      let a = words(l0),
+        b = words(r0),
+        s1 = ls,
+        s2 = rs;
+      if (!a.length || !b.length) return null;
+      if (a.length > 1 && sch(a[0])) s1 = s1 || a.shift();
+      // 「相川 美緒 東高・石田 楓 西高」は2人それぞれの学校。「相川 美緒　東高・西高」は1人の行なので読まない
+      if (a.length > 1 && sch(a[a.length - 1])) {
+        if (b.length < 2 || !sch(b[b.length - 1])) return null;
+        s1 = s1 || a.pop();
+      }
+      if (sch(b[0])) return null;
+      const school = b.length > 1 && sch(b[b.length - 1]);
+      if (a.length > 2 || (a.length > 1 && b.length < 2 && !s1 && !s2 && !force) || [...a, ...b].some((x) => /^[0-9０-９]/.test(x) && !/年/.test(x))) return null;
+      if (dash && (/[-‐‑–—―−－]/.test(a.join("")) || (!force && a.length === 1 && b.length === 1 && dash === "wide" && !s1 && !s2))) return null; // 「相川 - 青空」は名前と学校かもしれない
+      // 右の名前は、左と同じ数の言葉まで。残りが学校
+      const n = school ? (b.length === 2 ? 1 : Math.min(2, b.slice(0, -1).filter((x) => !sch(x)).length)) : Math.min(a.length, b.length);
+      const rest = b.slice(n).join(" ");
+      if (dash && !nameOnly(a, b.slice(0, n))) return null;
+      if (rest) s2 = s2 || rest;
+      return out(a, b.slice(0, n), s1, s2, !!dash);
+    }
+    // 区切りが空白だけ: 「相川 美緒 石田 楓 (学校)」か「相川美緒　石田楓　学校」だけ。「相川 石田 学校」は氏名と見分けられない
+    const [t0, ps] = paren(t);
+    let w = words(t0),
+      s = ps;
+    if (!s && w.length > 2 && sch(w[w.length - 1])) s = w.pop();
+    else if (!s && w.length > 2 && sch(w[0])) s = w.shift();
+    if (!s && w.length === 5 && force) s = w.pop();
+    const full = w.length === 2 && s && w.every((x) => x.length >= 4);
+    const h = w.length / 2;
+    return (w.length === 4 || full) && nameOnly(w.slice(0, h), w.slice(h)) ? out(w.slice(0, h), w.slice(h), s, "", true) : null;
+  }
+  /* 表の1つの欄に2人書いてあるとき(相川・石田 / 相川-石田)。2人でなければ null */
+  const splitPair = (x) => {
+    if (PAIR_SEP.test(x)) return x.split(PAIR_SEP).map((y) => y.trim()).slice(0, 2);
+    const d = DASH.exec(x);
+    return d && d.index >= 0 ? [x.slice(0, d.index + d[1].length).trim(), x.slice(d.index + d[0].length).trim()] : null;
+  };
   const toHalf = (s) =>
     String(s || "")
       .replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
@@ -268,10 +348,14 @@
      学校らしい言葉(高・中・クラブなど)・もう入っている学校・3つ書いた行の学校と同じ → 学校。
      残りは、同じ言葉が何度も出れば学校、ばらばらなら下の名前。当てただけのときは、先生が選べるようにする(unsure) */
   const CLUB_RE = /(クラブ|ジュニア|教室|チーム|附属|付属|校|部)$/;
-  function twoWords(e, imp) {
+  const isSchoolWord = (e) => {
+    const known = new Set(e.players.map((p) => canonSchool(p.school)).filter(Boolean));
+    return (x) => SCHOOL_RE.test(x) || CLUB_RE.test(x) || known.has(canonSchool(x));
+  };
+  function twoWords(e, imp, lines) {
     const two = [],
       known = new Set(e.players.map((p) => canonSchool(p.school)).filter(Boolean));
-    imp.text.split(/\r?\n/).forEach((l) => {
+    lines.forEach((l) => {
       if (/[\t,、]/.test(l)) return;
       let c = l.trim().split(/\s{2,}|\u3000+/);
       if (c.length === 1) c = l.trim().split(/\s+/);
@@ -349,20 +433,46 @@
     }
     return { names: [name], school, level };
   }
+  /* 「2行で1ペア」: 上から2行ずつを1組にする。名前が空の行はとばし、1人あまったらペアなしで入れる */
+  function byTwo(rows) {
+    const named = rows.filter((r) => r.names[0]),
+      out = rows.filter((r) => !r.names[0]);
+    for (let i = 0; i < named.length; i += 2) {
+      const [a, b] = [named[i], named[i + 1]];
+      if (!b) out.push(a);
+      else
+        out.push({
+          names: [a.names[0], b.names[0]],
+          school: [...new Set([a.school, b.school].filter(Boolean))].join("・"),
+          level: Math.round((a.level + b.level) / 2),
+          each: [a, b],
+        });
+    }
+    return out;
+  }
   /* 取り込む行を作る。{ rows:[{names,school,level}], empty, dup } */
   function buildImport(e) {
     const imp = ui.imp;
     if (!imp) return { rows: [], empty: 0, dup: 0 };
     let rows;
     imp.ask2 = null;
-    const two = imp.free && imp.layout !== "pair" ? twoWords(e, imp) : null;
+    /* 自由な書き方は、先にペアの行を読む。残りの行だけで「2つ目は学校か下の名前か」を見る */
+    const oneEach = imp.layout === "one" || imp.layout === "two",
+      isSch = isSchoolWord(e),
+      lines = imp.free
+        ? imp.text
+            .split(/\r?\n/)
+            .filter((l) => l.trim())
+            .map((l) => ({ l, pair: oneEach || l.includes("、") ? null : readPair(l, isSch, imp.layout === "pair") }))
+        : [];
+    // 「-」や空白だけで分けた行は、ほかの行も全部ペアで、2人目の名字がほぼばらばらのときだけペアにする(学校や役の書いてある1人の名簿とまちがえない)
+    const weak = lines.filter((x) => x.pair && x.pair.weak);
+    if (weak.length && imp.layout !== "pair" && (lines.some((x) => !x.pair && !HEAD_RE.test(x.l.trim())) || (weak.length > 2 && new Set(weak.map((x) => x.pair.names[1].split(" ")[0])).size < weak.length * 0.7)))
+      weak.forEach((x) => (x.pair = null));
+    const two = imp.free && imp.layout !== "pair" ? twoWords(e, imp, lines.filter((x) => !x.pair).map((x) => x.l)) : null;
     if (two && two.ask) imp.ask2 = { word: two.word, on: two.as, opts: [["name", "下の名前"], ["school", "学校・チーム"]] };
     if (imp.free)
-      rows = imp.text
-        .split(/\r?\n/)
-        .filter((l) => l.trim())
-        .map((l) => parseLine(l, imp.layout, two))
-        .filter(Boolean);
+      rows = lines.map((x) => x.pair || parseLine(x.l, oneEach ? "one" : imp.layout, two)).filter(Boolean);
     else {
       const body = imp.header ? imp.rows.slice(1) : imp.rows,
         ci = Object.fromEntries(["name", "mei", "name2", "school", "level", "rank", "kana", "grade", "gender"].map((r) => [r, imp.roles.indexOf(r)]));
@@ -382,13 +492,9 @@
       rows = body.map((r) => {
         let names = [[r[ci.name], ci.mei >= 0 ? r[ci.mei] : ""].map((x) => (x || "").trim()).filter(Boolean).join(" ")];
         const n2 = ci.name2 >= 0 ? (r[ci.name2] || "").trim() : "";
-        if (imp.layout !== "one") {
+        if (!oneEach) {
           if (n2) names.push(n2);
-          else if (imp.layout === "pair" || (imp.layout === "auto" && PAIR_SEP.test(names[0])))
-            names = names[0]
-              .split(PAIR_SEP)
-              .map((s) => s.trim())
-              .slice(0, 2);
+          else names = splitPair(names[0]) || names;
         }
         let level = 3;
         if (ci.level >= 0) level = lvOf(r[ci.level], ten);
@@ -399,6 +505,7 @@
         return { names, school: ci.school >= 0 ? (r[ci.school] || "").trim() : "", level, kana: ci.kana >= 0 ? (r[ci.kana] || "").trim() : "", grade: ci.grade >= 0 ? (r[ci.grade] || "").trim() : "", gender: ci.gender >= 0 ? (r[ci.gender] || "").trim() : "" };
       });
     }
+    if (imp.layout === "two") rows = byTwo(rows);
     const norm = (s) => s.replace(/[\s　]+/g, "");
     const have = new Set(e.players.map((p) => norm(p.name) + "|" + canonSchool(p.school)));
     let empty = 0,
@@ -409,7 +516,7 @@
         empty++;
         return;
       }
-      const keys = r.names.filter(Boolean).map((nm) => norm(nm) + "|" + canonSchool(r.school));
+      const keys = r.names.filter(Boolean).map((nm, i) => norm(nm) + "|" + canonSchool(r.each ? r.each[i].school : r.school));
       if (keys.some((k) => have.has(k))) {
         dup++;
         return;
@@ -452,9 +559,10 @@
       table = `<div class="table-wrap"><table class="imp-table"><thead><tr>${Array.from({ length: width }, (_, j) => `<th>${sel(j)}</th>`).join("")}</tr></thead><tbody>${shown.map((r, i) => `<tr class="${imp.header && i === 0 ? "is-head" : ""}">${Array.from({ length: width }, (_, j) => `<td class="${imp.roles[j] === "skip" ? "is-skip" : ""}">${esc(r[j] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
       ${imp.rows.length > shown.length ? `<p class="faint" style="margin:0">ほか ${imp.rows.length - shown.length} 行</p>` : ""}<label class="check"><input type="checkbox" data-change="imp-header" ${imp.header ? "checked" : ""}>1行目は見出し(取り込まない)</label>`;
     }
-    const lay = `<div class="seg"><button class="${imp.layout === "auto" ? "on" : ""}" data-action="imp-layout" data-k="auto">自動</button><button class="${imp.layout === "one" ? "on" : ""}" data-action="imp-layout" data-k="one">1行に1人</button>${pairCapable(e) ? `<button class="${imp.layout === "pair" ? "on" : ""}" data-action="imp-layout" data-k="pair">1行に1ペア</button>` : ""}</div>`;
+    const four = isDbl(e), // 「2行で1ペア」はダブルスのリーグ戦・トーナメントだけ。練習試合の画面は今までどおり
+      lay = `<div class="seg${four ? " imp-lay4" : ""}"><button class="${imp.layout === "auto" ? "on" : ""}" data-action="imp-layout" data-k="auto">自動</button><button class="${imp.layout === "one" ? "on" : ""}" data-action="imp-layout" data-k="one">1行に1人</button>${pairCapable(e) ? `<button class="${imp.layout === "pair" ? "on" : ""}" data-action="imp-layout" data-k="pair">1行に1ペア</button>` : ""}${four ? `<button class="${imp.layout === "two" ? "on" : ""}" data-action="imp-layout" data-k="two">2行で1ペア</button>` : ""}</div>`;
     const ask2 = imp.ask2 ? `<div class="row imp-two" role="group" aria-label="2つ目の言葉は何か"><b>「${esc(imp.ask2.word)}」は</b><div class="seg">${imp.ask2.opts.map(([k, l]) => `<button class="${imp.ask2.on === k ? "on" : ""}" data-action="imp-two" data-k="${esc(k)}" aria-pressed="${imp.ask2.on === k}">${l}</button>`).join("")}</div></div>` : "";
-    return `<div class="imp-box">${lay}${table}${ask2}${res.noName ? `<p class="imp-warn">「名前」の列を1つ選んでください。</p>` : `<p style="margin:0"><b>${ones}人${pairs ? ` + ペア${pairs}組(${pairs * 2}人)` : ""}</b> を取り込みます${sample ? `:${sample}${res.rows.length > 3 ? " …" : ""}` : ""}</p>`}
+    return `<div class="imp-box">${lay}${table}${ask2}${res.noName ? `<p class="imp-warn">「名前」の列を1つ選んでください。</p>` : `<p style="margin:0"><b>${four && pairs && !ones ? "" : `${ones}人${pairs ? " + " : ""}`}${pairs ? `ペア${pairs}組(${pairs * 2}人)` : ""}</b> を取り込みます${sample ? `:${sample}${res.rows.length > 3 ? " …" : ""}` : ""}</p>`}
     ${notes ? `<p class="faint" style="margin:0">${notes}</p>` : ""}<div class="row"><button class="btn btn-primary" data-action="imp-go" ${res.rows.length ? "" : "disabled"}>取り込む</button><button class="btn btn-ghost btn-sm" data-action="imp-clear">やめる</button></div></div>`;
   }
   function importGo(e) {
@@ -471,23 +579,34 @@
       e.guestAdds = (e.guestAdds || 0) + n;
     }
     res.rows.forEach((r) => {
-      const mk = (nm, school) => {
-        const p = { id: uid(), name: nm, school: school || "", level: r.level };
+      const mk = (nm, school, level = r.level) => {
+        const p = { id: uid(), name: nm, school: school || "", level };
         e.players.push(p);
         return p;
       };
+      const more = (p, x) => {
+        if (x.kana) p.kana = x.kana.slice(0, 40);
+        const g = Core.gradeParse(x.grade, p.school),
+          sx = Core.genderParse(x.gender);
+        if (g) p.grade = g;
+        if (sx) p.gender = sx;
+      };
+      if (r.each) {
+        // 2行で1ペア: 学校・ふりがな・学年は、それぞれの行のまま
+        const [a, b] = r.each.map((x, i) => {
+          const p = mk(r.names[i], x.school, x.level);
+          more(p, x);
+          return p;
+        });
+        e.pairs.push({ id: uid(), a: a.id, b: b.id, level: r.level });
+        return;
+      }
       // 「東高・西高」のように2校書いてあれば、それぞれの学校にする
       const [s1, s2] = (r.school || "").includes("・")
         ? r.school.split("・").map((x) => x.trim())
         : [r.school, r.school];
       const a = mk(r.names[0], s1);
-      if (r.kana && r.names.length === 1) a.kana = r.kana.slice(0, 40);
-      if (r.names.length === 1) {
-        const g = Core.gradeParse(r.grade, s1),
-          sx = Core.genderParse(r.gender);
-        if (g) a.grade = g;
-        if (sx) a.gender = sx;
-      }
+      if (r.names.length === 1) more(a, r);
       if (r.names.length === 2 && r.names[1]) {
         const b = mk(r.names[1], s2 || s1);
         e.pairs.push({ id: uid(), a: a.id, b: b.id, level: r.level });
@@ -496,7 +615,7 @@
     ui.imp = null;
     commit();
     render();
-    toast(`${res.rows.length}行を取り込みました${res.dup ? `(重複していた${res.dup}行はまとめました)` : ""}`);
+    toast(`${res.rows.length}${res.rows.some((r) => r.each) ? "組" : "行"}を取り込みました${res.dup ? `(重複していた${res.dup}行はまとめました)` : ""}`);
   }
   Object.assign(App, { pairCapable, importGo, importPreviewHTML, analyzeImport });
   App.pairBarFor = (e) =>

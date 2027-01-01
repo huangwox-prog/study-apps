@@ -1,0 +1,97 @@
+// 名簿の貼り付け: ダブルスのペアの書き方(学校なし・(学校)・「-」・空白)と「2行で1ペア」。大会は、写せる試合ができるまで「Excelに貼り付け」を出さない(1/1)
+const { ok, finish, sleep, openDom } = require("./lib/dom.cjs");
+const P = [["相川 美緒", "石田 楓"], ["上野 沙羅", "江口 凛"], ["大森 結衣", "加藤 奈々"], ["木下 花", "小西 真央"]], S = ["青空高校", "若葉高校", "東高校", "青空高校"];
+const f = (n) => n.split(" ")[0], z = (n) => n.replace(" ", ""), J = (g) => P.map(([a, b], i) => g(a, b, S[i], i)).join("\n");
+const F = "相川 美緒+石田 楓/青空高校", N = "相川 美緒+石田 楓/", M = "相川+石田/青空高校";
+// [説明, 貼る字, 1組目, 押すもの]
+const pairs = [
+  ["氏名・氏名 だけ", J((a, b) => `${a}・${b}`), N],
+  ["1組だけでも", "相川 美緒・石田 楓", N, "", 1],
+  ["氏名・氏名(学校)", J((a, b, s) => `${a}・${b}(${s})`), F],
+  ["氏名・氏名（学校）全角", J((a, b, s) => `${a}・${b}（${s}）`), F],
+  ["全部が半角の空白", J((a, b, s) => `${a}・${b} ${s}`), F],
+  ["全部が全角の空白", J((a, b, s) => `${a}・${b} ${s}`.replace(/ /g, "　")), F],
+  ["「・」の前後に空白", J((a, b, s) => `${a} ・ ${b}　${s}`), F],
+  ["学校が前", J((a, b, s) => `${s}　${a}・${b}`), F],
+  ["「高校」のない学校", "相川 美緒・石田 楓 青空\n上野 沙羅・江口 凛 若葉", "相川 美緒+石田 楓/青空", "", 2],
+  ["名字-名字 学校", J((a, b, s) => `${f(a)}-${f(b)} ${s}`), M],
+  ["氏名 - 氏名 学校", J((a, b, s) => `${a} - ${b} ${s}`), F],
+  ["名字/名字 学校", J((a, b, s) => `${f(a)}/${f(b)} ${s}`), M],
+  ["氏名 / 氏名", J((a, b) => `${a} / ${b}`), N],
+  ["氏名　氏名　学校", J((a, b, s) => `${a}　${b}　${s}`), F],
+  ["氏名　氏名 だけ", J((a, b) => `${a}　${b}`), N],
+  ["番号 1. つき", J((a, b, s, i) => `${i + 1}. ${a}・${b}　${s}`), F],
+  ["ランクつき", J((a, b, s) => `${a}・${b}　${s}　4`), F],
+  ["見出しつき", "選手・選手　学校\n" + J((a, b, s) => `${a}・${b}　${s}`), F],
+  ["2人の学校がちがう", J((a, b, s) => `${a}(${s})・${b}(南高校)`), "相川 美緒+石田 楓/青空高校,南高校"],
+  ["2人の学校がちがう(空白)", J((a, b, s) => `${a} ${s}・${b} 南高校`), "相川 美緒+石田 楓/青空高校,南高校"],
+  ["名字 名字 学校 は「1行に1ペア」で", J((a, b, s) => `${f(a)} ${f(b)} ${s}`), M, "pair"],
+  ["氏名・氏名 だけを「1行に1ペア」で", J((a, b) => `${a}・${b}`), N, "pair"],
+  ["今までの 名字・名字　学校", J((a, b, s) => `${f(a)}・${f(b)}　${s}`), M],
+  ["Excel 名字-名字|学校", J((a, b, s) => `${f(a)}-${f(b)}\t${s}`), M],
+  ["Excel 氏名・氏名|学校", J((a, b, s) => `${a}・${b}\t${s}`), F],
+  ["Excel 氏名|氏名|学校", J((a, b, s) => `${a}\t${b}\t${s}`), F],
+  ["2行で1ペア", J((a, b, s) => `${a}　${s}\n${b}　${s}`), F, "two"],
+  ["2行で1ペア 名前だけ", J((a, b) => `${a}\n${b}`), N, "two"],
+  ["2行で1ペア 空いた行あり", J((a, b, s) => `${a}　${s}\n${b}　${s}\n`), F, "two"],
+  ["2行で1ペア Excel", "氏名\t学校\n" + J((a, b, s) => `${a}\t${s}\n${b}\t${s}`), F, "two"],
+  ["2行で1ペア 学校がちがう", J((a, b, s) => `${a}　${s}\n${b}　南高校`), "相川 美緒+石田 楓/青空高校,南高校", "two"],
+];
+// 1人の行は、ペアにしない
+const ones = [
+  ["氏名 学校", J((a, b, s) => `${a} ${s}\n${b} ${s}`), "相川 美緒/青空高校"],
+  ["氏名だけ", J((a, b) => `${a}\n${b}`), "相川 美緒/"],
+  ["つめた氏名　学校", J((a, b, s) => `${z(a)}　${s}\n${z(b)}　${s}`), "相川美緒/青空高校"],
+  ["2つの学校(県-学校)", J((a, b) => `${a} 山形-中央高校\n${b} 山形-中央高校`), "相川 美緒/山形-中央高校"],
+  ["チームで出る 2校の名前", J((a, b) => `${a}　東高・西高\n${b}　東高・西高`), "相川 美緒/東高"],
+  ["氏名 - 学校", J((a, b, s) => `${a} - ${s}\n${b} - ${s}`), null],
+  ["2行の名簿で「1行に1人」", J((a, b, s) => `${a}・${b}　${s}`), null, "one"],
+];
+(async () => {
+  const { w, q, qa, click, errs } = openDom();
+  await sleep(1500);
+  const paste = (text, k) => {
+    const e = w.App.ev(); e.players.length = 0; e.pairs.length = 0; w.App.ui.imp = null;
+    const box = q("#paste-box"); box.value = text; box.dispatchEvent(new w.Event("input", { bubbles: true }));
+    if (k) click(q(`[data-action="imp-layout"][data-k="${k}"]`));
+    click(q('[data-action="imp-go"]'));
+    return w.App.ev();
+  };
+  const open = (mode, type) => { w.App.newEvent(mode, "x", type); click(qa("button").find((b) => b.textContent === "名簿を貼り付け")); };
+  const show = (e) => { const p = e.pairs[0]; if (!p) return e.players.slice(0, 2).map((x) => x.name + "/" + x.school).join(" "); const a = e.players.find((x) => x.id === p.a), b = e.players.find((x) => x.id === p.b); return `${a.name}+${b.name}/${[...new Set([a.school, b.school])].join(",")}`; };
+  for (const [mode, type] of [["tournament", "doubles"], ["practice", "singles"]]) {
+    open(mode, type);
+    const lab = mode === "practice" ? "練習: " : "大会: ";
+    for (const [label, text, want, k, n = 4] of pairs) {
+      if (k === "two" && mode === "practice") continue;
+      const e = paste(text, k), got = show(e);
+      ok(got === want && e.pairs.length === n && e.players.length === n * 2, `${lab}${label} → ${got} ${e.players.length}人${e.pairs.length}組`);
+    }
+    for (const [label, text, want, k] of ones) {
+      const e = paste(text, k === "one" ? k : ""), p = e.players[0];
+      ok(e.pairs.length === 0 && (want == null || `${p.name}/${p.school}` === want), `${lab}1人のまま: ${label} → ${p.name}/${p.school} ${e.players.length}人${e.pairs.length}組`);
+    }
+    const lay = () => { const b = q("#paste-box"); b.value = "相川 美緒"; b.dispatchEvent(new w.Event("input", { bubbles: true })); return !!q('[data-k="two"]'); };
+    ok(lay() === (mode !== "practice"), lab + "「2行で1ペア」は" + (mode === "practice" ? "出ない" : "出る"));
+  }
+  // あまった1人・ふりがな・学年
+  open("tournament", "doubles");
+  let e = paste("氏名\tふりがな\t学校\t学年\n相川 美緒\tあいかわ みお\t青空高校\t2\n石田 楓\tいしだ かえで\t若葉高校\t1\n上野 沙羅\tうえの さら\t青空高校\t2", "two");
+  ok(e.players.length === 3 && e.pairs.length === 1 && e.players[0].kana === "あいかわ みお" && e.players[1].school === "若葉高校" && e.players[1].grade, "2行で1ペア: あまった1人はペアなし・ふりがなと学年はそれぞれ");
+  open("tournament", "singles");
+  const b = q("#paste-box"); b.value = "相川 美緒"; b.dispatchEvent(new w.Event("input", { bubbles: true }));
+  ok(!q('[data-k="two"]') && !q('[data-k="pair"]'), "シングルスには出ない");
+  // 緑のボタン: 大会の種目は、試合ができてから。練習試合と、1つだけの対戦表は今までどおり
+  ok(!!q('.hero [data-action="toggle-export"]'), "大会でない対戦表は今までどおり出る");
+  w.App.newEvent("practice", "p"); ok(!!q('.hero [data-action="toggle-export"]'), "練習試合は今までどおり出る");
+  click(q('[data-action="home"]')); click(q('.make-grid [data-mode="taikai"]')); q("[name=name]").value = "大会"; qa("input[name=ev]")[2].click();
+  click(q('form[data-form="taikai-create"] button[type=submit]')); await sleep(50); click(q(".tk-open"));
+  ok(!q('.hero [data-action="toggle-export"]'), "大会の種目: 名簿を入れる前は出ない");
+  click(qa("button").find((x) => x.textContent === "名簿を貼り付け")); paste(pairs[0][1]);
+  ok(!q('.hero [data-action="toggle-export"]'), "名簿だけでも出ない");
+  click(q('.tab[data-tab="bracket"]')); click(q('[data-action="build"]')); await sleep(50);
+  ok(!!q('.hero [data-action="toggle-export"]'), "表を作ると出る"); click(q('[data-action="toggle-export"]'));
+  ok(!!q('[data-action="x-copy"]'), "押すとコピーできる");
+  ok(!errs.length, "エラーなし " + errs.join(" / "));
+  await finish();
+})();
