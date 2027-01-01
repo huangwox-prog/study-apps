@@ -7478,8 +7478,8 @@ body.board-on { overflow: hidden; }
 .pg-tick { position: absolute; left: 46px; right: 0; margin-top: 8px; border-top: 1px dashed var(--border-soft); pointer-events: none; }
 .pg-lunch { position: absolute; left: 46px; right: 0; margin-top: 8px; display: grid; place-items: center; background: var(--surface-soft); color: var(--text-tertiary); font-size: 0.8rem; pointer-events: none; }
 .pg-now { position: absolute; left: 0; right: 0; z-index: 3; margin-top: 8px; border-top: 2px solid var(--error); pointer-events: none; }
-.pg-now b { position: absolute; left: 2px; top: -10px; padding: 0 4px; border-radius: 6px; background: var(--error); color: #fff; font-weight: 700; font-size: 0.72rem; line-height: 18px; }
-.pg-c { position: absolute; left: 3px; right: 3px; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 2px 6px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--pg-bg, #fff); color: var(--text); font: inherit; text-align: left; }
+.pg-now b { font-style: normal; position: absolute; left: 2px; top: -10px; padding: 0 4px; border-radius: 6px; background: var(--error); color: #fff; font-weight: 700; font-size: 0.72rem; line-height: 18px; }
+.pg-c { position: absolute; left: 3px; right: 3px; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 2px 6px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--pg-bg, #fff); color: var(--text); font: inherit; line-height: 1.25; text-align: left; }
 button.pg-c { cursor: pointer; }
 .pg-h { display: flex; gap: 5px; align-items: baseline; font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
 .pg-h b { font-size: 0.9rem; color: var(--text); }
@@ -7497,6 +7497,13 @@ button.pg-c { cursor: pointer; }
 .pg-k.is-wait i { border-style: dashed; }
 .pg-k.is-rest i { border-color: var(--text-tertiary); }
 .pg-c.is-rest { border-color: var(--text-tertiary); }
+@media (max-width: 600px) {
+  .pg { min-width: calc(42px + var(--pg-n) * 94px); }
+  .pg-top, .pg-body { grid-template-columns: 42px repeat(var(--pg-n), minmax(94px, 1fr)); }
+  .pg-tick, .pg-lunch { left: 42px; }
+  .pg-c { left: 2px; right: 2px; padding: 2px 5px; }
+  .pg-axis span { right: 4px; }
+}
 /* 決勝の枠(リーグが終わる前) */
 .bslot.is-wait .bt { fill: var(--text-secondary); font-weight: 500; }
 .frame-note { margin: 0 0 8px; }
