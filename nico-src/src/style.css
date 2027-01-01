@@ -1941,6 +1941,9 @@ details[open] > summary {
     font-size: 0.82rem;
     color: var(--text-secondary);
   }
+  .mtable td.mt-sch:empty {
+    display: none;
+  }
   .mtable td[colspan] {
     grid-column: 1/-1;
   }

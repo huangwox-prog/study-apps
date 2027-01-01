@@ -1005,6 +1005,8 @@
       <label class="field"><span>ゲーム</span><select class="select" data-change="ev-games"><option value="1" ${e.games === 1 ? "selected" : ""}>1ゲーム</option><option value="3" ${e.games === 3 ? "selected" : ""}>3ゲーム(2ゲーム先取)</option></select></label></div></details>
     <div class="row"><button class="btn btn-aurora btn-lg" data-action="first-round" ${nPair + nSingle ? "" : "disabled"}>${nRound}回転目を作成</button>${nPair + nSingle ? "" : `<span class="faint">ダブルスかシングルスで出る人を、1人以上決めてください</span>`}</div></section>`;
   }
+  /* 対戦の学校名「A高校 vs B高校」。両方とも学校がないときは「vs」も出さない */
+  const schVs = (a, b) => (a || b ? `${esc(a)}<i>vs</i>${esc(b)}` : "");
   /* 1回転目の対戦表: 番号 ①〜 / 種目 / 対戦カード / 学校名。シングルスとダブルスが同じ表に並ぶ。休みの人は、表の枠の外 */
   function mixedTableHTML(e, r, ri) {
     const nm = (ids) =>
@@ -1015,7 +1017,7 @@
     const rows = r.matches
       .map((m, i) => {
         const dbl = m.a.length === 2;
-        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court"><button type="button" class="mt-go" data-action="p-score" data-m="${esc(m.id)}" aria-label="${esc(i + 1)}番の試合の点数へ" title="点数の欄へ">${CIRC[i] || i + 1}</button></td><td class="mt-ct"><input class="court-in${esc(Core.ctCls(m.ct))}" id="ctt-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${esc(i + 1)}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${esc(sideSch(e, m.a))}<i>vs</i>${esc(sideSch(e, m.b))}</td></tr>`;
+        return `<tr class="${isLive(Core.pOutcome(e, m), m) ? "row-live" : ""}"><td class="mt-court"><button type="button" class="mt-go" data-action="p-score" data-m="${esc(m.id)}" aria-label="${esc(i + 1)}番の試合の点数へ" title="点数の欄へ">${CIRC[i] || i + 1}</button></td><td class="mt-ct"><input class="court-in${esc(Core.ctCls(m.ct))}" id="ctt-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" placeholder="コート" autocomplete="off" autocapitalize="characters" aria-label="${esc(i + 1)}番の試合のコート番号"></td><td><span class="kind ${dbl ? "k-dbl" : "k-sgl"}">${dbl ? "ダブルス" : "シングルス"}</span></td><td class="mt-vs"><b>${nm(m.a)}</b><i>vs</i><b>${nm(m.b)}</b></td><td class="mt-sch">${schVs(sideSch(e, m.a), sideSch(e, m.b))}</td></tr>`;
       })
       .join("");
     const info = (r.restInfo || [])

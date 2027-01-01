@@ -24,6 +24,7 @@ const F = ["相川", "石田", "上野", "江口", "大森", "加藤", "木下",
   ok(e.pairs.length === 4, "「同じ学校でペアを自動作成」で4組 " + e.pairs.length);
   click(q('[data-action="first-round"]')); await sleep(150);
   e = w.App.ev(); ok(e.practice.rounds.length === 1 && e.practice.rounds[0].matches.length === 2, "1回転目まで進む(2試合)");
+  ok([...w.document.querySelectorAll(".mt-sch")].length === 2 && [...w.document.querySelectorAll(".mt-sch")].every((x) => x.innerHTML === ""), "両方とも学校なしなら、対戦表に「vs」だけ残らない");
   // 学校つき
   e = await start(J(F.map((f, i) => f + " " + G[i] + "　" + (i < 4 ? "青空高校" : "若葉高校"))));
   e = await make();
