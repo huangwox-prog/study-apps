@@ -7738,7 +7738,26 @@ html body .tkp-row {
 .hs-xl .hs tbody td { height: 11mm; }
 .hs-xl .hs .hs-mk i { display: block; margin: 0; }
 .hs-xl .hs thead .hs-h { font-size: 7pt; }
+.hs-xl .hs .hs-n { font-size: 8pt; padding: 0.4mm 1mm; }
+.hs-xl .hs .hs-nm span, .hs-xl .hs .hs-nm small { line-height: 1.15; }
 .hs-xl .hs .hs-no { width: 4mm; height: 4mm; font-size: 7pt; }
+.hs-bl .hs tbody td { height: 18mm; }
+.hs-bl.hs-many .hs tbody td { height: 15mm; }
+.hs-bl.hs-xl .hs tbody td { height: 11mm; }
+#print-area .hs-bl .hs td.hs-w { vertical-align: bottom; text-align: right; padding: 0.5mm 1mm; }
+.hs-oh { font-size: 9pt; font-weight: 700; margin: -2mm 0 1mm; }
+.hs-oh ~ .hs-oh { margin-top: 1mm; }
+.hs-or { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1mm 4mm; font-size: 8.5pt; margin-bottom: 5mm; }
+.hs-or > div { display: flex; align-items: center; gap: 1mm; }
+.hs-or i, .hs-or em { white-space: nowrap; }
+.hs-or i { font-style: normal; font-weight: 800; min-width: 7mm; }
+.hs-or em { font-style: normal; color: #444; margin: 0 0.5mm; }
+.hs-or .hs-no { display: inline-grid; place-items: center; flex: none; width: 4mm; height: 4mm; border: 1px solid #000; border-radius: 50%; font-size: 7pt; line-height: 1; }
+.hs-or.hs-o2 { grid-template-columns: 1fr 1fr; }
+.hs-or.hs-o4 { grid-template-columns: repeat(4, 1fr); }
+.hs-or.hs-o6 { grid-template-columns: repeat(6, 1fr); }
+.hs-or > div { break-inside: avoid; }
+.hs-bl.hs-xl .hs td.hs-w small { font-size: 6pt; }
 .tkd-boxes + .tkd-boxes { margin-top: 3mm; }
 /* PDF: トーナメント表は種目ごとに1枚。団体戦は対戦ごとの枠(2列) */
 .tkb-page { break-before: page; page-break-before: always; }

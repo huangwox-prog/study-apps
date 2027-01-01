@@ -191,7 +191,7 @@
       ["entry", `${!fo && App.tkEntryHTML ? App.tkEntryHTML(t) : ""}`],
       ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの顧問・コーチ)</h2><p class="faint" style="margin:4px 0 0">選手用: 組み合わせと結果を見るだけ。顧問・コーチ用: いっしょに運営できます(あなたが許可してから)。</p></div><div class="row"><button class="btn btn-player" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
       ["results", `${t.kids.length ? resScreenHTML(t) : ""}`],
-      ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。1つの種目だけのトーナメント表と、審判用紙は、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果の表(トーナメント表・星取表・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果の詳細(全試合・PDF)</button><button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
+      ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。1つの種目だけのトーナメント表と、審判用紙は、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果の表(トーナメント表・星取表・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果の詳細(全試合・PDF)</button>${t.kids.some(hasLeague) ? `<button class="btn btn-secondary" data-action="tk-print-hoshi-blank">リーグの白い表(始まる前に貼る・PDF)</button>` : ""}<button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
       ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会を複製する・消す</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
       fo
         ? ""
@@ -593,8 +593,9 @@
     return `<div class="tkd-box"><div class="tkd-bh"><span>${esc(e.cat || e.name)} ${typeof r.num === "number" ? `第${r.num}試合` : esc(r.num || "")}</span><span>${esc(r.label || "")}</span></div><div class="tkd-vs">${nm(r.A, wa)}<span class="tkd-tot">${w ? `${r.o.ga}<i>−</i>${r.o.gb}` : "対"}</span>${nm(r.B, wb)}</div>${rows ? `<table class="tkd-sub"><tbody>${rows}</tbody></table>` : ""}</div>`;
   }
   /* リーグ戦の星取表(1リーグ1つ)。縦と横に同じ並びの名前、マスに ○× と点数(左の人から見た点)、右に勝敗・得失・順位。自分どうしのマスは斜線(しだ 1/2)
-     6人(組)からは上の名前を名字だけに、11からはマスを○×とゲーム数だけにして1枚に収める(1ゲームずつの点数は詳細版に出る) */
-  function hoshiHTML(e, l, li) {
+     6人(組)からは上の名前を名字だけに、11からはマスを○×とゲーム数だけにして1枚に収める(1ゲームずつの点数は詳細版に出る)
+     blank: 始まる前に貼る白い表。結果を入れてあっても書かず、マスに試合の番号、下に試合の順番を出す(しだ 1/2) */
+  function hoshiHTML(e, l, li, blank) {
     const s = Core.standings(e, l),
       em = Core.entryMap(e),
       ids = l.ids.filter((id) => em[id]),
@@ -605,8 +606,29 @@
     const sch = (p) => (p.school && p.school !== p.name ? `<small>${esc(p.school)}</small>` : ""),
       names = (p) => (p.names && p.names.length ? p.names : [p.name]).map((x) => `<span>${esc(x)}</span>`).join(""),
       short = (p) => (p.names && p.names.length && !team ? p.names : [p.name]).map((x) => `<span>${esc(team ? x : String(x).trim().split(/\s+/)[0])}</span>`).join("");
+    // 試合の番号(A1、A2…)と順番。試合の進行・詳細版と同じ
+    const noOf = {};
+    let c = 0,
+      order = "";
+    if (blank) {
+      const days = Core.splitDays(Core.roundRobin(l.ids), e.maxPerDay),
+        nmO = (id) => (em[id].names && em[id].names.length && !team ? em[id].names : [em[id].name]).map((x) => (team ? x : String(x).trim().split(/\s+/)[0])).join("・"),
+        len = Math.max(...ids.map((id) => nmO(id).length)),
+        cols = n > 10 ? 6 : len > 6 ? 2 : len < 4 ? 4 : 3, // 名前の長さで、順番を何列に並べるか
+        side = (id) => `<b class="hs-no">${ids.indexOf(id) + 1}</b>${n > 10 ? "" : `<span>${esc(nmO(id))}</span>`}`;
+      order = days
+        .map(
+          (d, di) =>
+            `<p class="hs-oh">試合の順番${days.length > 1 ? ` ${di + 1}日目` : ""}</p><div class="hs-or hs-o${cols}">${d
+              .flatMap((r) => r.pairs)
+              .map(([a, b]) => ((noOf[Core.keyOf(a, b)] = `${Core.letter(li)}${++c}`), em[a] && em[b] ? `<div><i>${esc(noOf[Core.keyOf(a, b)])}</i>${side(a)}<em>対</em>${side(b)}</div>` : ""))
+              .join("")}</div>`
+        )
+        .join("");
+    }
     const cell = (a, b) => {
       if (a === b) return `<td class="hs-self"><svg viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0L10 10"/></svg></td>`;
+      if (blank) return `<td class="hs-w"><small>${esc(noOf[Core.keyOf(a, b)])}</small></td>`;
       const o = Core.outcome(e, a, b);
       if (!o.winner) return "<td></td>";
       const ts = App.gameTexts(e, o, Core.gamesOf(e, a, b)),
@@ -618,10 +640,10 @@
       body = ids
         .map((a, i) => {
           const r = rowOf[a];
-          return `<tr><th class="hs-n"><div><b class="hs-no">${i + 1}</b><div class="hs-nm">${names(em[a])}${sch(em[a])}</div></div></th>${ids.map((b) => cell(a, b)).join("")}<td class="hs-wl">${r.played ? `${r.w}勝${r.l}敗` : ""}</td>${pairsOf(r).map(([x, y]) => `<td class="hs-df">${r.played ? `${x > y ? "+" : ""}${x - y}<small>${x}-${y}</small>` : ""}</td>`).join("")}<td class="hs-rk">${r.out ? "<small>棄権</small>" : s.total && s.finished >= s.total ? r.rank : ""}</td></tr>`;
+          return `<tr><th class="hs-n"><div><b class="hs-no">${i + 1}</b><div class="hs-nm">${names(em[a])}${sch(em[a])}</div></div></th>${ids.map((b) => cell(a, b)).join("")}<td class="hs-wl">${r.played && !blank ? `${r.w}勝${r.l}敗` : ""}</td>${pairsOf(r).map(([x, y]) => `<td class="hs-df">${r.played && !blank ? `${x > y ? "+" : ""}${x - y}<small>${x}-${y}</small>` : ""}</td>`).join("")}<td class="hs-rk">${blank ? "" : r.out ? "<small>棄権</small>" : s.total && s.finished >= s.total ? r.rank : ""}</td></tr>`;
         })
         .join("");
-    return `<div class="hs-box${n > 5 ? " hs-many" : ""}${n > 10 ? " hs-xl" : ""}"><h3 class="tk-ph">${esc(e.cat || "")} ${Core.letter(li)}リーグ <small>${s.finished}/${s.total}試合</small></h3><table class="tk-pt hs"><thead><tr><th class="hs-n"></th>${ids.map((id, i) => `<th class="hs-h"><b class="hs-no">${i + 1}</b>${n > 5 ? short(em[id]) : names(em[id]) + sch(em[id])}</th>`).join("")}<th class="hs-wl">勝敗</th>${Core.diffHeads(e).map((h) => `<th class="hs-df">${esc(h).replace("得失", "得失<br>")}</th>`).join("")}<th class="hs-rk">順位</th></tr></thead><tbody>${body}</tbody></table>${s.lots && s.finished >= s.total ? `<p class="rs-note">同じ順位は抽選で決めます。</p>` : ""}</div>`;
+    return `<div class="hs-box${n > 5 ? " hs-many" : ""}${n > 10 ? " hs-xl" : ""}${blank ? " hs-bl" : ""}"><h3 class="tk-ph">${esc(e.cat || "")} ${Core.letter(li)}リーグ <small>${blank ? `全${s.total}試合` : `${s.finished}/${s.total}試合`}</small></h3><table class="tk-pt hs"><thead><tr><th class="hs-n"></th>${ids.map((id, i) => `<th class="hs-h"><b class="hs-no">${i + 1}</b>${n > 5 ? short(em[id]) : names(em[id]) + sch(em[id])}</th>`).join("")}<th class="hs-wl">勝敗</th>${Core.diffHeads(e).map((h) => `<th class="hs-df">${esc(h).replace("得失", "得失<br>")}</th>`).join("")}<th class="hs-rk">順位</th></tr></thead><tbody>${body}</tbody></table>${!blank && s.lots && s.finished >= s.total ? `<p class="rs-note">同じ順位は抽選で決めます。</p>` : ""}${n > 8 ? `</div>${order}` : `${order}</div>`}`; // 人数の多いリーグは、順番だけ次の紙に送れるように
   }
   /* 団体戦の、対戦ごとの箱だけの紙。詳細版と同じ箱。中の試合(ダブルス・シングルス)の点数が1つも入っていない対戦は、表に勝ち数が出ているので箱は作らない */
   function tiesHTML(e, t) {
@@ -631,6 +653,13 @@
     for (let i = 0; i < rows.length; i += 2) body += `<div class="tkd-boxes">${rows.slice(i, i + 2).map((r) => tieBoxHTML(e, r)).join("")}</div>`;
     return `<div class="tkb-page"><div class="pp tk-print tkd-print">${head(t, `${e.cat || e.name} 対戦ごとの結果`)}${body}<p class="rs-note">大きい数字は勝った試合の数、まん中は1ゲームずつの点数(左から見た点、上から第1ゲーム)。太字が勝ち。</p></div></div>`;
   }
+  const hasLeague = (e) => e.mode === "league" && e.leagues && e.leagues.some((l) => l.ids.length);
+  /* リーグ戦の種目1つ分の紙(星取表)。blank: 始まる前に貼る白い表 */
+  function leaguePageHTML(e, t, blank) {
+    if (!hasLeague(e)) return "";
+    const who = e.type === "doubles" ? "組" : e.type === "team" ? "チーム" : "人";
+    return `<div class="tkb-page"><div class="pp tk-print">${head(t, `${e.cat || e.name} リーグ戦${blank ? "" : "の結果"}`)}<p class="hs-nt">${blank ? `マスには、左の${who}から見た結果(○ 勝ち、× 負け)と点数を書きます。右下の小さい字は試合の番号です。` : `マスは、左の${who}から見た結果です(○ 勝ち、× 負け)。`}</p>${e.leagues.map((l, li) => (l.ids.length ? hoshiHTML(e, l, li, blank) : "")).join("")}</div></div>`;
+  }
   /* 大会の結果の表(しだ 1/2): 種目の形に合わせて、トーナメントは点数と勝ち上がりの線が入った表、リーグ戦は星取表、団体戦はそのあとに対戦ごとの箱。
      前は1枚目が上位の一覧で、トーナメント表が2枚目からだった。上位は詳細版のPDFと画面の結果一覧に出る */
   function bracketsHTML(t) {
@@ -638,9 +667,7 @@
       .map((e) => {
         let h = "";
         if (e.mode === "tournament" && e.bracket) h = App.bracketPageHTML(e, t); // 画面のトーナメント表と同じ形(しだ 12/22)
-        else if (e.mode === "league" && e.leagues && e.leagues.some((l) => l.ids.length)) {
-          h = `<div class="tkb-page"><div class="pp tk-print">${head(t, `${e.cat || e.name} リーグ戦の結果`)}<p class="hs-nt">マスは、左の${e.type === "doubles" ? "組" : e.type === "team" ? "チーム" : "人"}から見た結果です(○ 勝ち、× 負け)。</p>${e.leagues.map((l, li) => (l.ids.length ? hoshiHTML(e, l, li) : "")).join("")}</div></div>`;
-        }
+        else h = leaguePageHTML(e, t);
         return h && e.type === "team" ? h + tiesHTML(e, t) : h;
       })
       .join("");
@@ -754,6 +781,11 @@
       const h = bracketsHTML(t);
       if (h) printHTML(h);
       else toast("まだ組み合わせがありません。実施種目の画面で、トーナメント表かリーグを作ってください");
+    },
+    // 始まる前に貼る、リーグの白い表(リーグ戦の種目を全部)
+    "tk-print-hoshi-blank": () => {
+      const t = info(ui.taikaiId);
+      if (t) printHTML(t.kids.map((e) => leaguePageHTML(e, t, true)).join(""));
     },
     "tk-print-detail": () => {
       const t = info(ui.taikaiId);
