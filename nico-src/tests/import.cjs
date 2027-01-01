@@ -42,5 +42,21 @@ const cases = [
   for (const a of ["all-single", "auto-pairs", "first-round"]) { await p.click(`[data-action="${a}"]`); await p.waitForTimeout(400); }
   const rd = await p.evaluate(() => { const r = App.ev().practice.rounds[0]; return r ? r.matches.filter((m) => m.a.length === 2).length : 0; });
   ok(rd >= 15, "64人: シングルスにしたあと自動でペアを組んでも、ダブルスの試合を作れる " + rd);
+  // 見出しのない名簿のふりがな: 2人目に読まない(人数が2倍にならない)(1/2)
+  for (const [label, text, want] of [
+    ["名前・ふりがな・学校", "青空 陽太\tあおぞら ようた\t東高\n朝日 蓮\tあさひ れん\t西高\n泉野 湊\tいずみの みなと\t南高", ["青空 陽太/あおぞら ようた/東高", "朝日 蓮/あさひ れん/西高", "泉野 湊/いずみの みなと/南高"]],
+    ["名前・学校・カタカナ・ランク", "青空　陽太\t東高\tアオゾラ　ヨウタ\t4\n朝日　蓮\t西高\tアサヒ　レン\t2", ["青空 陽太/アオゾラ　ヨウタ/東高", "朝日 蓮/アサヒ　レン/西高"]],
+    ["名字・かなの下の名前・学校", "相川\tみお\t東高\n石田\tさくら\t西高", ["相川 みお//東高", "石田 さくら//西高"]],
+    ["2人の名前・学校(ペア)", "相川 美緒\t石田 桜\t東高\n上野 葵\t江口 凛\t西高", ["相川 美緒//東高", "石田 桜//東高", "上野 葵//西高", "江口 凛//西高"]],
+    ["ペアの片方だけかな", "相川 美緒\tいしだ さくら\t東高\n上野 葵\t江口 凛\t西高", ["相川 美緒//東高", "いしだ さくら//東高", "上野 葵//西高", "江口 凛//西高"]],
+    ["名前・かなの学校", "青空 陽太\tあおば\n朝日 蓮\tひばり", null],
+  ]) {
+    await p.click('[data-action="home"]').catch(() => {}); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name");
+    await p.click('[data-action="add-mode"][data-k="paste"]'); await p.fill("#paste-box", text); await p.waitForTimeout(300);
+    await p.click('[data-action="imp-go"]'); await p.waitForTimeout(300);
+    const got = await p.evaluate(() => App.ev().players.map((x) => `${x.name}/${x.kana || ""}/${x.school}`));
+    if (want) ok(JSON.stringify(got) === JSON.stringify(want), label + " → " + got.join(" "));
+    else ok(got.every((x) => x.split("/")[1] === ""), label + " はふりがなにしない → " + got.join(" "));
+  }
   await finish();
 })();

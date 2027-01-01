@@ -295,6 +295,16 @@
     const two = body.map((r) => [(r[j - 1] || "").trim(), (r[j] || "").trim()]).filter(([a, b]) => a && b);
     return two.length > 0 && two.filter(([a, b]) => !/[\s\u3000]/.test(a) && !KANA_RE.test(a) && KANA_RE.test(b)).length >= two.length * 0.6;
   };
+  /* 見出しのない名簿で、ふりがなの列か: 名前の列はかなでなく、この列はほとんどがかな。
+     「あおぞら ようた」のように空白があるか、空白がなくても長い(平均5文字以上で、クラブなどで終わらない)とき。
+     これがないと、ふりがなが「2人目」に読まれて、人数が2倍になる(1/2) */
+  const isKanaCol = (body, j, n) => {
+    const two = body.map((r) => [(r[n] || "").trim(), (r[j] || "").trim()]).filter(([a, b]) => a && b),
+      most = (f) => two.filter(f).length >= two.length * 0.6,
+      bare = (x) => x.replace(/[\s\u3000・]/g, "");
+    if (!two.length || !most(([a, b]) => !KANA_RE.test(bare(a)) && KANA_RE.test(bare(b)) && !CLUB_RE.test(b))) return false;
+    return most(([, b]) => /[\s\u3000]/.test(b)) || (most(([a]) => /[\s\u3000]/.test(a)) && two.reduce((t, [, b]) => t + bare(b).length, 0) >= two.length * 5);
+  };
   function guessRoles(rows, header) {
     const width = Math.max(...rows.map((r) => r.length)),
       body = header ? rows.slice(1) : rows,
@@ -336,6 +346,7 @@
         repeats = vals.length >= 3 && new Set(vals).size < vals.length * 0.8;
       if ((schoolish || repeats) && !taken("school")) roles[j] = "school";
       else if (!taken("name")) roles[j] = "name";
+      else if (isKanaCol(body, j, roles.indexOf("name"))) roles[j] = taken("kana") ? "skip" : "kana";
       else if (!taken("name2")) roles[j] = !taken("mei") && j > 0 && roles[j - 1] === "name" && isGiven(body, j) ? "mei" : "name2";
       else if (!taken("school")) roles[j] = "school";
       else roles[j] = "skip";
