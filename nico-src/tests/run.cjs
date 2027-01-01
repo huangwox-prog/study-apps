@@ -38,7 +38,7 @@ serve(8765);
   ok(n === 1, "取り込んだデータがクラウドに保存 (" + n + ")");
   ok(!(await p.$('[data-action="import-local"]')), "取り込んだら、ボタンが消える");
   // 新しく作る→クラウドへ
-  await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill("input[name=name]", "テスト練習"); await p.click("button[type=submit]"); await p.waitForTimeout(1500);
+  await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name"); await p.fill("#ev-name", "テスト練習"); await p.dispatchEvent("#ev-name", "change"); await p.waitForTimeout(1500);
   const n2 = await p.evaluate(() => window.__mockdb.events.length); ok(n2 === 2, "新しく作ったものもクラウドへ (" + n2 + ")");
   // 別の端末のつもりで:この端末のデータを消しても、クラウドから読める
   await p.evaluate(() => { localStorage.removeItem("arca-league-v1:u-1"); });

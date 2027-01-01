@@ -33,8 +33,8 @@ serve(8769);
   for (const [k, mode] of [[1, "practice"], [2, "league"], [3, "tournament"], [4, "practice"]]) {
     await p.click('[data-action="home"]');
     if (mode === "practice") {
-      await p.click(`[data-action="pick-mode"][data-mode="${mode}"]`); await p.waitForSelector('form[data-form="create"]');
-      await p.fill('form[data-form="create"] input[name=name]', "ゲストの" + k); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
+      await p.click(`[data-action="pick-mode"][data-mode="${mode}"]`); await p.waitForSelector("#ev-name");
+      await p.fill("#ev-name", "ゲストの" + k); await p.dispatchEvent("#ev-name", "change"); await p.waitForSelector("#new-name");
     } else {
       // リーグ戦・トーナメントは「大会運営」から
       await p.click('[data-action="pick-mode"][data-mode="taikai"]'); await p.waitForSelector('form[data-form="taikai-create"]');

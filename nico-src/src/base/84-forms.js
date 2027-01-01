@@ -84,7 +84,7 @@
         return;
       }
       const d = new FormData(f);
-      const name = String(d.get("name") || "").trim() || (ui.createMode === "practice" ? practiceAutoName() : "");
+      const name = String(d.get("name") || "").trim();
       newEvent(ui.createMode, name, d.get("type") === "doubles" ? "doubles" : "singles");
     },
     "add-player": (f) => {

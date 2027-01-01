@@ -10,7 +10,7 @@ H.serve(8903); const U = "http://localhost:8903/clear/cloud.html";
   await openLogin(T, U);
   await signIn(T);
   await T.waitForSelector(".make-grid");
-  await T.click('[data-action="pick-mode"][data-mode="practice"]'); await T.fill("input[name=name]", "延長なしの練習"); await T.click('form[data-form="create"] button[type=submit]'); await T.waitForTimeout(400);
+  await T.click('[data-action="pick-mode"][data-mode="practice"]'); await T.waitForSelector("#ev-name"); await T.fill("#ev-name", "延長なしの練習"); await T.dispatchEvent("#ev-name", "change"); await T.waitForTimeout(400);
   await T.evaluate(() => { const e = App.ev(); const S = ["西高", "東高"]; e.players = []; for (let i = 0; i < 8; i++) e.players.push({ id: "s" + i, name: "生徒" + (i + 1), school: S[i % 2], level: 3, single: true }); App.commit(); App.ui.tab = "rounds"; App.render(); });
   await T.selectOption('#first-round [data-change="ev-points"]', "15n"); await T.waitForTimeout(200);
   let e = await H.ev(T); ok(e.points === 15 && e.noDeuce === true && e.games === 3, "先生: 15点(延長なし)・3ゲームにできる");

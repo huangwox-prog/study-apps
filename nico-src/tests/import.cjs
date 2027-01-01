@@ -16,7 +16,7 @@ const cases = [
   const { p } = await newPage(br, 390, 844); p.on("dialog", d => d.accept());
   await p.goto("http://localhost:8789/clear/plain.html"); await p.waitForSelector(".home-title");
   for (const [label, text, want] of cases) {
-    await p.click('[data-action="home"]').catch(()=>{}); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill('form[data-form="create"] input[name=name]', label); await p.click(`form[data-form="create"] button[type=submit]`); await p.waitForSelector(`[data-action="add-mode"]`);
+    await p.click('[data-action="home"]').catch(()=>{}); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name"); await p.fill("#ev-name", label); await p.dispatchEvent("#ev-name", "change"); await p.waitForSelector(`[data-action="add-mode"]`);
     await p.click('[data-action="add-mode"][data-k="paste"]'); await p.fill("#paste-box", text); await p.waitForTimeout(300);
     await p.click('[data-action="imp-go"]'); await p.waitForTimeout(300);
     const got = await p.evaluate(() => App.ev().players.map((x) => x.level));

@@ -372,6 +372,51 @@ h3 {
   letter-spacing: -0.04em;
   line-height: 1.15;
 }
+/* 名前のすぐ後ろに鉛筆。写し(::after)で欄の幅を字の長さに合わせる */
+.hn-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.hn-box {
+  display: grid;
+  min-width: 0;
+}
+.hn-box::after {
+  content: attr(data-v) " ";
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  border-bottom: 1px solid transparent;
+  padding: 4px 0;
+  margin: 6px 0 4px;
+  min-width: 3em;
+  font-size: clamp(1.6rem, 1.1rem + 2.4vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.hn-box > .hero-name,
+.hn-box::after {
+  grid-area: 1 / 1;
+}
+.hn-box > .hero-name {
+  width: 0;
+  min-width: 100%;
+}
+.hn-pen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 2px;
+  border: 1px solid var(--ink-line);
+  border-radius: 999px;
+  background: var(--ink-surface);
+  color: var(--ink-text);
+  cursor: pointer;
+}
 .hero-name:hover {
   border-bottom-color: var(--ink-line);
 }
@@ -6442,9 +6487,14 @@ body[data-pick="pteam"] [data-drop~="pteam"] {
   .hero > .hero-actions {
     margin-left: auto;
   }
-  .hero-name {
+  .hero-name,
+  .hn-box::after {
     font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem);
     margin: 2px 0 2px;
+  }
+  .hn-pen {
+    width: 40px;
+    height: 40px;
   }
   .hero-stats {
     gap: 8px 26px;

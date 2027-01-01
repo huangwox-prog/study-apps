@@ -8,7 +8,7 @@ const F = ["相川", "石田", "上野", "江口", "大森", "加藤", "木下",
     w.App.ui.screen = "home"; w.App.render();
     if (!q('[data-action="pick-mode"][data-mode="practice"]')) click(q('[data-action="home"]'));
     await sleep(30);
-    click(q('[data-action="pick-mode"][data-mode="practice"]')); click(q('form[data-form="create"] button[type=submit]')); await sleep(50);
+    click(q('[data-action="pick-mode"][data-mode="practice"]')); await sleep(50);
     click(q('[data-action="add-mode"][data-k="paste"]'));
     const box = q("#paste-box"); box.value = text; box.dispatchEvent(new w.Event("input", { bubbles: true })); click(q('[data-action="imp-go"]'));
     click(q('[data-action="tab"][data-tab="rounds"]') || [...w.document.querySelectorAll("nav button")].find((b) => /^対戦/.test(b.textContent.trim()))); await sleep(50);

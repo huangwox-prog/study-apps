@@ -44,7 +44,7 @@ const ev = (P) => P.evaluate(() => JSON.parse(JSON.stringify(App.ev())));
 async function newPractice(P, U, name = "テスト練習") {
   await P.goto(U); await P.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await P.goto(U);
   await P.waitForSelector(".make-grid", { timeout: 15000 });
-  await P.click('[data-action="pick-mode"][data-mode="practice"]'); await P.fill("input[name=name]", name); await P.click('form[data-form="create"] button[type=submit]'); await P.waitForTimeout(300);
+  await P.click('[data-action="pick-mode"][data-mode="practice"]'); await P.waitForSelector("#ev-name"); await P.fill("#ev-name", name); await P.dispatchEvent("#ev-name", "change"); await P.waitForTimeout(300);
 }
 async function tab(P, t) { await P.click(`[data-action="tab"][data-tab="${t}"]`); await P.waitForTimeout(250); }
 /* 点数を画面から入れる */

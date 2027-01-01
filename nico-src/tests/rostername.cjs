@@ -21,7 +21,7 @@ const cases = [
 (async () => {
   const { w, q, qa, click, errs } = openDom();
   await sleep(1500);
-  click(q('[data-action="pick-mode"][data-mode="practice"]')); click(q('form[data-form="create"] button[type=submit]')); await sleep(50);
+  click(q('[data-action="pick-mode"][data-mode="practice"]')); await sleep(50);
   click(q('[data-action="add-mode"][data-k="paste"]'));
   for (const [label, text, first, n, np, ns, on, pick] of cases) {
     const e = w.App.ev(); e.players.length = 0; e.pairs.length = 0; w.App.ui.imp = null;

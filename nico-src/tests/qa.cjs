@@ -43,7 +43,7 @@ async function layout(p, label) {
     await p.waitForSelector(".make-grid"); await layout(p, `${W} はじめ(ログイン中)`);
 
     // ===== 1 通しで使う =====
-    await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill('form[data-form="create"] input[name=name]', "QA練習"); await p.click('form[data-form="create"] button[type=submit]');
+    await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name"); await p.fill("#ev-name", "QA練習"); await p.dispatchEvent("#ev-name", "change");
     await p.waitForSelector("#new-name");
     // 0人: 回転は作れない
     await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); });
@@ -124,7 +124,7 @@ async function layout(p, label) {
     }
     // 1人・2人のシングルス
     await p.evaluate(() => App.A.home && App.A.home()); await p.waitForSelector(".make-grid");
-    await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill('form[data-form="create"] input[name=name]', "QA少人数"); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
+    await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name"); await p.fill("#ev-name", "QA少人数"); await p.dispatchEvent("#ev-name", "change"); await p.waitForSelector("#new-name");
     await p.fill("#new-name", "ひとり"); await p.fill('form[data-form="add-player"] input[name="school"]', "北高"); await p.press("#new-name", "Enter"); await p.waitForTimeout(150);
     await p.evaluate(() => { App.ui.tab = "rounds"; App.render(); }); await p.waitForTimeout(150);
     ok((await p.evaluate(() => App.ev().practice.rounds.length)) === 0 && (await p.textContent("main")).includes("選手が足りません"), "1人だけでは回転を作れず、わけが出る");
@@ -135,7 +135,7 @@ async function layout(p, label) {
     ok((await p.evaluate(() => App.ev().practice.rounds[0] && App.ev().practice.rounds[0].matches.length)) === 1, "2人なら1試合");
     // 100人を貼り付け → 回転がすぐ作れる
     await p.evaluate(() => App.A.home && App.A.home()); await p.waitForSelector(".make-grid");
-    await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill('form[data-form="create"] input[name=name]', "QA100人"); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForSelector("#new-name");
+    await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name"); await p.fill("#ev-name", "QA100人"); await p.dispatchEvent("#ev-name", "change"); await p.waitForSelector("#new-name");
     await p.click('[data-action="add-mode"][data-k="paste"]');
     await p.fill("#paste-box", Array.from({ length: 100 }, (_, i) => `せんしゅ${i + 1}\t${["東", "西", "南", "北", "中"][i % 5]}高\t${1 + (i % 5)}`).join("\n")); await p.waitForTimeout(300);
     await p.click('[data-action="imp-go"]'); await p.waitForTimeout(300);

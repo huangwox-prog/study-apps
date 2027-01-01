@@ -31,13 +31,13 @@ serve(8776);
   for (let i = 0; i < vals.length; i++) { await (await p.$$(".rs-num"))[i].click(); await p.keyboard.type(vals[i]); await p.keyboard.press("Tab"); await p.waitForTimeout(80); if (i < vals.length - 1) ok(await p.evaluate(() => document.activeElement && document.activeElement !== document.body), "Tabのあともカーソルが残る " + i); }
   const best = await p.$$eval(".rs-num.is-best", (x) => x.map((n) => n.value)); ok(best.includes("6.9") && best.includes("40"), "いちばん良い記録に色(小さいほど良い/大きいほど良い) " + best);
   // 練習試合に名簿から入れる
-  await p.click('[data-action="home"]'); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill("input[name=name]", "合同練習"); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('[data-action="home"]'); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name"); await p.fill("#ev-name", "合同練習"); await p.dispatchEvent("#ev-name", "change"); await p.waitForTimeout(300);
   await p.click('[data-action="rs-pick-open"]'); await p.click('[data-action="rs-pick-all"]'); await p.click('[data-action="rs-pick-go"]'); await p.waitForTimeout(300);
   const ev = await p.evaluate(() => App.ev().players.map((x) => [x.name, x.rid ? 1 : 0, x.level, x.grade])); ok(ev.length === 4 && ev.every((x) => x[1]), "名簿の4人が入る " + JSON.stringify(ev));
   await p.click('[data-action="rs-pick-open"]'); ok((await p.$$(".rs-pick.is-in")).length === 4, "入った人は選べない"); await p.click('[data-action="rs-pick-close"]');
   ok(!(await p.$('[data-action="rs-add-all"]')) && (await p.textContent('[data-action="rs-pick-open"]')).trim() === "マイ選手から入れる", "ボタンは「マイ選手から入れる」1つ(全員入れるボタンはない)");
   // 別の練習試合に、ボタン1つでマイ選手を全員入れる
-  await p.click('[data-action="home"]'); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.fill("input[name=name]", "練習試合2"); await p.click('form[data-form="create"] button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('[data-action="home"]'); await p.click('[data-action="pick-mode"][data-mode="practice"]'); await p.waitForSelector("#ev-name"); await p.fill("#ev-name", "練習試合2"); await p.dispatchEvent("#ev-name", "change"); await p.waitForTimeout(300);
   ok((await p.textContent('[data-action="rs-pick-open"]')).includes("まだ4人"), "「マイ選手から入れる(まだ4人)」が出る");
   await p.click('[data-action="rs-pick-open"]'); await p.locator(".rs-pick input").nth(1).click(); await p.locator(".rs-pick input").nth(3).click(); await p.click('[data-action="rs-pick-go"]'); await p.waitForTimeout(300);
   ok((await p.evaluate(() => App.ev().players.filter((x) => x.rid).length)) === 2, "チェックした2人だけ入る");

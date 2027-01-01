@@ -115,6 +115,7 @@
       app.innerHTML = `<div class="loading">読み込み中…</div>`;
       return;
     }
+    App.freshDrop();
     const e = ui.view === "event" ? ev() : null;
     const keepY = scrollY;
     const ae = document.activeElement,

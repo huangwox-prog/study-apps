@@ -413,9 +413,9 @@
       .join("");
   }
   App.eventCardHTML = eventCardHTML;
-  /* 練習試合の名前を入れずに作ったときの名前: 「1月1日の練習試合」。同じ名前がもうあれば「(2)」「(3)」…を付ける(しだ 1/1) */
-  function practiceAutoName() {
-    const [, m, d] = Core.today().split("-").map(Number),
+  /* 練習試合を作ったときの名前: 「1月1日の練習試合」。同じ名前がもうあれば「(2)」「(3)」…を付ける(しだ 1/1) */
+  function practiceAutoName(date) {
+    const [, m, d] = (date || Core.today()).split("-").map(Number),
       base = `${m}月${d}日の練習試合`,
       used = new Set(Object.values(App.events()).map((x) => x.name));
     let name = base;
@@ -424,18 +424,12 @@
   }
   function createHTML(mode) {
     if (mode === "taikai" && App.taikaiCreateHTML) return App.taikaiCreateHTML();
-    const dbl = mode !== "practice";
     return `<button class="back-btn" data-action="cancel-create"><span>‹</span>戻る</button>
     <form class="card stack" data-form="create"><h2>${MODES[mode][0]}を作る</h2>
-      <label class="field"><span>名前</span><input class="input" name="name" maxlength="60" placeholder="例:春の部内戦"${dbl ? " required" : ""}></label>
-      ${dbl ? "" : `<p class="faint" style="margin:0">名前を入れなくても作れます。そのときは「${esc(practiceAutoName())}」になります。</p>`}
-      ${
-        dbl
-          ? `<div class="field"><span>種目</span><div class="choice-grid two">
+      <label class="field"><span>名前</span><input class="input" name="name" maxlength="60" placeholder="例:春の部内戦" required></label>
+      <div class="field"><span>種目</span><div class="choice-grid two">
         <label class="choice"><input type="radio" name="type" value="singles" checked><b>シングルス</b><span class="faint">1人ずつ</span></label>
-        <label class="choice"><input type="radio" name="type" value="doubles"><b>ダブルス</b><span class="faint">2人を選んでペアにする</span></label></div></div>`
-          : `<p class="faint" style="margin:0">練習試合は、回転ごとにシングルスかダブルスを選べます。</p>`
-      }
+        <label class="choice"><input type="radio" name="type" value="doubles"><b>ダブルス</b><span class="faint">2人を選んでペアにする</span></label></div></div>
       <div class="row"><button class="btn btn-aurora" type="submit">作る</button></div></form>`;
   }
 

@@ -7,7 +7,7 @@ const U = "http://localhost:8797/clear/plain.html";
   const { p: P, errs } = await newPage(br, 390, 844);
   let dlg = "dismiss"; P.on("dialog", (d) => (dlg === "dismiss" ? d.dismiss() : d.accept()));
   await P.goto(U); await P.evaluate(() => localStorage.clear()); await P.goto(U); await P.waitForSelector(".make-grid");
-  await P.click('[data-action="pick-mode"][data-mode="practice"]'); await P.fill("input[name=name]", "通し"); await P.click('form[data-form="create"] button[type=submit]'); await P.waitForTimeout(300);
+  await P.click('[data-action="pick-mode"][data-mode="practice"]'); await P.waitForSelector("#ev-name"); await P.fill("#ev-name", "通し"); await P.dispatchEvent("#ev-name", "change"); await P.waitForTimeout(300);
   await P.evaluate(() => { const e = App.ev(); const mk = (n, s, l) => ({ id: "x" + n, name: n, school: s, level: l });
     e.players = [mk("A", "西", 5), mk("B", "西", 4), mk("C", "西", 2), mk("D", "西", 1), mk("E", "東", 5), mk("F", "東", 4), mk("G", "東", 2), mk("H", "東", 1)]; App.commit(); App.ui.tab = "rounds"; App.render(); });
   // C・D・G・H はシングルス

@@ -23,10 +23,24 @@
       const e = ev();
       e.name = t.value.trim() || "名前なし";
       commit();
-      render();
+      /* 練習試合は描き直さない(名前が出る所だけ入れかえる)。描き直すと、名前を打った直後に押したボタンが1回きかない */
+      if (e.mode !== "practice") return render();
+      t.value = e.name;
+      if (t.parentNode.dataset) t.parentNode.dataset.v = e.name;
+      const sw = document.getElementById("ev-switch");
+      if (sw) sw.innerHTML = swOptions();
     },
     "ev-date": (t) => {
-      ev().date = t.value;
+      const e = ev(),
+        md = (x) => (x ? x.split("-").slice(1).map(Number) : null),
+        o = md(e.date),
+        auto = e.mode === "practice" && o && t.value && new RegExp(`^${o[0]}月${o[1]}日の練習試合(\\(\\d+\\))?$`).test(e.name);
+      e.date = t.value;
+      // 名前がまだ日付のままなら、名前の日付も合わせる
+      if (auto) {
+        e.name = "";
+        e.name = practiceAutoName(t.value);
+      }
       commit();
       render();
     },

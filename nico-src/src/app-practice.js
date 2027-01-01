@@ -2166,6 +2166,8 @@
     if (!b) return;
     const f = A[b.dataset.action];
     if (!f) return;
+    // 「練習試合」をダブルクリックしたとき、2回目で開いたばかりの画面のボタンを押してしまわないように
+    if (evt.detail > 1 && Date.now() - (ui.freshAt || 0) < 600) return;
     if (BUSY[b.dataset.action] && !b.disabled) return App.busy(BUSY[b.dataset.action](b), () => f(b, evt));
     f(b, evt);
   });

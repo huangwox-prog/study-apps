@@ -617,6 +617,7 @@
       loadMembers(e);
     },
     "coach-open": () => {
+      App.freshKeep();
       S.open = true;
       S.ev = null;
       S.onlyCoach = true;
@@ -626,6 +627,7 @@
       else App.render();
     },
     "share-open": () => {
+      App.freshKeep();
       S.open = true;
       S.ev = null;
       S.onlyCoach = false;

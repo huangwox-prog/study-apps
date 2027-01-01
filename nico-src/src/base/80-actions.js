@@ -3,7 +3,34 @@
   const A = App.A,
     Ch = App.Ch,
     F = App.F;
-  function newEvent(mode, name, type, extra) {
+  const guestCount = () => {
+    try {
+      localStorage.setItem(GUEST_MADE_KEY, String(guestMade() + 1));
+    } catch (x) {}
+  };
+  /* 練習試合は、ホームで「練習試合」を押したらすぐ開く(名前を入れる画面は出さない。しだ 1/1)。
+     何も変えないうちは保存しない(ui.fresh にidを持つだけ)。何か1つ変えたら Store.save で普通の試合になる。
+     何も変えずにほかの画面へ移ったら、なかったことにする(間違えて押しても、空の試合がたまらない)。
+     もう保存してある試合は、空でもここでは消さない */
+  App.freshKeep = () => {
+    const e = ui.fresh && events[ui.fresh];
+    if (e) Store.save(e);
+  };
+  App.freshSaved = (e) => {
+    if (ui.fresh !== e.id) return;
+    ui.fresh = null;
+    if (e.guestMade) guestCount();
+  };
+  App.freshDrop = () => {
+    const id = ui.fresh;
+    if (!id || (ui.view === "event" && currentId === id)) return;
+    // 打ちかけの字があるときは残す
+    if (events[id] && [...document.querySelectorAll(".page input:not([type=checkbox]):not([type=radio]),.page textarea")].some((x) => x.value !== x.defaultValue && x.value.trim())) return App.freshKeep();
+    ui.fresh = null;
+    delete events[id];
+    if (currentId === id) currentId = null;
+  };
+  function newEvent(mode, name, type, extra, fresh) {
     if (isGuest() && !guestMakeLeft()) {
       guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
       return;
@@ -24,16 +51,15 @@
     if (isGuest()) {
       /* ログインせずに作った試合(人数の制限なし)。作った数を覚えておく */
       e.guestMade = true;
-      try {
-        localStorage.setItem(GUEST_MADE_KEY, String(guestMade() + 1));
-      } catch (x) {}
+      if (!fresh) guestCount();
     }
     events[e.id] = e;
     currentId = e.id;
     ui.view = "event";
     ui.tab = "players";
     ui.createMode = null;
-    Store.save(e);
+    if (fresh) Object.assign(ui, { fresh: e.id, freshAt: Date.now() });
+    else Store.save(e);
     render();
     scrollTo(0, 0);
   }
@@ -270,9 +296,17 @@
         guestNeedLogin(`作れるのは${GUEST_MAKE}試合までです`);
         return;
       }
+      if (b.dataset.mode === "practice") return newEvent("practice", practiceAutoName(), "singles", null, true);
       ui.createMode = b.dataset.mode;
       render();
       scrollTo(0, 0);
+    },
+    /* 試合の名前の横の鉛筆: 名前の欄を選んだ形にする(そのまま打てば変わる) */
+    "name-pen": () => {
+      const n = document.getElementById("ev-name");
+      if (!n) return;
+      n.focus();
+      n.select();
     },
     "cancel-create": () => {
       ui.createMode = null;

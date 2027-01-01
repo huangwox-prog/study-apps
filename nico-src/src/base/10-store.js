@@ -94,7 +94,7 @@
       try {
         const mine = {};
         Object.keys(events).forEach((k) => {
-          if (!this.owner.has(k)) mine[k] = events[k];
+          if (!this.owner.has(k) && k !== ui.fresh) mine[k] = events[k];
         });
         localStorage.setItem(this.lsKey, JSON.stringify(mine));
         if (this.cloud) {
@@ -319,6 +319,7 @@
     },
     save(e) {
       e.updatedAt = Date.now();
+      App.freshSaved(e);
       this.lsWrite();
       if (!this.db) {
         setSave("local");
@@ -481,6 +482,7 @@
           this.owner.clear();
           const out = await this.loadAll();
           if (this.offline) return;
+          if (ui.fresh && events[ui.fresh]) out[ui.fresh] = events[ui.fresh]; // 作ったばかりで、まだ保存していない試合
           events = out;
           if (keep && !events[keep]) {
             currentId = null;

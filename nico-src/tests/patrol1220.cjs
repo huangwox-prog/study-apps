@@ -76,11 +76,6 @@ const { ok, finish, launch, newPage, openFresh, makeTaikai } = require("./lib/br
     await p.click('form[data-form="taikai-create"] button[type=submit]'); await p.waitForTimeout(200);
     await p.evaluate(() => { App.ui.view = "home"; App.render(); }); await p.click('.make-card[data-mode="taikai"]'); await p.waitForTimeout(100);
     ok((await p.inputValue('form[data-form="taikai-create"] input[name=name]')) === "", `${W}: 作ったあとにもう一度開くと、欄は空`);
-    await p.evaluate(() => { App.ui.view = "home"; App.render(); }); await p.click('.make-card[data-mode="practice"]').catch(() => {}); await p.waitForTimeout(100);
-    if (await p.$('form[data-form="create"] input[name=name]')) {
-      await p.click('form[data-form="create"] input[name=name]'); await p.keyboard.type("部内戦"); await p.evaluate(() => App.render()); await p.keyboard.type("A");
-      ok((await p.inputValue('form[data-form="create"] input[name=name]')) === "部内戦A", `${W}: 練習試合を作る欄も、描き直しで消えない`);
-    }
     ok(!errs.length, `${W}: エラーなし ${errs.join(" | ")}`);
   }
   await finish();

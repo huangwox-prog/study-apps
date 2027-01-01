@@ -175,6 +175,18 @@
     if (h) h.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
+  /* 試合の名前。自分の練習試合には、いつでも変えられるとわかる鉛筆を名前のすぐ後ろに付ける(しだ 1/1)。
+     hn-box の data-v は、欄の幅を字の長さに合わせるための写し */
+  const PEN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/><path d="M14.5 6l3.5 3.5"/></svg>`;
+  function nameHTML(e) {
+    const t = `<textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>`;
+    if (e.mode !== "practice" || Store.foreign(e.id)) return t;
+    return `<div class="hn-row"><div class="hn-box" data-v="${esc(e.name)}">${t}</div><button class="hn-pen" data-action="name-pen" aria-label="名前を変える" title="名前を変える">${PEN}</button></div>`;
+  }
+  document.addEventListener("input", (evt) => {
+    const b = evt.target.id === "ev-name" && evt.target.closest(".hn-box");
+    if (b) b.dataset.v = evt.target.value;
+  });
   function heroHTML(e) {
     const t = Core.totals(e);
     const n = isDbl(e) ? e.pairs.length : e.type === "team" ? Core.entries(e).length : e.players.length;
@@ -197,7 +209,7 @@
           ];
     const fmt = `${e.points}点${e.noDeuce ? "(延長なし)" : ""}・${e.games === 3 ? "3ゲーム(2ゲーム先取)" : "1ゲーム"}`;
     return `<section class="hero"><span class="kicker">${modeName(e)}${e.type === "team" ? `・団体戦(${(Core.TEAM_FMT[e.teamFmt] || {}).label || ""})` : isDbl(e) ? "・ダブルス" : e.mode === "practice" ? "" : "・シングルス"}</span>
-    <textarea class="hero-name" id="ev-name" rows="1" data-change="ev-name" aria-label="名前">${esc(e.name)}</textarea>
+    ${nameHTML(e)}
     <div class="hero-sub"><label>日付 <input class="input" type="date" value="${esc(e.date)}" data-change="ev-date"></label><span>${fmt}</span><button class="btn btn-ghost btn-sm" data-action="toggle-settings">設定を変える</button></div>
     <div class="hero-stats">${stats.map(([v, l]) => `<div><span class="stat-value num">${v}</span><span class="stat-label">${l}</span></div>`).join("")}</div>
     ${hostTag(e)}${App.membersHTML ? App.membersHTML(e) : ""}
