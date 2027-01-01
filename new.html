@@ -7134,6 +7134,49 @@ ruby.nm rt {
 .ss-who .ss-box b { min-height: 0; }
 .ss-who .ss-win span { background: #ececec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ss-key { font-size: 7.5pt; margin-top: 1.2mm; }
+/* 団体戦の記録用紙(1対戦1枚・A4縦)。Safari は紙の区切りが低い(約258mm)ので、それより低くする */
+@page tmr { size: A4 portrait; margin: 8mm 9mm; @bottom-right { content: none; } }
+.ss-page.tmr { page: tmr; width: 192mm; height: 255mm; display: flex; flex-direction: column; }
+.tmr .ss-made { position: static; text-align: right; margin-top: auto; }
+.tmr-f { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.6mm 6mm; }
+.tmr-vs { display: grid; grid-template-columns: 1fr 52mm 1fr; align-items: stretch; border: 2px solid #000; margin: 4mm 0 3mm; height: 19mm; box-sizing: border-box; flex: none; }
+.tmr-vs > b { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15pt; line-height: 1.15; padding: 0 2mm; overflow: hidden; }
+.tmr-vs > div { border: solid #000; border-width: 0 1px; text-align: center; display: flex; flex-direction: column; }
+.tmr-vs small { font-size: 7.5pt; border-bottom: 1px solid #000; padding: 0.4mm 0; }
+.tmr p { margin: 0; flex: 1; display: grid; grid-template-columns: 1fr 6mm 1fr; align-items: center; text-align: center; font-size: 17pt; font-weight: 700; }
+.tmr i, .tmr em { font-style: normal; }
+.tmr-t { width: 192mm; table-layout: fixed; border: 2px solid #000; flex: none; }
+.tmr-c1 { width: 25mm; } .tmr-c2 { width: 49mm; } .tmr-c3 { width: 45mm; } .tmr-c4 { width: 24mm; }
+#print-area .tmr-t th, #print-area .tmr-t td { border: 1px solid #000; padding: 0 1.5mm; font-size: 9.5pt; }
+#print-area .tmr-t thead th { height: 6.5mm; font-size: 8.5pt; font-weight: 400; text-align: center; background: #ececec; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#print-area .tmr-t tbody td, #print-area .tmr-t tbody th { height: 24mm; }
+#print-area .tmr-1g .tmr-t tbody td, #print-area .tmr-1g .tmr-t tbody th { height: 18mm; }
+#print-area .tmr-t th.tmr-l { text-align: left; font-weight: 700; line-height: 1.3; }
+.tmr-l small { display: block; font-size: 8pt; font-weight: 400; }
+.tmr-l em { display: block; font-size: 8pt; font-weight: 400; }
+.tmr-n > div { display: flex; align-items: center; gap: 1.5mm; }
+.tmr-ps { flex: 1; min-width: 0; display: grid; gap: 1.2mm; }
+.tmr-ps b { display: block; border-bottom: 1px dotted #888; min-height: 7.5mm; line-height: 7.5mm; font-size: 11pt; white-space: nowrap; overflow: hidden; }
+.tmr-w { flex: none; width: 7mm; height: 7mm; line-height: 7mm; text-align: center; font-size: 9pt; color: #999; }
+.tmr-w.on { color: #000; font-weight: 700; border: 1.6px solid #000; border-radius: 50%; line-height: 6.2mm; box-sizing: border-box; }
+#print-area .tmr-t td.tmr-g { padding: 0; }
+.tmr-g > div { display: grid; grid-template-columns: 8mm 1fr 5mm 1fr; align-items: center; height: 8mm; text-align: center; font-size: 12pt; }
+.tmr-1g .tmr-g > div { grid-template-columns: 1fr 5mm 1fr; }
+.tmr-g > div + div { border-top: 1px solid #aaa; }
+.tmr-g small { font-size: 7.5pt; }
+.tmr-g i, .tmr-k i { font-weight: 700; }
+#print-area .tmr-t td.tmr-k { font-size: 13pt; text-align: center; }
+.tmr-k i { display: inline-block; min-width: 6mm; }
+.tmr-sum { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 2px solid #000; margin-top: 3mm; flex: none; }
+.tmr-sum > div { height: 14mm; display: flex; flex-direction: column; }
+.tmr-sum > div + div { border-left: 1px solid #000; }
+.tmr-sum span { font-size: 7.5pt; padding: 0.4mm 1.5mm; border-bottom: 1px solid #000; }
+.tmr-sum p { font-size: 13pt; }
+.tmr-b { display: grid; grid-template-columns: 1.7fr 0.8fr 0.8fr 1.2fr 1.2fr; gap: 2mm; margin-top: 3mm; flex: none; }
+.tmr-s { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 2.5mm; flex: none; }
+.tmr-b .ss-box, .tmr-s .ss-box { min-width: 0; height: 14mm; box-sizing: border-box; }
+.tmr-b .ss-box b { min-height: 0; overflow: hidden; }
+.tmr-win b { font-size: 12pt; }
 .ss-made { position: absolute; right: 0; bottom: 0; font-size: 7pt; color: #666; }
 .tk-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.88rem; margin: 0 0 10px; color: var(--text-secondary); }
 .tk-crumb .link-btn { font-weight: 650; }
@@ -25875,8 +25918,48 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     </section>`;
   }
 
-  /* 印刷する試合: 相手が決まっていて、まだ終わっていないもの(onlyId があればその1試合) */
-  function matchesFor(e, onlyKey) {
+  /* ---------- 団体戦の記録用紙(1/2) ----------
+     1対戦(学校 対 学校)で1枚、A4の縦。中の試合(複1・単1…)を上から順に並べ、ゲームの点は縦に積む。見た目は審判用紙の「大会用」とそろえる。
+     オーダー・点数が入っていれば印刷し、まだなら手で書けるよう空けておく。合計は、対戦の勝ちが決まったときだけ入れる */
+  function tieSheetHTML(e, m) {
+    const t = e.taikai || null,
+      ng = e.subGames === 1 ? 1 : 3,
+      subs = Core.tieOf(e, m.A.id, m.B.id),
+      need = Core.needOf(e),
+      won = (x) => subs.filter((s) => s.o.winner === x).length,
+      end = won("a") >= need || won("b") >= need || subs.every((s) => s.o.winner || s.cut);
+    const has = (g) => !!g && g[0] != null && g[1] != null;
+    const sum = (f) => subs.reduce((c, s) => (s.g || []).filter(has).reduce((d, g) => [d[0] + f(g[0], g[1]), d[1] + f(g[1], g[0])], c), [0, 0]);
+    const pt = sum((x) => x),
+      gm = subs.reduce((c, s) => [c[0] + (s.o.ga || 0), c[1] + (s.o.gb || 0)], [0, 0]);
+    const pair = (v, show) => `<i>${show ? esc(v[0]) : ""}</i><em>–</em><i>${show ? esc(v[1]) : ""}</i>`;
+    const f = (l, v) => `<div class="ss-f"><span>${l}:</span><b${[...(v || "")].length > 22 ? ` class="ss-long"` : ""}>${v ? esc(v) : ""}</b></div>`;
+    const box = (l, v, c = "") => `<div class="ss-box ${esc(c)}"><span>${l}</span><b>${v ? esc(v) : ""}</b></div>`;
+    const names = (s, ns, w) => `<td class="tmr-n"><div><span class="tmr-ps">${(s.k[0] === "D" ? [0, 1] : [0]).map((j) => `<b>${esc(ns[j] || "")}</b>`).join("")}</span><i class="tmr-w ${s.o.winner === w ? "on" : ""}">勝</i></div></td>`;
+    const row = (s, i) =>
+      `<tr><th class="tmr-l"><small>${esc(i + 1)}</small>${esc(s.label)}${s.cut ? `<em>打ち切り</em>` : s.wo ? `<em>棄権</em>` : ""}</th>${names(s, s.pa, "a")}<td class="tmr-g">${Array.from({ length: ng }, (_, g) => `<div>${ng > 1 ? `<small>第${esc(g + 1)}</small>` : ""}${pair(s.g[g] || [], has(s.g[g]))}</div>`).join("")}</td>${names(s, s.pb, "b")}<td class="tmr-k">${pair([s.o.ga || 0, s.o.gb || 0], !!s.o.winner || s.cut)}</td></tr>`;
+    const rule = `${(Core.TEAM_FMT[e.teamFmt] || {}).label || "団体戦"}・${e.points}点${e.noDeuce ? "・延長なし" : ""}・${ng}ゲーム`;
+    return `<section class="ss-page tmr${ng === 1 ? " tmr-1g" : ""}">
+      <div class="ss-head"><div class="ss-title">団体戦の記録用紙</div><div class="ss-boxes">${box("試合番号", m.no ? `第${m.no}試合` : "")}${box("コート", m.court || "")}</div></div>
+      <div class="tmr-f">${f("大会名", t ? t.name : e.name)}${f("種目", (t && e.cat) || "団体戦")}${f("期日", jpDate(e.date))}${f("試合形式", rule)}${f("場所", t ? t.venue || "" : "")}${f("回戦", m.round || "")}</div>
+      <div class="tmr-vs"><b>${esc(m.A.name)}</b><div><small>取ったマッチ</small><p>${pair([won("a"), won("b")], end)}</p></div><b>${esc(m.B.name)}</b></div>
+      <table class="tmr-t"><colgroup><col class="tmr-c1"><col class="tmr-c2"><col class="tmr-c3"><col class="tmr-c2"><col class="tmr-c4"></colgroup><thead><tr><th>試合</th><th>${esc(m.A.name)}</th><th>ゲームの点</th><th>${esc(m.B.name)}</th><th>取ったゲーム</th></tr></thead><tbody>${subs.map(row).join("")}</tbody></table>
+      <div class="tmr-sum">${[["マッチの合計", [won("a"), won("b")]], ["ゲームの合計", gm], ["ポイントの合計", pt]].map(([l, v]) => `<div><span>${l}</span><p>${pair(v, end)}</p></div>`).join("")}</div>
+      <div class="tmr-b">${box("勝ったチーム", end && won("a") !== won("b") ? (won("a") > won("b") ? m.A : m.B).name : "", "tmr-win")}${["開始", "終了"].map((x) => `<div class="ss-box tmr-tm"><span>${x}</span><b>:</b></div>`).join("")}${box("記録した人", "")}${box("レフェリー", "")}</div>
+      <div class="tmr-s">${[m.A, m.B].map((x) => box(`${esc(x.name)} 責任者のサイン`, "")).join("")}</div>
+      <div class="ss-key">勝った側の「勝」に丸を付ける。途中で終わった試合は、試合の名前の下に「棄権」か「打ち切り」と書く。${need}マッチ取ったチームの勝ち${e.tieCut === false ? "(残りの試合も最後まで行う)" : ""}。</div>
+      <div class="ss-made">にこシステムで作成</div>
+    </section>`;
+  }
+  /* 出す対戦: 1つ押したらその対戦。まとめては、まだ終わっていない対戦(全部終わっていれば、全部の記録) */
+  function tieList(e, onlyKey) {
+    const l = matchesFor(e, onlyKey);
+    return l.length || onlyKey ? l : matchesFor(e, null, true);
+  }
+  App.tieSheetsHTML = (e, onlyKey) => tieList(e, onlyKey).map((m) => tieSheetHTML(e, m)).join("");
+
+  /* 印刷する試合: 相手が決まっていて、まだ終わっていないもの(onlyId があればその1試合。done なら終わった試合も) */
+  function matchesFor(e, onlyKey, done) {
     const em = Core.entryMap(e),
       out = [];
     if (e.mode === "practice") return practiceMatches(e, onlyKey);
@@ -25886,7 +25969,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       Core.bracketMatches(st).forEach((n) => {
         if (!(n.a && n.a !== "?" && n.b && n.b !== "?")) return;
         const k = "b:" + n.mid;
-        if (onlyKey ? k !== onlyKey : n.o && n.o.winner) return;
+        if (onlyKey ? k !== onlyKey : !done && n.o && n.o.winner) return;
         out.push({ A: em[n.a], B: em[n.b], no: n.num, round: n.label, court: (e.ct || {})[k] || "", key: k });
       });
     } else if (e.mode === "league") {
@@ -25898,7 +25981,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             no++;
             const k = "l:" + Core.keyOf(a, b);
             const o = Core.outcome(e, a, b);
-            if (onlyKey ? k !== onlyKey : o.winner) return;
+            if (onlyKey ? k !== onlyKey : !done && o.winner) return;
             if (em[a] && em[b]) out.push({ A: em[a], B: em[b], no: `${Core.letter(li)}${no}`, round: `${Core.letter(li)}リーグ`, court: (e.ct || {})[k] || "", key: k });
           })
         );
@@ -26000,7 +26083,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* まとめて印刷のボタン: まだの用紙だけ。全部刷ってあるときは、もう一度全部 */
   App.ssMainBtn = (e, label) => {
     const t = tally(e);
-    return `<button class="btn btn-secondary btn-sm" data-action="print-scoresheets">${!t.done ? label : t.left ? `まだの審判用紙を印刷(${t.left}枚)` : `もう一度、審判用紙を印刷(${t.done}枚)`}</button>`;
+    return `<button class="btn btn-secondary btn-sm" data-action="print-scoresheets">${!t.done ? label : t.left ? `まだの審判用紙を印刷(${t.left}枚)` : `もう一度、審判用紙を印刷(${t.done}枚)`}</button>${e.type === "team" ? `<button class="btn btn-secondary btn-sm" data-action="print-tiesheet">団体戦の記録用紙を印刷</button>` : ""}`;
   };
   App.ssStateHTML = (e) => {
     const t = tally(e);
@@ -26074,6 +26157,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (e.mode !== "practice" && !inAppNow()) markPrinted([[e, list]]);
   }
   App.scoreSheetHTML = (e, onlyKey) => expandTeam(e, matchesFor(e, onlyKey), onlyKey).map((m) => sheetHTML(e, m)).join("");
+  // 団体戦の対戦カードから: チーム2つから試合の鍵を探す
+  const keyFrom = (b) => {
+    const ta = b.dataset.teamA,
+      tb = b.dataset.teamB,
+      e = ev();
+    if (ta && tb && e && e.mode === "tournament") {
+      const n = Core.bracketMatches(Core.bracketState(e)).find((x) => (x.a === ta && x.b === tb) || (x.a === tb && x.b === ta));
+      if (n) return "b:" + n.mid;
+    }
+    return b.dataset.k;
+  };
   Object.assign(A, {
     "print-scoresheets": (b) => printSheets(null, !!(b && b.dataset && b.dataset.all)),
     "print-scoresheet": (b) => {
@@ -26081,16 +26175,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ui.bmenu = null;
         App.render();
       }
-      let k = b.dataset.k;
-      // 団体戦の対戦カードから: チーム2つから試合の鍵を探す
-      const ta = b.dataset.teamA,
-        tb = b.dataset.teamB,
-        e = ev();
-      if (ta && tb && e && e.mode === "tournament") {
-        const n = Core.bracketMatches(Core.bracketState(e)).find((x) => (x.a === ta && x.b === tb) || (x.a === tb && x.b === ta));
-        if (n) k = "b:" + n.mid;
-      }
-      printSheets(k);
+      printSheets(keyFrom(b));
+    },
+    /* 団体戦の記録用紙: 対戦カードからはその1枚、上のボタンからはまとめて */
+    "print-tiesheet": (b) => {
+      const e = ev();
+      if (!e || e.type !== "team") return;
+      if (window.claude && typeof window.claude.use === "function") return toast("claude.ai の中では印刷・PDF保存ができません。公開ページで開いて印刷してください");
+      const html = App.tieSheetsHTML(e, keyFrom(b) || null);
+      if (!html) return toast("今、記録用紙を出せる対戦はありません。相手が決まった対戦の用紙を出します");
+      window.ppPrint(`<div class="ss-wrap">${html}</div>`, "print-ss");
     },
   });
 })();
@@ -26475,7 +26569,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       .join("");
     const won = (x) => subs.filter((s) => s.o.winner === x).length;
     const warns = lineupWarnings(e, subs, em, a, b);
-    return `<div class="tm-tie ${o.winner ? "is-done" : ""}">${warns.length ? `<div class="tm-warn" role="note">${warns.map((w) => `<span class="busy-chip">${esc(w)}</span>`).join("")}</div>` : ""}<div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${App.tapNm(e, a, esc(em[a].name))}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${App.tapNm(e, b, esc(em[b].name))}</b><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">審判用紙を印刷</button>${o.winner ? "" : App.ssTag(e, tk || "l:" + Core.keyOf(a, b), em[a], em[b])}${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
+    return `<div class="tm-tie ${o.winner ? "is-done" : ""}">${warns.length ? `<div class="tm-warn" role="note">${warns.map((w) => `<span class="busy-chip">${esc(w)}</span>`).join("")}</div>` : ""}<div class="tm-head"><b class="${o.winner === a ? "win" : ""}" data-sch="${esc(em[a].school)}">${App.tapNm(e, a, esc(em[a].name))}</b><span class="tm-score">${won("a")} − ${won("b")}</span><b class="${o.winner === b ? "win" : ""}" data-sch="${esc(em[b].school)}">${App.tapNm(e, b, esc(em[b].name))}</b><button class="btn btn-secondary btn-sm m-ss" data-action="print-scoresheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">審判用紙を印刷</button><button class="btn btn-secondary btn-sm m-ss" data-action="print-tiesheet" data-k="${esc(e.mode === "tournament" ? "" : "l:" + Core.keyOf(a, b))}" data-team-a="${esc(a)}" data-team-b="${esc(b)}">記録用紙を印刷</button>${o.winner ? "" : App.ssTag(e, tk || "l:" + Core.keyOf(a, b), em[a], em[b])}${o.winner ? `<span class="chip chip-ok">${esc(em[o.winner].name)} の勝ち</span>` : ""}</div>${rows}</div>`;
   }
   App.tieHTML = (e, a, b, o, k) => (isTeam(e) ? tieHTML(e, a, b, o, k) : "");
 
