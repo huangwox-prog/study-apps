@@ -536,10 +536,16 @@
     const res = buildImport(e),
       pairs = res.rows.filter((r) => r.names.length === 2).length,
       ones = res.rows.length - pairs;
-    const sample = res.rows
-      .slice(0, 3)
-      .map((r) => `${esc(r.names.join("・"))}(${esc(r.school) || "学校なし"}${e.type === "team" ? "" : `・ランク${r.level}`})`)
-      .join("、");
+    /* 確かめる名簿: 1組(1人)で1行 */
+    const rest = res.rows.slice(3),
+      restP = rest.filter((r) => r.names.length === 2).length,
+      restN = [rest.length - restP ? `${rest.length - restP}人` : "", restP ? `${restP}組` : ""].filter(Boolean).join("と"),
+      sample = res.rows.length
+        ? `<ul class="imp-list">${res.rows
+            .slice(0, 3)
+            .map((r) => `<li><span class="imp-nm">${esc(r.names.join("・"))}</span><span class="imp-sch">${esc(r.school) || "学校なし"}${e.type === "team" ? "" : `・ランク${r.level}`}</span></li>`)
+            .join("")}${rest.length ? `<li class="imp-rest">ほか${restN}</li>` : ""}</ul>`
+        : "";
     const notes = [
       res.dup ? `同じ名前・学校の人がもう入っている(または2回書いてある)ので、${res.dup}行はまとめて1人にします` : "",
       !imp.free && imp.tenScaled
@@ -562,7 +568,7 @@
     const four = isDbl(e), // 「2行で1ペア」はダブルスのリーグ戦・トーナメントだけ。練習試合の画面は今までどおり
       lay = `<div class="seg${four ? " imp-lay4" : ""}"><button class="${imp.layout === "auto" ? "on" : ""}" data-action="imp-layout" data-k="auto">自動</button><button class="${imp.layout === "one" ? "on" : ""}" data-action="imp-layout" data-k="one">1行に1人</button>${pairCapable(e) ? `<button class="${imp.layout === "pair" ? "on" : ""}" data-action="imp-layout" data-k="pair">1行に1ペア</button>` : ""}${four ? `<button class="${imp.layout === "two" ? "on" : ""}" data-action="imp-layout" data-k="two">2行で1ペア</button>` : ""}</div>`;
     const ask2 = imp.ask2 ? `<div class="row imp-two" role="group" aria-label="2つ目の言葉は何か"><b>「${esc(imp.ask2.word)}」は</b><div class="seg">${imp.ask2.opts.map(([k, l]) => `<button class="${imp.ask2.on === k ? "on" : ""}" data-action="imp-two" data-k="${esc(k)}" aria-pressed="${imp.ask2.on === k}">${l}</button>`).join("")}</div></div>` : "";
-    return `<div class="imp-box">${lay}${table}${ask2}${res.noName ? `<p class="imp-warn">「名前」の列を1つ選んでください。</p>` : `<p style="margin:0"><b>${four && pairs && !ones ? "" : `${ones}人${pairs ? " + " : ""}`}${pairs ? `ペア${pairs}組(${pairs * 2}人)` : ""}</b> を取り込みます${sample ? `:${sample}${res.rows.length > 3 ? " …" : ""}` : ""}</p>`}
+    return `<div class="imp-box">${lay}${table}${ask2}${res.noName ? `<p class="imp-warn">「名前」の列を1つ選んでください。</p>` : `<p style="margin:0"><b>${four && pairs && !ones ? "" : `${ones}人${pairs ? " + " : ""}`}${pairs ? `ペア${pairs}組(${pairs * 2}人)` : ""}</b> を取り込みます</p>${sample}`}
     ${notes ? `<p class="faint" style="margin:0">${notes}</p>` : ""}<div class="row"><button class="btn btn-primary" data-action="imp-go" ${res.rows.length ? "" : "disabled"}>取り込む</button><button class="btn btn-ghost btn-sm" data-action="imp-clear">やめる</button></div></div>`;
   }
   function importGo(e) {

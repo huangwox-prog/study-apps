@@ -74,6 +74,15 @@ const ones = [
     const lay = () => { const b = q("#paste-box"); b.value = "相川 美緒"; b.dispatchEvent(new w.Event("input", { bubbles: true })); return !!q('[data-k="two"]'); };
     ok(lay() === (mode !== "practice"), lab + "「2行で1ペア」は" + (mode === "practice" ? "出ない" : "出る"));
   }
+  // 確かめる名簿は、1組(1人)で1行
+  const prev = (text, k) => { const b = q("#paste-box"); b.value = text; b.dispatchEvent(new w.Event("input", { bubbles: true })); if (k) click(q(`[data-action="imp-layout"][data-k="${k}"]`)); return [q(".imp-box p b").parentElement.textContent, ...[...qa(".imp-list li")].map((x) => [...x.children].map((y) => y.textContent).join("|") || x.textContent)].join(" / "); };
+  open("tournament", "doubles");
+  let v = prev(J((a, b, s) => `${a}　${s}\n${b}　${s}`), "two");
+  ok(v === "ペア4組(8人) を取り込みます / 相川 美緒・石田 楓|青空高校・ランク3 / 上野 沙羅・江口 凛|若葉高校・ランク3 / 大森 結衣・加藤 奈々|東高校・ランク3 / ほか1組", "1組で1行: " + v);
+  v = prev(J((a, b) => `${a}\n${b}`));
+  ok(v === "8人 を取り込みます / 相川 美緒|学校なし・ランク3 / 石田 楓|学校なし・ランク3 / 上野 沙羅|学校なし・ランク3 / ほか5人", "1人で1行: " + v);
+  v = prev("相川 美緒　青空高校");
+  ok(v === "1人 を取り込みます / 相川 美緒|青空高校・ランク3", "3行までなら「ほか」は出ない: " + v);
   // あまった1人・ふりがな・学年
   open("tournament", "doubles");
   let e = paste("氏名\tふりがな\t学校\t学年\n相川 美緒\tあいかわ みお\t青空高校\t2\n石田 楓\tいしだ かえで\t若葉高校\t1\n上野 沙羅\tうえの さら\t青空高校\t2", "two");

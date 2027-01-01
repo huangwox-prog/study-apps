@@ -3002,6 +3002,31 @@ button.empty-slot small {
     grid-template-columns: 1fr 1fr;
   }
 }
+.imp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+/* 1組で1行。名前が長くて入らないときだけ、学校とランクをまとめて次の行へ(言葉の途中では折り返さない) */
+.imp-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 2px 0;
+}
+.imp-list span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.imp-sch,
+.imp-rest {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
 .imp-table {
   font-size: 0.86rem;
 }
