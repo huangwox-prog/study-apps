@@ -195,7 +195,7 @@
     const top = parseFloat(getComputedStyle(bar).top) || 0,
       on = bar.classList.contains("is-stuck"),
       prev = bar.previousElementSibling,
-      y = prev ? prev.getBoundingClientRect().bottom : bar.getBoundingClientRect().top;
+      y = prev ? prev.getBoundingClientRect().bottom : bar.parentElement.getBoundingClientRect().top; // 上に何もないときは親の上の端で見る(貼りついた自分の位置では、いつまでも低くならない)
     if (!on && y < top - 60) {
       const h = bar.offsetHeight;
       bar.classList.add("is-stuck");

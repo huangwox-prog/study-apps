@@ -107,6 +107,7 @@
   /* 同じ回転で、同じコート番号を使っている試合の番号(1から) */
   const courtDup = (r, m) =>
     m.ct ? r.matches.map((x, i) => (x !== m && x.ct === m.ct ? i + 1 : 0)).filter(Boolean) : [];
+  const hasCt = (v) => /コート|ｺｰﾄ|court/i.test(v || ""); // 欄に「第2コート」まで書いてあるとき(スマホの試合カードで、となりの「コート」を出さない)
   const markDup = (r) =>
     r.matches.forEach((x) =>
       document
@@ -120,6 +121,7 @@
     if (done) t.value = m.ct;
     document.querySelectorAll(`input.court-in[data-m="${m.id}"]`).forEach((n) => {
       if (n !== t) n.value = m.ct;
+      n.classList.toggle("ct-name", hasCt(m.ct));
       n.classList.toggle("ct-long", !!Core.ctCls(m.ct)); // 長い名前は欄を広げる(対戦表と試合カードの両方)
     }); // 対戦表と試合カードの欄をそろえる
     commit();
@@ -684,7 +686,7 @@
     const q = ui.q && App.qMatch(p);
     return `<div class="member ${esc(SC.cls(p.school))}${busyAt ? " is-else-live" : ""}" data-drag="pmember" data-drag-id="${esc(key)}" data-drag-label="${esc(p.name)}" data-drop="pmember pbenchp" data-drop-id="${esc(key)}" ${q ? `style="outline:2px solid var(--accent)"` : ""}>
     <button class="plink" data-action="pplayer" data-id="${esc(id)}">${rbp(p)}</button><span class="mem-btns"><button class="swap-btn" data-action="pick" data-kind="pmember" data-id="${esc(key)}" data-label="${esc(p.name)}" title="${esc(p.name)} を入れ替える" aria-label="${esc(p.name)} を入れ替える"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button><button class="mem-x" data-action="pout" data-r="${esc(ri)}" data-m="${esc(mi)}" data-s="${esc(side)}" data-p="${esc(pos)}" title="${esc(p.name)} だけ抜く">抜く</button></span>
-    <span class="pschool">${esc(p.school)}${m2(r, mi) ? "" : `<span class="rk"> · ランク${lvTxt(p.level)}</span>`} · ${cum[id] || 0}試合目</span>${busyAt ? `<span class="else-live">${esc(busyAt)}で試合中</span>` : ""}</div>`;
+    <span class="pschool${p.school ? "" : " no-sch"}">${esc(p.school)}${m2(r, mi) ? "" : `<span class="rk"><span class="dot"> · </span>ランク${lvTxt(p.level)}</span>`}<span class="dot"> · </span><span class="cnt">${cum[id] || 0}試合目</span></span>${busyAt ? `<span class="else-live">${esc(busyAt)}で試合中</span>` : ""}</div>`;
   }
   function teamHTML(e, SC, r, ri, mi, side, cum, win) {
     const m = r.matches[mi],
@@ -709,14 +711,14 @@
         ? `<span class="faint" style="font-size:.7rem">${(() => {
             const v = ids[0] && ids[1] ? Core.pairRank(e, ids[0], ids[1]) : null;
             return v != null
-              ? `${reg ? "登録ペア · " : ""}<span class="rk" style="white-space:nowrap">ペアのランク ${lvTxt(v)}</span>`
+              ? `${reg ? '登録ペア<span class="dot"> · </span>' : ""}<span class="rk" style="white-space:nowrap"><span class="pr">ペアの</span>ランク ${lvTxt(v)}</span>`
               : ids[0] && ids[1]
                 ? "この回転だけのペア"
                 : "";
           })()}</span>`
         : ""
     }
-    ${pair ? `<button class="mem-x" data-action="pout-team" data-r="${esc(ri)}" data-m="${esc(mi)}" data-s="${esc(side)}">ペアで抜く</button>` : ""}${win ? `<span class="pm-win">○ 勝ち</span>` : ""}</div>`;
+    ${win ? `<span class="pm-win">○ 勝ち</span>` : ""}</div>`;
   }
   /* ゲーム数(2−0 など)を点数の欄の上に大きく。大会運営の .m-tally と同じ見た目。数は前と同じ pOutcome の ga・gb。
      まだ点数がない試合も同じ高さをとっておく(1つ目の点数を入れたときにカードの高さが変わって指がずれないように) */
@@ -754,7 +756,7 @@
       return `<div class="game ${e.games > 1 ? "has-lb" : ""}">${e.games > 1 ? `<span class="game-label">第${g + 1}</span>` : ""}<input class="score ${bad ? "bad" : ""}" id="ps-${esc(m.id)}-${esc(g)}-0" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${esc(g)}" data-s="0" value="${esc(x ?? "")}" aria-label="${esc(mi + 1)}番の試合 左 第${esc(g + 1)}ゲームの点数"><span>-</span><input class="score ${bad ? "bad" : ""}" id="ps-${esc(m.id)}-${esc(g)}-1" inputmode="numeric" maxlength="2" autocomplete="off" data-input="pscore" ${cur} data-g="${esc(g)}" data-s="1" value="${esc(y ?? "")}" aria-label="${esc(mi + 1)}番の試合 右 第${esc(g + 1)}ゲームの点数"></div>`;
     }).join("");
     const live = isLive(o, m);
-    return `<div class="pmatch pm-lk ${o.winner ? "is-done" : live ? "is-live" : ""} ${open ? "is-open" : ""}" id="pm-${esc(m.id)}"><span class="pm-num">${mi + 1}<input class="court-in${esc(Core.ctCls(m.ct))} ${courtDup(r, m).length ? "dup" : ""}" id="ct-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${esc(mi + 1)}番の試合のコート番号"><label class="court-lb" for="ct-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${live ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${esc(live)}" title="${live ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${live ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${esc(mi + 1)}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
+    return `<div class="pmatch pm-lk ${o.winner ? "is-done" : live ? "is-live" : ""} ${open ? "is-open" : ""}" id="pm-${esc(m.id)}"><span class="pm-num">${mi + 1}<input class="court-in${esc(Core.ctCls(m.ct))} ${hasCt(m.ct) ? "ct-name" : ""} ${courtDup(r, m).length ? "dup" : ""}" id="ct-${esc(m.id)}" data-input="pcourt" data-change="pcourt" data-m="${esc(m.id)}" value="${esc(m.ct || "")}" maxlength="${Core.COURT_MAX}" autocomplete="off" autocapitalize="characters" aria-label="${esc(mi + 1)}番の試合のコート番号"><label class="court-lb" for="ct-${esc(m.id)}">コート</label>${o.winner ? "" : `<button class="live-btn ${live ? "on" : ""}" data-action="plive" ${cur} aria-pressed="${esc(live)}" title="${live ? "押すと「試合中」を取り消します" : "この試合を始めたら押します"}">${live ? "試合中" : "試合開始"}</button>`}<button class="pm-del" data-action="pmdel" ${cur} title="この試合を消す" aria-label="${esc(mi + 1)}番の試合を消す">消す</button></span>${teamHTML(e, SC, r, ri, mi, "a", cum, o.winner === "a")}
     <div class="pm-mid m-scores">${pTallyHTML(e, o)}${inputs}</div>
     ${teamHTML(e, SC, r, ri, mi, "b", cum, o.winner === "b")}${notes || gapNote ? `<div class="pm-extra pm-notes">${gapNote}${notes}</div>` : ""}${delAsk}</div>`;
   }
@@ -1243,9 +1245,6 @@
         id = m[side][Number(b.dataset.p)];
       if (!id) return;
       App.drops.pmember(`${b.dataset.r}:${b.dataset.m}:${side}:${b.dataset.p}`, b.dataset.r);
-    },
-    "pout-team": (b) => {
-      App.drops.pteam(`${b.dataset.r}:${b.dataset.m}:${b.dataset.s}`, b.dataset.r);
     },
     "pbench-rest": (b) => {
       const e = ev(),

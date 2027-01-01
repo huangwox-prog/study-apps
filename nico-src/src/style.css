@@ -7816,10 +7816,6 @@ html body .tkp-row {
   font-weight: 700;
   white-space: nowrap;
 }
-/* 「ペアで抜く」は1人ずつの「抜く」と同じ大きさに(点数を入れるより目立っていた) */
-.pmatch .mem-x[data-action="pout-team"] {
-  font-size: 0.82rem;
-}
 
 /* iPad・iPhone の Safari だけ(2026-12-25): 日付・時刻の欄
    - 空のとき中の高さがつぶれて、欄が細くなる → 1行分の高さを残す
@@ -8169,7 +8165,7 @@ html body .tkp-row {
 }
 
 /* ===== 練習試合の試合カードを大会運営(リーグ戦・トーナメント)の試合カードと同じ見た目に(12/26 しだ) =====
-   左右に名前と学校・真ん中に大きなゲーム数と点数の欄。中身(⇄・抜く・ペアで抜く・消す・ランク・注意・学校の色・試合中の印)は前のまま */
+   左右に名前と学校・真ん中に大きなゲーム数と点数の欄。中身(⇄・抜く・消す・ランク・注意・学校の色・試合中の印)は前のまま */
 .pmatch.pm-lk {
   grid-template-columns: minmax(3.4em, max-content) minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 6px 14px;
@@ -8202,8 +8198,6 @@ html body .tkp-row {
 .pm-lk .team.win .member .plink { color: var(--success); }
 .pm-lk .team > .faint { font-size: 0.7rem; padding: 0 6px 0 9px; }
 .pm-lk .team.b > .faint { padding: 0 9px 0 6px; }
-.pm-lk .team > .mem-x[data-action="pout-team"] { align-self: flex-start; padding: 2px 9px; font-size: 0.78rem; }
-.pm-lk .team.b > .mem-x[data-action="pout-team"] { align-self: flex-end; }
 /* 勝った側の印(大会運営の「○ 勝ち」と同じ色。押すボタンではない) */
 .pm-win {
   align-self: flex-start;
@@ -8237,24 +8231,6 @@ html body .tkp-row {
 @media (max-width: 1279px) {
   .pm-lk .member .plink { font-size: 0.98rem; }
 }
-/* スマホ: 番号とコートを上の1行に、その下に 左 / 点数 / 右 を縦に */
-@media (max-width: 640px) {
-  .pmatch.pm-lk { grid-template-columns: minmax(0, 1fr); padding: 10px; }
-  .pm-lk > .pm-num { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
-  .pm-lk .team.b,
-  .pm-lk .team.b.pair { padding: 2px 0 2px 22px; align-items: stretch; text-align: left; }
-  .pm-lk .team.b .team-grip { left: 0; right: auto; }
-  .pm-lk .team.b .member { padding: 2px 6px 2px 9px; grid-template-columns: minmax(0, 1fr) auto; }
-  .pm-lk .team.b .member[class*="lg-"] { box-shadow: none; border-right: 0; border-left: 4px solid var(--lg); border-radius: 0 10px 10px 0; padding-left: 6px; padding-right: 6px; }
-  .pm-lk .team.b .member .plink { text-align: left; }
-  .pm-lk .team.b .member .mem-btns { order: 0; flex-direction: row; grid-column: 2; grid-row: 2; }
-  .pm-lk .team.b .member .pschool { grid-column: 1; grid-row: 2; text-align: left; }
-  .pm-lk .team.b > .faint { padding: 0 6px 0 9px; }
-  .pm-lk .team.b > .mem-x[data-action="pout-team"],
-  .pm-lk .team.b .pm-win { align-self: flex-start; }
-  .pm-lk .team.b .pm-win { margin: 2px 0 0 9px; }
-  .pm-lk > .pm-mid { border-top: 1px dashed var(--hairline); border-bottom: 1px dashed var(--hairline); padding: 8px 0; }
-}
 /* しだ 12/26 2回目: 1つおきの色(紫っぽい・緑っぽい)をもっと薄く。枠の色も弱める */
 .pgrid > .pmatch.pm-lk:nth-child(odd) { background: color-mix(in srgb, #3046e8 2%, var(--surface-strong)) !important; }
 .pgrid > .pmatch.pm-lk:nth-child(even) { background: color-mix(in srgb, #0f9d78 2.5%, var(--surface-strong)) !important; }
@@ -8262,12 +8238,11 @@ html body .tkp-row {
 .pgrid > .pmatch.pm-lk:nth-child(even):not(.is-live) { border-color: color-mix(in srgb, #0f9d78 20%, transparent); }
 /* ゲーム数(2−1)を点数の欄の真ん中に: 左の「第1」と同じ幅の見えない場所を右にもとる */
 .pm-lk .game.has-lb::after { content: ""; flex: none; width: calc(2.4 * 0.66rem + 2px); }
-/* iPad など指で使う画面: 試合カードの小さいボタンを押しやすい大きさに(12/26 iPad の点検で、⇄・抜く・ペアで抜く・消す・コートが指には小さかった) */
+/* iPad など指で使う画面: 試合カードの小さいボタンを押しやすい大きさに(12/26 iPad の点検で、⇄・抜く・消す・コートが指には小さかった) */
 @media (pointer: coarse) {
   .pm-lk .member .swap-btn { min-width: 36px; min-height: 36px; }
   .pm-lk .member .swap-btn svg { width: 17px; height: 17px; }
   .pm-lk .member .mem-x[data-action="pout"] { min-height: 36px; min-width: 36px; padding: 6px 8px; }
-  .pm-lk .team > .mem-x[data-action="pout-team"] { min-height: 34px; padding: 6px 10px; }
   .pm-lk .pm-del { min-height: 36px; padding: 6px 14px; }
   .pm-lk .court-in { min-height: 38px; }
   .pm-lk .score { min-height: 40px; }
@@ -8281,6 +8256,105 @@ html body .tkp-row {
   .pm-lk > .pm-notes { grid-column: 1 / -1; }
 }
 .pm-lk .member .pschool { word-break: keep-all; }
+/* スマホの試合カード: パソコンと同じ 左の組 / 点数 / 右の組 のまま小さく(しだ 1/1「このかたちのままスマホに」)。1画面に3試合くらい。
+   1行目=番号・コート・ゲーム数・試合開始・消す。2行目=左右の組と点数。点数は縦に積む(横並びにはしない)。
+   名前は姓と名のあいだでだけ折る(1文字ずつ縦にしない)。ペアをつかむ印は、ペアのランクの行の外側に置く */
+@media (max-width: 640px) {
+  .pgrid { gap: 8px; }
+  .pmatch.pm-lk {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: 32px auto;
+    gap: 2px;
+    padding: 4px 6px 5px;
+  }
+  .pmatch.pm-lk > .pm-num { grid-area: 1 / 1 / 2 / -1 !important; flex-flow: row nowrap; justify-content: flex-start; align-items: center; gap: 4px; font-size: 1rem; }
+  .pmatch.pm-lk > .team.a { grid-area: 2 / 1 / 3 / 2 !important; }
+  .pmatch.pm-lk > .team.b { grid-area: 2 / 3 / 3 / 4 !important; }
+  .pmatch.pm-lk > .pm-mid { grid-area: 1 / 2 / 3 / 3 !important; z-index: 1; align-self: start; gap: 3px; }
+  .pmatch.pm-lk > .pm-mid:not(:has(.m-tally)) { grid-row: 2 / 3 !important; align-self: center; }
+  .pmatch.pm-lk > .pm-extra { grid-column: 1 / -1 !important; }
+
+  /* 1行目 */
+  /* コートの枠のとなりに小さい灰色の「コート」(しだ 1/1)。枠に「第2コート」のように書いてあるときは出さない */
+  .pm-lk .court-lb { margin: 0 0 0 -1px; font-size: 0.6rem; letter-spacing: -0.05em; color: var(--text-tertiary); flex: none; }
+  .pm-lk .court-in.ct-name + .court-lb { display: none; }
+  .pm-lk .court-in { width: 40px; height: 30px; min-height: 30px; font-size: 0.86rem; flex: none; }
+  .pm-lk .pm-num .live-btn { margin: 0 0 0 auto; min-height: 30px; padding: 2px 6px; font-size: 0.68rem; }
+  .pm-lk .pm-del { min-height: 30px; margin: 0 0 0 auto; padding: 2px 8px; font-size: 0.7rem; }
+  .pm-lk .live-btn + .pm-del { margin-left: 0; }
+
+  /* 真ん中: ゲーム数と点数 */
+  .pm-lk > .pm-mid .m-tally { align-items: center; height: 32px; margin: 0 0 0 15px; gap: 6px; font-size: 1.45rem; }
+  .pm-lk > .pm-mid .m-tally span { font-size: 0.95rem; }
+  .pm-lk .game { gap: 3px; }
+  .pm-lk .game.has-lb::after { content: none; }
+  .pm-lk .game-label { width: 13px; margin: 0; font-size: 0.56rem; letter-spacing: -0.06em; white-space: nowrap; }
+  .pm-lk .score { width: 38px; height: 37px; min-height: 37px; padding: 0; font-size: 1rem; border-radius: 13px; }
+
+  /* 左右の組 */
+  .pm-lk .team, .pm-lk .team.pair, .pm-lk .team.b, .pm-lk .team.b.pair { position: static; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: stretch; gap: 1px 2px; padding: 0; align-self: center; }
+  .pm-lk .team.b { text-align: right; }
+  .pm-lk .team > .member, .pm-lk .team > .empty-slot { grid-column: 1 / -1; }
+  .pm-lk .team .member { padding: 0 0 0 4px; gap: 0; }
+  .pm-lk .team .member[class*="lg-"] { border-left-width: 3px; padding-left: 4px; }
+  .pm-lk .team.b .member { padding: 0 4px 0 0; }
+  .pm-lk .team.b .member[class*="lg-"] { border-right-width: 3px; padding-left: 0; padding-right: 4px; }
+  .pm-lk .member .plink { font-size: clamp(0.76rem, 3.45vw, 0.92rem); line-height: 1.25; letter-spacing: -0.03em; white-space: normal; overflow: visible; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+  .pm-lk .team.b .member .plink { text-align: right; justify-self: end; white-space: normal; overflow: visible; }
+  .pm-lk .member .pschool { font-size: 0.62rem; line-height: 1.2; letter-spacing: -0.03em; word-break: normal; overflow-wrap: anywhere; }
+  .pm-lk .member .pschool .dot { display: none; }
+  .pm-lk .team > .faint .pr { display: none; }
+  .pm-lk .member .pschool:not(.no-sch) .rk .dot { display: inline; }
+  .pm-lk .member .pschool .cnt { display: block; white-space: nowrap; letter-spacing: -0.06em; }
+  .pm-lk .member .mem-btns { gap: 0; justify-self: end; }
+  .pm-lk .team.b .member .mem-btns { justify-self: start; }
+  .pm-lk .member .swap-btn, .pm-lk .member .mem-x[data-action="pout"] { position: relative; min-width: 27px; min-height: 27px; width: auto; height: 27px; padding: 0 2px; font-size: 0.7rem; white-space: nowrap; }
+  .pm-lk .member .swap-btn { width: 27px; }
+  .pm-lk .member .swap-btn svg { width: 15px; height: 15px; }
+  .pm-lk .member .swap-btn::after, .pm-lk .member .mem-x[data-action="pout"]::after { content: ""; position: absolute; inset: -4px 0; }
+  /* シングルスは高さに余りがあるので、ボタンは学校・ランクの下に */
+  .pm-lk .team:not(.pair) .member .pschool, .pm-lk .team:not(.pair) .member .mem-btns { grid-column: 1 / -1; }
+  .pm-lk .team:not(.pair) .member .mem-btns { grid-row: 3; justify-self: start; }
+  .pm-lk .team.b:not(.pair) .member .mem-btns { justify-self: end; }
+  .pm-lk .member .else-live { grid-column: 1 / -1; margin: 0; font-size: 0.6rem; }
+  /* ペアの行: つかむ印・ペアのランク */
+  .pm-lk .team-grip, .pm-lk .team.b .team-grip { position: static; grid-area: 3 / 1; width: 16px; height: 24px; font-size: 0.86rem; }
+  .pm-lk .team.b .team-grip { grid-area: 3 / 3; }
+  .pm-lk .team > .faint, .pm-lk .team.b > .faint { grid-area: 3 / 2; align-self: center; padding: 0; font-size: 0.64rem !important; line-height: 1.2; letter-spacing: -0.04em; word-break: auto-phrase; }
+  .pm-lk .empty-slot { padding: 5px 2px; border-radius: 12px; }
+  .pm-lk .empty-slot b { font-size: 0.72rem; }
+  .pm-lk .empty-slot small { display: none; }
+  /* 「○ 勝ち」は1行目、ゲーム数の勝った側のとなり */
+  .pm-lk .pm-win, .pm-lk .team.b .pm-win { position: absolute; z-index: 1; top: 10px; margin: 0; padding: 3px 5px; font-size: 0.62rem; letter-spacing: -0.04em; white-space: nowrap; }
+  .pm-lk .team.a .pm-win { right: calc(50% + 23px); }
+  .pm-lk .team.b .pm-win { left: calc(50% + 38px); }
+  /* 長いコート名のときは、幅を名前に回して「勝ち」の字を省く(○だけ) */
+  .pm-lk .court-in.ct-long { width: calc(50% - 68px); max-width: 6.6em; letter-spacing: -0.05em; }
+  .pm-lk .court-in.ct-long:not(.ct-name) { width: calc(50% - 100px); padding: 0 2px; font-size: 0.66rem; }
+  .pm-lk .pm-num:has(.ct-long) + .team.a .pm-win { font-size: 0; padding: 3px 4px; }
+  .pm-lk .pm-num:has(.ct-long) + .team.a .pm-win::before { content: "○"; font-size: 0.66rem; }
+}
+@media (max-width: 400px) {
+  .pmatch.pm-lk > .pm-num { gap: 2px; font-size: 0.92rem; letter-spacing: -0.04em; }
+  .pm-lk .court-in { width: 36px; }
+  .pm-lk .team.a .pm-win { right: calc(50% + 21px); }
+}
+@media (max-width: 380px) {
+  .pm-lk .game-label { display: none; }
+  .pm-lk .court-in { width: 33px; }
+  .pm-lk .score { width: 36px; }
+  .pm-lk .member .pschool { font-size: 0.58rem; }
+  .pm-lk .member .swap-btn, .pm-lk .member .mem-x[data-action="pout"] { min-width: 25px; }
+  .pm-lk .member .swap-btn { width: 25px; }
+  .pm-lk .team-grip, .pm-lk .team.b .team-grip { width: 14px; }
+  .pm-lk .team > .faint, .pm-lk .team.b > .faint { font-size: 0.57rem !important; letter-spacing: -0.07em; }
+  .pm-lk > .pm-mid .m-tally { margin-left: 0; }
+  .pm-lk .pm-win, .pm-lk .team.b .pm-win { padding: 3px 4px; font-size: 0; }
+  .pm-lk .pm-win::before { content: "勝ち"; font-size: 0.6rem; }
+  .pm-lk .team.a .pm-win { right: calc(50% + 25px); }
+  .pm-lk .team.b .pm-win { left: calc(50% + 27px); }
+}
 /* 成績 → 対戦結果(回転ごとのカード): 勝った側の色を、試合カードの「○ 勝ち」と同じ緑に(しだ 12/26。前は赤) */
 .st-side.win { background: var(--success-soft); }
 .st-side.win .st-names .plink { color: var(--success); }
@@ -8680,13 +8754,9 @@ html body .tkp-row {
   .prio-main .faint { grid-column: 1 / -1; font-size: 0.8rem; line-height: 1.4; }
   .prio-mv { flex-direction: column; gap: 4px; }
 
-  /* 練習試合のコーチの試合カード: 二重の余白を減らして名前の幅を広く。点数は縦に積む(横並びは見にくいので元に戻した。しだ 1/1) */
+  /* 練習試合のコーチの試合カード: 二重の余白を減らして名前の幅を広く。形は「スマホの試合カード」(pm-lk の 640px 以下)で */
   .page:not(.sh-page) .card[id^="round-"] { padding-left: 9px; padding-right: 9px; }
   .cards-box.cards-box { padding-left: 0; padding-right: 0; border-left: 0; border-right: 0; background: none; }
-  .pm-lk .team { display: flex; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; row-gap: 2px; }
-  .pm-lk .team > .member { flex: 1 1 100%; }
-  .pm-lk .team > .faint { flex: 1 1 auto; }
-  .pm-lk .team > .mem-x[data-action="pout-team"], .pm-lk .team.b > .mem-x[data-action="pout-team"] { align-self: center; }
 
   /* 成績の「対戦結果」: 名前は名字と名前を1行に(入らない長い名前は小さく) */
   .st-row { position: relative; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "kind kind kind" "a sc b"; column-gap: 2px; }
