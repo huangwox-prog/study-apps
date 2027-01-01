@@ -1595,7 +1595,7 @@
         return;
       }
       const n = $(".day-tabs");
-      if (n && n.getBoundingClientRect().top < 70) n.scrollIntoView({ block: "start", behavior: "instant" });
+      if (n && n.getBoundingClientRect().top < Math.max(70, ($("#app .nav") || {}).offsetHeight || 0)) n.scrollIntoView({ block: "start", behavior: "instant" });
     },
     /* 回転へ飛ぶ(上のバーの「○回転目」「＋ 次の回転」)。その回転の始まりを、バーのすぐ下に出す */
     "p-rjump": (b) => {

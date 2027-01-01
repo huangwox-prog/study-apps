@@ -96,6 +96,18 @@
   addEventListener("resize", () => {
     if (!shareOn()) navH();
   });
+  /* スマホで字を打っている間は、上の帯の「選手・対戦・成績」の段をしまう(キーボードが出ると画面がせまいので)。
+     しまった分は帯の下に余白を足して(style.css の .p-typing)、画面の中身は動かさない */
+  const typingEl = (n) => !!n && (n.tagName === "TEXTAREA" || (n.tagName === "INPUT" && !/^(checkbox|radio|file|button|submit|range|color)$/.test(n.type || "")));
+  const typingBar = () => {
+    const on = typingEl(document.activeElement) && !!document.querySelector("#app .nav.has-pb") && matchMedia("(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px)").matches,
+      h = document.documentElement.classList;
+    if (h.contains("p-typing") === on) return;
+    h.toggle("p-typing", on);
+    navH();
+  };
+  document.addEventListener("focusin", typingBar);
+  document.addEventListener("focusout", () => setTimeout(typingBar, 150)); // すぐ戻すと、次に押したボタンの上に帯がかぶることがある
   function render() {
     if (shareOn()) return;
     const app = root();
@@ -164,6 +176,7 @@
     markMine();
     fitNames();
     if (App.trimBrackets) App.trimBrackets(app);
+    typingBar();
     navH();
     const cm = document.querySelector(".chat-msgs");
     if (cm) cm.scrollTop = cm.scrollHeight;
@@ -224,7 +237,10 @@
       ui.taikaiId = e.taikai.id;
       e = null;
     }
-    return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}">${navHTML(e)}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? eventHTML(e) : ui.view === "roster" && App.views.roster ? App.views.roster() : ui.view === "taikai" && App.views.taikai ? App.views.taikai() : homeHTML()}</main>${acctSetHTML()}${billInvHTML()}${billDocsHTML()}${reportHTML(e)}`;
+    // 中身を先に作る(無いタブを開いていたときは eventHTML が直すので、上の帯の「選手・対戦・成績」の色がずれない)
+    const evBody = e ? eventHTML(e) : "",
+      pbn = App.pBnavHTML ? App.pBnavHTML(e) : "";
+    return `<nav class="nav${e ? " is-event" : ui.view === "roster" ? "" : " is-home"}${pbn ? " has-pb" : ""}">${navHTML(e)}${pbn}</nav><main class="page ${e && e.mode === "practice" && ui.tab === "rounds" ? "wide" : ""}">${App.reqBannerHTML ? App.reqBannerHTML() : ""}${e ? evBody : ui.view === "roster" && App.views.roster ? App.views.roster() : ui.view === "taikai" && App.views.taikai ? App.views.taikai() : homeHTML()}</main>${acctSetHTML()}${billInvHTML()}${billDocsHTML()}${reportHTML(e)}`;
   }
   /* 一部だけ描き直す(検索で打つたびに画面全部を作り直すと、スマホでキーボードが閉じたり、日本語入力が切れたりする)。
      [data-part] の付いた場所だけ入れかえる。入力欄そのものはさわらない */
