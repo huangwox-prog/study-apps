@@ -8741,3 +8741,9 @@ html body .tkp-row {
   #print-area tr:has(> td[colspan]:only-child),
   #print-area tr:has(> th[colspan]:only-child) { break-after: avoid; page-break-after: avoid; }
 }
+
+/* 対戦表の番号(押すとその試合の点数の欄へ。見た目は前と同じ) */
+.mt-go { appearance: none; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; padding: 6px; margin: -6px; border-radius: 18px; cursor: pointer; touch-action: manipulation; }
+@media (hover: hover) {
+  .mt-go:hover .no-c { background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent)); }
+}

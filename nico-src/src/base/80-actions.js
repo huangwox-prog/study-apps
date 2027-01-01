@@ -508,13 +508,16 @@
       const inP = new Set(e.pairs.flatMap((p) => [p.a, p.b])),
         free = e.players.filter((p) => !inP.has(p.id) && (p.school || "").trim() && (!only || only.has(p.id))),
         sg = free.filter((p) => p.single);
-      let keepSingles = false;
-      if (e.mode === "practice" && sg.length && sg.length < free.length)
-        keepSingles = !askOk(`シングルスで出る人(${sg[0].name}${sg.length > 1 ? ` ほか${sg.length - 1}人` : ""})も、ペアにしますか？\n「OK」でペアにします。「キャンセル」なら、シングルスのまま残して、ほかの人だけでペアを作ります。`);
-      const n = Core.autoPairs(e, { keepSingles, only });
+      /* 練習試合: 出る人を決めたあとは「出場しない」の人を組まない(しだ 2027-01-01)。
+         まだだれも決めていないとき(と、1回転目で手でペアだけ作ったとき)は、今までどおり、残りの全員を組む */
+      const anySg = e.players.some((p) => p.single && !inP.has(p.id) && (!only || only.has(p.id))), // 学校が空の人も「出る人」に数える
+        chosen = e.mode === "practice" && (anySg || (e.practice.rounds.length > 0 && e.pairs.some((p) => !only || only.has(p.a) || only.has(p.b)))),
+        some = sg.length < free.length; // 出る人と「出場しない」の人がまざっている
+      if (chosen && some && sg.length && !askOk(`シングルスで出る ${sg.length}人を、同じ学校でペアにしますか？\n「出場しない」の人は組みません。`)) return;
+      const n = Core.autoPairs(e, { only: chosen ? new Set(sg.map((p) => p.id)) : only });
       commit();
       render();
-      toast(n ? `${n}組のペアを作りました` : "作れるペアがありません(同じ学校で2人以上の人がいません)");
+      toast(n ? `${n}組のペアを作りました` : chosen && !anySg && free.length ? "「出場しない」の人は組みません。出る人を先に「シングルス」にしてください" : "作れるペアがありません(同じ学校で2人以上の人がいません)");
     },
     "imp-go": () => importGo(ev()),
     "imp-clear": () => {
