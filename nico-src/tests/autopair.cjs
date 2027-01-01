@@ -24,13 +24,16 @@ const U = "http://localhost:8797/clear/plain.html";
   const order = await P.$$eval("#first-round .c-name b", (a) => a.map((x) => x.textContent).join(""));
   ok(order === "CDABEFGH", "名簿: 作ったペアはその学校のいちばん上・残りはランクの高い順 " + order);
   await P.evaluate(() => { const e = App.ev(); e.pairs = []; App.commit(); Core.setSingle(e, ["xC", "xD", "xG", "xH"], true); App.commit(); App.render(); });
-  await P.click('#first-round [data-action="auto-pairs"]'); await P.waitForTimeout(300);
-  let st = await P.evaluate(() => ({ pairs: App.ev().pairs.map((p) => [p.a, p.b].sort().join("+") + "=" + p.level), sg: App.ev().players.filter((p) => p.single).length }));
-  ok(st.pairs.join(",") === "xA+xB=5,xE+xF=5" && st.sg === 4, "自動ペア: 「キャンセル」ならシングルスの人は残す・ペアのランクは2人の平均 " + st.pairs.join(","));
+  // 自動ペア(1/1 から): 出る人(シングルス)を決めたあとは、その人たちだけで組む。「出場しない」の人は組まない
+  const auto = async (answer) => { dlg = answer; await P.click('#first-round [data-action="auto-pairs"]'); await P.waitForTimeout(300); return P.evaluate(() => ({ pairs: App.ev().pairs.map((p) => [p.a, p.b].sort().join("+") + "=" + p.level).sort().join(","), sg: App.ev().players.filter((p) => p.single).length })); };
+  let st = await auto("dismiss");
+  ok(st.pairs === "" && st.sg === 4, "自動ペア: 「キャンセル」なら何も変わらない " + st.pairs);
+  st = await auto("accept");
+  ok(/^xC\+xD=\d+,xG\+xH=\d+$/.test(st.pairs) && st.sg === 0, "自動ペア: 「OK」なら出る人だけをペアにする(「出場しない」の人は組まない) " + st.pairs);
+  // まだだれも決めていないときは、全員を組む
   await P.evaluate(() => { const e = App.ev(); e.pairs = []; App.commit(); App.render(); });
-  dlg = "accept"; await P.click('#first-round [data-action="auto-pairs"]'); await P.waitForTimeout(300);
-  st = await P.evaluate(() => ({ n: App.ev().pairs.length, sg: App.ev().players.filter((p) => p.single).length }));
-  ok(st.n === 4 && st.sg === 0, "自動ペア: 「OK」ならシングルスの人もペアにする");
+  st = await auto("accept");
+  ok(st.pairs.split(",").length === 4 && st.pairs.includes("xA+xB=5") && st.pairs.includes("xE+xF=5"), "自動ペア: まだ決めていないときは全員を組む・ペアのランクは2人の平均 " + st.pairs);
   await P.click('[data-action="first-round"]'); await P.waitForTimeout(500);
   const mid = await P.evaluate(() => App.ev().practice.rounds[0].matches[0].id);
   await P.evaluate((id) => document.getElementById("pm-" + id).scrollIntoView({ block: "center" }), mid); await P.click(`#pm-${mid} .pm-mid`); await P.waitForTimeout(300);
