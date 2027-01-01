@@ -7339,6 +7339,9 @@ body.board-on { overflow: hidden; }
 .op-t tr.op-new td { border-top-width: 2px; }
 .plan .plan-in .field { flex: 1 1 120px; }
 .plan-t td:first-child { font-variant-numeric: tabular-nums; font-weight: 700; }
+/* 決勝の枠(リーグが終わる前) */
+.bslot.is-wait .bt { fill: var(--text-secondary); font-weight: 500; }
+.frame-note { margin: 0 0 8px; }
 /* タイムテーブルを手で直す */
 .plan-t .pl-e { width: 1%; padding-block: 2px; text-align: center; vertical-align: middle; }
 .pl-pen { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 999px; background: none; color: var(--text-tertiary); cursor: pointer; }

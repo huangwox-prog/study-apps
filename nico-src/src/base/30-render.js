@@ -115,6 +115,7 @@
       app.innerHTML = `<div class="loading">読み込み中…</div>`;
       return;
     }
+    if (App.beforeRender) App.beforeRender(); // 終わったリーグの人を、決勝の枠に入れる(app-league)
     App.freshDrop();
     const e = ui.view === "event" ? ev() : null;
     const keepY = scrollY;
@@ -249,6 +250,7 @@
     if (shareOn()) return;
     const app = root();
     if (!ready) return render();
+    if (App.beforeRender) App.beforeRender();
     const e = ui.view === "event" ? ev() : null;
     const tmp = document.createElement("div");
     tmp.innerHTML = pageHTML(e);

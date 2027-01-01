@@ -1508,7 +1508,9 @@ const Core = (() => {
       } else n.out = "?";
     };
     const rounds = [];
-    let prev = slots.map((id) => ({ out: id, cnt: id ? 1 : 0 }));
+    // 決勝の枠: まだ決まっていない所は「Aリーグ1位」の札(wait)を持った「?」
+    const wait = slots.map((id, i) => (id ? "" : waitLabel(B, i)));
+    let prev = slots.map((id, i) => (wait[i] ? { out: "?", cnt: 1, wait: wait[i] } : { out: id, cnt: id ? 1 : 0 }));
     for (let r = 1; r <= K; r++) {
       const cur = [];
       for (let i = 0; i < prev.length / 2; i++) {
@@ -1525,7 +1527,10 @@ const Core = (() => {
           cnt: L.cnt + R.cnt,
           real: L.cnt > 0 && R.cnt > 0,
         };
-        if (!n.real) n.out = L.cnt ? L.out : R.cnt ? R.out : null;
+        if (!n.real) {
+          n.out = L.cnt ? L.out : R.cnt ? R.out : null;
+          n.wait = (L.cnt ? L : R).wait;
+        }
         else decide(n);
         cur.push(n);
       }
@@ -1582,7 +1587,115 @@ const Core = (() => {
         place[at + 1] = n.o.winner === n.a ? n.b : n.a;
       }
     });
-    return { N, K, slots, rounds, third, extra, place, final, champion };
+    return { N, K, slots, wait, rounds, third, extra, place, final, champion };
+  }
+  /* ---------- 決勝の枠(1/2) ----------
+     予選リーグが終わる前に作る決勝・下位トーナメント。だれが入るかの代わりに「どのリーグの何位か」を表の枠に持つ。
+     e.bracket.seeds["~"] = { at: [[リーグの番号, 順位] か null …枠の順], got: [入れた id か null …], lot: 抽選のまま入れてよいリーグの番号 }
+     リーグが終わるごとに fillFrame が本当の人(組・チーム)を入れる。
+     置き場所が seeds の中なのは、選手用コードの画面に届く表が slots・results・seeds だけだから(share_get を変えずに枠も見せる)。"~" という id の人はいない */
+  const frameOf = (B) => (B && B.seeds && B.seeds["~"]) || null;
+  const frameLabel = (at) => `${letter(at[0])}リーグ${at[1]}位`;
+  function waitLabel(B, i) {
+    const f = frameOf(B);
+    return f && f.at && f.at[i] && !(f.got && f.got[i]) ? frameLabel(f.at[i]) : "";
+  }
+  /* 表に描く名前: まだ決まっていない枠も、名前の代わりに札を持った1人として返す(表を描く所だけで使う) */
+  function faces(e, st) {
+    const em = entryMap(e);
+    if (!st.wait || !st.wait.some(Boolean)) return { em, slots: st.slots };
+    const m = Object.assign({}, em);
+    return { em: m, slots: st.slots.map((id, i) => (st.wait[i] ? ((m["?" + i] = { id: "?" + i, name: st.wait[i], school: "", level: 0, ids: [], wait: true }), "?" + i) : id)) };
+  }
+  /* 枠のうち、まだ名前が入っていない数と、全部の数(ふつうの表は 0) */
+  function frameLeft(e) {
+    const f = frameOf(e.bracket);
+    return f ? { left: f.at.filter((_, i) => waitLabel(e.bracket, i)).length, all: f.at.filter(Boolean).length } : { left: 0, all: 0 };
+  }
+  /* 枠を作る。counts = リーグごとの枠の数、from = 何位から(決勝は1、下位は「上位の次」)。
+     並べ方はふつうの表と同じ計算。リーグを「学校」の代わりにして、同じリーグの人を早く当てない。Aリーグのいちばん上が第1シード */
+  function buildFrame(e, counts, from, seed) {
+    const tmp = blankEvent({ id: "frame", mode: "tournament", type: "singles" }),
+      at = {};
+    counts.forEach((n, li) => {
+      for (let k = 0; k < n; k++) {
+        const id = `f${li}_${k}`;
+        at[id] = [li, from + k];
+        tmp.players.push({ id, name: id, kana: "", school: "L" + li, level: 3, pref: "", block: "", grade: 0 });
+      }
+      if (n && li < 16) tmp.seeds[`f${li}_0`] = li + 1;
+      if (n > 1) Object.assign((tmp.partnerOf = tmp.partnerOf || {}), { [`f${li}_0`]: `f${li}_1`, [`f${li}_1`]: `f${li}_0` });
+    });
+    if (!buildBracket(tmp, seed)) return false;
+    const s = tmp.bracket.slots;
+    e.bracket = { slots: s.map(() => null), results: {}, seeds: { "~": { at: s.map((id) => (id ? at[id] : null)), got: s.map(() => null), from, lot: [] } } };
+    return true;
+  }
+  /* その枠の人が、もう試合を始めているか */
+  function slotPlayed(e, st, id) {
+    return bracketMatches(st).some((n) => (n.a === id || n.b === id) && ((n.o && (n.o.winner || n.o.started)) || (e.lv && e.lv["b:" + n.mid] === true)));
+  }
+  /* 終わったリーグの人を枠に入れる(リーグの点数を直して順位が変わったときは入れ直す)。
+     手で入れ替えた枠・もう試合を始めた人がいるリーグには触らない。
+     返すもの: { changed, lots: 抽選がいるリーグの番号, held: 順位が変わったのに試合が始まっていて直せないリーグの番号 }。dry のときは数えるだけ */
+  function fillFrame(e, src, dry) {
+    const B = e.bracket,
+      f = frameOf(B),
+      out = { changed: false, lots: [], held: [] };
+    if (!f || !src || !src.leagues) return out;
+    const st = bracketState(e),
+      srcEm = entryMap(src);
+    src.leagues.forEach((l, li) => {
+      const mine = f.at.map((a, i) => (a && a[0] === li && (B.slots[i] || "-") === (f.got[i] || "-") ? i : -1)).filter((i) => i >= 0);
+      if (!mine.length) return;
+      const s = standings(src, l),
+        done = s.total > 0 && s.finished >= s.total,
+        rows = s.sorted.filter((r) => !r.out),
+        tie = (i) => rows[i] && rows[i + 1] && rows[i].rank === rows[i + 1].rank && rows[i].lots;
+      let lot = false;
+      const want = mine.map((i) => {
+        const k = f.at[i][1] - 1;
+        if (!done) return null;
+        if (!f.lot.includes(li) && (tie(k) || tie(k - 1))) return (lot = true), null;
+        return rows[k] ? rows[k].id : "-"; // 棄権が多くてその順位の人がいないときは、不戦勝の枠にする
+      });
+      if (lot) out.lots.push(li);
+      const diff = mine.map((i, j) => j).filter((j) => (f.got[mine[j]] || null) !== want[j]);
+      if (!diff.length) return;
+      if (diff.some((j) => B.slots[mine[j]] && slotPlayed(e, st, B.slots[mine[j]]))) return void out.held.push(li);
+      out.changed = true;
+      if (dry) return;
+      const old = diff.map((j) => B.slots[mine[j]]).filter(Boolean);
+      old.forEach((id) => {
+        delete e.seeds[id];
+        delete B.seeds[id];
+      });
+      diff.forEach((j) => {
+        const i = mine[j],
+          id = want[j];
+        f.got[i] = id;
+        B.slots[i] = id === "-" ? null : id;
+        if (!id || id === "-") return;
+        takeEntry(e, src, srcEm, id);
+        if (f.at[i][1] === f.from && li < 16) e.seeds[id] = B.seeds[id] = li + 1;
+      });
+      const stay = new Set(B.slots.filter(Boolean));
+      old.filter((id) => !stay.has(id)).forEach((id) => dropEntry(e, srcEm[id], id));
+    });
+    return out;
+  }
+  function takeEntry(e, src, srcEm, id) {
+    const x = srcEm[id];
+    if (!x) return;
+    const pm = playerMap(src);
+    (x.ids || []).forEach((p) => pm[p] && !e.players.some((q) => q.id === p) && e.players.push(clone(pm[p])));
+    if (isDbl(e) && !e.pairs.some((q) => q.id === id)) e.pairs.push(clone(src.pairs.find((q) => q.id === id)));
+    if (isTeam(e)) e.teamLv = Object.assign({}, src.teamLv || {}, e.teamLv || {});
+  }
+  function dropEntry(e, x, id) {
+    if (isDbl(e)) e.pairs = e.pairs.filter((q) => q.id !== id);
+    const ids = new Set((x && x.ids) || [id]);
+    e.players = e.players.filter((p) => !ids.has(p.id));
   }
   function bracketMatches(st) {
     const list = [];
@@ -1645,8 +1758,10 @@ const Core = (() => {
   }
   function swapSlots(e, i, j) {
     const s = e.bracket.slots;
-    if (i === j || !s[i] || !s[j]) return false;
+    const f = frameOf(e.bracket);
+    if (i === j || !(s[i] || waitLabel(e.bracket, i)) || !(s[j] || waitLabel(e.bracket, j))) return false;
     [s[i], s[j]] = [s[j], s[i]];
+    if (f) [f.at, f.got].forEach((a) => ([a[i], a[j]] = [a[j], a[i]])); // 決勝の枠は、どのリーグの何位かもいっしょに動かす
     return true;
   }
 
@@ -3095,6 +3210,11 @@ const Core = (() => {
     letter,
     dupCost,
     planSizes,
+    faces,
+    frameOf,
+    frameLeft,
+    buildFrame,
+    fillFrame,
     groupSizesFor,
     autoAssign,
     leagueIndexOf,

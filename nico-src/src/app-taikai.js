@@ -164,8 +164,9 @@
     const rows = t.kids
       .map((x) => {
         const q = Core.totals(x),
-          n = (x.type === "team" ? Core.entries(x).length : x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0;
-        const st = !n ? "選手を入れる" : x.mode === "league" ? (x.leagues && x.leagues.length ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前") : x.bracket ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前";
+          fr = Core.frameLeft(x),
+          n = Math.max((x.type === "team" ? Core.entries(x).length : x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0, fr.all);
+        const st = !n ? "選手を入れる" : fr.left ? "リーグ待ち" : x.mode === "league" ? (x.leagues && x.leagues.length ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前") : x.bracket ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前";
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
             ? `<b>「${esc(x.cat)}」を消しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">消す</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`

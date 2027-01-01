@@ -27,8 +27,8 @@
     const st = Core.bracketState(e),
       P = App.bkParts(e);
     if (!st || !P) return "";
-    const em = Core.entryMap(e),
-      { slots, rounds, K } = st,
+    const { em, slots } = Core.faces(e, st),
+      { rounds, K } = st,
       k = Math.log2(SIZE),
       all = P > 1 ? P + 1 : 1,
       seeds = e.bracket.seeds || {},
