@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>view</title><script src=lib.js></script><style>body{margin:0;padding:14px;background:#d9dce3;font-family:"Noto Sans CJK JP",sans-serif}#r{display:flex;gap:22px;justify-content:center}.c b{display:block;font-size:20px;margin:0 0 8px;color:#111}.p{border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px #222}</style><div id=r></div><script>
+// ?m=ab&w=390&h=760&t=demo&tab=rounds&go=top|scroll|score&dark=1&k=plain
+const P=new URLSearchParams(location.search),r=document.getElementById("r");(async()=>{for(const v of (P.get("m")||"ab")){const c=document.createElement("div");c.className="c";c.innerHTML=`<b>${v==="a"?(P.get("la")||"今の形（下）"):(P.get("lb")||"上に出した形")}</b><div class=p></div>`;r.appendChild(c);
+const f=await openApp(c.lastChild,{v,w:+P.get("w")||390,h:+P.get("h")||760,dark:+P.get("dark")||0,type:P.get("t")||"demo",kind:P.get("k")||"plain"}),W=f.contentWindow;
+if(P.get("cr")){W.scrollTo(0,0)}
+if(P.get("tab")){tab(f,P.get("tab"));await sleep(200)}
+const g=P.get("go")||"top";if(g==="top")W.scrollTo(0,0);else if(g==="press"){W.scrollTo(0,3000);await sleep(100);tab(f,P.get("tab"))}else if(g==="type"){const i=[...D(f).querySelectorAll("input.score")].filter(vis)[6];W.scrollTo(0,i.getBoundingClientRect().top+W.scrollY-260);await sleep(150);i.focus({preventScroll:true})}else W.scrollTo(0,+g);
+await sleep(300)}document.title="ready"})()
+</script>

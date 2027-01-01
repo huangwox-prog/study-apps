@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>run</title><script src=lib.js></script><pre id=out style="white-space:pre-wrap">…</pre><div id=h style="position:absolute;left:0;top:3000px"></div><script>
+const P=new URLSearchParams(location.search),out=document.getElementById("out");let L=[];const log=s=>{L.push(s);out.textContent=L.join("\n")};
+const r1=x=>Math.round(x*10)/10;
+async function one(o){const host=document.getElementById("h");host.innerHTML="";const f=await openApp(host,o),W=f.contentWindow,d=D(f),res=[],bad=[];const ok=(c,m)=>{if(!c)bad.push(m)};
+ const navB=()=>R(f,"#app .nav").bottom,H=o.h;
+ res.push("nav "+r1(R(f,"#app .nav").height));
+ const bn=Q(f,".p-bnav");if(o.v==="b"&&o.w<1024){ok(vis(bn),"bnavなし");ok(Math.abs(R(f,bn).width-(R(f,"#app .nav").width-parseFloat(W.getComputedStyle(Q(f,".nav")).paddingLeft)-parseFloat(W.getComputedStyle(Q(f,".nav")).paddingRight)))<2,"bnav幅");[...bn.children].forEach(b=>ok(b.scrollWidth<=b.clientWidth+1&&[...b.children].every(c=>R(f,c).right<=R(f,b).right),"字はみ出し "+b.textContent));const tops=new Set([...Q(f,".nav").children].filter(n=>n!==bn&&vis(n)).map(n=>Math.round((R(f,n).top+R(f,n).bottom)/20)));res.push("帯の段 "+tops.size+"+1")}
+ if(o.w>=1024)ok(!vis(bn),"PCでbnavが出る");
+ for(const k of ["players","rounds","pstats"]){tab(f,k);await sleep(150);ok(d.documentElement.scrollWidth<=o.w,"横はみ出し "+k+" "+d.documentElement.scrollWidth);
+  W.scrollTo(0,2600);await sleep(120);
+  if(o.w<1024){const b=Q(f,`[data-action=p-bnav][data-tab=${k}]`),bb=R(f,b);const e=d.elementFromPoint(bb.left+bb.width/2,bb.top+bb.height/2);ok(e&&e.closest(".p-bnav-b")===b,"押せない "+k);ok(b.classList.contains("on"),"色 "+k);
+   tab(f,k);await sleep(120);const row=Q(f,".page .tabs[role=tablist]:not(.tk-tabs)");let nx=row.nextElementSibling;while(nx&&!vis(nx))nx=nx.nextElementSibling;const gap=R(f,nx).top-navB();res.push(k+"の始まり "+r1(gap));if(o.v==="b")ok(gap>=0&&gap<40,"始まりの位置 "+k+" "+gap)}}
+ tab(f,"rounds");await sleep(150);
+ const bar=Q(f,".p-dbar");if(bar){W.scrollTo(0,4000);await sleep(200);const b=R(f,".p-dbar");ok(Math.abs(b.top-navB())<1.5,"日のバーの上 "+b.top+" vs "+navB());res.push("固定の下はし "+r1(b.bottom)+"/"+H+(o.v==="a"&&vis(bn)?" 下 "+r1(H-R(f,bn).top):""));const ps=R(f,".p-scroll");if(ps){ok(ps.top>=navB()-0.5||o.v==="a","つまみが帯の下に隠れる");ok(ps.bottom<=H,"つまみ下");res.push("つまみ "+r1(ps.top)+"-"+r1(ps.bottom))}
+  for(const j of [...d.querySelectorAll("[data-action=p-rjump]")].filter(x=>x.dataset.r).map(x=>x.dataset.r)){Q(f,`[data-action=p-rjump][data-r="${j}"]`).click();await sleep(150);const h=Q(f,`#round-${j} h2`);const g=R(f,h).top-R(f,".p-dbar").bottom;ok(g>=-1&&g<90,"回転へ "+j+" "+r1(g))}
+  const sc=Q(f,"[data-action=p-score]");if(sc){const m=sc.dataset.m;sc.click();await sleep(150);const g=R(f,"#pm-"+m).top-R(f,".p-dbar").bottom;ok(g>=-1&&g<60,"番号→カード "+r1(g))}
+  for(const s of d.querySelectorAll("[data-action=day-sel]")){const dd=s.dataset.d;W.scrollTo(0,3000);await sleep(80);Q(f,`[data-action=day-sel][data-d="${dd}"]`).click();await sleep(150);const n=Q(f,".p-dbar").nextElementSibling;const g=R(f,n).top-R(f,".p-dbar").bottom;ok(g>=-1,"日 "+dd+" "+r1(g));}
+ }
+ // 打つ
+ const inp=[...d.querySelectorAll("input.score")].find(vis);if(inp){W.scrollTo(0,R(f,inp).top+W.scrollY-420);await sleep(150);const y=R(f,inp).top;inp.focus({preventScroll:true});await sleep(250);const y2=R(f,inp).top;ok(Math.abs(y-y2)<1,"打つと動く "+r1(y2-y));const hid=!vis(Q(f,".p-bnav"));res.push("打つ間 "+(hid?"隠れる":"出たまま")+" 帯 "+r1(navB())+(Q(f,".p-dbar")?" バー下 "+r1(R(f,".p-dbar").bottom):""));if(Q(f,".p-dbar"))ok(Math.abs(R(f,".p-dbar").top-navB())<1.5,"打つ間のすき間 "+r1(R(f,".p-dbar").top-navB()));inp.blur();await sleep(300);ok(Math.abs(R(f,inp).top-y)<1,"打ち終わりで動く");if(o.w<1024)ok(vis(Q(f,".p-bnav")),"戻らない")}
+ W.scrollTo(0,1e7);await sleep(150);const pg=Q(f,"main.page"),last=[...pg.querySelectorAll("*")].filter(n=>vis(n)&&n.textContent.trim()&&W.getComputedStyle(n).position!=="fixed").reduce((m,n)=>Math.max(m,R(f,n).bottom),0);
+ const inner=R(f,".pr-shell").bottom;res.push("下の余白 "+r1(H-inner));
+ if(f.errs.length)bad.push("エラー "+f.errs.join("|"));
+ log(`[${o.v} ${o.kind||"plain"} ${o.w}x${o.h}${o.dark?" dark":""} ${o.type||"demo"}] ${res.join(" / ")}${bad.length?"\n    NG "+bad.join("\n    NG "):"  OK"}`)}
+(async()=>{const sizes=(P.get("s")||"360x740,390x760,820x1180,1280x800,760x360").split(",");for(const v of (P.get("v")||"ab"))for(const s of sizes)for(const kind of (P.get("k")||"plain").split(",")){const [w,h]=s.split("x").map(Number);try{await one({v,w,h,kind,type:P.get("t")||"demo",dark:+P.get("dark")||0})}catch(e){log(`[${v} ${s} ${kind}] 止まった ${e.message} ${(e.stack||"").split("\n")[1]||""}`)}}log("おわり")})();
+</script>
