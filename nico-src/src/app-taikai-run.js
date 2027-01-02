@@ -864,8 +864,16 @@
     plan.filter((g) => !g.kid).forEach((g) => App.tkAddKid(App.tkInfo(ui.taikaiId), { sex: g.c.sex, type: g.c.type, fmt: "1d2s", how: "tournament", cat: catLabel(g.c) }));
     t = App.tkInfo(ui.taikaiId);
     plan = bulkPlan(t, parsed);
-    const byName = {};
-    parsed.rows.forEach((r) => (byName[r.name.replace(/\s+/g, "")] = byName[r.name.replace(/\s+/g, "")] || r));
+    /* ペアの相手の行を探す。同じ名前の人が別の学校にもいるときは、相手の側にも自分の名前が書いてある人 → 同じ学校の人(1/2。前は、先に書いてある人にしていたので、別の学校の人と組になることがあった) */
+    const nk = (v) => String(v || "").replace(/\s+/g, ""),
+      byName = {};
+    parsed.rows.forEach((r) => (byName[nk(r.name)] = byName[nk(r.name)] || []).push(r));
+    const mateOf = (g, r) => {
+      const c = (byName[nk(r.partner)] || []).filter((x) => x !== r),
+        best = (a) => a.find((x) => nk(x.school) === nk(r.school)) || a[0];
+      const back = c.filter((x) => nk(x.partner) === nk(r.name));
+      return best(back.filter((x) => g.rows.includes(x))) || best(back) || c.find((x) => nk(x.school) === nk(r.school)) || (new Set(c.map((x) => nk(x.school))).size === 1 ? c[0] : null) || { name: r.partner, school: r.school, level: r.level };
+    };
     let nP = 0,
       nPair = 0;
     const late = [];
@@ -887,7 +895,7 @@
         const paired = new Set(e.pairs.flatMap((x) => [x.a, x.b]));
         g.rows.forEach((r) => {
           if (!r.partner) return ensure(r);
-          const mate = byName[r.partner.replace(/\s+/g, "")] || { name: r.partner, school: r.school, level: r.level };
+          const mate = mateOf(g, r);
           const p1 = ensure(r),
             p2 = ensure(mate);
           if (paired.has(p1.id) || paired.has(p2.id) || p1.id === p2.id) return;

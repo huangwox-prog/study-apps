@@ -324,6 +324,9 @@
       }
     });
     ne.partnerOf = partnerOf;
+    // 同じリーグの人どうしは、1回戦でまた当てない(どの順位どうしでも)。表を作り直すときのために残しておく(1/2)
+    ne.lgOf = {};
+    ranks.forEach((r, li) => r.forEach((id, k) => (ne.lgOf[id] = [li, k])));
     // 同じ学校どうしを1回戦で当てないことを、同じリーグの1位と2位を反対の山に入れることより先に(しだ 12/24)
     ne.r1School = true;
     try {
@@ -639,6 +642,14 @@
     }, 50);
   /* トーナメントを作る。大会運営のシングルスなら、同じ大会のダブルスでペアを組む2人を反対の山に分ける */
   function partnersFor(e) {
+    // リーグから作った決勝・下位を組み直すとき: 各リーグの上の2人を反対の山に
+    if (e.lgOf) {
+      const by = {},
+        out = {};
+      Object.entries(e.lgOf).forEach(([id, [l, k]]) => ((by[l] = by[l] || [])[k] = id));
+      Object.values(by).forEach(([a, b]) => a && b && ((out[a] = b), (out[b] = a)));
+      return out;
+    }
     if (!e.taikai || isDbl(e)) return {};
     const key = (p) => `${(p.name || "").replace(/\s+/g, "")}|${(p.school || "").replace(/\s+/g, "")}`;
     const mine = {};
