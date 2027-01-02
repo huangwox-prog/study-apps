@@ -421,9 +421,9 @@
       if (!e) return;
       const em = Core.entryMap(e);
       const lv = (key, o) => !(o && o.winner) && ((e.lv && e.lv[key] === true) || (!(e.lv && e.lv[key] === false) && !!(o && o.started)));
-      const add = (a, b, o, label, num, key, order) =>
-        out.push({ ki, cat: e.cat || e.name, label, num, A: em[a], B: em[b], o: o || {}, aId: a, bId: b, key, court: (e.ct || {})[key] || "", live: a && b && a !== "?" && b !== "?" && lv(key, o), order, e });
-      if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => add(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid, n.r * 1000 + n.num));
+      const add = (a, b, o, label, num, key, order, wait) =>
+        out.push({ wait: wait || [], ki, cat: e.cat || e.name, label, num, A: em[a], B: em[b], o: o || {}, aId: a, bId: b, key, court: (e.ct || {})[key] || "", live: a && b && a !== "?" && b !== "?" && lv(key, o), order, e });
+      if (e.mode === "tournament" && e.bracket) Core.bracketMatches(Core.bracketState(e)).forEach((n) => add(n.a, n.b, n.o, n.label, n.num, "b:" + n.mid, n.r * 1000 + n.num, [(n.L || {}).wait, (n.R || {}).wait]));
       else if (e.mode === "league")
         e.leagues.forEach((l, li) => {
           let c = 0;
@@ -456,7 +456,7 @@
     const hit = q && [m.A, m.B].some((x) => tkHit(x, q));
     const side = (x, id, s) => {
       const win = !!o.winner && o.winner === id;
-      if (!x) return `<div class="team ${s}" style="padding-left:6px"><div class="member"><span class="pname"><i class="faint">(まだ決まっていない)</i></span></div></div>`;
+      if (!x) return `<div class="team ${s}" style="padding-left:6px"><div class="member"><span class="pname"><i class="faint">${esc(m.wait[s === "a" ? 0 : 1] || "(まだ決まっていない)")}</i></span></div></div>`;
       // ダブルスは2人を1行ずつ(練習試合と同じ)。団体戦は学校・チームの名前1行
       const mems = x.kind === "pair" && Array.isArray(x.ids) ? x.ids.map((i) => pm[i]).filter(Boolean) : x.kind === "p" ? [pm[x.id] || x] : [{ name: x.name, school: "" }];
       return `<div class="team ${s} ${mems.length === 2 ? "pair" : ""} ${win ? "win" : ""}" style="padding-left:6px">${mems

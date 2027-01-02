@@ -721,6 +721,8 @@
     return `<div class="op-box stack"><p class="faint" style="margin:0">試合の前に、学校ごとに練習するコートと時間を決めて、表にして配れます。</p>${nums}${slotSeg}${opSeg("per", op.per, [[1, "1校で1面"], [2, "2校で半面ずつ"], [3, "3校で分ける"], [4, "4校で分ける"]], "1コートを何校で使うか")}${opSeg("gap", op.gap, [[0, "なし"], [2, "2分"], [5, "5分"]], "入れ替えの間")}${opSeg("recv", op.recv, [[0, "出さない"], [10, "10分前"], [15, "15分前"]], "受付の時刻")}${orderSeg}${sexSeg}
       ${sum}${warn}${viewSeg}${manualNote}${table}</div>`;
   }
+  // 決勝の枠: 名前が決まる前は「Aリーグ1位」
+  const waitOfIt = (it, side) => (it.n && ((side ? it.n.R : it.n.L) || {}).wait) || "";
   function planHTML(tid) {
     const sh = shellOf(tid);
     if (!sh) return "";
@@ -735,7 +737,7 @@
         const p = side ? it.B : it.A;
         if (p) return `${esc(p.name)}${sch(p) ? `<small>${esc(sch(p))}</small>` : ""}`;
         const d = side ? it.dr : it.dl;
-        return d ? `<i class="faint">${esc(no(d))}の勝者</i>` : `<i class="faint">未定</i>`;
+        return d ? `<i class="faint">${esc(no(d))}の勝者</i>` : waitOfIt(it, side) ? esc(waitOfIt(it, side)) : `<i class="faint">未定</i>`;
       };
       const last = pl.length ? Math.max(...pl.map((x) => x.end)) : 0;
       const lunchAt = pl.lunch || null;
@@ -905,7 +907,7 @@
       const p = side ? it.B : it.A;
       if (p) return `${esc(p.name)}${sch(p) ? `(${esc(sch(p))})` : ""}`;
       const d = side ? it.dr : it.dl;
-      return d ? `${esc(no(d))}の勝者` : "未定";
+      return d ? `${esc(no(d))}の勝者` : esc(waitOfIt(it, side)) || "未定";
     };
     const opPart = opl && opl.rows.length ? `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} 公式練習</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${hm(opl.rows[0].start)}〜${hm(opl.end)} · 1枠 ${opl.slotMin}分 · 1コート ${op.per}校${op.gap ? ` · 入れ替え ${op.gap}分` : ""}</p>${opGrid(opl, true)}<h2 class="op-ph2">学校ごとの時間とコート</h2>${opBySchool(opl, false)}</div>` : "";
     const planPart = pl.length

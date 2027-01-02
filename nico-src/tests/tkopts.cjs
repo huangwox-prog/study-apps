@@ -1,4 +1,4 @@
-// 大会を作るときに団体戦の形を選べる・シードの一覧にランク・3位決定戦は最初はしない・リーグの順位は率で・結果一覧は決勝Tだけ
+// 大会を作るときに団体戦の形を選べる・シードの一覧にランク・3位決定戦は最初はしない・リーグの順位は率で・結果の表はリーグ→決勝Tの順
 const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
 (async () => {
   const br = await launch();
@@ -31,16 +31,17 @@ const { ok, finish, launch, newPage, openFresh } = require("./lib/browser.cjs");
     return st.sorted.map((r) => r.id + r.rank).join(",");
   });
   ok(order === "a1,b2,d3,c4", "リーグの順位(マッチ率→ゲーム率) " + order);
-  // 結果一覧: 決勝Tを作ったリーグは出さない
+  // 結果の表(PDF): 決勝Tを作ったリーグは、星取表のあとに決勝Tの表
   const res = await p.evaluate(() => {
     const t = Object.values(App.events()).find((e) => e.tkShell);
     const lg = Object.values(App.events()).find((x) => x.cat === "男子シングルス"); lg.mode = "league"; lg.leagues = [{ id: "L1", ids: ["p0", "p1", "p2", "p3"] }];
     App.newEvent("tournament", "決勝", "singles", { taikai: Object.assign({}, lg.taikai), cat: "男子シングルス 決勝T", catOrder: 1.5, fromLeague: lg.id, stage: "final" });
+    const f = App.ev(); f.players = lg.players.slice(0, 4).map((x) => Object.assign({}, x)); App.makeBracket(f);
     Object.assign(App.ui, { view: "taikai", taikaiId: t.taikai.id }); App.render();
     document.querySelector('[data-action="tk-print-results"]').click();
-    return [...document.querySelectorAll("#print-area .tkr tbody th")].map((x) => x.firstChild.textContent).join(",");
+    return [...document.querySelectorAll("#print-area .pp-head span:nth-child(2)")].map((x) => x.textContent).join(",");
   });
-  ok(!/^男子シングルス,|,男子シングルス,/.test(res + ",") && res.includes("男子シングルス 決勝T"), "結果一覧はリーグの代わりに決勝Tだけ: " + res);
+  ok(res.indexOf("男子シングルス リーグ戦の結果") >= 0 && res.indexOf("男子シングルス 決勝T トーナメント表") > res.indexOf("男子シングルス リーグ戦の結果"), "結果の表は、リーグの星取表のあとに決勝Tの表: " + res);
   const labels = await p.evaluate(() => Object.keys(Core.TEAM_FMT).map((f) => { const e = Core.migrate({ v: Core.SCHEMA, id: "t" + f, name: "t", mode: "tournament", type: "team", teamFmt: f, players: [] }); return f + ":" + Core.tieOf(e, "A", "B").map((x) => x.label).join("→"); }).join(" / "));
   ok(labels === "1d2s:ダブルス→第1シングルス→第2シングルス / 2d3s:第1ダブルス→第2ダブルス→第1シングルス→第2シングルス→第3シングルス / 2d1s:第1ダブルス→シングルス→第2ダブルス / 1d2sb:第1シングルス→ダブルス→第2シングルス / 3s2d:第1シングルス→第1ダブルス→第2シングルス→第2ダブルス→第3シングルス / 5mix:男子ダブルス→女子ダブルス→男子シングルス→女子シングルス→混合ダブルス", "団体戦の試合の順と名前 " + labels);
   ok(!errs.length, "エラーなし " + errs.join(" / "));

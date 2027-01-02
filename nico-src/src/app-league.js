@@ -193,6 +193,8 @@
     return pts.length ? pts : [`${o.ga}-${o.gb}`];
   }
   App.gameTexts = gameTexts;
+  /* 点数の字の幅(字の大きさ px のとき)。太い数字は端末で幅がちがうので、いちばん広いもの(Windows・iPhone の太字)で見積もる */
+  App.gameTextW = (s, px) => [...s].reduce((n, c) => n + (c === "-" ? 0.48 : c.charCodeAt(0) < 256 ? 0.68 : 1) * px, 0);
   function tallyHTML(e, o, games) {
     if (e.games < 2 || !o || o.wo || o.quick) return "";
     // まだ始まっていない試合も、同じ高さの場所をとっておく(見えない)。1つ目の点数を入れたときにカードの高さが変わって、
@@ -282,33 +284,76 @@
       const st = Core.standings(e, l);
       return st.total && st.finished >= st.total;
     });
-    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">上位で「決勝トーナメント」、残りの人で「下位トーナメント」を作ります。リーグ1位がシードで、同じリーグの1位と2位は、なるべく反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">上位で「決勝トーナメント」、残りの人で「下位トーナメント」を作ります。リーグ1位がシードで、同じリーグの1位と2位は、なるべく反対の山に入ります。${done ? "" : "リーグが終わる前は「Aリーグ1位」のような枠で作れます。"}</p>${
       ui.finAsk != null && done && lotLeagues(e, n).length
         ? `<div class="confirm"><b>${lotLeagues(e, n).map((x) => x + "リーグ").join("・")}に、同じ順位(抽選で決める)の${isDbl(e) ? "組" : "人"}がいます。いまの並びのまま${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">このまま作ると、抽選をしないで表の並び順で決まります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-lot">抽選の結果を先に入れる</button><button class="btn btn-ghost btn-sm" data-action="fin-yes">いまの並びで作る</button></div></div>`
         : !done && ui.finAsk != null
-        ? `<div class="confirm"><b>リーグの試合が ${e.leagues.reduce((t, l) => { const st = Core.standings(e, l); return t + Math.max(0, (st.total || 0) - (st.finished || 0)); }, 0)}試合 残っています。いまの順位で${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">あとで順位が変わったら、作り直しが要ります。タイムテーブルでは、リーグが終わってからの試合になります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの順位で作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
+        ? `<div class="confirm"><b>リーグの試合が ${e.leagues.reduce((t, l) => { const st = Core.standings(e, l); return t + Math.max(0, (st.total || 0) - (st.finished || 0)); }, 0)}試合 残っています。「Aリーグ1位」のような枠で作りますか？</b><span class="faint">終わったリーグから、枠に名前が入ります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-frame">枠で作る</button><button class="btn btn-secondary btn-sm" data-action="fin-yes">いまの順位で作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
         : ""
     }
-      <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${esc(k)}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><div class="stack" style="gap:6px"><button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button><button class="btn btn-secondary btn-sm" data-action="make-lower" title="上位に入らなかった人で作る">下位トーナメントも作る</button></div></div></section>`;
+      <div class="row" style="margin-top:8px"><label>各リーグの <select class="select" data-change="fin-top">${[1, 2, 3].map((k) => `<option value="${esc(k)}" ${k === n ? "selected" : ""}>上位${k}${isDbl(e) ? "組" : "人"}</option>`).join("")}</select></label><span class="faint">→ ${e.leagues.reduce((t, l) => t + Math.min(n, l.ids.length), 0)}${isDbl(e) ? "組" : "人"}</span></div></div><div class="stack" style="gap:6px">${[0, 1].map((lo) => ((f) => (f ? `<button class="btn btn-secondary${lo ? " btn-sm" : ""}" data-action="open-event" data-id="${esc(f.id)}">${lo ? "下位" : "決勝"}トーナメントを見る</button>` : lo ? `<button class="btn btn-secondary btn-sm" data-action="make-lower" title="上位に入らなかった人で作る">下位トーナメントも作る</button>` : `<button class="btn btn-primary" data-action="make-finals">決勝トーナメントを作る</button>`))(frameOf(e, !!lo))).join("")}</div></div></section>`;
   }
-  function makeFromLeague(lower) {
+  /* ---------- 決勝の枠(リーグが終わる前に作る。しだ 1/2) ---------- */
+  // このリーグ戦から作った枠(決勝 / 下位)
+  const frameOf = (e, lower) => Object.values(App.events() || {}).find((x) => x.fromLeague === e.id && (x.stage === "lower") === lower && Core.frameOf(x.bracket)) || null;
+  function makeFrame(lower) {
     const e = ev();
     if (!e || !e.taikai) return;
     const n = ui.finTop || 2,
-      dbl = isDbl(e),
-      team = e.type === "team";
-    const ranks = e.leagues.map((l) => {
-      const ids = Core.standings(e, l)
-        .sorted.filter((r) => !r.out) // 途中で棄権した人(組)は、決勝にも下位にも入れない(12/24)
-        .map((r) => r.id);
-      return lower ? ids.slice(n) : ids.slice(0, n);
+      counts = e.leagues.map((l) => (lower ? Math.max(0, l.ids.length - n) : Math.min(n, l.ids.length))),
+      all = counts.reduce((a, b) => a + b, 0);
+    if (all < 2) return toast("2人(2組)以上いないと作れません");
+    const ne = fromLeagueEvent(e, lower);
+    Core.buildFrame(ne, counts, lower ? n + 1 : 1);
+    Core.fillFrame(ne, e); // もう終わっているリーグは、すぐ名前を入れる
+    if (App.addEventObj(ne, "bracket")) toast(`${lower ? "下位" : "決勝"}トーナメントの枠(${App.countText(ne, all)})を作りました`);
+  }
+  // 枠に名前を入れる。点数が入るたびの描き直しの前に呼ぶ(リーグが前と同じなら何もしない)
+  const frameSig = new Map();
+  function syncFrames() {
+    const evs = App.events() || {};
+    Object.values(evs).forEach((f) => {
+      const src = Core.frameOf(f.bracket) && evs[f.fromLeague];
+      if (!src || (App.Store.foreign && App.Store.foreign(f.id))) return;
+      const sig = JSON.stringify([src.results, src.leagues, src.tie, src.woRule, f.bracket, src.players.length]);
+      if (frameSig.get(f.id) === sig) return;
+      if (Core.fillFrame(f, src).changed) App.Store.save(f);
+      frameSig.set(f.id, JSON.stringify([src.results, src.leagues, src.tie, src.woRule, f.bracket, src.players.length]));
     });
-    const ids = ranks.flat();
-    if (ids.length < 2) return toast("2人(2組)以上いないと作れません");
-    const ne = Core.blankEvent({
+  }
+  App.beforeRender = syncFrames;
+  // 枠の表の上に出す一言。まだの枠・抽選・直せない順位
+  App.frameNoteHTML = (e) => {
+    const src = Core.frameOf(e.bracket) && (App.events() || {})[e.fromLeague];
+    if (!src) return "";
+    const { left } = Core.frameLeft(e),
+      r = Core.fillFrame(e, src, true),
+      lg = (a) => a.map((li) => `${letter(li)}リーグ`).join("・");
+    return `${left ? `<p class="frame-note">「Aリーグ1位」のような枠には、リーグが終わると名前が入ります(あと${left})。</p>` : ""}${
+      r.lots.length ? `<div class="confirm"><b>${lg(r.lots)}に、同じ順位(抽選で決める)の${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}がいるので、まだ入れていません。</b><div class="row"><button class="btn btn-secondary btn-sm" data-action="frame-lot">順位表の並びのまま入れる</button></div></div>` : ""
+    }${r.held.length ? `<div class="confirm"><b>${lg(r.held)}の順位が変わりましたが、もう試合が始まっているので、表の名前はそのままです。</b></div>` : ""}`;
+  };
+  A["frame-lot"] = () => {
+    const e = ev(),
+      src = e && Core.frameOf(e.bracket) && App.events()[e.fromLeague];
+    if (!src) return;
+    Core.frameOf(e.bracket).lot.push(...Core.fillFrame(e, src, true).lots);
+    Core.fillFrame(e, src);
+    commit();
+    render();
+  };
+  A["fin-frame"] = () => {
+    const lower = !!ui.finAsk;
+    ui.finAsk = null;
+    makeFrame(lower);
+    render();
+  };
+  /* リーグ戦の設定を写した、からっぽのトーナメントの種目 */
+  function fromLeagueEvent(e, lower) {
+    return Core.blankEvent({
       id: uid(),
       mode: "tournament",
-      type: team ? "team" : dbl ? "doubles" : "singles",
+      type: e.type === "team" ? "team" : isDbl(e) ? "doubles" : "singles",
       teamFmt: e.teamFmt,
       subGames: e.subGames,
       name: `${e.taikai.name} ${e.cat || ""} ${lower ? "下位トーナメント" : "決勝トーナメント"}`.replace(/\s+/g, " ").trim(),
@@ -324,6 +369,22 @@
       stage: lower ? "lower" : "final",
       tThird: e.tThird,
     });
+  }
+  function makeFromLeague(lower) {
+    const e = ev();
+    if (!e || !e.taikai) return;
+    const n = ui.finTop || 2,
+      dbl = isDbl(e),
+      team = e.type === "team";
+    const ranks = e.leagues.map((l) => {
+      const ids = Core.standings(e, l)
+        .sorted.filter((r) => !r.out) // 途中で棄権した人(組)は、決勝にも下位にも入れない(12/24)
+        .map((r) => r.id);
+      return lower ? ids.slice(n) : ids.slice(0, n);
+    });
+    const ids = ranks.flat();
+    if (ids.length < 2) return toast("2人(2組)以上いないと作れません");
+    const ne = fromLeagueEvent(e, lower);
     const pm = Core.playerMap(e);
     const copyP = (id) => {
       if (pm[id] && !ne.players.some((p) => p.id === id)) ne.players.push(JSON.parse(JSON.stringify(pm[id])));
@@ -380,6 +441,8 @@
       .filter(Boolean);
   const askFin = (lower) => {
     const e = ev();
+    // まだ1試合も終わっていないときは、聞かずに枠で作る
+    if (e && e.taikai && e.leagues && e.leagues.length && !e.leagues.some((l) => Core.standings(e, l).finished)) return makeFrame(lower);
     if (e && e.leagues && (!leagueDone(e) || lotLeagues(e, ui.finTop || 2).length)) {
       ui.finAsk = lower;
       return render();
@@ -475,12 +538,16 @@
   };
   App.bkWon = bkWon;
   function bracketSVG(e, st, colW = 58) {
-    const em = entryMap(e),
-      { N, K, rounds, slots } = st,
+    const { N, K, rounds } = st,
+      { em, slots } = Core.faces(e, st),
       rowH = 30,
       gap = 150,
-      top = 62,
-      nameW = isDbl(e) ? 260 : 210,
+      textsOf = (n) => (n.real ? gameTexts(e, n.o, n.g) : []),
+      textW = (n) => Math.max(0, ...textsOf(n).map((t) => App.gameTextW(t, 10)));
+    let top = 62;
+    // 線の上の点数が、となりの列の番号の枠に重ならない列の幅(準決勝のとなりは、まん中のあきに入る)。「途中棄権」「打ち切り」があるときは、その分だけ広げる
+    colW = Math.max(colW, Math.ceil(33 + Math.max(e.type === "team" ? 0 : 32, ...rounds.slice(0, Math.max(0, K - 2)).flat().map(textW))));
+    const nameW = isDbl(e) ? 260 : 210,
       half = N / 2,
       leafY = {};
     let maxRows = 0;
@@ -508,6 +575,17 @@
         yOf[n.mid] = ok.length === 2 ? (ok[0] + ok[1]) / 2 : ok.length ? ok[0] : null;
       })
     );
+    // 優勝の名前(表のまん中の上)に、いちばん上の試合の点数がかかるときは、表を下げる
+    if (st.champion && st.champion !== "?" && st.final.real) {
+      const cw = (34 + [...nameFlat(em[st.champion])].length * 13) / 2 + 4;
+      const over = Math.max(0, ...rounds.slice(0, K - 1).flat().filter((n) => textsOf(n).length && gap / 2 + (K - 1 - n.r) * colW - 16 - textW(n) < cw).map((n) => 46 - (yOf[n.mid] - 6 - (textsOf(n).length - 1) * 11 - 9)));
+      if (over) {
+        top += over;
+        Object.keys(leafY).forEach((k) => (leafY[k] += over));
+        Object.keys(yOf).forEach((k) => yOf[k] != null && (yOf[k] += over));
+        rounds.flat().forEach((n) => (n.childY = n.childY.map((v) => (v == null ? v : v + over))));
+      }
+    }
     const bottom = top + maxRows * rowH,
       thirdY = bottom + 46,
       ex = st.extra || [],
@@ -522,7 +600,7 @@
       const ts = gameTexts(e, n.o, n.g);
       if (!ts.length) return "";
       if (one || ts.length === 1) return `<text class="bsc" x="${esc(x)}" y="${esc(one ? y : y - 6)}">${esc(ts.join(" "))}</text>`;
-      const lh = 11;
+      const lh = ts.length > 3 ? 9.5 : 11; // 途中棄権+3ゲームの4行は、上の線に当たらないように少し詰める
       return `<text class="bsc bsc-g" x="${esc(x)}" y="${y - 6 - (ts.length - 1) * lh}">${ts.map((t, i) => `<tspan x="${esc(x)}"${i ? ` dy="${esc(lh)}"` : ""}>${esc(t)}</tspan>`).join("")}</text>`;
     };
     // 線を青くする: その試合に勝った側。不戦勝(相手のいない枠)の線は、勝ち上がった先の試合に勝っていれば青くする(線が途中で切れないように)
@@ -535,8 +613,8 @@
         mark = sd ? `<tspan class="bseed">[${sd}]</tspan> ` : "",
         hx = h === 0 ? 0 : W - nameW + 4;
       // 名前を押すと、その人(ペア・チーム)の試合と勝ち負け
-      const tap = " " + tapAttr(e, id);
-      out += `<g class="bslot" data-drag="slot" data-drag-id="${esc(s)}" data-drop="slot" data-drop-id="${esc(s)}" data-drag-label="${esc(nameFlat(em[id]))}" data-nm="${esc(em[id].name)}"${tap}><rect class="bhit" x="${esc(hx)}" y="${esc(leafY[s] - rowH / 2 + 1)}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${esc(x)}" y="${esc(leafY[s] + 4)}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs">${em[id].school && em[id].school !== em[id].name ? " " + esc(em[id].school) : ""}</tspan></text></g>`;
+      const tap = em[id].wait ? "" : " " + tapAttr(e, id);
+      out += `<g class="bslot${em[id].wait ? " is-wait" : ""}" data-drag="slot" data-drag-id="${esc(s)}" data-drop="slot" data-drop-id="${esc(s)}" data-drag-label="${esc(nameFlat(em[id]))}" data-nm="${esc(em[id].name)}"${tap}><rect class="bhit" x="${esc(hx)}" y="${esc(leafY[s] - rowH / 2 + 1)}" width="${nameW - 4}" height="${rowH - 2}" rx="8"/><text class="bt${st.champion === id ? " champ" : ""}" data-sch="${esc(em[id].school || "")}" x="${esc(x)}" y="${esc(leafY[s] + 4)}" text-anchor="${h === 0 ? "end" : "start"}">${mark}${esc(nameFlat(em[id]))}<tspan class="bs">${em[id].school && em[id].school !== em[id].name ? " " + esc(em[id].school) : ""}</tspan></text></g>`;
       const kn = em[id].names ? (em[id].kanas || []).filter(Boolean).join("・") : em[id].kana;
       if (kn) out += `<text class="bkana" x="${esc(x)}" y="${leafY[s] - 9}" text-anchor="${h === 0 ? "end" : "start"}">${esc(kn)}</text>`;
     });
@@ -554,7 +632,9 @@
         });
         if (n.real) {
           fg += box(n, X(h, ri + 1), y);
-          fg += scoreLabel(n, X(h, ri + 1) + (h === 0 ? colW / 2 + 3 : -colW / 2 - 3), y);
+          // 番号の枠と枠のまん中(準決勝は、まん中のあきが広いので、長い字の分だけ外へ)
+          const dx = ri === K - 2 ? Math.max(colW / 2 + 1, 17 + textW(n) / 2) : colW / 2 + 1;
+          fg += scoreLabel(n, X(h, ri + 1) + (h === 0 ? dx : -dx), y);
         }
       });
     }
@@ -575,7 +655,8 @@
       out += `<text class="blabel" x="${esc(cx)}" y="22">決勝</text>`;
       if (st.champion && st.champion !== "?")
         out += tapG(st.champion, cx - 100, 27, 200, `<text class="bchamp" x="${esc(cx)}" y="40">優勝 ${esc(nameFlat(em[st.champion]))}</text>`);
-      fg += scoreLabel(f, cx, fy + 24, true);
+      // 左右の線の高さがちがうとき(人数がきりのよい数でない表)は、低いほうの線より下に書く
+      fg += scoreLabel(f, cx, Math.max(fy, ...f.childY.filter((v) => v != null)) + 24, true);
     }
     const t = st.third;
     if (t) {
@@ -725,6 +806,7 @@
     if (n.isExtra) return { text: c && c.num ? `第${c.num}試合の勝者` : "未定" };
     let cc = c;
     while (cc && !cc.real && cc.L) cc = cc.L.cnt ? cc.L : cc.R;
+    if (cc && cc.wait) return { text: cc.wait, wait: true };
     return { text: cc && cc.num ? `第${cc.num}試合の勝者` : "未定" };
   }
   /* 表を作ったあとに足した人(Web申込・名簿の一括入力など)。表に入っていない人と、入れられる空き(不戦勝)の枠 */
@@ -739,7 +821,7 @@
     // 1回戦が不戦勝の枠で、勝ち上がった人がまだ次の試合をしていない(結果も試合中もない)ところだけ
     const free = [];
     B.slots.forEach((id, i) => {
-      if (id && em[id]) return;
+      if ((id && em[id]) || (Core.frameOf(B) && Core.frameOf(B).at[i] && !Core.frameOf(B).got[i])) return;
       const mate = B.slots[i ^ 1];
       if (!mate || !em[mate]) return;
       for (let r = 2; r <= K; r++) {
@@ -807,12 +889,12 @@
     if (!svg) return null;
     const [, w, h] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).map(Number);
     const wide = (s, px) => [...(s || "")].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 0.62 : 1) * px, 0);
-    const em = entryMap(e),
+    const { em, slots } = Core.faces(e, Core.bracketState(e)),
       seeds = e.bracket.seeds || {},
       nameW = isDbl(e) ? 260 : 210;
     const need = Math.max(
       0,
-      ...e.bracket.slots.filter((id) => id && em[id]).map((id) => (seeds[id] ? 26 : 0) + wide(nameFlat(em[id]), 13) + (em[id].school && em[id].school !== em[id].name ? 5 + wide(em[id].school, 11) : 0))
+      ...slots.filter((id) => id && em[id]).map((id) => (seeds[id] ? 26 : 0) + wide(nameFlat(em[id]), 13) + (em[id].school && em[id].school !== em[id].name ? 5 + wide(em[id].school, 11) : 0))
     );
     const cut = Math.max(-200, Math.min(nameW * 0.4, nameW - 8 - need - 8)),
       W = w - 2 * cut;
@@ -833,11 +915,12 @@
   };
   function bracketHTML(e) {
     const st = Core.bracketState(e),
-      n = entries(e).length,
+      fr = Core.frameLeft(e),
+      n = Math.max(entries(e).length, fr.all),
       unp = isDbl(e) ? Core.unpairedPlayers(e) : [];
     const head = `<section class="card"><div class="card-head"><div><h2>トーナメント表</h2></div></div>
     ${unp.length ? `<div class="confirm"><b>ペアになっていない人が ${unp.length}人います。</b>選手の画面でペアにしてください。</div>` : ""}
-    ${st ? lateHTML(e) : ""}
+    ${st ? lateHTML(e) : ""}${App.frameNoteHTML(e)}
     ${st && e.bracket.autoSeeds && !Object.keys(e.seeds || {}).length ? `<p class="faint" style="margin:0 0 8px">シードを決めていないので、ランクの高い${esc(e.bracket.autoSeeds)}${isDbl(e) ? "組" : e.type === "team" ? "チーム" : "人"}をシードの位置に入れました(強い${isDbl(e) ? "組" : "人"}どうしが早く当たらないように)。シードを決めて「表を作り直す」と、そちらが先になります。</p>` : ""}
     ${ui.confirm === "rebuild" ? `<div class="confirm"><b>いまの表を作り直します。</b>入れた結果は消えます。<button class="btn btn-primary btn-sm" data-action="build-yes">作り直す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : ""}
     ${
@@ -848,8 +931,8 @@
           })()
         : ""
     }
-    <div class="row"><button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button><label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${st && App.bkPaperHTML ? App.bkPaperHTML(e) : ""}${drawPriHTML(e, st)}
-    ${seedBoxHTML(e)}</section>`;
+    <div class="row">${fr.left ? "" : `<button class="btn btn-aurora" data-action="build" ${n < 2 ? "disabled" : ""}>${st ? "表を作り直す" : "表を作る"}</button>`}<label class="check"><input type="checkbox" data-change="t-third" ${e.tThird ? "checked" : ""}>3位決定戦をする</label><label class="check"><input type="checkbox" data-change="t-fifth" ${e.tFifth ? "checked" : ""}>5〜8位決定戦をする</label>${st ? `<button class="btn btn-secondary btn-sm" data-action="print-bracket">A4で印刷(結果入り)</button><button class="btn btn-secondary btn-sm" data-action="print-bracket-blank">A4で印刷(結果なし)</button>` : ""}</div>${st && App.bkPaperHTML ? App.bkPaperHTML(e) : ""}${fr.left ? "" : `${drawPriHTML(e, st)}
+    ${seedBoxHTML(e)}`}</section>`;
     if (!st) return head;
     const matches = Core.bracketMatches(st);
     const flt = ui.bFilter || "all",
@@ -1292,14 +1375,13 @@
   App.drops.dpri = dpriMove;
   App.drops.slot = (from, to) => {
     const e = ev(),
-      em = entryMap(e),
-      s = e.bracket.slots;
+      { em, slots: s } = Core.faces(e, Core.bracketState(e));
     const i = Number(from),
       j = Number(to);
     if (!Core.swapSlots(e, i, j)) return;
     commit();
     render();
-    toast(`${nameFlat(em[s[j]])} と ${nameFlat(em[s[i]])} を入れ替えました`);
+    toast(`${nameFlat(em[s[i]])} と ${nameFlat(em[s[j]])} を入れ替えました`);
   };
   App.drops.member = (from, to) => {
     const e = ev(),
