@@ -12,13 +12,13 @@
     { A, ui, esc } = App;
   const S = App.Store,
     EVERY = 10 * 60000, // 点数を入れているあいだの控えの間
-    SAME = 60000, // 同じ直し方が続いたときは、はじめの1つだけ
+    SAME = 60000, // 同じ直し方が続いたときは、はじめの1つと、いちばん新しい1つだけ(間は残さない)。消す直前は、続いても1つずつ必ず残す
     MAX = 40, // 1つの大会で残す数
     MAX_AUTO = 3, // そのうち、種目ごとの「自動」の数
     DAYS = 60;
   const last = new Map(), // 種目id → { u, json, sum } 前に保存したときの形
     at = new Map(), // 種目id → 最後に控えを取った時刻
-    recent = new Map(); // 種目id + 理由 → 時刻
+    recent = new Map(); // 種目id + 理由 → { t: 続きのはじめの時刻, mid: いちばん新しい控えの番号 }
   let off = typeof indexedDB === "undefined";
 
   /* ---------- 控えの箱 ---------- */
@@ -70,17 +70,21 @@
   };
   function whyOf(a, b) {
     if (a.draw && !b.draw) return "組み合わせを消す前";
-    if (a.draw && a.draw !== b.draw) return "組み合わせを変える前";
     if (b.np < a.np || b.nr < a.nr) return "選手を減らす前";
+    if (a.draw && a.draw !== b.draw) return "組み合わせを変える前";
     if (a.np && b.np >= a.np + 2) return "名簿を入れる前";
     if (b.rc <= a.rc - 2) return "点数を消す前";
     return "";
   }
-  function put(id, json, why) {
+  // 消えるものがある直し(組み合わせ・表に入っている選手・点数)。直前の控えを、いつも1つずつ残す
+  const loses = (a, b) => !!((a.draw && !b.draw) || (a.draw && (b.np < a.np || b.nr < a.nr)) || b.rc < a.rc);
+  function put(id, json, why, keep) {
     const now = Date.now(),
-      k = id + why;
-    if (why !== "戻す前" && why !== "種目を消す前" && now - (recent.get(k) || 0) < SAME) return;
-    recent.set(k, now);
+      k = id + why,
+      r = recent.get(k),
+      more = !keep && !!r && now - r.t < SAME, // 同じ直し方の続き
+      me = more ? r : { t: now, mid: null };
+    if (!keep) recent.set(k, me);
     at.set(id, now);
     const e = JSON.parse(json),
       tid = e.taikai.id;
@@ -91,7 +95,9 @@
     const n = e.type === "team" ? Core.entries(e).length : e.type === "doubles" ? (e.pairs || []).length : (e.players || []).length;
     const rec = { tid, kid: id, cat: e.cat || e.name || "", at: now, why, n: App.countText(e, n), done: q.finished, total: q.total, json };
     queue(async () => {
-      await run("readwrite", (s) => s.add(rec));
+      if (more && me.mid != null) await run("readwrite", (s) => s.delete(me.mid));
+      const no = await run("readwrite", (s) => s.add(rec));
+      if (more) me.mid = no;
       const all = (await list(tid)).sort((x, y) => y.no - x.no),
         autos = {};
       const drop = all.filter((x, i) => i >= MAX || x.at < now - DAYS * 86400000 || (x.why === AUTO && (autos[x.kid] = (autos[x.kid] || 0) + 1) > MAX_AUTO));
@@ -107,7 +113,7 @@
       const a = last.get(e.id);
       if (a) {
         const why = whyOf(a.sum, sumOf(e));
-        if (why) put(e.id, a.json, why);
+        if (why) put(e.id, a.json, why, loses(a.sum, sumOf(e)));
         else if (a.sum.rc && Date.now() - (at.get(e.id) || 0) >= EVERY && JSON.stringify(e) !== a.json) put(e.id, a.json, AUTO);
       }
     }
@@ -117,7 +123,7 @@
   };
   S.remove = function (id) {
     const a = last.get(id);
-    if (!off && a && !this.foreign(id) && (a.sum.np || a.sum.draw)) put(id, a.json, "種目を消す前");
+    if (!off && a && !this.foreign(id) && (a.sum.np || a.sum.draw)) put(id, a.json, "種目を消す前", true);
     last.delete(id);
     return remove0.apply(this, arguments);
   };
@@ -208,7 +214,7 @@
     e.taikai = { id: t.id, name: t.name, venue: t.venue || "" };
     e.date = t.date || e.date;
     if (cur) {
-      put(x.kid, JSON.stringify(cur), "戻す前");
+      put(x.kid, JSON.stringify(cur), "戻す前", true);
       if (cur.ms) e.ms = cur.ms;
     } else {
       // 消した種目: サーバーには新しく作る

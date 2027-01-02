@@ -38,6 +38,18 @@ const { ok, finish, launch, serve, openAsTeacher, makeTaikai } = require("./lib/
     // 3. 作り直し
     await openKid("男子シングルス"); await p.click('[data-action="build"]'); await p.click('[data-action="build-yes"]'); await p.waitForTimeout(150);
     l = await rows(); ok(/組み合わせを変える前.*試合 3\/7/.test(l[0]), `${W}: 表を作り直す前も残る (${l[0]})`); await restore("組み合わせを変える前"); ok(JSON.stringify(await kid("男子シングルス")) === JSON.stringify(A), `${W}: 作り直す前に戻る`);
+    // 3.5 続けて直したとき(1分以内): 消す直前は必ず残る。入れ替えが続いたときは、はじめの1つといちばん新しい1つ
+    const edit = (fn) => p.evaluate((fn) => { const e = Object.values(App.events()).find((x) => x.cat === "男子シングルス"); new Function("e", fn)(e); App.Store.save(e); return e.bracket.slots.join(); }, fn);
+    const swap = (i, j) => edit(`Core.swapSlots(e, ${i}, ${j})`), del = (i) => edit(`const id = e.bracket.slots[${i}]; e.players = e.players.filter((x) => x.id !== id); Core.dropFromDraw(e, [id]);`);
+    const recs = () => p.evaluate(async () => { const t = App.ui.taikaiId, d = (await indexedDB.databases()).find((x) => /^nico-undo/.test(x.name)); return new Promise((ok) => { const r = indexedDB.open(d.name); r.onsuccess = () => { const q = r.result.transaction("s").objectStore("s").getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.filter((x) => x.cat === "男子シングルス").map((x) => [x.no, x.why, JSON.parse(x.json).bracket ? JSON.parse(x.json).bracket.slots.join() : ""])); }; }; }); });
+    await sec("kids"); await edit("e.bracket.results = {}"); await p.waitForTimeout(60);
+    const no0 = Math.max(...(await recs()).map((x) => x[0])), s1 = await swap(0, 2), s2 = await del(4), s3 = await del(6); await p.waitForTimeout(150);
+    let rs = (await recs()).filter((x) => x[0] > no0); const red = rs.filter((x) => x[1] === "選手を減らす前").map((x) => x[2]);
+    ok(red.length === 2 && red[0] === s1 && red[1] === s2, `${W}: 入れ替えのすぐあとに2人続けて消しても、それぞれの直前が残る (${rs.map((x) => x[1]).join("・")})`);
+    const no1 = Math.max(...rs.map((x) => x[0])), w = []; for (const [i, j] of [[0, 2], [1, 3], [0, 1], [2, 3]]) w.push(await swap(i, j)); await p.waitForTimeout(150);
+    rs = (await recs()).filter((x) => x[0] > no1); ok(rs.length === 1 && rs[0][2] === w[2] && rs[0][1] === "組み合わせを変える前", `${W}: 入れ替えが続いても控えは増えず、最後の入れ替えの直前がある (${rs.length})`);
+    l = await rows(); const top = l.findIndex((x) => /選手を減らす前/.test(x)); await p.click(`.undo-list li:nth-child(${top + 1}) [data-action="undo-ask"]`); await p.click('[data-action="undo-yes"]'); await p.waitForTimeout(250);
+    ok((await kid("男子シングルス")).slots === s2, `${W}: 消す直前に戻る`);
     // 4. 10分ごと
     await openKid("女子シングルス"); await p.evaluate(() => { const d = Date.now; Date.now = () => d() + 11 * 60000; }); await win(1); l = await rows(); ok(l.some((x) => /女子シングルス 10分ごとの控え.*試合 4\/7/.test(x)), `${W}: 点数を入れているあいだは10分ごと (${l[0]})`);
     ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${W}: 横にはみ出さない`);
