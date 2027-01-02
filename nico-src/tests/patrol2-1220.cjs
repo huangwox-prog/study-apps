@@ -66,8 +66,7 @@ const { ok, finish, PLAIN, launch, newPage, openFresh, makeTaikai } = require(".
     else {
       await p.evaluate(() => { App.ui.view = "event"; App.ui.tab = "overview"; App.render(); });
       await p.click('[data-action="make-finals"]'); await p.waitForTimeout(150);
-      ok(await p.$('[data-action="fin-yes"]'), "リーグが終わる前は、決勝トーナメントを作る前に聞く");
-      await p.evaluate(() => App.A["fin-yes"]());
+      ok(await p.evaluate(() => Core.frameLeft(App.ev()).left > 0), "リーグの前は、「Aリーグ1位」のような枠で決勝トーナメントを作る(1/2)");
       const pl = await p.evaluate(() => { const e = App.ev(), tid = e.taikai.id; const pl = App.tkPlanOf(tid, { start: "09:00", courts: 4, matchMin: 20, teamMin: 60, lunchMin: 0 }); const lgEnd = Math.max(...pl.filter((x) => !x.e.fromLeague).map((x) => x.end)); const fin = pl.filter((x) => x.e.fromLeague); return { fin: fin.length, ok: fin.every((x) => x.start >= lgEnd) }; });
       ok(pl.fin > 0 && pl.ok, `タイムテーブル: 決勝トーナメントはリーグの全試合のあと ${JSON.stringify(pl)}`);
     }

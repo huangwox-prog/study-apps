@@ -7177,10 +7177,6 @@ ruby.nm rt {
 .tk-pt small { display: block; font-size: 7.5pt; font-weight: 400; color: #444; }
 .tk-pt tr { break-inside: avoid; }
 .tks td { text-align: center; }
-.tkr td { columns: 2; column-gap: 6mm; }
-.tkr-p { display: flex; gap: 3mm; break-inside: avoid; padding: 0.6mm 0; }
-.tkr-p b { min-width: 22mm; }
-.tkr-p small { display: inline; margin-left: 2mm; }
 .tk-ph { font-size: 11pt; margin: 4mm 0 1mm; }
 .tk-who { break-inside: avoid; }
 .tk-pw { margin-top: 1mm; }
@@ -7343,6 +7339,21 @@ body.board-on { overflow: hidden; }
 .op-t tr.op-new td { border-top-width: 2px; }
 .plan .plan-in .field { flex: 1 1 120px; }
 .plan-t td:first-child { font-variant-numeric: tabular-nums; font-weight: 700; }
+/* 決勝の枠(リーグが終わる前) */
+.bslot.is-wait .bt { fill: var(--text-secondary); font-weight: 500; }
+.frame-note { margin: 0 0 8px; }
+/* タイムテーブルを手で直す */
+.plan-t .pl-e { width: 1%; padding-block: 2px; text-align: center; vertical-align: middle; }
+.pl-pen { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 999px; background: none; color: var(--text-tertiary); cursor: pointer; }
+.pl-pen.on { color: var(--accent, currentColor); }
+.pl-pen[aria-expanded="true"] { background: var(--surface-soft); color: var(--text); }
+.plan-t .pl-form td { background: var(--surface-soft); }
+.pl-form .row { align-items: flex-end; gap: 10px; }
+.pl-form .field { flex: 0 1 130px; margin: 0; }
+.pl-form .btn, .pl-form .input { height: 44px; min-height: 44px; }
+.pl-form p { margin: 6px 0 0; }
+.plan-t .pl-warn { display: block; color: var(--error, #d33); font-weight: 600; }
+.plan-fix { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 /* 届いた点数 */
 .inlog-n { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 18px; background: var(--error, #d33); color: #fff; font-size: .78rem; line-height: 1.4em; text-align: center; }
 .inlog { border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-soft); }
@@ -7692,7 +7703,63 @@ html body .tkp-row {
 .tks-nb { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tks-wl { margin: 0; padding: 8px 12px; border-radius: 14px; background: var(--accent-soft); font-weight: 700; }
 .tks-bk .bslot { cursor: pointer; }
-/* PDF: トーナメント版は種目ごとに1枚。詳細版の団体戦は対戦ごとの枠(2列) */
+/* PDF: リーグ戦の星取表(app-taikai.js hoshiHTML)。1リーグは紙の途中で切らない */
+.hs-nt { font-size: 8.5pt; margin: 1mm 0 0; }
+.hs-box { break-inside: avoid; page-break-inside: avoid; }
+.hs { table-layout: fixed; font-size: 9pt; margin-bottom: 5mm; }
+#print-area .hs th, #print-area .hs td { white-space: normal; }
+#print-area .hs .hs-wl { white-space: nowrap; }
+.hs th, .hs td { text-align: center; vertical-align: middle; padding: 1mm 0.6mm; }
+.hs .hs-n { width: 21%; text-align: left; padding: 1mm 1.5mm; }
+.hs .hs-n > div { display: flex; align-items: center; gap: 1.5mm; }
+.hs .hs-nm { min-width: 0; }
+.hs .hs-nm span, .hs .hs-h span { display: block; overflow-wrap: anywhere; line-height: 1.3; }
+.hs thead .hs-h { font-size: 8.5pt; }
+.hs .hs-no { display: inline-grid; place-items: center; flex: none; width: 4.6mm; height: 4.6mm; border: 1px solid #000; border-radius: 50%; font-size: 7.5pt; line-height: 1; background: #fff; }
+.hs tbody td { height: 15mm; }
+.hs .hs-self { position: relative; padding: 0; }
+#print-area .hs .hs-self svg { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+.hs .hs-self path { stroke: #000; stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; }
+.hs .hs-mk { display: block; font-size: 12pt; line-height: 1.15; white-space: nowrap; }
+.hs .hs-mk i { font-style: normal; font-size: 9.5pt; margin-left: 1mm; }
+.hs .hs-g { font-size: 8pt; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.hs .hs-g span { display: block; }
+.hs .hs-t { font-size: 11pt; font-weight: 700; }
+.hs .hs-wl { width: 8.5%; font-size: 8.5pt; white-space: nowrap; }
+.hs .hs-df { width: 7%; font-variant-numeric: tabular-nums; }
+.hs thead .hs-df { font-size: 7pt; }
+.hs .hs-rk { width: 6%; }
+.hs tbody .hs-rk { font-size: 15pt; font-weight: 800; }
+.hs-many .hs .hs-n { width: 18%; }
+.hs-many .hs .hs-mk { font-size: 10pt; }
+.hs-many .hs .hs-mk i { font-size: 8pt; margin-left: 0.3mm; }
+.hs-many .hs .hs-g { font-size: 7pt; }
+.hs-many .hs .hs-t { font-size: 9pt; }
+.hs-xl .hs tbody td { height: 11mm; }
+.hs-xl .hs .hs-mk i { display: block; margin: 0; }
+.hs-xl .hs thead .hs-h { font-size: 7pt; }
+.hs-xl .hs .hs-n { font-size: 8pt; padding: 0.4mm 1mm; }
+.hs-xl .hs .hs-nm span, .hs-xl .hs .hs-nm small { line-height: 1.15; }
+.hs-xl .hs .hs-no { width: 4mm; height: 4mm; font-size: 7pt; }
+.hs-bl .hs tbody td { height: 18mm; }
+.hs-bl.hs-many .hs tbody td { height: 15mm; }
+.hs-bl.hs-xl .hs tbody td { height: 11mm; }
+#print-area .hs-bl .hs td.hs-w { vertical-align: bottom; text-align: right; padding: 0.5mm 1mm; }
+.hs-oh { font-size: 9pt; font-weight: 700; margin: -2mm 0 1mm; }
+.hs-oh ~ .hs-oh { margin-top: 1mm; }
+.hs-or { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1mm 4mm; font-size: 8.5pt; margin-bottom: 5mm; }
+.hs-or > div { display: flex; align-items: center; gap: 1mm; }
+.hs-or i, .hs-or em { white-space: nowrap; }
+.hs-or i { font-style: normal; font-weight: 800; min-width: 7mm; }
+.hs-or em { font-style: normal; color: #444; margin: 0 0.5mm; }
+.hs-or .hs-no { display: inline-grid; place-items: center; flex: none; width: 4mm; height: 4mm; border: 1px solid #000; border-radius: 50%; font-size: 7pt; line-height: 1; }
+.hs-or.hs-o2 { grid-template-columns: 1fr 1fr; }
+.hs-or.hs-o4 { grid-template-columns: repeat(4, 1fr); }
+.hs-or.hs-o6 { grid-template-columns: repeat(6, 1fr); }
+.hs-or > div { break-inside: avoid; }
+.hs-bl.hs-xl .hs td.hs-w small { font-size: 6pt; }
+.tkd-boxes + .tkd-boxes { margin-top: 3mm; }
+/* PDF: トーナメント表は種目ごとに1枚。団体戦は対戦ごとの枠(2列) */
 .tkb-page { break-before: page; page-break-before: always; }
 #print-area > .tkb-page:first-child { break-before: auto; page-break-before: auto; }
 /* トーナメント表は画面と同じ形で紙1枚に。横長の表は横向きの紙(横向きにできない Safari では、縦の紙の幅に合わせて入る)。
@@ -8926,6 +8993,14 @@ html body .tkp-row {
   .plan .plan-t td:nth-child(3), .plan .plan-t td:nth-child(4) { font-size: 0.82rem; color: var(--text-secondary); }
   .plan .plan-t td:nth-child(5) { grid-column: 1 / -1; font-weight: 650; }
   .plan .plan-t td:nth-child(5) br { display: none; }
+  .plan .plan-t tr:has(> .pl-e) { padding-bottom: 2px; }
+  .plan .plan-t tr:has(> .pl-e) td:nth-child(5) { grid-column: 1 / 5; grid-row: 2; align-self: center; padding-right: 42px; }
+  .plan .plan-t .pl-e { grid-column: 4; grid-row: 2; justify-self: end; width: auto; }
+  .plan .plan-t .pl-form .field { flex: 1 1 100px; }
+  .plan .plan-t .pl-form .btn { flex: 1 1 100%; }
+  .plan .plan-t tr.pl-form { display: block; padding: 10px 8px; background: var(--surface-soft); }
+  .plan .plan-t .pl-form td { background: none; }
+  .plan .plan-t td:nth-child(5) .pl-warn { display: block; margin: 0; color: var(--error, #d33); font-weight: 600; }
   .plan .plan-t td:nth-child(5) small, .plan .plan-t td:nth-child(5) .faint { display: inline; margin: 0 2px; font-weight: 400; color: var(--text-tertiary); }
 }
 @media (max-width: 799px) {

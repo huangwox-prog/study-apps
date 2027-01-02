@@ -265,11 +265,11 @@
     [/^(名|下の名前)$/, "mei"],
     [/^(せい|セイ|めい|メイ)$/, "skip"],
     [/2人目|パートナー|相方/, "name2"],
+    [/ふりがな|フリガナ|よみ|かな|カナ/i, "kana"], // 「氏名かな」を2人目の名前に読まないよう、名前より先に見る
     [/名前|氏名|選手|プレーヤー|プレイヤー|ペア|1人目|^name$/i, "name"],
-    [/学校|所属|チーム|校名|団体|クラブ/, "school"],
+    [/学校|所属|チーム|校名|団体|クラブ|^(高校|中学|大学)名?$/, "school"],
     [/ランク|レベル|強さ|^level$/i, "level"],
     [/順位|ランキング|序列/, "rank"],
-    [/ふりがな|フリガナ|よみ|かな|カナ/i, "kana"],
     [/学年|^年$/, "grade"],
     [/性別|男女|^男\/女$/, "gender"],
     [/^no\.?$|番号|^組$|備考|学籍|^#$/i, "skip"],
@@ -305,6 +305,45 @@
     if (!two.length || !most(([a, b]) => !KANA_RE.test(bare(a)) && KANA_RE.test(bare(b)) && !CLUB_RE.test(b))) return false;
     return most(([, b]) => /[\s\u3000]/.test(b)) || (most(([a]) => /[\s\u3000]/.test(a)) && two.reduce((t, [, b]) => t + bare(b).length, 0) >= two.length * 5);
   };
+  /* 名前でも学校でもない列の中身。学年・組・男女・番号・電話・日付・役・出欠など、名簿によくある物。
+     これがないと「2年」「男」の列が2人目に読まれて、人数が2倍になる(1/2)。1つの欄ぜんぶがその形のときだけ。
+     「三年 男也」「男山高」「三年坂中」のように、名前や学校の中に入っているだけなら当てはまらない */
+  const KN = "[0-9一二三四五六]",
+    INFO = [
+      ["grade", new RegExp(`^(小|中|高|大|小学|中学|高校|大学|小学校|中学校|高等学校)?${KN}(年生?|回生)$|^(小|中|高|大|小学|中学|高校|大学)${KN}$|^${KN}年[0-9A-Z一二三四五六七八九]{1,2}組?$`)],
+      ["gender", /^(男|女|男子|女子|男性|女性|男の子|女の子|[MF]|male|female|♂|♀)$/i],
+      ["skip", /^([A-Z0-9一二三四五六七八九十]{1,2}|[赤白青黄緑桃紫松竹梅])組$|^[A-ES][+\-]?$|^(ランク|レベル|Lv\.?|Level)[A-Z0-9]+$/i],
+      ["skip", /^(上|中|下|上級|中級|初級|初中級|中上級|初心者|未経験|未経験者|経験者|経験あり|経験なし|右|左|右利き|左利き|(A|B|O|AB)型|単|複|単複|混合|(男子|女子|混合)?(シングルス|ダブルス))$/],
+      ["skip", /^(副?(部長|主将|キャプテン|団長|会長)|副将|主務|マネージャー|マネ|部員|選手|監督|コーチ|顧問|会計|補欠|レギュラー|ベンチ|引退|休部)$/],
+      ["skip", /^(不?参加|出席|欠席|遅刻|早退|見学|休み|未定|あり|なし|有|無|有り|無し|済|済み|未|可|不可|OK|NG|[○〇◯×✕△✓✔☑□■●◎\-ー―–—./・※]+)$/i],
+      ["skip", /^\S+@\S+$|^https?:/],
+      ["skip", /^(東京都|北海道|(京都|大阪)府|.{2,3}県)?.{1,6}[市区町村郡].*[0-9]/],
+      ["place", /^(東京都|北海道|(京都|大阪)府|[^\s]{2,3}県)$|^.{1,5}(地区|ブロック|支部)$|^[^\s]{2,4}[市区町村郡]$/], // 「中村」「木村」は名字
+    ];
+  const infoOf = (x) => {
+    const v = String(x).normalize("NFKC").trim();
+    if (!/[0-9]/.test(v) && v.length > 1 && /[・\/&＆\-‐‑–—―−]/.test(v) && /[\u3400-\u9fff]/.test(v)) return null; // 「花・中村」は2人
+    for (const [k, re] of INFO) if (re.test(v) && !SEI.has(v)) return k;
+    // 数字が入っていて、残りが単位や記号だけ(No.1・1番・16歳・170cm・090-1234-5678・2009/4/1・平成21年4月1日・S24011・〒990-0001・経験3年)
+    return /[0-9]/.test(v) && !/[\u3005\u3040-\u30ff\u3400-\u9fff]/.test(v.replace(/明治|大正|昭和|平成|令和|電話|番号?|経験|[年月日歳才位号級段回点分時秒個枚名人期目年生頃〒第約]/g, "")) ? "skip" : null;
+  };
+  const infoKind = (vals) => {
+    const ks = vals.map(infoOf),
+      hit = ks.filter(Boolean);
+    if (vals.length === 1 && /^[上中下右左単複有無済未可]$/.test(vals[0])) return null; // 1行だけなら、1文字の名字かもしれない
+    return hit.length >= vals.length * 0.6 ? ["grade", "gender", "place"].find((k) => hit.filter((x) => x === k).length * 2 > hit.length) || "skip" : null;
+  };
+  const isAscii = (vals) => vals.length > 0 && vals.every((v) => /^[\x20-\x7e]+$/.test(v));
+  /* どの行も名字が左の人と同じ列は、保護者の名前(2行以上あって、ほとんどがそうのとき) */
+  const isFamily = (body, n, j) => {
+    const sei = (r, k) => (/^(\S+)[\s\u3000]+\S/.exec((r[k] || "").trim()) || [])[1],
+      two = body.filter((r) => (r[n] || "").trim() && (r[j] || "").trim());
+    return two.length > 1 && two.filter((r) => sei(r, n) && sei(r, n) === sei(r, j)).length >= two.length * 0.8;
+  };
+  /* 2人目の名前の列らしいか。1人目が「青空 陽太」なのに「けが」「若葉」のように空白のない短い言葉なら、メモか学校(学校の列がほかにあれば「石田桜」は名前)。
+     1人目が氏名で、同じ短い言葉が何度も出る列(地区など)もちがう */
+  const isPartner = (c, nSpaced, nAvg, rows, hasSchool) =>
+    nSpaced && !c.spaced ? !c.repeats && c.avg >= (hasSchool ? 2.5 : 4) && c.vals.length * 2 >= rows && c.vals.every((v) => /^[\u3005\u3400-\u9fff]{2,}([ぁ-ん]{2,}|[ァ-ヶー]{2,})?$/.test(v) && !CLUB_RE.test(v)) : !(c.repeats && nAvg >= 3.5 && c.avg < 3);
   function guessRoles(rows, header) {
     const width = Math.max(...rows.map((r) => r.length)),
       body = header ? rows.slice(1) : rows,
@@ -317,9 +356,16 @@
         else if (r && r !== "skip" && taken(r)) r = "skip";
         roles[j] = r;
       });
+    const byHead = roles.includes("name"), // 名前の列が見出しで分かった
+      head = (j) => (header ? (rows[0][j] || "").trim() : ""),
+      col = (j) => body.map((r) => (r[j] || "").trim()),
+      len = (x) => x.replace(/[\s\u3000・]/g, "").length,
+      names = [], // 名前・2人目・学校かもしれない列
+      schools = [],
+      places = [];
     for (let j = 0; j < width; j++) {
       if (roles[j]) continue;
-      const vals = body.map((r) => (r[j] || "").trim()).filter(Boolean);
+      const vals = col(j).filter(Boolean);
       if (!vals.length) {
         roles[j] = "skip";
         continue;
@@ -342,24 +388,95 @@
         else roles[j] = "skip";
         continue;
       }
-      const schoolish = vals.filter((v) => SCHOOL_RE.test(v)).length >= vals.length * 0.6,
-        repeats = vals.length >= 3 && new Set(vals).size < vals.length * 0.8;
-      if ((schoolish || repeats) && !taken("school")) roles[j] = "school";
-      else if (!taken("name")) roles[j] = "name";
-      else if (isKanaCol(body, j, roles.indexOf("name"))) roles[j] = taken("kana") ? "skip" : "kana";
-      else if (!taken("name2")) roles[j] = !taken("mei") && j > 0 && roles[j - 1] === "name" && isGiven(body, j) ? "mei" : "name2";
-      else if (!taken("school")) roles[j] = "school";
-      else roles[j] = "skip";
+      const c = {
+        j,
+        vals,
+        kind: infoKind(vals),
+        spaced: vals.filter((v) => /[\s\u3000]/.test(v) || PAIR_SEP.test(v)).length >= vals.length * 0.6,
+        avg: vals.reduce((t, v) => t + len(v), 0) / vals.length,
+        repeats: vals.length >= 3 && new Set(vals).size < vals.length * 0.8,
+        loose: vals.filter((v) => SCHOOL_RE.test(v)).length >= vals.length * 0.6,
+        strict: vals.filter((v) => SCHOOL_RE.test(v) && !SEI.has(v)).length >= vals.length * 0.6, // 「田中」「日高」だけの列は名字かもしれない
+      };
+      if (c.kind === "skip" && c.repeats && vals.every((v) => /^[A-Z]{2,}[\s\-]?[0-9]+$/i.test(v) && !/^(no|lv|level|rank|tel)/i.test(v))) c.kind = "place"; // 「JBC2009」のようなチーム名
+      if (c.kind === "place") places.push(c);
+      else if (c.strict && !c.kind) schools.push(c);
+      else names.push(c);
+    }
+    /* 「A」「B」や「1番」しか名前がないとき(ためしに入れた名簿)は、それを名前とみる */
+    if (names.some((c) => !c.kind) || byHead)
+      names.forEach((c) => c.kind && (roles[c.j] = c.kind === "grade" || c.kind === "gender" ? (taken(c.kind) ? "skip" : c.kind) : "skip"));
+    let rest = names.filter((c) => !roles[c.j]);
+    /* 学校: それらしい列が2つなら先の列。名前が1列で、中学と高校(出身中と今の学校)なら高校の列 */
+    if (schools.length && !taken("school")) {
+      const high = (c) => c.vals.some((v) => /高(校|等学校)?$/.test(v)),
+        [a, b] = schools;
+      roles[(b && (b.j === a.j + 1 || rest.length < 2) && !high(a) && high(b) ? b : a).j] = "school";
+    }
+    schools.forEach((c) => (roles[c.j] = roles[c.j] || "skip"));
+    places.forEach((c) => (roles[c.j] = taken("school") ? "skip" : "school"));
+    /* 名前: 「青空 陽太」のように空白のある列を先に。なければ左から */
+    if (!taken("name") && rest.length) {
+      if (!taken("school") && rest.length > 1) {
+        const c = rest.find((x) => x.loose) || rest.find((x) => x.repeats && (x !== rest[0] || rest[1].spaced || !x.spaced));
+        if (c) {
+          roles[c.j] = "school";
+          rest = rest.filter((x) => x !== c);
+        }
+      }
+      const full = (c) => !c.repeats && c.avg >= 3;
+      if (rest.some((x) => !isAscii(x.vals))) rest.filter((x) => isAscii(x.vals) && (!x.repeats || taken("school"))).forEach((x) => (roles[x.j] = "skip")); // ローマ字の列は、日本語の名前があれば使わない
+      rest = rest.filter((x) => !roles[x.j]);
+      let c = rest.find((x) => x.spaced) || (rest[0].repeats && rest.find(full)) || rest[0];
+      const k = rest.find((x) => x !== c && (x.spaced || x.avg >= 3.5) && isKanaCol(body, c.j, x.j)); // ふりがなが名前より左
+      if (k) {
+        roles[c.j] = taken("kana") ? "skip" : "kana";
+        c = k;
+      }
+      roles[c.j] = "name";
+    }
+    const n = roles.indexOf("name"),
+      nv = n < 0 ? [] : col(n).filter(Boolean),
+      nSpaced = nv.filter((v) => /[\s\u3000]/.test(v)).length >= nv.length * 0.6,
+      nAvg = nv.reduce((t, v) => t + len(v), 0) / Math.max(nv.length, 1),
+      isKana = (c) => c && c.vals.filter((v) => KANA_RE.test(v.replace(/[\s\u3000・]/g, ""))).length >= c.vals.length * 0.6,
+      at = (j) => rest.find((c) => c.j === j && !roles[j]);
+    /* 名字・名前・せい・めい が4つの列 */
+    if (!nSpaced && nAvg < 3.5 && !isKana({ vals: nv }) && at(n + 1) && !at(n + 1).spaced && !isKana(at(n + 1)) && isKana(at(n + 2)) && isKana(at(n + 3)) && !taken("mei") && !taken("name2")) {
+      roles[n + 1] = "mei";
+      roles[n + 2] = roles[n + 3] = "skip";
+    }
+    rest.filter((c) => !roles[c.j]).forEach((c) => n >= 0 && isKanaCol(body, c.j, n) && (roles[c.j] = taken("kana") ? "skip" : "kana"));
+    for (const c of rest) {
+      const j = c.j;
+      if (roles[j]) continue;
+      const toSchool = !taken("school") && !(byHead && head(j) && !c.repeats);
+      if (byHead && head(j)) roles[j] = toSchool ? "school" : "skip"; // 見出しに「2人目」などと書いていない列
+      else if (c.repeats && toSchool) roles[j] = "school";
+      else if ((isAscii(c.vals) && !isAscii(nv)) || isFamily(body, n, j)) roles[j] = "skip"; // ローマ字の名前・英語のメモ・保護者
+      else if (!nSpaced && j === n + 1 && nAvg < 3.5 && !taken("mei") && !taken("name2") && (isGiven(body, j) || (!c.spaced && (taken("grade") || taken("kana"))))) roles[j] = "mei";
+      else if (!taken("name2") && isPartner(c, nSpaced, nAvg, nv.length, schools.length > 0)) roles[j] = "name2";
+      else roles[j] = toSchool && c.vals.length * 2 >= nv.length ? "school" : "skip";
     }
     return roles;
   }
+  /* 見出しの言葉が入っていても、見出しではない欄: 「佐藤 かな」「田中 きよみ」の名前、「中央クラブ」の学校、下の行にも同じ形で出る「ランク3」「選手1」。
+     これがないと、1行目の人が見出しとして消える(1/2) */
+  const notHead = (c, rows, j) => {
+    const x = c.trim(),
+      r = roleOfHeader(x),
+      shape = (v) => String(v || "").normalize("NFKC").trim().replace(/[0-9]+/g, "0").replace(/[A-Z]/g, "A");
+    if (r === "kana") return !/(ふり|フリ|よみ|ヨミ|読み)(がな|ガナ|仮名)|^(かな|カナ|よみ|ヨミ)$|(氏名|名前|選手名?|^姓|^名|漢字)[(（・/]*(かな|カナ|よみ|ヨミ)|^(かな|カナ)[(（・/]*(氏名|名前|名)/.test(x);
+    if (r === "school" && /(クラブ|チーム|学校|団体)$/.test(x) && !/^(所属|参加|出身|在籍|登録|在学|学校|選手)?(の)?(クラブ|チーム|学校|団体|高等学校|中学校|小学校)$/.test(x)) return true;
+    return (r === "level" || r === "rank" || (r === "name" && /[0-9０-９]$/.test(x))) && rows.slice(1).some((q) => shape(q[j]) === shape(x));
+  };
   function analyzeImport(text) {
     if (!text.trim()) return null;
     if (!/[\t,]/.test(text)) return { text, free: true, layout: "auto" };
     const rows = parseTable(text);
     if (!rows.length) return null;
     const header =
-      rows.length > 1 && rows[0].some((c) => roleOfHeader(c)) && !rows[0].some((c) => /^[0-9０-９]+$/.test(c.trim()));
+      rows.length > 1 && rows[0].some((c, j) => roleOfHeader(c) && !notHead(c, rows, j)) && !rows[0].some((c) => /^[0-9０-９]+$/.test(c.trim()));
     return { text, free: false, rows, header, roles: guessRoles(rows, header), layout: "auto" };
   }
   const lvOf = (v, ten) => {
@@ -472,6 +589,42 @@
     }
     return out;
   }
+  /* 空白で区切った名簿の「2年」「男」「090-…」や行の頭の番号をはずす。学年と男女は覚えておく。
+     これがないと「相川 美緒　東高　2年」の学校が「2年」、名前が「相川 美緒 東高」になる(1/2)。
+     同じ物が6割以上の行にあるときだけ。1文字の「中」「上」「A」や学校のない県・地区は、名字や学校かもしれないのでそのまま */
+  function dropInfo(list) {
+    const kindAt = (x, i, c) => {
+        if (/^([0-9０-９]{1,3}|[①-⑳])$/.test(x)) return i ? null : "no"; // 後ろの数はランク
+        const k = infoOf(x);
+        if (k === "place") return c.some((y, n) => n !== i && SCHOOL_RE.test(y) && !SEI.has(y)) ? "skip" : null; // 学校がほかに書いてあるときだけ
+        return k === "gender" || (k && (x.length > 1 || /^[○〇◯×✕△✓✔☑①-⑳]$/.test(x))) ? k : null; // 「-」や「・」は2人の区切り
+      },
+      cut = list.map((l) => {
+        const t = l.trim(),
+          c = l.includes("、") ? [l] : t.split(/\u3000|\s{2,}/.test(t) ? /(\s*(?:\u3000|\s{2,})\s*)/ : /(\s+)/), // 言葉と空白が交互。広い空白があれば、そこだけで分ける(「三年 男也」を分けない)
+          hit = c.map((x, i) => (i % 2 ? null : kindAt(x, i, c)));
+        hit.forEach((k, i) => k === "grade" && hit.indexOf(k, i + 1) > 0 && (hit[i] = null)); // 学年は1行に1つ、後ろのほう
+        return { l, c, hit: (c.length + 1) / 2 - hit.filter(Boolean).length > 0 ? hit : hit.map(() => null) };
+      }),
+      often = (k) => cut.filter((x) => x.hit.includes(k)).length >= list.length * 0.6,
+      ok = ["no", "grade", "gender", "skip"].filter(often);
+    return cut.map(({ l, c, hit }) => {
+      const more = {};
+      if (!hit.some((k) => ok.includes(k))) return { l, more };
+      let out = "",
+        gap = "";
+      c.forEach((x, i) => {
+        if (i % 2) gap = gap.length > x.length || gap.includes("\u3000") ? gap : x; // はずした所は、広いほうの空白を残す
+        else if (ok.includes(hit[i])) {
+          if (hit[i] === "grade" || hit[i] === "gender") more[hit[i]] = more[hit[i]] || x;
+        } else {
+          out += (out ? gap : "") + x;
+          gap = "";
+        }
+      });
+      return { l: out, more };
+    });
+  }
   /* 取り込む行を作る。{ rows:[{names,school,level}], empty, dup } */
   function buildImport(e) {
     const imp = ui.imp;
@@ -482,10 +635,8 @@
     const oneEach = imp.layout === "one" || imp.layout === "two",
       isSch = isSchoolWord(e),
       lines = imp.free
-        ? imp.text
-            .split(/\r?\n/)
-            .filter((l) => l.trim())
-            .map((l) => ({ l, pair: oneEach || l.includes("、") ? null : readPair(l, isSch, imp.layout === "pair") }))
+        ? dropInfo(imp.text.split(/\r?\n/).filter((l) => l.trim()))
+            .map(({ l, more }) => ({ l, more, pair: oneEach || l.includes("、") ? null : readPair(l, isSch, imp.layout === "pair") }))
         : [];
     // 「-」や空白だけで分けた行は、ほかの行も全部ペアで、2人目の名字がほぼばらばらのときだけペアにする(学校や役の書いてある1人の名簿とまちがえない)
     const weak = lines.filter((x) => x.pair && x.pair.weak);
@@ -494,7 +645,12 @@
     const two = imp.free && imp.layout !== "pair" ? twoWords(e, imp, lines.filter((x) => !x.pair).map((x) => x.l)) : null;
     if (two && two.ask) imp.ask2 = { word: two.word, on: two.as, opts: [["name", "下の名前"], ["school", "学校・チーム"]] };
     if (imp.free)
-      rows = lines.map((x) => x.pair || parseLine(x.l, oneEach ? "one" : imp.layout, two)).filter(Boolean);
+      rows = lines
+        .map((x) => {
+          const v = x.pair || parseLine(x.l, oneEach ? "one" : imp.layout, two);
+          return v && Object.assign(v, x.more);
+        })
+        .filter(Boolean);
     else {
       const body = imp.header ? imp.rows.slice(1) : imp.rows,
         ci = Object.fromEntries(["name", "mei", "name2", "school", "level", "rank", "kana", "grade", "gender"].map((r) => [r, imp.roles.indexOf(r)]));

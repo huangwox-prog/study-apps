@@ -273,6 +273,9 @@
         return false;
       });
     }
+    /* 手で直した時刻とコート(opt.fix。1つも直していなければ、ここから下は前と同じ計算) */
+    const fixed = opt.fix ? fixedOf(items, opt.fix, t0, multi ? fv : courts) : 0;
+    if (fixed && opt.now) left = left.map((it, i) => [it, it.fx ? it.fx.at : Infinity, i]).sort((a, b) => (a[1] === b[1] ? a[2] - b[2] : a[1] - b[1])).map((x) => x[0]); // 組み直すときも、直した順番で呼ぶ
     let guard = 0;
     /* 棄権・不戦勝で試合をしない(始まる前に棄権した)試合は、コートも時間も取らない(12/24)。
        前の回が決まったら、その時刻で終わったことにして、次の回へつなぐ */
@@ -290,7 +293,60 @@
         });
       }
     };
+    /* 直したタイムテーブルのとおりに置く。あとから増えた試合は、空いている所のいちばん早い時刻に入れる */
+    function placeFixed() {
+      const put = (it, at, ci) => {
+        it.start = at;
+        it.end = at + it.dur;
+        it.court = multi ? fv[ci].n : ci + 1;
+        if (multi) it.cl = `${fv[ci].name} ${fv[ci].n}`;
+        slots[ci].push(it);
+        it.people.forEach((p) => (who.get(p) || who.set(p, []).get(p)).push(it));
+        out.push(it);
+      };
+      const slots = free.map(() => []),
+        who = new Map();
+      left = left.filter((it) => (it.fx && !it.wo ? (put(it, it.fx.at, it.fx.ci), false) : true));
+      for (;;) {
+        skipWo();
+        const i = left.findIndex((it) => !it.wo && it.deps.every((d) => d.end));
+        if (i < 0) break;
+        const it = left.splice(i, 1)[0],
+          mine = it.people.flatMap((p) => who.get(p) || []),
+          from = Math.max(t0, ...it.deps.map((d) => d.end + d.rest)),
+          cs = slots.map((_, ci) => ci).filter((ci) => !multi || fv[ci].v === it.v);
+        // 入れられる時刻は「前の回のあと」「昼休みのあと」「ほかの試合の終わり」「同じ選手の休みのあと」のどれか
+        const ts = [from, L1 || 0, ...mine.map((x) => x.end + x.rest), ...cs.flatMap((ci) => slots[ci].map((x) => x.end))].filter((t) => t >= from).sort((a, b) => a - b);
+        const clear = (x, t) => t >= x.end || t + it.dur <= x.start;
+        for (const t of ts) {
+          if ((L0 != null && t >= L0 && t < L1) || !mine.every((x) => t >= x.end + x.rest || t + it.dur + it.rest <= x.start)) continue;
+          const ci = cs.find((c) => slots[c].every((x) => clear(x, t)));
+          if (ci == null) continue;
+          put(it, t, ci);
+          break;
+        }
+      }
+      left = [];
+      // 直したあとに選手や組み合わせが変わると、合わなくなることがある。その試合には一言を添える
+      const endOf = (d) => d.end || 0;
+      out.forEach((it) => {
+        const same = it.people.flatMap((p) => who.get(p)).filter((x) => x !== it && x.start <= it.start && (x.start < it.start || out.indexOf(x) < out.indexOf(it)));
+        it.warn = it.deps.some((d) => endOf(d) > it.start)
+          ? "前の試合が終わっていません"
+          : same.some((x) => x.end > it.start)
+          ? "同じ選手の試合と重なっています"
+          : same.some((x) => x.end + x.rest > it.start)
+          ? "同じ選手の休みが短いです"
+          : slots[multi ? fv.findIndex((f) => it.cl === `${f.name} ${f.n}`) : it.court - 1].some((x) => x !== it && x.start < it.start && x.end > it.start)
+          ? "同じコートの試合と重なっています"
+          : "";
+      });
+    }
     skipWo();
+    if (fixed && !opt.now) {
+      placeFixed();
+      out.fixed = fixed;
+    }
     while (left.length && guard++ < 5000) {
       skipWo();
       if (!left.length) break;
@@ -332,8 +388,91 @@
       out.push(it);
     }
     if (L0 != null && L1 > L0) out.lunch = [L0, L1];
+    out.t0 = t0;
     return out;
   }
+  /* ---------- タイムテーブルを手で直す ----------
+     sh.plan.fix = { 種目id: { n: 表の大きさ, m: { 試合の鍵: [開始からの分, コート, 1=直した試合] } } }
+     はじめて直したときに、その時の表をそのまま写しておく。だから直した試合のほかは動かない。
+     コートは会場が2つ以上なら「会場id:番号」。表の大きさが変わった種目(作り直し)は写しを使わず、自動で入れる */
+  const fixSize = (e) => (e.mode === "tournament" ? (e.bracket && (e.bracket.slots || e.bracket.order || []).length) || 0 : (e.leagues || []).length);
+  function fixedOf(items, fix, t0, fv) {
+    let n = 0;
+    items.forEach((it) => {
+      const f = fix[it.e.id],
+        x = f && f.n === fixSize(it.e) && f.m ? f.m[it.key] : null;
+      if (!x) return;
+      const c = String(x[1]),
+        ci = Array.isArray(fv) ? fv.findIndex((q) => `${q.v}:${q.n}` === c) : /^\d+$/.test(c) && +c >= 1 && +c <= fv ? +c - 1 : -1;
+      if (ci < 0 || !Number.isFinite(x[0])) return;
+      it.fx = { at: t0 + x[0] * 60000, ci, by: !!x[2] };
+      n++;
+    });
+    return n;
+  }
+  const PLAN0 = { start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 };
+  const planOpt = (sh) => Object.assign({}, PLAN0, (sh && sh.plan) || {});
+  // 選べるコート(会場が2つ以上なら、その試合の会場のコート)
+  const planCourts = (tid, o, it) => {
+    const vs = App.tkVenues ? App.tkVenues(tid) : [];
+    if (vs.length < 2) return Array.from({ length: Math.max(1, Math.min(40, o.courts || 4)) }, (_, i) => ({ c: String(i + 1), l: String(i + 1) }));
+    return vs.filter((v) => v.id === it.v).flatMap((v) => Array.from({ length: Math.max(1, Math.min(40, v.courts || 1)) }, (_, i) => ({ c: `${v.id}:${i + 1}`, l: `${v.name} ${i + 1}` })));
+  };
+  const courtKey = (it) => (it.cl ? `${it.v}:${it.court}` : String(it.court));
+  /* 1試合を、決めた時刻とコートへ動かす。返すもの: { fix, it, at, note } か { err }
+     - そこに同じ時刻の試合があれば入れ替える
+     - それで重なる試合だけを、重ならなくなるまで後ろへ送る(コートは変えない) */
+  App.tkPlanMove = (tid, id, hhmm, court) => {
+    const sh = shellOf(tid),
+      o = planOpt(sh),
+      pl = planOf(tid, o),
+      X = pl.find((it) => `${it.e.id}|${it.key}` === id);
+    const hmv = /^(\d{1,2}):(\d{2})/.exec(hhmm || "");
+    if (!X || !hmv) return { err: "時刻を入れてください" };
+    const c1 = planCourts(tid, o, X).some((q) => q.c === court) ? court : courtKey(X),
+      d = new Date(pl.t0);
+    d.setHours(+hmv[1], +hmv[2], 0, 0);
+    const want = d.getTime(),
+      c0 = courtKey(X),
+      at0 = X.start;
+    if (want === at0 && c1 === c0) return { same: true };
+    // 棄権などで試合をしない試合は、その前の試合の終わりで見る
+    const real = (it) => it.deps.flatMap((q) => (q.state === "wo" ? real(q) : [q]));
+    const early = real(X).filter((q) => q.end > want).sort((a, b) => b.end - a.end)[0];
+    if (early) return { err: `${no(early)}が${hm(early.end)}に終わる予定なので、それより後にしてください` };
+    const to = new Map(pl.map((it) => [it, { at: it.start, c: courtKey(it), by: !!(it.fx && it.fx.by) }]));
+    const Y = pl.find((it) => it !== X && it.start === want && courtKey(it) === c1);
+    if (Y && !real(Y).some((q) => (q === X ? true : q.end > at0)) && !real(X).includes(Y)) to.set(Y, { at: at0, c: c0, by: true });
+    to.set(X, { at: want, c: c1, by: true });
+    const L = pl.lunch,
+      free = new Map(),
+      busy = new Map(),
+      done = new Map();
+    let rest = pl.slice().sort((a, b) => to.get(a).at - to.get(b).at || (a === X ? -1 : b === X ? 1 : 0));
+    while (rest.length) {
+      const i = rest.findIndex((it) => real(it).every((q) => done.has(q)));
+      if (i < 0) return { err: "この時刻には動かせません" };
+      const it = rest.splice(i, 1)[0],
+        t = to.get(it),
+        gap = (x) => (t.by ? 0 : x); // 手で直した試合は休みの長さをしばらない(短いときは一言を出す)
+      let at = Math.max(t.at, free.get(t.c) || 0, ...real(it).map((q) => done.get(q) + gap(it.deps.includes(q) ? q.rest : 0)), ...it.people.map((p) => (busy.has(p) ? busy.get(p)[0] + gap(busy.get(p)[1]) : 0)));
+      if (L && at > t.at && at >= L[0] && at < L[1]) at = L[1];
+      t.at = at;
+      const end = at + it.dur;
+      done.set(it, end);
+      free.set(t.c, end);
+      it.people.forEach((p) => busy.set(p, [end, it.rest]));
+    }
+    const fix = {};
+    pl.forEach((it) => {
+      const t = to.get(it),
+        f = fix[it.e.id] || (fix[it.e.id] = { n: fixSize(it.e), m: {} });
+      f.m[it.key] = t.by ? [Math.round((t.at - pl.t0) / 60000), t.c, 1] : [Math.round((t.at - pl.t0) / 60000), t.c];
+    });
+    const swapped = Y && to.get(Y).c === c0 && to.get(Y).at === at0;
+    const moved = pl.filter((it) => it !== X && !(it === Y && swapped) && to.get(it).at !== it.start).length;
+    return { fix, it: X, Y: swapped ? Y : null, at: to.get(X).at, late: to.get(X).at !== want, moved };
+  };
   /* 遅れの目安: 最後に終わった5試合の「終わった時刻 − 予定の終わり」の平均(分)。終わった試合がなければ null */
   function delayOf(tid, o) {
     const pl = planOf(tid, o);
@@ -582,10 +721,12 @@
     return `<div class="op-box stack"><p class="faint" style="margin:0">試合の前に、学校ごとに練習するコートと時間を決めて、表にして配れます。</p>${nums}${slotSeg}${opSeg("per", op.per, [[1, "1校で1面"], [2, "2校で半面ずつ"], [3, "3校で分ける"], [4, "4校で分ける"]], "1コートを何校で使うか")}${opSeg("gap", op.gap, [[0, "なし"], [2, "2分"], [5, "5分"]], "入れ替えの間")}${opSeg("recv", op.recv, [[0, "出さない"], [10, "10分前"], [15, "15分前"]], "受付の時刻")}${orderSeg}${sexSeg}
       ${sum}${warn}${viewSeg}${manualNote}${table}</div>`;
   }
+  // 決勝の枠: 名前が決まる前は「Aリーグ1位」
+  const waitOfIt = (it, side) => (it.n && ((side ? it.n.R : it.n.L) || {}).wait) || "";
   function planHTML(tid) {
     const sh = shellOf(tid);
     if (!sh) return "";
-    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, sh.plan || {});
+    const o = planOpt(sh);
     const open = !!ui.tkPlanOpen;
     let body = "";
     if (open) {
@@ -596,18 +737,27 @@
         const p = side ? it.B : it.A;
         if (p) return `${esc(p.name)}${sch(p) ? `<small>${esc(sch(p))}</small>` : ""}`;
         const d = side ? it.dr : it.dl;
-        return d ? `<i class="faint">${esc(no(d))}の勝者</i>` : `<i class="faint">未定</i>`;
+        return d ? `<i class="faint">${esc(no(d))}の勝者</i>` : waitOfIt(it, side) ? esc(waitOfIt(it, side)) : `<i class="faint">未定</i>`;
       };
       const last = pl.length ? Math.max(...pl.map((x) => x.end)) : 0;
       const lunchAt = pl.lunch || null;
+      // 手で直す: 行の鉛筆を押すと、その行のすぐ下に時刻とコートの欄が出る(「今の時刻から組み直す」の表では出さない)
+      const edit = !re && !(App.Store.foreign && App.Store.foreign(sh.id));
+      const pen = (it) => {
+        const id = `${it.e.id}|${it.key}`;
+        return `<td class="pl-e"><button class="pl-pen${it.fx && it.fx.by ? " on" : ""}" data-action="plan-edit" data-k="${esc(id)}" aria-expanded="${ui.tkPlanEdit === id}" aria-label="${esc(no(it))}の時刻とコートを直す" title="時刻とコートを直す">${App.PEN}</button></td>`;
+      };
+      const form = (it) =>
+        `<tr class="pl-form"><td colspan="6"><div class="row" data-plform="${esc(`${it.e.id}|${it.key}`)}"><label class="field"><span>開始</span><input class="input" type="time" id="pl-t" value="${esc(hm(it.start).padStart(5, "0"))}"></label><label class="field"><span>コート</span><select class="input" id="pl-c">${planCourts(tid, o, it).map((q) => `<option value="${esc(q.c)}" ${q.c === courtKey(it) ? "selected" : ""}>${esc(q.l)}</option>`).join("")}</select></label><button class="btn btn-primary btn-sm" data-action="plan-move">動かす</button></div><p class="faint">そこに試合があれば入れ替わります。重なる試合は後ろへずれます。</p></td></tr>`;
+      const fixRow = pl.fixed && edit ? `<div class="plan-fix"><b>手で直したタイムテーブルです</b>${ui.tkPlanBack && ui.tkPlanBack.id === sh.id ? `<button class="btn btn-secondary btn-sm" data-action="plan-back">1つ前に戻す</button>` : ""}<button class="btn btn-secondary btn-sm" data-action="plan-auto">自動に戻す</button></div>` : "";
       const dlRow =
         dl == null
           ? ""
           : `<div class="plan-dl ${dl >= 5 ? "is-late" : ""}"><b>${delayText(dl)}</b><span class="faint">(最後に終わった試合から)</span><label class="check"><input type="checkbox" data-change="plan-now" ${re ? "checked" : ""}> 残りの試合を今の時刻から組み直す</label></div>`;
       body = pl.length
-        ? `${dlRow}<p class="faint" style="margin:0">${re ? "残りの試合" : "試合"} ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th></tr></thead><tbody>${pl
+        ? `${dlRow}${fixRow}<p class="faint" style="margin:0">${re ? "残りの試合" : "試合"} ${pl.length} · 終わりの目安 ${hm(last)}</p><div class="table-wrap"><table class="tk-pt plan-t"><thead><tr><th>開始</th><th>コート</th><th>種目</th><th>試合</th><th>対戦</th>${edit ? "<th>直す</th>" : ""}</tr></thead><tbody>${pl
             .sort((a, b) => a.start - b.start || a.court - b.court)
-            .map((it, i, arr) => `${lunchAt && it.start >= lunchAt[1] && (i === 0 || arr[i - 1].start < lunchAt[1]) ? `<tr class="plan-lunch"><td>${hm(lunchAt[0])}</td><td colspan="4">昼休み(${hm(lunchAt[0])}〜${hm(lunchAt[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}</td></tr>`)
+            .map((it, i, arr) => `${lunchAt && it.start >= lunchAt[1] && (i === 0 || arr[i - 1].start < lunchAt[1]) ? `<tr class="plan-lunch"><td>${hm(lunchAt[0])}</td><td colspan="${edit ? 5 : 4}">昼休み(${hm(lunchAt[0])}〜${hm(lunchAt[1])})</td></tr>` : ""}<tr><td>${hm(it.start)}</td><td>${esc(it.cl || String(it.court))}</td><td>${esc(it.e.cat || "")}</td><td>${esc(no(it))} ${esc(it.label || "")}</td><td>${nm(it, 0)} 対 ${nm(it, 1)}${it.warn ? `<small class="pl-warn">${it.warn}</small>` : ""}</td>${edit ? pen(it) : ""}</tr>${edit && ui.tkPlanEdit === `${it.e.id}|${it.key}` ? form(it) : ""}`)
             .join("")}</tbody></table></div>`
         : re
         ? `${dlRow}<p class="faint">残りの試合はありません。</p>`
@@ -633,11 +783,49 @@
   Ch.plan = (el) => {
     const sh = shellOf(ui.taikaiId);
     if (!sh) return;
-    sh.plan = Object.assign({}, sh.plan || {});
     const k = el.dataset.k;
+    // 開始だけは、手で直した表ごとずらせる。ほかは自動で作り直しになるので、先に聞く
+    const drop = k !== "start" && !!(sh.plan && sh.plan.fix);
+    if (drop && !App.askOk("手で直した時刻とコートは消えて、自動で作り直します。よろしいですか？")) return render();
+    sh.plan = Object.assign({}, sh.plan || {});
+    if (drop) delete sh.plan.fix;
+    ui.tkPlanBack = null;
     sh.plan[k] = k === "start" ? el.value || "09:00" : k === "lunch" ? el.value || "" : k === "lunchMin" ? Math.max(0, parseInt(el.value, 10) || 0) : Math.max(1, parseInt(el.value, 10) || 1);
     App.Store.save(sh);
     ui.tkPlanOpen = true;
+    render();
+  };
+  A["plan-edit"] = (btn) => {
+    ui.tkPlanEdit = ui.tkPlanEdit === btn.dataset.k ? "" : btn.dataset.k;
+    App.keepInPlace ? App.keepInPlace(btn, render) : render();
+  };
+  const planFix = (fix, back) => {
+    const sh = shellOf(ui.taikaiId);
+    if (!sh) return;
+    sh.plan = Object.assign({}, sh.plan || {});
+    ui.tkPlanBack = back ? { id: sh.id, fix: sh.plan.fix || null } : null;
+    if (fix) sh.plan.fix = fix;
+    else delete sh.plan.fix;
+    App.Store.save(sh);
+    Object.assign(ui, { tkPlanOpen: true, tkPlanEdit: "" });
+  };
+  A["plan-move"] = (btn) => {
+    const box = btn.closest("[data-plform]");
+    if (!box) return;
+    const r = App.tkPlanMove(ui.taikaiId, box.dataset.plform, box.querySelector("#pl-t").value, box.querySelector("#pl-c").value);
+    if (r.err) return toast(r.err, 5000);
+    if (r.same) return A["plan-edit"]({ dataset: { k: ui.tkPlanEdit } });
+    planFix(r.fix, true);
+    render();
+    toast(`${no(r.it)}を${hm(r.at)}に動かしました${r.late ? "(その前の試合が終わってから)" : ""}${r.Y ? `。${no(r.Y)}と入れ替えました` : ""}${r.moved ? `。ほかの${r.moved}試合が後ろへずれました` : ""}`, 5000);
+  };
+  A["plan-back"] = () => {
+    if (ui.tkPlanBack) planFix(ui.tkPlanBack.fix);
+    render();
+  };
+  A["plan-auto"] = () => {
+    if (!App.askOk("手で直した時刻とコートは消えて、自動で作り直します。よろしいですか？")) return;
+    planFix(null);
     render();
   };
   const opSave = (fn, btn) => {
@@ -709,7 +897,7 @@
     const t = App.tkInfo(ui.taikaiId),
       sh = shellOf(ui.taikaiId),
       only = (btn && btn.dataset && btn.dataset.only) || "";
-    const o = Object.assign({ start: "09:00", courts: 8, matchMin: 20, teamMin: 60, lunch: "", lunchMin: 45 }, (sh && sh.plan) || {});
+    const o = planOpt(sh);
     const op = opOf(sh),
       opl = sh && (only === "op" || only === "both" || (op.on && only !== "plan")) ? opPlan(ui.taikaiId, op, sh) : null;
     const re = !!ui.tkPlanNow && delayOf(ui.taikaiId, o) != null;
@@ -719,7 +907,7 @@
       const p = side ? it.B : it.A;
       if (p) return `${esc(p.name)}${sch(p) ? `(${esc(sch(p))})` : ""}`;
       const d = side ? it.dr : it.dl;
-      return d ? `${esc(no(d))}の勝者` : "未定";
+      return d ? `${esc(no(d))}の勝者` : esc(waitOfIt(it, side)) || "未定";
     };
     const opPart = opl && opl.rows.length ? `<div class="pp tk-print"><h1 class="tk-ph1">${esc(t.name)} 公式練習</h1><p class="tk-psub">${esc(t.date || "")} ${esc(t.venue || "")} · ${hm(opl.rows[0].start)}〜${hm(opl.end)} · 1枠 ${opl.slotMin}分 · 1コート ${op.per}校${op.gap ? ` · 入れ替え ${op.gap}分` : ""}</p>${opGrid(opl, true)}<h2 class="op-ph2">学校ごとの時間とコート</h2>${opBySchool(opl, false)}</div>` : "";
     const planPart = pl.length
@@ -751,7 +939,7 @@
     const nid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
     const name = `${t.name}(コピー)`;
     const sh = t.shell || {};
-    App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan) : undefined });
+    App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan, { fix: undefined }) : undefined });
     const keep = ["games", "points", "noDeuce", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "drawOff", "spreadSchools", "groupSize", "splitMethod", "tTop", "woRule"];
     t.kids
       .filter((k) => !k.fromLeague && !/ (決勝|下位)T$/.test(k.cat || ""))
