@@ -1146,6 +1146,7 @@
     },
     move: (t) => {
       const e = ev();
+      if (!okMove(e, t.dataset.id)) return render();
       Core.moveToLeague(e, t.dataset.id, Number(t.value));
       commit();
       render();
@@ -1249,15 +1250,20 @@
       s = e.bracket.slots;
     const i = Number(from),
       j = Number(to);
+    // 結果のある人(組)を動かすと、その試合の結果が表から外れる(戻せばまた出る)ので、先に聞く(1/2)
+    if (i !== j && s[i] && s[j] && Core.drawUse(e, [s[i], s[j]]).own && !App.askOk(`${nameFlat(em[s[i]])} と ${nameFlat(em[s[j]])} を入れ替えると、もう入っている試合の結果が表から外れます(元の場所に戻すと、また出ます)。入れ替えますか？`)) return;
     if (!Core.swapSlots(e, i, j)) return;
     commit();
     render();
     toast(`${nameFlat(em[s[j]])} と ${nameFlat(em[s[i]])} を入れ替えました`);
   };
+  /* リーグを移す・外す: 結果のある人(組)は、先に聞く */
+  const okMove = (e, id) => !Core.drawUse(e, [id]).own || App.askOk(`${nameFlat(entryMap(e)[id])} は、もう試合の結果が入っています。動かすと、いまのリーグでの結果が表から外れます(元のリーグに戻すと、また出ます)。動かしますか？`);
   App.drops.member = (from, to) => {
     const e = ev(),
       toI = Number(to);
     if (Core.leagueIndexOf(e, from) === toI) return;
+    if (!okMove(e, from)) return;
     const em = entryMap(e);
     Core.moveToLeague(e, from, toI);
     commit();

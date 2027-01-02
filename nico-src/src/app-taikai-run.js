@@ -660,17 +660,35 @@
       x = matchesOf(e.taikai.id).find((m) => m.live && !m.done && m.court === ct && !(m.e.id === e.id && m.k === k) && vOf(m) === vOf(me));
     return x ? `${x.e.cat || ""} ${typeof x.num === "number" ? "第" + x.num + "試合" : x.num}`.trim() : "";
   };
-  A["rec-abs"] = (b) => {
-    const tid = ui.taikaiId,
-      sh = shellOf(tid);
-    if (!sh) return;
-    const s = new Set(sh.absent || []),
-      k = b.dataset.k;
+  const flipAbsent = (sh, k) => {
+    const s = new Set(sh.absent || []);
     if (s.has(k)) s.delete(k);
     else s.add(k);
     sh.absent = [...s];
     App.Store.save(sh);
-    const n = applyAbsent(tid);
+    return { s, n: applyAbsent(sh.taikai.id) };
+  };
+  /* 選手の画面の「消す」から欠席にするとき(1/2)。出欠確認のない大会と、同じ名前・学校の人がほかにもいるとき(どちらの人か分からない)は null
+     on: もう欠席 / cats: 一緒に棄権になるほかの種目 / set(): 欠席にする */
+  App.tkAbsentOf = (e, p) => {
+    const sh = e.taikai && shellOf(e.taikai.id),
+      k = pkey(p);
+    if (!sh || e.players.some((x) => x !== p && pkey(x) === k)) return null;
+    return {
+      on: (sh.absent || []).includes(k),
+      cats: kidsOf(e.taikai.id).filter((x) => x !== e && x.type !== "team" && x.players.some((q) => pkey(q) === k)).map((x) => x.cat || x.name),
+      set: () => {
+        const { n } = flipAbsent(sh, k);
+        render();
+        App.toast(`${nameOfKey(k)} を欠席にしました(${n ? `${n}試合を棄権に` : "次の相手が決まったら棄権になります"})。戻すときは、大会の画面の「出欠確認」で押します`, 8000);
+      },
+    };
+  };
+  A["rec-abs"] = (b) => {
+    const sh = shellOf(ui.taikaiId),
+      k = b.dataset.k;
+    if (!sh) return;
+    const { s, n } = flipAbsent(sh, k);
     ui.tkRecOpen = true;
     render();
     toast(s.has(k) ? `${nameOfKey(k)} を欠席にしました${n ? `(${n}試合を棄権に)` : ""}` : `${nameOfKey(k)} を出席に戻しました`);

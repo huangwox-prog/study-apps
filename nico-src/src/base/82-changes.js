@@ -18,6 +18,22 @@
     for (let i = 0; i < Math.max(before.length, after.length); i++) if ((before[i] || "") !== (after[i] || "")) n++;
     return !n || askOk(`点数が入っている試合のうち ${n}試合の勝ち負けが変わります(終わっていない扱いに戻る試合もあります)。入れた点数は消えないので、元の設定に戻せば元どおりです。変えますか？`);
   };
+  /* 団体戦は学校名がチームの名前。1人ずつ直していくと、最後の1人でもとのチームがなくなり、そのチームの結果が黙って消えていた(1/2)。
+     結果が入ったあとは、チームの名前が変わる直し方だけ止める(もうあるほかのチームへ移すのはよい) */
+  function okTeamSchool(e, p, sc) {
+    const old = (p.school || "").trim(),
+      id = "T_" + old;
+    if (sc === old || !old) return true;
+    const last = !e.players.some((x) => x !== p && (x.school || "").trim() === old),
+      fresh = !!sc && !e.players.some((x) => x !== p && (x.school || "").trim() === sc),
+      u = Core.drawUse(e, [id]);
+    if (!u.ids.length || (!last && !fresh)) return true;
+    if (e.mode === "tournament" ? u.any : u.own) return toast(`団体戦は学校名がチームの名前です。もう結果が入っているので、「${old}」は変えられません`, 8000), false;
+    if (!last) return true;
+    if (!askOk(`${p.name} は「${old}」の最後の1人です。学校を変えると、「${old}」は作ってある表から外れます。変えますか？`)) return false;
+    Core.dropFromDraw(e, [id]);
+    return true;
+  }
   Object.assign(Ch, {
     "ev-name": (t) => {
       const e = ev();
@@ -129,7 +145,9 @@
       const e = ev(),
         p = playerMap(e)[t.dataset.id];
       if (p) {
-        p.school = t.value.trim();
+        const sc = t.value.trim();
+        if (e.type === "team" && !okTeamSchool(e, p, sc)) return render();
+        p.school = sc;
         ["pref", "block"].forEach((k) => {
           const q = sameSchool(e, p).find((x) => x[k]);
           if (q) p[k] = q[k];

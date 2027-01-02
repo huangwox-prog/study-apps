@@ -64,6 +64,47 @@
     scrollTo(0, 0);
   }
   App.newEvent = newEvent;
+  /* 大会(リーグ戦・トーナメント)で、選手・ペアを消す前の確かめ(1/2)。消してよければ true。
+     前は、まだ試合をしていない人を消すと、確認なしで表と全員の結果が消えていた。
+     結果が入ったトーナメント表に出ている人は消さず、かわりに欠席(出欠確認と同じ)にするか聞く */
+  const KEEP_MS = 8000;
+  function okDelPlayer(e, p, gone) {
+    const u = Core.drawUse(e, gone);
+    if (!u.ids.length) return true;
+    const team = e.type === "team",
+      em = Core.entryMap(e),
+      br = e.mode === "tournament",
+      last = team ? `「${em[u.ids[0]].name}」の最後の1人` : "";
+    if (br && !u.any) return askOk(team ? `${p.name} は${last}です。消すと、作ってある表の「${em[u.ids[0]].name}」の場所は空き(相手は不戦勝)になります。消しますか？` : `${p.name} は、作ってある表に入っています。消すと、表のその場所は空き(相手は不戦勝)になります。消しますか？`);
+    if (!br) {
+      if (!u.own) return askOk(`${p.name} は${team ? `${last}で、` : "、"}リーグに入っています。消すと、リーグからも外れます(ほかの結果は残ります)。消しますか？`);
+      return askOk(`${p.name} は${team ? `${last}で、` : "、"}もう試合の結果が入っています。消すと、その結果も消えて、順位も変わります。消しますか？${e.taikai && !team ? "\n\n出られなくなっただけのときは、消さずに、大会の画面の「出欠確認」で欠席にしてください。" : ""}`);
+    }
+    const no = (t) => (App.toast(t, KEEP_MS), false);
+    if (team) return no(`${p.name} は${last}なので消せません(消すと、チームの結果も消えるため)`);
+    const ab = App.tkAbsentOf ? App.tkAbsentOf(e, p) : null;
+    if (ab && ab.on) return no(`${p.name} は、もう欠席になっています。表の名前は残ります`);
+    // もう負けた人・優勝した人など、残りの試合がない人
+    const st = Core.bracketState(e),
+      ms = Core.bracketMatches(st),
+      mine = ms.filter((n) => u.ids.includes(n.a) || u.ids.includes(n.b)),
+      out = mine.some((n) => n.o && n.o.winner && !u.ids.includes(n.o.winner)) || u.ids.includes(st.champion);
+    if (out && !mine.some((n) => !(n.o && n.o.winner))) return no(`${p.name} は、もう試合の結果が入っているので消せません`);
+    if (!ab) return no(`${p.name} は、結果が入った表に出ているので消せません。試合に出ないときは、その試合の「棄権なし」の欄で棄権を選んでください`);
+    if (askOk(`${p.name} は、結果が入った表に出ているので消せません。\nかわりに、欠席にしますか？\n\n${isDbl(e) ? `「${em[u.ids[0]].name}」` : p.name + " "}の残りの試合が棄権になります。${ab.cats.length ? `${ab.cats.map((c) => `「${c}」`).join("")}の試合も棄権になります。` : ""}表と、入れた結果はそのままです。`)) ab.set();
+    return false;
+  }
+  /* ペアを解く(解除・組み直し)前の確かめ。解いてよければ true */
+  function okUnpair(e, prs) {
+    const u = Core.drawUse(e, prs.map((x) => x.id));
+    if (!u.ids.length) return true;
+    const nm = `「${u.ids.map((id) => Core.entryMap(e)[id].name).join("」「")}」`;
+    if (e.mode === "tournament") {
+      if (u.own) return App.toast(`${nm}は、もう試合の結果が入っているので、ペアを変えられません`, KEEP_MS), false;
+      return askOk(`${nm}は、作ってある表に入っています。ペアを解くと、表のその場所は空き(相手は不戦勝)になります。新しいペアは、トーナメント表の画面で空いた枠に入れられます。ペアを解きますか？`);
+    }
+    return askOk(u.own ? `${nm}は、もう試合の結果が入っています。ペアを解くと、その結果も消えて、順位も変わります。ペアを解きますか？` : `${nm}は、リーグに入っています。ペアを解くと、リーグからも外れます。ペアを解きますか？`);
+  }
   /* できあがった試合(2日目など)を加えて開く */
   App.addEventObj = (e, tab) => {
     if (isGuest() && !guestMakeLeft()) {
@@ -400,16 +441,17 @@
         id = b.dataset.id,
         p = playerMap(e)[id];
       if (!p) return;
-      const used =
-        e.practice.rounds.some((r) => Core.pPlaced(r).includes(id)) ||
-        Object.keys(e.results).some((k) => k.split("__").includes(id));
-      if (
-        used &&
-        !askOk(`${p.name} は試合に入っています。消すと、その試合の組み合わせや結果も消えます。消しますか？`)
-      )
-        return;
-      e.players = e.players.filter((x) => x.id !== id);
-      e.pairs = e.pairs.filter((x) => x.a !== id && x.b !== id);
+      const rest = { players: e.players.filter((x) => x.id !== id), pairs: e.pairs.filter((x) => x.a !== id && x.b !== id) };
+      let gone = [];
+      if (e.mode === "practice") {
+        const used = e.practice.rounds.some((r) => Core.pPlaced(r).includes(id)) || Object.keys(e.results).some((k) => k.split("__").includes(id));
+        if (used && !askOk(`${p.name} は試合に入っています。消すと、その試合の組み合わせや結果も消えます。消しますか？`)) return;
+      } else {
+        const left = new Set(Core.entries({ ...e, ...rest }).map((x) => x.id));
+        gone = Core.entries(e).map((x) => x.id).filter((x) => !left.has(x));
+        if (!okDelPlayer(e, p, gone)) return;
+      }
+      Object.assign(e, rest);
       ui.sel = ui.sel.filter((x) => x !== id);
       e.practice.rounds.forEach((r) => {
         const drop = (list) => (list || []).filter((x) => x !== id);
@@ -425,9 +467,7 @@
         });
       });
       e.practice.dayOff = e.practice.dayOff.filter((x) => x.id !== id);
-      const ids = new Set(Core.entries(e).map((x) => x.id));
-      e.leagues.forEach((l) => (l.ids = l.ids.filter((x) => ids.has(x))));
-      e.bracket = e.bracket && e.bracket.slots.some((s) => s && !ids.has(s)) ? null : e.bracket;
+      Core.dropFromDraw(e, gone);
       commit();
       render();
     },
@@ -456,7 +496,11 @@
         render();
         return;
       }
+      const broke = e.mode === "practice" ? [] : e.pairs.filter((x) => [x.a, x.b].some((y) => y === a || y === b));
+      if (broke.some((x) => [a, b].includes(x.a) && [a, b].includes(x.b))) return toast("この2人は、もうペアになっています");
+      if (!okUnpair(e, broke)) return;
       const r = Core.makePair(e, a, b);
+      Core.dropFromDraw(e, broke.map((x) => x.id));
       ui.sel = [];
       ui.confirm = null;
       commit();
@@ -518,9 +562,11 @@
       toast(`${ids.length}人を、シングルスで出る人にしました`);
     },
     "pair-del": (b) => {
-      Core.removePair(ev(), b.dataset.id);
-      const e = ev();
-      e.leagues.forEach((l) => (l.ids = l.ids.filter((x) => x !== b.dataset.id)));
+      const e = ev(),
+        pr = e.pairs.find((x) => x.id === b.dataset.id);
+      if (!pr || (e.mode !== "practice" && !okUnpair(e, [pr]))) return;
+      Core.removePair(e, pr.id);
+      Core.dropFromDraw(e, [pr.id]);
       commit();
       render();
     },

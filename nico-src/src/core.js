@@ -1643,6 +1643,53 @@ const Core = (() => {
     } else delete r.win;
     cleanResult(e.bracket.results, n.mid);
   }
+  /* 出場単位(選手・ペア・チーム)がいなくなる前に、いまの表(トーナメント・リーグ)を見る。gone = いなくなる id(1/2)
+     ids: 表に入っている分 / any: その表に結果(か試合中)が1つでもある / own: その分に結果(か試合中)がある。棄権だけのものは own に数えない */
+  function drawUse(e, gone) {
+    const br = e.mode === "tournament" && e.bracket,
+      placed = new Set(br ? e.bracket.slots.filter(Boolean) : e.leagues.flatMap((l) => l.ids)),
+      ids = gone.filter((id) => placed.has(id)),
+      g = new Set(ids);
+    const has = (r) => !!r && (!isEmptyGames(r.g) || !!r.win || !!r.cut),
+      live = (k) => !!(e.lv && e.lv[k] === true);
+    let any = false,
+      own = false;
+    const add = (a, b, full, on) => {
+      if (on) any = true;
+      if (full && (g.has(a) || g.has(b))) own = true;
+    };
+    if (br) {
+      Object.values(e.bracket.results || {}).forEach((r) => r && add(r.a, r.b, has(r), has(r) || !!r.wo));
+      bracketMatches(bracketState(e)).forEach((n) => add(n.a, n.b, live("b:" + n.mid), live("b:" + n.mid)));
+    } else if (ids.length)
+      e.leagues.forEach((l) =>
+        l.ids.forEach((a, i) =>
+          l.ids.slice(i + 1).forEach((b) => {
+            const k = keyOf(a, b),
+              r = e.results[k],
+              on = live("l:" + k);
+            add(a, b, has(r) || on, has(r) || on || !!(r && r.wo));
+          })
+        )
+      );
+    // 団体戦: 対戦の勝ちが決まる前でも、中の試合に点数が入っていれば結果
+    if (isTeam(e))
+      Object.entries(e.tie || {}).forEach(([k, t]) => {
+        const [a, b] = k.split("__"),
+          on = placed.has(a) && placed.has(b) && ((t && t.subs) || []).some((s) => s && (!isEmptyGames(s.g || []) || s.wo || s.cut));
+        add(a, b, on, on);
+      });
+    return { ids, any, own };
+  }
+  /* いなくなった出場単位を表から外す。表はそのまま残し、トーナメントのその枠は空き(相手は不戦勝)にする */
+  function dropFromDraw(e, gone) {
+    const g = new Set(gone);
+    if (!g.size) return;
+    e.leagues.forEach((l) => (l.ids = l.ids.filter((x) => !g.has(x))));
+    if (!e.bracket) return;
+    e.bracket.slots = e.bracket.slots.map((x) => (g.has(x) ? null : x));
+    if (e.bracket.slots.filter(Boolean).length < 2) e.bracket = null;
+  }
   function swapSlots(e, i, j) {
     const s = e.bracket.slots;
     if (i === j || !s[i] || !s[j]) return false;
@@ -3156,6 +3203,8 @@ const Core = (() => {
     setBCut,
     setBWin,
     swapSlots,
+    drawUse,
+    dropFromDraw,
     genMixed,
     PRIO_KEYS,
     PRIO_FLAG,
