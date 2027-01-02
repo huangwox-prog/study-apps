@@ -154,6 +154,30 @@ const reload = (e) => Core.normalize2(JSON.parse(J(e)));
   answer = false; change("p-school", F[2].id, "新しい高");
   ok(asks.length === 1 && F[2].school === t0.slice(2) && f.bracket.slots[0] === t0, "最後の1人で、表から外れることを先に聞く");
 }
+{ // ---- 決勝の枠(予選が終わる前のトーナメント) ----
+  const t = "TF1", taikai = { id: t, name: "見本", venue: "" };
+  App.events()["S" + t] = Core.blankEvent({ id: "S" + t, mode: "league", type: "singles", name: "見本", tkShell: true, taikai });
+  const pre = Core.blankEvent({ id: "PRE", mode: "league", type: "singles", name: "予選", cat: "予選", games: 3, points: 15, taikai });
+  for (let i = 0; i < 6; i++) pre.players.push({ id: "fp" + i, name: "予選選手" + i, school: "ABCD"[i % 4] + "高", level: 3 });
+  Core.autoAssign(pre, 1);
+  // Aリーグ(index 0)だけ終わらせる
+  const aIds = pre.leagues[0].ids;
+  aIds.forEach((a, i) => aIds.slice(i + 1).forEach((b) => [0, 1].forEach((g) => { Core.setScore(pre, a, b, g, 0, 15); Core.setScore(pre, a, b, g, 1, 5); })));
+  App.events().PRE = pre;
+  const fin = Core.blankEvent({ id: "FIN", mode: "tournament", type: "singles", name: "決勝", cat: "決勝", games: 3, points: 15, taikai });
+  Core.buildFrame(fin, [2, 2], 1, 1);
+  Core.fillFrame(fin, pre);
+  App.events().FIN = fin; App.setCurrent("FIN"); App.ui.view = "event"; App.ui.taikaiId = t; App.ui.sel = []; App.ui.confirm = null;
+  App.Store.save(pre); App.Store.save(fin);
+  const firstId = fin.bracket.slots.find(Boolean), firstAt = fin.bracket.slots.indexOf(firstId);
+  act("del-player", firstId, false);
+  ok(asks.length === 1 && fin.bracket && fin.bracket.slots[firstAt] === firstId, "決勝の枠(結果なし・2枠埋まり/2枠待ち): 先に聞く。「いいえ」ならそのまま");
+  act("del-player", firstId);
+  ok(!!fin.bracket && fin.bracket.slots[firstAt] === null && fin.bracket.slots.filter(Boolean).length === 1, "決勝の枠: 1人消しても、待ち枠が残っているので表は消えない(枠だけ空き)");
+  ok(Core.frameLeft(fin).left === 2, "決勝の枠: 消した枠は「Aリーグ◯位」に戻らず、残りの待ち枠はそのまま");
+  Core.fillFrame(fin, pre);
+  ok(fin.bracket.slots[firstAt] === null, "決勝の枠: fillFrameし直しても、消した枠が復活しない");
+}
 { // ---- 練習試合は今までどおり ----
   const e = Core.blankEvent({ id: "PR", mode: "practice", type: "singles", name: "練習" }); for (let i = 0; i < 4; i++) e.players.push({ id: "q" + i, name: "選手" + i, school: "A高", level: 3 });
   App.events().PR = e; App.setCurrent("PR"); act("del-player", "q0");

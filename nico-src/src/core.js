@@ -1801,7 +1801,7 @@ const Core = (() => {
     e.leagues.forEach((l) => (l.ids = l.ids.filter((x) => !g.has(x))));
     if (!e.bracket) return;
     e.bracket.slots = e.bracket.slots.map((x) => (g.has(x) ? null : x));
-    if (e.bracket.slots.filter(Boolean).length < 2) e.bracket = null;
+    if (e.bracket.slots.filter((x, i) => x || waitLabel(e.bracket, i)).length < 2) e.bracket = null;
   }
   function swapSlots(e, i, j) {
     const s = e.bracket.slots;
