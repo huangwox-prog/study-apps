@@ -955,6 +955,30 @@ const Core = (() => {
     });
     return [x, y];
   }
+  /* 抽選の結果(1/2): league.lot = { 並んだ人のid(順にそろえて¦でつなぐ): [上の順位からid] }。
+     だれとだれが並んだかを鍵にするので、点数が変わって並ぶ人が変われば、ひとりでに使われなくなる。
+     リーグの中に持つ(選手の画面にもそのまま届く。サーバーの直しがいらない) */
+  const lotKey = (t) =>
+    t
+      .map((r) => r.id)
+      .sort()
+      .join("¦");
+  function lotOf(league, t) {
+    const a = league.lot && league.lot[lotKey(t)],
+      ids = t.map((r) => r.id);
+    if (!Array.isArray(a)) return [];
+    const p = a.filter((id, i) => ids.includes(id) && a.indexOf(id) === i);
+    // 残りが1人なら、その人がいちばん下
+    return p.length === ids.length - 1 ? p.concat(ids.filter((id) => !p.includes(id))) : p;
+  }
+  /* 抽選で決まった人を、上の順位から1人ずつ入れる。id なしで入れ直し */
+  function setLot(league, key, id) {
+    const lot = Object.assign({}, league.lot);
+    if (!id) delete lot[key];
+    else if (key.split("¦").includes(id)) lot[key] = (lot[key] || []).filter((x) => x !== id).concat(id);
+    if (Object.keys(lot).length) league.lot = lot;
+    else delete league.lot;
+  }
   function standings(e, league) {
     const em = entryMap(e);
     const ids = league.ids.filter((id) => em[id]);
@@ -1008,12 +1032,19 @@ const Core = (() => {
       e,
       rows.filter((r) => !out.has(r.id))
     );
-    const sorted = [];
+    const sorted = [],
+      draws = [];
     tiers.forEach((t) => {
       const rank = sorted.length + 1;
-      t.sort((x, y) => x.order - y.order).forEach((r) => {
-        r.rank = rank;
-        r.lots = t.length > 1 && r.played > 0;
+      t.sort((x, y) => x.order - y.order);
+      const tie = t.length > 1 && t[0].played > 0,
+        picks = tie ? lotOf(league, t) : [],
+        done = tie && picks.length === t.length;
+      if (tie) draws.push({ key: lotKey(t), rank, ids: t.map((r) => r.id), picks, done });
+      if (done) t.sort((x, y) => picks.indexOf(x.id) - picks.indexOf(y.id));
+      t.forEach((r, i) => {
+        r.rank = done ? rank + i : rank;
+        r.lots = t.length > 1 && r.played > 0 && !done;
         sorted.push(r);
       });
     });
@@ -1030,7 +1061,8 @@ const Core = (() => {
       sorted,
       finished,
       total: matchCount(ids.length),
-      lots: tiers.some((t) => t.length > 1 && t[0].played > 0),
+      lots: draws.some((d) => !d.done),
+      draws,
     };
   }
   /* 順位表の「差」の列(団体戦は マッチ・ゲーム・点、個人戦は ゲーム・点) */
@@ -2990,6 +3022,7 @@ const Core = (() => {
     e.leagues = (Array.isArray(e.leagues) ? e.leagues : []).map((l) => ({
       id: String(l.id || uid()),
       ids: (l.ids || []).filter((id) => eids.has(id)),
+      ...(l.lot && typeof l.lot === "object" && !Array.isArray(l.lot) ? { lot: l.lot } : {}),
     }));
     const pr = e.practice || {};
     e.practice = Object.assign(blankEvent().practice, pr);
@@ -3143,6 +3176,7 @@ const Core = (() => {
     diffHeads,
     diffVals,
     tieRuleText,
+    setLot,
     nextDayGroups,
     rankTiers,
     seedPositions,

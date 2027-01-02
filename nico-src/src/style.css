@@ -6922,6 +6922,10 @@ ruby.nm rt {
 .tk-tagf { gap: 10px; }
 .tk-tag-l { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 1.05rem; }
 .tk-tag-l .input { width: 15em; max-width: 100%; }
+.lot-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface-soft); }
+.lot-box > b, .lot-box > .row { flex-basis: 100%; }
+.lot-box small { margin-left: 6px; font-weight: 500; color: var(--text-secondary); }
+.lot-got { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .bulk-ask { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface-soft); }
 .tk-add { padding: 14px; border-radius: 18px; background: var(--surface-soft); }
 @media (max-width: 600px) {

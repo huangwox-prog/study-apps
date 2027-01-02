@@ -108,8 +108,38 @@
         return `<tr class="${r.rank === 1 && anyDone ? "top" : ""}${r.out ? " is-out" : ""}"><td class="name-cell">${tapNm(e, r.id, nameStack(r.p))}<span class="pschool">${esc(r.p.school)}</span></td>${cells}<td class="num">${r.w}</td><td class="num">${r.l}</td>${Core.diffVals(e, r).map((v) => `<td class="num">${v}</td>`).join("")}<td class="rank ${r.rank === 1 ? "rank-1" : ""}">${anyDone ? r.rank : "—"}</td></tr>`;
       })
       .join("");
-    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${e.type === "team" ? "チーム" : isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th>${Core.diffHeads(e).map((h) => `<th>${h.replace("得失", "得失<br>")}</th>`).join("")}<th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${quickNote(e, l)}${s.lots ? `<p class="tie-note">同じ順位の${e.type === "team" ? "チーム" : "人"}は、決め方の順(${Core.tieRuleText(e)})でも決まらなかったので、抽選で決めます。</p>` : ""}`;
+    return `<div class="table-wrap"><table class="hoshi"><thead><tr><th class="name-cell">${e.type === "team" ? "チーム" : isDbl(e) ? "ペア" : "選手"}</th>${head}<th>勝</th><th>敗</th>${Core.diffHeads(e).map((h) => `<th>${h.replace("得失", "得失<br>")}</th>`).join("")}<th>順位</th></tr></thead><tbody>${body}</tbody></table></div>${quickNote(e, l)}${s.lots ? `<p class="tie-note">同じ順位の${e.type === "team" ? "チーム" : "人"}は、決め方の順(${Core.tieRuleText(e)})でも決まらなかったので、抽選で決めます。</p>` : ""}${lotHTML(e, l, s)}`;
   }
+  /* 抽選の結果を入れる所(1/2)。リーグが全部終わって、順位が並んだときだけ出る。上の順位になった人から押す */
+  function lotHTML(e, l, s) {
+    if (!s.draws.length || s.finished < s.total) return "";
+    const em = entryMap(e),
+      u = e.type === "team" ? "チーム" : isDbl(e) ? "組" : "人",
+      nm = (id) => `${esc(nameFlat(em[id]))}${e.type !== "team" && em[id].school ? `<small>${esc(em[id].school)}</small>` : ""}`;
+    return s.draws
+      .map((d) => {
+        const again = d.picks.length ? `<button class="btn btn-ghost btn-sm" data-action="lot-clear" data-l="${esc(l.id)}" data-k="${esc(d.key)}">入れ直す</button>` : "",
+          got = d.picks.length ? `<span class="lot-got">${d.picks.map((id, i) => `<span><b>${d.rank + i}位</b> ${nm(id)}</span>`).join("")}</span>` : "";
+        if (d.done) return `<div class="lot-box"><span class="faint">抽選の結果</span>${got}${again}</div>`;
+        return `<div class="lot-box"><b>抽選で${d.rank + d.picks.length}位になった${u}を押してください</b>${got}<div class="row">${d.ids
+          .filter((id) => !d.picks.includes(id))
+          .map((id) => `<button class="btn btn-secondary btn-sm" data-action="lot-pick" data-l="${esc(l.id)}" data-k="${esc(d.key)}" data-id="${esc(id)}">${nm(id)}</button>`)
+          .join("")}${again}</div></div>`;
+      })
+      .join("");
+  }
+  const lotSet = (b, id) => {
+    const e = ev(),
+      l = e && (e.leagues || []).find((x) => x.id === b.dataset.l);
+    if (!l) return;
+    Core.setLot(l, b.dataset.k, id);
+    commit();
+    render();
+    const d = Core.standings(e, l).draws.find((x) => x.key === b.dataset.k);
+    if (d && d.done && Object.values(App.events()).some((x) => x.fromLeague === e.id)) toast("順位を決めました。決勝トーナメントはもう作ってあるので、変わりません。使うときは、決勝を消して作り直してください", 8000);
+  };
+  A["lot-pick"] = (b) => lotSet(b, b.dataset.id);
+  A["lot-clear"] = (b) => lotSet(b, null);
   function scoreInputs(e, a, b, pa, pb, cur, wo, ids) {
     const games = Core.gamesOf(e, a, b);
     return Array.from({ length: e.games }, (_, g) => {
@@ -252,9 +282,9 @@
       const st = Core.standings(e, l);
       return st.total && st.finished >= st.total;
     });
-    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">上位で「決勝トーナメント」、残りの人で「下位トーナメント」を作ります。リーグ1位がシードで、同じリーグの1位と2位は反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
+    return `<section class="card next-day"><div class="card-head" style="margin:0"><div><h2>決勝トーナメント・下位トーナメントを作る</h2><p class="faint" style="margin:4px 0 0">上位で「決勝トーナメント」、残りの人で「下位トーナメント」を作ります。リーグ1位がシードで、同じリーグの1位と2位は、なるべく反対の山に入ります。${done ? "" : "<b>まだ終わっていない試合があります。</b>ふつうはリーグが全部終わってから作ります。"}</p>${
       ui.finAsk != null && done && lotLeagues(e, n).length
-        ? `<div class="confirm"><b>${lotLeagues(e, n).map((x) => x + "リーグ").join("・")}に、同じ順位(抽選で決める)の${isDbl(e) ? "組" : "人"}がいます。いまの並びのまま${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">このまま作ると、抽選をしないで表の並び順で決まります。抽選をしたら、作ったあとトーナメント表で${isDbl(e) ? "組" : "人"}を入れ替えてください。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの並びで作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
+        ? `<div class="confirm"><b>${lotLeagues(e, n).map((x) => x + "リーグ").join("・")}に、同じ順位(抽選で決める)の${isDbl(e) ? "組" : "人"}がいます。いまの並びのまま${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">このまま作ると、抽選をしないで表の並び順で決まります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-lot">抽選の結果を先に入れる</button><button class="btn btn-ghost btn-sm" data-action="fin-yes">いまの並びで作る</button></div></div>`
         : !done && ui.finAsk != null
         ? `<div class="confirm"><b>リーグの試合が ${e.leagues.reduce((t, l) => { const st = Core.standings(e, l); return t + Math.max(0, (st.total || 0) - (st.finished || 0)); }, 0)}試合 残っています。いまの順位で${ui.finAsk ? "下位" : "決勝"}トーナメントを作りますか？</b><span class="faint">あとで順位が変わったら、作り直しが要ります。タイムテーブルでは、リーグが終わってからの試合になります。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="fin-yes">いまの順位で作る</button><button class="btn btn-ghost btn-sm" data-action="fin-no">やめる</button></div></div>`
         : ""
@@ -364,6 +394,12 @@
     makeFromLeague(lower);
     render();
   };
+  A["fin-lot"] = () => {
+    ui.finAsk = null;
+    render();
+    const b = [...document.querySelectorAll(".lot-box")].find((x) => x.querySelector('[data-action="lot-pick"]'));
+    if (b) b.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
   A["fin-no"] = () => {
     ui.finAsk = null;
     render();
@@ -421,7 +457,7 @@
       .map((l, li) => {
         const s = Core.standings(e, l);
         return `<section class="card ${esc(lgClass(li))}"><div class="league-title"><span class="league-letter">${letter(li)}</span><div><h3>${letter(li)}リーグ ${App.tkVenueChip ? App.tkVenueChip(e, l) : ""}</h3><span class="faint">${s.finished}/${s.total}試合</span></div></div>
-    <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${tapNm(e, r.p.id, nameRb(r.p))}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗${s.finished && r.played && r.why && r.why !== "抽選" ? `<small class="why">${esc(r.why)}</small>` : ""}</td></tr>`).join("")}</tbody></table>${s.sorted.some((r) => r.played && r.why && r.why !== "抽選") ? `<p class="tie-note">勝ち数が同じときは、${esc(Core.tieRuleText(e).replace(/^勝った(マッチ|対戦)の数 → /, ""))} の順で決めます。</p>` : ""}${quickNote(e, l)}${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}</section>`;
+    <table class="mini"><tbody>${s.sorted.map((r) => `<tr><td class="rank">${s.finished ? r.rank : "—"}</td><td>${tapNm(e, r.p.id, nameRb(r.p))}<span class="pschool">${esc(r.p.school)}</span></td><td class="stat">${r.w}勝${r.l}敗${s.finished && r.played && r.why && !r.lots ? `<small class="why">${esc(r.why)}</small>` : ""}</td></tr>`).join("")}</tbody></table>${s.sorted.some((r) => r.played && r.why && r.why !== "抽選") ? `<p class="tie-note">勝ち数が同じときは、${esc(Core.tieRuleText(e).replace(/^勝った(マッチ|対戦)の数 → /, ""))} の順で決めます。</p>` : ""}${quickNote(e, l)}${s.lots ? `<p class="tie-note">同じ順位は抽選で決めます。</p>` : ""}${lotHTML(e, l, s)}</section>`;
       })
       .join("")}</div>`;
   }
