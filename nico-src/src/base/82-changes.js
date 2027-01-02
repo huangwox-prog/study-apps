@@ -21,6 +21,7 @@
   Object.assign(Ch, {
     "ev-name": (t) => {
       const e = ev();
+      if (App.tkKidName && App.tkKidName(e, t.value.trim())) return render();
       e.name = t.value.trim() || "名前なし";
       commit();
       /* 練習試合は描き直さない(名前が出る所だけ入れかえる)。描き直すと、名前を打った直後に押したボタンが1回きかない */

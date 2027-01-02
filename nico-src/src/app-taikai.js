@@ -17,6 +17,18 @@
     ["", "男女なし"],
   ];
   const catName = (sex, type) => (type === "team" ? `${sex || ""}団体` : `${sex === "混合" ? "混合" : sex}${type === "doubles" ? "ダブルス" : "シングルス"}`);
+  /* 種目の名前(1/2): 「男子シングルス 1部」のように、決まった種目のうしろに付ける。e.cat の中だけに持つので、付けない種目は今までと同じ。
+     リーグから作った決勝・下位は、元のリーグの名前についてくる */
+  const TAG_MAX = 16; // 「男子シングルス」+名前+「決勝T」で、種目名の30字(core.js)に収まる長さ
+  const CAT_RE = /^((?:男子|女子|混合)?(?:シングルス|ダブルス|団体))(?:\s+(.+))?$/;
+  const derived = (x) => !!x.fromLeague || / (決勝|下位)T$/.test(x.cat || "");
+  const catParts = (x) => {
+    const m = CAT_RE.exec(x.cat || "");
+    return m && !derived(x) ? { base: m[1], tag: m[2] || "" } : null;
+  };
+  App.tkCatParts = catParts;
+  const cleanTag = (v) => String(v || "").replace(/\s+/g, " ").trim().slice(0, TAG_MAX).trim();
+  const withTag = (base, tag) => `${base} ${tag}`.trim();
   const all = () => Object.values(App.events() || {});
   /* 大会そのもの(種目が0でも残る入れ物): tkShell の付いた空の event。名前・会場・日付はここが元 */
   const shellOf = (tid) => all().find((x) => x.tkShell && x.taikai && x.taikai.id === tid) || null;
@@ -40,6 +52,7 @@
     <div class="field"><span>男女</span><div class="seg tk-seg">${SEXES.map(([v, l]) => `<label><input type="radio" name="sex" value="${esc(v)}" ${(pre.sex ?? "男子") === v ? "checked" : ""}><b>${l}</b></label>`).join("")}</div></div>
     <div class="field"><span>種目</span><div class="seg tk-seg"><label><input type="radio" name="type" value="singles" ${!pre.type || pre.type === "singles" ? "checked" : ""}><b>シングルス</b></label><label><input type="radio" name="type" value="doubles" ${pre.type === "doubles" ? "checked" : ""}><b>ダブルス</b></label><label><input type="radio" name="type" value="team" ${pre.type === "team" ? "checked" : ""}><b>団体戦</b></label></div></div>
     <div class="field tk-fmt"><span>団体戦の形(団体戦のときだけ)</span><select class="select" name="fmt">${Object.entries(Core.TEAM_FMT).map(([k, v], i) => `<option value="${esc(k)}" ${i === 0 ? "selected" : ""}>${esc(v.label)}(${esc(v.flow)})</option>`).join("")}</select></div>
+    <label class="field"><span>名前(なくてもかまいません)</span><input class="input" name="tag" maxlength="${TAG_MAX}" placeholder="例: 1部、40歳以上"></label>
     <p class="faint" style="margin:0">トーナメントかリーグ戦か(対戦方式)は、種目を開いた画面の「対戦方式」で、組み合わせを作る前ならいつでも変えられます。</p>
   </div>`;
   /* アサミの「新規大会の設定」と同じく、大会を作るときに実施種目をまとめて選べる */
@@ -57,7 +70,7 @@
       type = d.get("type") === "doubles" ? "doubles" : d.get("type") === "team" ? "team" : "singles";
     if (sex === "混合" && type === "singles") type = "doubles";
     const fmt = Core.TEAM_FMT[d.get("fmt")] ? String(d.get("fmt")) : "1d2s";
-    return { sex, type, fmt, how: "tournament", cat: catName(sex, type) };
+    return { sex, type, fmt, how: "tournament", cat: withTag(catName(sex, type), cleanTag(d.get("tag"))) };
   };
   const evName = (tname, cat) => `${tname} ${cat}`.trim();
 
@@ -113,11 +126,59 @@
     if (!t) return;
     const c = readCat(new FormData(f));
     if (t.shell && !t.shell.date && t.date) t.shell.date = t.date;
-    if (t.kids.some((x) => x.cat === c.cat && x.mode === c.how && x.type === c.type)) toast(`「${c.cat}」はもうあります(同じ種目をもう1つ作りました)`);
+    if (t.kids.some((x) => x.cat === c.cat && x.mode === c.how && x.type === c.type)) toast(`「${c.cat}」が2つになりました。鉛筆を押すと、「1部」などの名前を付けて見分けられます`, 7000);
     ui.tkAdd = false;
     makeKid(t, c, Math.max(0, ...t.kids.map((x) => x.catOrder || 0)) + 1);
   };
 
+  /* 種目に名前を付ける・変える・外す(空にすると外れる)。選手・組み合わせ・結果はそのまま */
+  function setTag(t, x, tag) {
+    const cp = catParts(x);
+    if (!cp) return false;
+    const old = x.cat,
+      nw = withTag(cp.base, cleanTag(tag));
+    if (nw === old) return true;
+    if (t.kids.some((k) => k !== x && k.cat === nw)) {
+      toast(`「${nw}」はもうあります。ちがう名前にしてください`);
+      return false;
+    }
+    const put = (k, o, n) => {
+      if (k.name === evName(t.name, o) || k.name.startsWith(evName(t.name, o) + " ")) k.name = evName(t.name, n) + k.name.slice(evName(t.name, o).length);
+      k.cat = n + String(k.cat).slice(o.length);
+      App.Store.save(k);
+    };
+    // この種目から作った決勝・下位トーナメントも、いっしょに変える
+    t.kids.filter((k) => k !== x && derived(k) && (k.fromLeague ? k.fromLeague === x.id : true) && (k.cat === `${old} 決勝T` || k.cat === `${old} 下位T`)).forEach((k) => put(k, old, nw));
+    put(x, old, nw);
+    toast(`「${nw}」にしました`);
+    return true;
+  }
+  /* 種目の画面で、上の名前を直接「新人戦 男子シングルス 1部」と書きかえたときも、種目の名前に入れる */
+  App.tkKidName = (e, v) => {
+    const t = e.taikai && info(e.taikai.id),
+      cp = t && catParts(e),
+      head = cp && evName(t.name, cp.base);
+    if (!cp || e.name !== evName(t.name, e.cat) || !(v === head || v.startsWith(head + " ") || v.startsWith(head + "\u3000"))) return false;
+    setTag(t, e, v.slice(head.length));
+    return true;
+  };
+  A["tk-tag"] = (b) => {
+    Object.assign(ui, { tkTag: b.dataset.id, confirmDel: null });
+    render();
+    const i = document.getElementById("tk-tag-in");
+    if (i) i.focus();
+  };
+  A["tk-tag-no"] = () => {
+    ui.tkTag = null;
+    render();
+  };
+  F["tk-tag"] = (f) => {
+    const t = info(ui.taikaiId),
+      x = t && t.kids.find((k) => k.id === f.dataset.id);
+    if (x && !setTag(t, x, new FormData(f).get("tag"))) return;
+    ui.tkTag = null;
+    render();
+  };
   /* ホームの大会カード */
   const TRASH_TK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   /* 大会を、種目と殻ごと消す */
@@ -166,10 +227,14 @@
         const q = Core.totals(x),
           n = (x.type === "team" ? Core.entries(x).length : x.type === "doubles" ? (x.pairs || []).length : (x.players || []).length) || 0;
         const st = !n ? "選手を入れる" : x.mode === "league" ? (x.leagues && x.leagues.length ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前") : x.bracket ? (q.finished >= q.total && q.total ? "終わり" : "試合中") : "組み合わせ前";
+        const cp = catParts(x),
+          mine = !(App.Store.foreign && App.Store.foreign(x.id));
+        if (ui.tkTag === x.id && cp && mine)
+          return `<form class="tk-row is-confirm tk-tagf" data-form="tk-tag" data-id="${esc(x.id)}"><label class="tk-tag-l"><b>${esc(cp.base)}</b><input class="input" name="tag" id="tk-tag-in" value="${esc(cp.tag)}" maxlength="${TAG_MAX}" placeholder="例: 1部、40歳以上" autocomplete="off" aria-label="${esc(cp.base)}に付ける名前"></label><div class="row"><button class="btn btn-primary btn-sm" type="submit">決める</button><button type="button" class="btn btn-ghost btn-sm" data-action="tk-tag-no">やめる</button></div></form>`;
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
             ? `<b>「${esc(x.cat)}」を消しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">消す</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
-            : `<button class="tk-open" data-action="open-event" data-id="${esc(x.id)}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button>${App.Store.foreign && App.Store.foreign(x.id) ? "" : `<button class="event-del" data-action="del-home" data-id="${esc(x.id)}" aria-label="削除">消す</button>`}`
+            : `<button class="tk-open" data-action="open-event" data-id="${esc(x.id)}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button>${cp && mine ? `<button class="tk-pen" data-action="tk-tag" data-id="${esc(x.id)}" aria-label="${esc(x.cat)}の名前を変える" title="1部・40歳以上などの名前を付ける">${App.PEN || "名前"}</button>` : ""}${!mine ? "" : `<button class="event-del" data-action="del-home" data-id="${esc(x.id)}" aria-label="削除">消す</button>`}`
         }</div>`;
       })
       .join("");
@@ -181,7 +246,7 @@
       ["kids", `<section class="card stack"><div class="card-head" style="margin:0"><h2 style="margin:0">実施種目</h2>${ui.tkAdd || fo ? "" : `<button class="btn btn-primary btn-sm" data-action="tk-add">＋ 実施種目を追加</button>`}</div>
       ${ui.tkAdd ? `<form class="tk-add stack" data-form="taikai-add">${catFields()}<div class="row"><button class="btn btn-aurora" type="submit">追加</button><button type="button" class="btn btn-ghost" data-action="tk-add-no">やめる</button></div></form>` : ""}
       ${t.shell && App.membersHTML ? App.membersHTML(t.shell) : ""}<div class="tk-list">${rows || `<p class="tk-empty">まだ実施種目がありません。「＋ 実施種目を追加」で、男子シングルス・女子ダブルス・団体戦などを追加してください。</p>`}</div>
-      ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。</p>` : ""}</section>`],
+      ${rows ? `<p class="faint" style="margin:0">種目を押すと、選手を入れる・組み合わせ・結果の入力ができます。${fo ? "" : "鉛筆で、「1部」「40歳以上」などの名前を付けられます。"}</p>` : ""}</section>`],
       ["run", `${App.tkRunHTML ? App.tkRunHTML(t) : ""}`],
       ["reception", `${App.tkReceptionHTML ? App.tkReceptionHTML(t) : ""}`],
       ["venues", `${App.tkVenueHTML ? App.tkVenueHTML(t) : ""}`],

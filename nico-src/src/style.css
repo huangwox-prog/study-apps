@@ -6916,7 +6916,13 @@ ruby.nm rt {
 .tk-how { grid-area: how; font-size: 0.82rem; font-weight: 700; color: var(--arc-1); }
 .tk-st { grid-area: st; font-size: 0.8rem; color: var(--text-secondary); }
 .tk-go { grid-area: go; font-size: 1.6rem; color: var(--text-secondary); }
-.tk-row .event-del { align-self: center; margin-right: 10px; }
+.tk-row .event-del { align-self: center; margin: 0 10px 0 0; }
+.tk-pen { align-self: center; flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; background: none; color: var(--text-tertiary); cursor: pointer; }
+.tk-pen:hover { background: var(--surface-soft); color: var(--text); }
+.tk-tagf { gap: 10px; }
+.tk-tag-l { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 1.05rem; }
+.tk-tag-l .input { width: 15em; max-width: 100%; }
+.bulk-ask { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface-soft); }
 .tk-add { padding: 14px; border-radius: 18px; background: var(--surface-soft); }
 @media (max-width: 600px) {
   .tk-open { grid-template-columns: 1fr auto; grid-template-areas: "cat go" "how go" "meta go" "st go"; gap: 2px 8px; padding: 12px 14px; }
