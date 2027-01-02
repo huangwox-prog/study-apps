@@ -7339,6 +7339,52 @@ body.board-on { overflow: hidden; }
 .op-t tr.op-new td { border-top-width: 2px; }
 .plan .plan-in .field { flex: 1 1 120px; }
 .plan-t td:first-child { font-variant-numeric: tabular-nums; font-weight: 700; }
+/* 当日の進み具合(時刻 × コートの表) */
+.pg-sum { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; }
+.pg-k { display: inline-flex; align-items: center; gap: 5px; }
+.pg-k i { width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface-strong); }
+:root[data-theme="dark"] .pg-wrap { --pg-bg: #14161d; }
+.pg-wrap { overflow: auto; max-height: max(320px, calc(100dvh - 210px)); border: 1px solid var(--border); border-radius: 14px; background: var(--surface-strong); overscroll-behavior-x: contain; }
+.pg { min-width: calc(46px + var(--pg-n) * 104px); }
+.pg-top, .pg-body { display: grid; grid-template-columns: 46px repeat(var(--pg-n), minmax(104px, 1fr)); }
+.pg-top { position: sticky; top: 0; z-index: 4; background: var(--pg-bg, #fff); border-bottom: 1px solid var(--border); }
+.pg-ct { padding: 7px 4px; text-align: center; font-size: 0.88rem; border-left: 1px solid var(--border-soft); }
+.pg-ct small { display: block; color: var(--error); font-weight: 700; font-size: 0.75rem; }
+.pg-t0, .pg-axis { position: sticky; left: 0; z-index: 3; background: var(--pg-bg, #fff); }
+.pg-body { position: relative; padding-top: 8px; box-sizing: content-box; }
+.pg-axis span { position: absolute; right: 6px; transform: translateY(-50%); margin-top: 8px; font-size: 0.74rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.pg-col { position: relative; border-left: 1px solid var(--border-soft); }
+.pg-tick { position: absolute; left: 46px; right: 0; margin-top: 8px; border-top: 1px dashed var(--border-soft); pointer-events: none; }
+.pg-lunch { position: absolute; left: 46px; right: 0; margin-top: 8px; display: grid; place-items: center; background: var(--surface-soft); color: var(--text-tertiary); font-size: 0.8rem; pointer-events: none; }
+.pg-now { position: absolute; left: 0; right: 0; z-index: 3; margin-top: 8px; border-top: 2px solid var(--error); pointer-events: none; }
+.pg-now b { font-style: normal; position: absolute; left: 2px; top: -10px; padding: 0 4px; border-radius: 6px; background: var(--error); color: #fff; font-weight: 700; font-size: 0.72rem; line-height: 18px; }
+.pg-c { position: absolute; left: 3px; right: 3px; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 2px 6px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--pg-bg, #fff); color: var(--text); font: inherit; line-height: 1.25; text-align: left; }
+button.pg-c { cursor: pointer; }
+.pg-h { display: flex; gap: 5px; align-items: baseline; font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
+.pg-h b { font-size: 0.9rem; color: var(--text); }
+.pg-h span { overflow: hidden; text-overflow: ellipsis; }
+.pg-h i { margin-left: auto; font-style: normal; font-weight: 700; }
+.pg-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.76rem; }
+.pg-n .w { font-weight: 800; }
+.pg-c.is-done, .pg-k.is-done i { background: #d9dade; border-color: #c9cad0; }
+.pg-c.is-done, .pg-c.is-done .pg-h, .pg-c.is-done .pg-h b { color: #4a4c54; }
+:root[data-theme="dark"] .pg-c.is-done, :root[data-theme="dark"] .pg-k.is-done i { background: #33363f; border-color: #454956; }
+:root[data-theme="dark"] .pg-c.is-done, :root[data-theme="dark"] .pg-c.is-done .pg-h, :root[data-theme="dark"] .pg-c.is-done .pg-h b { color: #b6b8c1; }
+.pg-c.is-live, .pg-k.is-live i { background: #ffdcae; border-color: #ff8a00; }
+.pg-c.is-live, .pg-c.is-live .pg-h, .pg-c.is-live .pg-h b { color: #3d2300; }
+.pg-c.is-next, .pg-k.is-next i { background: #cfe0ff; border-color: #2f4cf0; }
+.pg-c.is-next, .pg-c.is-next .pg-h, .pg-c.is-next .pg-h b { color: #0b1a66; }
+.pg-c.is-wait { border-style: dashed; color: var(--text-secondary); }
+.pg-k.is-wait i { border-style: dashed; }
+.pg-k.is-rest i { border-color: var(--text-tertiary); }
+.pg-c.is-rest { border-color: var(--text-tertiary); }
+@media (max-width: 600px) {
+  .pg { min-width: calc(42px + var(--pg-n) * 94px); }
+  .pg-top, .pg-body { grid-template-columns: 42px repeat(var(--pg-n), minmax(94px, 1fr)); }
+  .pg-tick, .pg-lunch { left: 42px; }
+  .pg-c { left: 2px; right: 2px; padding: 2px 5px; }
+  .pg-axis span { right: 4px; }
+}
 /* 決勝の枠(リーグが終わる前) */
 .bslot.is-wait .bt { fill: var(--text-secondary); font-weight: 500; }
 .frame-note { margin: 0 0 8px; }

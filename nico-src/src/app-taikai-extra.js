@@ -721,15 +721,95 @@
     return `<div class="op-box stack"><p class="faint" style="margin:0">試合の前に、学校ごとに練習するコートと時間を決めて、表にして配れます。</p>${nums}${slotSeg}${opSeg("per", op.per, [[1, "1校で1面"], [2, "2校で半面ずつ"], [3, "3校で分ける"], [4, "4校で分ける"]], "1コートを何校で使うか")}${opSeg("gap", op.gap, [[0, "なし"], [2, "2分"], [5, "5分"]], "入れ替えの間")}${opSeg("recv", op.recv, [[0, "出さない"], [10, "10分前"], [15, "15分前"]], "受付の時刻")}${orderSeg}${sexSeg}
       ${sum}${warn}${viewSeg}${manualNote}${table}</div>`;
   }
+  /* ---------- 当日の進み具合(時刻 × コートの表1枚。しだ 1/2) ----------
+     タイムテーブル(手で直したものも)の場所に、今の試合の様子を色で重ねる。たては時刻どおりの長さ。
+     赤い線が今の時刻。線より上に色の付いた(終わっていない)試合があれば、そのコートは遅れている */
+  const PG = [["done", "終わり"], ["live", "試合中"], ["next", "次にできる"], ["rest", "休み・かけもち"], ["wait", "相手待ち"]];
+  function gridHTML(tid, pl) {
+    if (!pl.length) return `<p class="faint">組み合わせを作ると、ここに表が出ます。</p>`;
+    const stOf = App.tkStates(tid),
+      t = App.tkInfo(tid) || {},
+      now = Date.now(),
+      cells = pl.map((it) => Object.assign({ it }, stOf.get(`${it.e.id}|${it.key}`) || { s: "wait", x: null })),
+      ck = (it) => it.cl || String(it.court),
+      cols = [...new Set(pl.map(ck))].sort((a, b) => a.localeCompare(b, "ja", { numeric: true })),
+      first = Math.min(...pl.map((x) => x.start)),
+      end = Math.max(...pl.map((x) => x.end)),
+      t0 = Math.floor(first / 1800000) * 1800000,
+      // いちばん短い試合でも2行の字が入る高さに
+      px = Math.max(1.2, Math.min(4.4, 46 / (Math.min(...pl.map((x) => x.dur)) / 60000))) / 60000,
+      y = (v) => Math.round((v - t0) * px),
+      today = t.date === Core.today() || cells.some((c) => c.s === "live"),
+      H = y(end) + 10;
+    const sur = (n) => String(n || "").split("・").map((q) => q.trim().split(/\s+/)[0]).join("・");
+    const nm = (c, side, full) => {
+      const p = side ? c.it.B : c.it.A;
+      if (p) return full || c.it.e.type === "team" ? p.name : sur(p.name);
+      const d = side ? c.it.dr : c.it.dl;
+      return d ? `${d.num}の勝者` : waitOfIt(c.it, side) || "未定";
+    };
+    const cell = (c) => {
+      const { it, s, x } = c,
+        w = s === "done" && x.o ? x.o.winner : "",
+        ct = x && x.court && (s === "done" || s === "live") && Core.courtNo(x.court) !== it.court && !it.cl ? Core.courtLabel(x.court) : "", // 予定とちがうコートでした試合
+        word = PG.find((q) => q[0] === s)[1],
+        full = `${hm(it.start)} ${ck(it)}コート ${it.e.cat || ""} ${no(it)} ${nm(c, 0, 1)} 対 ${nm(c, 1, 1)} ${word}`,
+        inner = `<span class="pg-h"><b>${esc(it.num)}</b><span>${esc(it.e.cat || "")}</span>${ct ? `<i>${esc(ct)}</i>` : ""}</span><span class="pg-n"><span class="${w && w === x.a ? "w" : ""}">${esc(nm(c, 0))}</span> 対 <span class="${w && w === x.b ? "w" : ""}">${esc(nm(c, 1))}</span></span>`,
+        at = `class="pg-c is-${s}" style="top:${esc(y(it.start))}px;height:${esc(Math.max(24, y(it.end) - y(it.start) - 2))}px" title="${esc(full)}"`;
+      return x && x.ready ? `<button ${at} data-action="run-open" data-id="${esc(it.e.id)}" data-k="${esc(it.key)}" aria-label="${esc(full)}">${inner}</button>` : `<div ${at}>${inner}</div>`;
+    };
+    // コートごとの遅れ: 次に終わる(始まる)はずの試合が、予定より何分すぎているか
+    const lateOf = (k) => {
+      const c = cells.filter((q) => ck(q.it) === k && q.s !== "done").sort((a, b) => a.it.start - b.it.start)[0];
+      return c && today ? Math.round((now - (c.s === "live" ? c.it.end : c.it.start)) / 60000) : 0;
+    };
+    const ticks = [];
+    for (let v = t0; v <= end; v += 1800000) ticks.push(v);
+    const cnt = (s) => cells.filter((c) => c.s === s).length,
+      L = pl.lunch && pl.lunch[0] < end && pl.lunch[1] > t0 ? pl.lunch : null,
+      line = today && now >= t0 && now <= end + 3600000;
+    return `<div class="pg-sum">${PG.map(([s, l]) => `<span class="pg-k is-${s}"><i></i>${l} <b>${cnt(s)}</b></span>`).join("")}</div>
+      <div class="pg-wrap" data-now="${line ? esc(y(Math.min(now, end))) : ""}"><div class="pg" style="--pg-n:${cols.length}"><div class="pg-top"><span class="pg-t0"></span>${cols
+        .map((k) => {
+          const l = lateOf(k);
+          return `<span class="pg-ct"><b>${esc(/^\d+$/.test(k) ? k + "コート" : k)}</b>${l >= 10 ? `<small>${durText(l)}遅れ</small>` : ""}</span>`;
+        })
+        .join("")}</div><div class="pg-body" style="height:${esc(H)}px"><div class="pg-axis">${ticks.map((v) => `<span style="top:${esc(y(v))}px">${hm(v)}</span>`).join("")}</div>${cols.map((k) => `<div class="pg-col">${cells.filter((c) => ck(c.it) === k).map(cell).join("")}</div>`).join("")}${ticks.map((v) => `<i class="pg-tick" style="top:${esc(y(v))}px"></i>`).join("")}${L ? `<span class="pg-lunch" style="top:${esc(y(L[0]))}px;height:${esc(y(L[1]) - y(L[0]))}px">昼休み</span>` : ""}${line ? `<i class="pg-now" style="top:${esc(y(Math.min(now, end + 300000)))}px"><b>${hm(now)}</b></i>` : ""}</div></div></div>
+      <p class="faint" style="margin:0">${line ? "赤い線が今の時刻です。" : ""}試合を押すと、点数を入れる所が開きます。</p>`;
+  }
+  // 表の中の位置を覚えておき、描き直しても戻す。はじめて開いたときは今の時刻の所へ
+  const gridPlace = () => {
+    const w = document.querySelector(".pg-wrap");
+    if (!w) return;
+    if (ui.pgAt) [w.scrollLeft, w.scrollTop] = ui.pgAt;
+    else if (w.dataset.now) w.scrollTop = Math.max(0, +w.dataset.now - w.clientHeight / 2);
+  };
+  document.addEventListener("scroll", (ev) => ev.target && ev.target.classList && ev.target.classList.contains("pg-wrap") && (ui.pgAt = [ev.target.scrollLeft, ev.target.scrollTop]), true);
+  // 1分ごとに、赤い線と遅れを進める
+  setInterval(() => {
+    const b = !document.hidden && document.querySelector("[data-pgrid]");
+    if (!b || ui.view !== "taikai") return;
+    b.innerHTML = gridHTML(ui.taikaiId, planOf(ui.taikaiId, planOpt(shellOf(ui.taikaiId))));
+    gridPlace();
+  }, 60000);
+  A["grid-open"] = () => {
+    ui.tkPlanTab = "now";
+    ui.pgAt = null;
+    A["tk-plan-go"]();
+  };
   // 決勝の枠: 名前が決まる前は「Aリーグ1位」
   const waitOfIt = (it, side) => (it.n && ((side ? it.n.R : it.n.L) || {}).wait) || "";
   function planHTML(tid) {
     const sh = shellOf(tid);
     if (!sh) return "";
     const o = planOpt(sh);
-    const open = !!ui.tkPlanOpen;
+    const open = !!ui.tkPlanOpen,
+      tab = ["op", "now"].includes(ui.tkPlanTab) ? ui.tkPlanTab : "plan";
     let body = "";
-    if (open) {
+    if (open && tab === "now") {
+      body = gridHTML(tid, planOf(tid, o));
+      setTimeout(gridPlace, 0);
+    } else if (open) {
       const dl = delayOf(tid, o);
       const re = !!ui.tkPlanNow && dl != null;
       const pl = planOf(tid, re ? Object.assign({}, o, { now: Date.now() }) : o);
@@ -763,10 +843,11 @@
         ? `${dlRow}<p class="faint">残りの試合はありません。</p>`
         : `<p class="faint">組み合わせを作ると、ここに予定が出ます。</p>`;
     }
-    const tab = ui.tkPlanTab === "op" ? "op" : "plan";
-    return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)・公式練習</h2> <span class="faint">試合ごとの予定と、公式練習のコートの割り当て。印刷・PDFもここから</span></summary>${open ? `<div class="seg op-tabs" role="tablist" aria-label="タイムテーブルと公式練習"><button class="${tab === "plan" ? "on" : ""}" role="tab" aria-selected="${tab === "plan"}" data-action="plan-tab" data-v="plan">試合の予定</button><button class="${tab === "op" ? "on" : ""}" role="tab" aria-selected="${tab === "op"}" data-action="plan-tab" data-v="op">公式練習</button></div>` : ""}${
+    return `<details class="card plan" ${open ? "open" : ""} data-plan><summary><h2 style="margin:0;display:inline">タイムテーブル(目安)・公式練習</h2> <span class="faint">試合ごとの予定と、公式練習のコートの割り当て。印刷・PDFもここから</span></summary>${open ? `<div class="seg op-tabs" role="tablist" aria-label="タイムテーブルと公式練習"><button class="${tab === "plan" ? "on" : ""}" role="tab" aria-selected="${tab === "plan"}" data-action="plan-tab" data-v="plan">試合の予定</button><button class="${tab === "now" ? "on" : ""}" role="tab" aria-selected="${tab === "now"}" data-action="plan-tab" data-v="now">当日の進み具合</button><button class="${tab === "op" ? "on" : ""}" role="tab" aria-selected="${tab === "op"}" data-action="plan-tab" data-v="op">公式練習</button></div>` : ""}${
       tab === "op" && open
         ? `${printRow(sh, "op")}${opHTML(tid, sh)}`
+        : tab === "now" && open
+        ? `<div data-pgrid class="stack">${body}</div>`
         : `      <div class="row plan-in"><label class="field"><span>開始</span><input class="input" type="time" value="${esc(o.start)}" data-change="plan" data-k="start"></label>${(App.tkVenues ? App.tkVenues(tid) : []).length >= 2 ? `<span class="field"><span>コート数</span><span class="faint" style="padding-top:8px">会場ごと(「会場」の欄)</span></span>` : `<label class="field"><span>コート数</span><input class="input" type="number" min="1" max="40" value="${esc(o.courts)}" data-change="plan" data-k="courts"></label>`}<label class="field"><span>1試合(分)</span><input class="input" type="number" min="5" max="120" value="${esc(o.matchMin)}" data-change="plan" data-k="matchMin"></label><label class="field"><span>団体1対戦(分)</span><input class="input" type="number" min="10" max="240" value="${esc(o.teamMin)}" data-change="plan" data-k="teamMin"></label><label class="field"><span>昼休み(始まり)</span><input class="input" type="time" value="${esc(o.lunch || "")}" data-change="plan" data-k="lunch"></label><label class="field"><span>昼休み(分)</span><input class="input" type="number" min="0" max="180" value="${esc(o.lunchMin)}" data-change="plan" data-k="lunchMin"></label></div>
             <p class="faint" style="margin:0">目安です。同じ選手の試合のあいだは休みを空けます。昼休みのあいだは新しい試合を始めません。</p>${open ? printRow(sh, "plan") : ""}${body}`
     }</details>`;
@@ -867,8 +948,9 @@
     }, btn);
   // 試合の予定 / 公式練習 のタブ。公式練習を開いたら、印刷・PDFの欄からもいっしょに出るようにする(op.on)
   A["plan-tab"] = (btn) => {
-    const v = btn.dataset.v === "op" ? "op" : "plan";
+    const v = ["op", "now"].includes(btn.dataset.v) ? btn.dataset.v : "plan";
     ui.tkPlanTab = v;
+    ui.pgAt = null;
     ui.tkPlanOpen = true;
     const sh = shellOf(ui.taikaiId);
     if (v === "op" && sh && !(sh.plan && sh.plan.op && sh.plan.op.on)) return opSave((op) => { op.on = true; });

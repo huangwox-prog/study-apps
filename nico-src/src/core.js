@@ -1669,6 +1669,7 @@ const Core = (() => {
       old.forEach((id) => {
         delete e.seeds[id];
         delete B.seeds[id];
+        if (e.lgOf) delete e.lgOf[id];
       });
       diff.forEach((j) => {
         const i = mine[j],
@@ -1677,6 +1678,7 @@ const Core = (() => {
         B.slots[i] = id === "-" ? null : id;
         if (!id || id === "-") return;
         takeEntry(e, src, srcEm, id);
+        (e.lgOf = e.lgOf || {})[id] = [li, f.at[i][1] - f.from]; // 全部入ったあとで「表を作り直す」とき、同じリーグの人を1回戦で当てない(makeFromLeague と同じ形)
         if (f.at[i][1] === f.from && li < 16) e.seeds[id] = B.seeds[id] = li + 1;
       });
       const stay = new Set(B.slots.filter(Boolean));
