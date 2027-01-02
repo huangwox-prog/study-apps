@@ -269,6 +269,18 @@
     toast(`${nameOfKey(b.dataset.k)}の棄権を戻しました`);
   };
 
+  /* 当日の表(app-taikai-extra)の色分け。種目id|鍵 → { s, x }
+     s: done 終わり / live 試合中 / next 次にできる / rest 相手は決まったが、休み中・かけもち中の人がいる / wait 相手がまだ */
+  App.tkStates = (tid) => {
+    const list = matchesOf(tid),
+      bm = busyMap(tid, list),
+      last = lastEndMap(list),
+      m = new Map();
+    list.forEach((x) =>
+      m.set(x.e.id + "|" + x.k, { x, s: x.done ? "done" : x.live ? "live" : !x.ready ? "wait" : x.keys.some((k) => bm.has(k)) || Math.max(0, ...restFor(x.e, x.keys, last).values()) > 0 ? "rest" : "next" })
+    );
+    return m;
+  };
   /* ---------- 試合の進行(大会の画面) ---------- */
   function runHTML(t) {
     const list = matchesOf(t.id),
@@ -340,7 +352,7 @@
       };
     const nextRows = nowNext.slice(0, 24).map(rowOf).join(""),
       waitRows = waitNext.slice(0, 12).map(rowOf).join("");
-    return `<section class="card stack run">${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle">会場用の大きな表示</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">コートの番号を入れて、試合開始を押します。まだ出られない選手がいると「かけもち中」「休み中」と出ます。</p></div></div>
+    return `<section class="card stack run">${App.tkInlogHTML ? App.tkInlogHTML() : ""}${out19HTML(t, list)}<div class="card-head" style="margin:0"><div><h2 style="margin:0">試合の進行 <button class="btn btn-secondary btn-sm" data-action="board-open" style="vertical-align:middle">会場用の大きな表示</button><button class="btn btn-secondary btn-sm" data-action="grid-open" style="vertical-align:middle">進み具合の表</button>${App.tkInlogBtn ? App.tkInlogBtn() : ""}</h2><p class="faint" style="margin:4px 0 0">コートの番号を入れて、試合開始を押します。まだ出られない選手がいると「かけもち中」「休み中」と出ます。</p></div></div>
       <label class="run-rest">試合のあとの休み <select class="input" data-change="run-rest">${[0, 5, 10, 15, 20, 30].map((v) => `<option value="${esc(v)}" ${v === restMin ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select><span class="faint">次の試合まで空ける時間です。種目ごとにも変えられます。</span></label>
       ${App.tkRefRuleHTML ? App.tkRefRuleHTML(t.id) : ""}
       ${App.tkVenueFilterHTML ? App.tkVenueFilterHTML(t.id) : ""}<h3 class="run-h">試合中 <small>${live.length}</small></h3><div class="run-list">${liveRows || `<p class="faint" style="margin:0">いまはありません。</p>`}</div>
