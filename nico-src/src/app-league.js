@@ -385,23 +385,7 @@
     const ids = ranks.flat();
     if (ids.length < 2) return toast("2人(2組)以上いないと作れません");
     const ne = fromLeagueEvent(e, lower);
-    const pm = Core.playerMap(e);
-    const copyP = (id) => {
-      if (pm[id] && !ne.players.some((p) => p.id === id)) ne.players.push(JSON.parse(JSON.stringify(pm[id])));
-    };
-    if (team) {
-      const em = Core.entryMap(e);
-      ids.forEach((tid) => (em[tid] ? em[tid].ids : []).forEach(copyP));
-      ne.teamLv = Object.assign({}, e.teamLv || {});
-    } else if (dbl) {
-      ids.forEach((pid) => {
-        const pr = e.pairs.find((x) => x.id === pid);
-        if (!pr) return;
-        copyP(pr.a);
-        copyP(pr.b);
-        ne.pairs.push(JSON.parse(JSON.stringify(pr)));
-      });
-    } else ids.forEach(copyP);
+    copyEntries(ne, e, ids);
     // 各リーグのいちばん上(決勝は1位、下位は「上位の次」の順位)をシードに(Aリーグが第1シード)
     ranks.forEach((r, li) => {
       if (r[0] && li < 16) ne.seeds[r[0]] = li + 1;
@@ -427,6 +411,116 @@
     }
     if (App.addEventObj(ne, "bracket")) toast(`${lower ? "下位" : "決勝"}トーナメント(${App.countText(ne, ids.length)})を作りました`);
   }
+  /* 選手・ペア・チームを、ほかの種目(決勝・下位・交流戦)へ写す */
+  function copyEntries(ne, e, ids) {
+    const pm = Core.playerMap(e);
+    const copyP = (id) => {
+      if (pm[id] && !ne.players.some((p) => p.id === id)) ne.players.push(JSON.parse(JSON.stringify(pm[id])));
+    };
+    if (e.type === "team") {
+      const em = Core.entryMap(e);
+      ids.forEach((tid) => (em[tid] ? em[tid].ids : []).forEach(copyP));
+      ne.teamLv = Object.assign({}, ne.teamLv, e.teamLv);
+    } else if (isDbl(e)) {
+      ids.forEach((pid) => {
+        const pr = e.pairs.find((x) => x.id === pid);
+        if (!pr || ne.pairs.some((x) => x.id === pid)) return;
+        copyP(pr.a);
+        copyP(pr.b);
+        ne.pairs.push(JSON.parse(JSON.stringify(pr)));
+      });
+    } else ids.forEach(copyP);
+  }
+  /* ===== 交流戦(1/2): トーナメントの初戦で負けた人だけの、もう1つのトーナメント。みんなが2試合はできる =====
+     初戦 = その人がはじめて試合をした回(シードの人は2回戦のこともある)。欠席・棄権で負けた人は入れない */
+  function firstLosers(e, st) {
+    const won = new Set(),
+      ids = [];
+    let left = 0;
+    st.rounds.flat().forEach((n) => {
+      if (!n.real) return;
+      const on = (id) => id && id !== "?",
+        w = n.o && n.o.winner;
+      if (!w) {
+        if ([n.a, n.b].some((id) => on(id) && !won.has(id))) left++;
+        return;
+      }
+      const l = w === n.a ? n.b : n.a;
+      if (n.o.wo) return; // 棄権・不戦勝は、試合をした数に入れない
+      if (!won.has(l)) ids.push(l);
+      won.add(w);
+    });
+    return { ids, left };
+  }
+  const consolOf = (e) => Object.values(App.events()).find((x) => x.fromFirst === e.id);
+  function consolHTML(e, st) {
+    if (!e.taikai || e.fromLeague || e.fromFirst || (App.Store.foreign && App.Store.foreign(e.id))) return "";
+    const { ids, left } = firstLosers(e, st),
+      u = e.type === "team" ? "チーム" : isDbl(e) ? "組" : "人",
+      x = consolOf(e);
+    if (x) {
+      const em = entryMap(x),
+        more = ids.filter((id) => !em[id]).length;
+      return `<section class="card consol"><span>初戦で負けた${u}の<b>交流戦</b>を作ってあります。</span><div class="row">${more ? `<button class="btn btn-primary btn-sm" data-action="consol-more">あとから負けた${more}${u}を足す</button>` : ""}<button class="btn btn-secondary btn-sm" data-action="open-event" data-id="${esc(x.id)}">交流戦を開く</button></div></section>`;
+    }
+    if (ids.length < 2) return "";
+    return `<section class="card consol"><span>初戦で負けた${u}が <b>${ids.length}${u}</b> います。</span>${
+      ui.consAsk === e.id && left
+        ? `<div class="confirm"><b>初戦が、まだ${left}試合 残っています。いまの${ids.length}${u}で作りますか？</b><span class="faint">あとから負けた${u}は、ボタンで足せます。</span><div class="row"><button class="btn btn-primary btn-sm" data-action="consol-yes">いま作る</button><button class="btn btn-ghost btn-sm" data-action="consol-no">やめる</button></div></div>`
+        : `<div class="row"><button class="btn btn-secondary btn-sm" data-action="consol">この${u === "人" ? "人たち" : u}で交流戦を作る</button></div>`
+    }</section>`;
+  }
+  function makeConsol(e) {
+    const { ids } = firstLosers(e, Core.bracketState(e));
+    if (ids.length < 2) return;
+    const ne = Core.blankEvent({
+      id: uid(),
+      mode: "tournament",
+      type: e.type,
+      name: `${e.taikai.name} ${e.cat || ""} 交流戦`.replace(/\s+/g, " ").trim(),
+      date: e.date,
+      taikai: Object.assign({}, e.taikai),
+      cat: `${e.cat || ""} 交流戦`.trim(),
+      catOrder: (e.catOrder || 0) + 0.7,
+      createdAt: Date.now(),
+      fromFirst: e.id,
+      r1School: true, // 1回戦で同じ学校どうしを当てない
+    });
+    ["teamFmt", "subGames", "games", "points", "noDeuce", "tieCut", "restMin"].forEach((k) => e[k] !== undefined && (ne[k] = e[k]));
+    copyEntries(ne, e, ids);
+    makeBracket(ne);
+    if (App.addEventObj(ne, "bracket")) toast(`交流戦(${App.countText(ne, ids.length)})を作りました`);
+  }
+  A["consol"] = () => {
+    const e = ev();
+    if (!e || !e.bracket) return;
+    if (!firstLosers(e, Core.bracketState(e)).left) return makeConsol(e);
+    ui.consAsk = e.id;
+    render();
+  };
+  A["consol-yes"] = () => {
+    ui.consAsk = null;
+    if (ev() && ev().bracket) makeConsol(ev());
+  };
+  A["consol-no"] = () => {
+    ui.consAsk = null;
+    render();
+  };
+  A["consol-more"] = () => {
+    const e = ev(),
+      x = e && consolOf(e);
+    if (!x || !e.bracket) return;
+    const em = entryMap(x),
+      ids = firstLosers(e, Core.bracketState(e)).ids.filter((id) => !em[id]);
+    copyEntries(x, e, ids);
+    // まだ1試合も始まっていなければ組み直す。始まっていれば表はそのままで、空き枠に入れてもらう
+    const st = x.bracket && Core.bracketState(x),
+      begun = st && (Object.keys(x.bracket.results || {}).length || Object.keys(x.lv || {}).length || Object.keys(x.tie || {}).length);
+    if (x.mode === "tournament" && x.bracket && !begun) makeBracket(x);
+    App.Store.save(x);
+    A["open-event"]({ dataset: { id: x.id } });
+    toast(begun ? "足しました。もう試合が始まっているので、表の上の「空き枠に入れる」で入れてください" : "足して、表を組み直しました", 7000);
+  };
   // リーグがまだ終わっていないときは、いちど聞いてから作る
   const leagueDone = (e) => e.leagues.every((l) => { const st = Core.standings(e, l); return st.total && st.finished >= st.total; });
   /* 同じ順位(抽選)が、上位に入るかどうかの境目か、シード(各リーグのいちばん上)にかかっているリーグの名前(12/24)。
@@ -939,7 +1033,7 @@
       isReady = (n) => n.a && n.a !== "?" && n.b && n.b !== "?",
       shown = matches.filter((n) => (flt === "todo" ? !(n.o && n.o.winner) : flt === "done" ? n.o && n.o.winner : true)),
       cnt = (f) => matches.filter((n) => (f === "todo" ? !(n.o && n.o.winner) : f === "done" ? n.o && n.o.winner : true)).length;
-    return `${head}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">点数は下の「試合と点数」で入れます。試合の番号を押すと審判用紙を印刷できます。［1］はシード、太い線は勝ち上がりです。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
+    return `${head}${consolHTML(e, st)}${bmenuHTML(e, st)}<section class="card"><p class="faint bracket-hint">点数は下の「試合と点数」で入れます。試合の番号を押すと審判用紙を印刷できます。［1］はシード、太い線は勝ち上がりです。</p><div class="bracket-wrap">${bracketSVG(e, st)}</div></section>
     <section class="card"><div class="card-head"><div><h2>試合と点数</h2><p class="faint">コート番号と点数を入れるか、「勝ち」を押します。棄権は点数の下の欄で選びます。</p></div>${App.ssMainBtn(e, "審判用紙(スコアシート)を印刷")}</div>${App.ssStateHTML(e)}${App.ssFormHTML(e)}
       <div class="seg bm-filter">${[["all", "全部"], ["todo", "まだ"], ["done", "終わった"]].map(([k, l]) => `<button class="${flt === k ? "on" : ""}" data-action="bfilter" data-f="${esc(k)}">${l} ${cnt(k)}</button>`).join("")}</div>
       <div class="stack bm-cards">${shown.map((n) => (isReady(n) ? bcardHTML(e, st, n) : bwaitHTML(e, n))).join("") || `<p class="faint">ありません。</p>`}</div></section>${ranksHTML(e, st)}`;

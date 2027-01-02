@@ -234,6 +234,12 @@
     });
     // リーグから作った決勝・下位トーナメントは、元のリーグの試合が全部終わってから(1回戦は元のリーグの全試合のあと)
     kids.forEach((e) => {
+      // 交流戦は、その人たちの初戦のあと(1/2)
+      if (e.fromFirst) {
+        const from = items.filter((it) => it.e.id === e.fromFirst);
+        items.filter((it) => it.e === e && !it.deps.length).forEach((it) => (it.deps = from.filter((s) => s.people.some((p) => it.people.includes(p)))));
+        return;
+      }
       if (!e.fromLeague) return;
       const src = items.filter((it) => it.e.id === e.fromLeague);
       if (!src.length) return;
@@ -942,7 +948,7 @@
     App.newEvent("league", name, "singles", { taikai: { id: nid, name, venue: t.venue || "" }, tkShell: true, cat: "", createdAt: Date.now(), restMin: sh.restMin, plan: sh.plan ? Object.assign({}, sh.plan, { fix: undefined }) : undefined });
     const keep = ["games", "points", "noDeuce", "teamFmt", "subGames", "tThird", "tFifth", "restMin", "tieCut", "drawPri", "drawOff", "spreadSchools", "groupSize", "splitMethod", "tTop", "woRule"];
     t.kids
-      .filter((k) => !k.fromLeague && !/ (決勝|下位)T$/.test(k.cat || ""))
+      .filter((k) => !k.fromLeague && !k.fromFirst && !/ (決勝|下位)T$/.test(k.cat || ""))
       .forEach((k, i) => {
         const extra = { taikai: { id: nid, name, venue: t.venue || "" }, cat: k.cat, catOrder: k.catOrder || i + 1, createdAt: Date.now() };
         keep.forEach((f) => k[f] !== undefined && (extra[f] = JSON.parse(JSON.stringify(k[f]))));

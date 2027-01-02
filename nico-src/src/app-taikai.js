@@ -21,7 +21,7 @@
      リーグから作った決勝・下位は、元のリーグの名前についてくる */
   const TAG_MAX = 16; // 「男子シングルス」+名前+「決勝T」で、種目名の30字(core.js)に収まる長さ
   const CAT_RE = /^((?:男子|女子|混合)?(?:シングルス|ダブルス|団体))(?:\s+(.+))?$/;
-  const derived = (x) => !!x.fromLeague || / (決勝|下位)T$/.test(x.cat || "");
+  const derived = (x) => !!x.fromLeague || !!x.fromFirst || / (決勝|下位)T$/.test(x.cat || "");
   const catParts = (x) => {
     const m = CAT_RE.exec(x.cat || "");
     return m && !derived(x) ? { base: m[1], tag: m[2] || "" } : null;
@@ -147,8 +147,8 @@
       k.cat = n + String(k.cat).slice(o.length);
       App.Store.save(k);
     };
-    // この種目から作った決勝・下位トーナメントも、いっしょに変える
-    t.kids.filter((k) => k !== x && derived(k) && (k.fromLeague ? k.fromLeague === x.id : true) && (k.cat === `${old} 決勝T` || k.cat === `${old} 下位T`)).forEach((k) => put(k, old, nw));
+    // この種目から作った決勝・下位トーナメント・交流戦も、いっしょに変える
+    t.kids.filter((k) => k !== x && derived(k) && (k.fromFirst || k.fromLeague || x.id) === x.id && [`${old} 決勝T`, `${old} 下位T`, `${old} 交流戦`].includes(k.cat)).forEach((k) => put(k, old, nw));
     put(x, old, nw);
     toast(`「${nw}」にしました`);
     return true;
