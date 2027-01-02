@@ -190,7 +190,10 @@
       delete evs[x.id];
       App.Store.remove(x.id);
     });
+    if (App.undoDrop) App.undoDrop(tid);
   }
+  /* 種目や組み合わせを消すときの一言。控え(app-undo)が使えるときは、戻せる場所を書く */
+  const undoNote = () => (App.undoOn && App.undoOn() ? "まちがえたときは、大会の「前の状態に戻す」から戻せます。" : "元に戻せません。");
   /* 一覧のカードの「共同開催」の印(練習試合と同じ)。招待された側は主催の名前、主催の側は参加している人数 */
   const cohostChip = (t, fo) => {
     if (!t.shell) return "";
@@ -234,7 +237,7 @@
           return `<form class="tk-row is-confirm tk-tagf" data-form="tk-tag" data-id="${esc(x.id)}"><label class="tk-tag-l"><b>${esc(cp.base)}</b><input class="input" name="tag" id="tk-tag-in" value="${esc(cp.tag)}" maxlength="${TAG_MAX}" placeholder="例: 1部、40歳以上" autocomplete="off" aria-label="${esc(cp.base)}に付ける名前"></label><div class="row"><button class="btn btn-primary btn-sm" type="submit">決める</button><button type="button" class="btn btn-ghost btn-sm" data-action="tk-tag-no">やめる</button></div></form>`;
         return `<div class="tk-row${ui.confirmDel === x.id ? " is-confirm" : ""}">${
           ui.confirmDel === x.id
-            ? `<b>「${esc(x.cat)}」を消しますか？</b><span class="faint">元に戻せません。</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">消す</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
+            ? `<b>「${esc(x.cat)}」を消しますか？</b><span class="faint">${undoNote()}</span><div class="row"><button class="btn btn-del btn-sm" data-action="del-home-yes" data-id="${esc(x.id)}">消す</button><button class="btn btn-ghost btn-sm" data-action="del-home-no">やめる</button></div>`
             : `<button class="tk-open" data-action="open-event" data-id="${esc(x.id)}"><b>${esc(x.cat || x.name)}</b><span class="tk-how">${x.mode === "league" ? "リーグ戦" : "トーナメント"}</span><span class="faint">${App.countText(x, n)} · 試合 ${q.finished}/${q.total}</span><span class="tk-st">${st}</span><span class="tk-go" aria-hidden="true">›</span></button>${cp && mine ? `<button class="tk-pen" data-action="tk-tag" data-id="${esc(x.id)}" aria-label="${esc(x.cat)}の名前を変える" title="1部・40歳以上などの名前を付ける">${App.PEN || "名前"}</button>` : ""}${!mine ? "" : `<button class="event-del" data-action="del-home" data-id="${esc(x.id)}" aria-label="削除">消す</button>`}`
         }</div>`;
       })
@@ -257,7 +260,7 @@
       ["share", `${canShare ? `<section class="card tk-share"><div><h2 style="margin:0">コード(選手・ほかの顧問・コーチ)</h2><p class="faint" style="margin:4px 0 0">選手用: 組み合わせと結果を見るだけ。顧問・コーチ用: いっしょに運営できます(あなたが許可してから)。</p></div><div class="row"><button class="btn btn-player" data-action="tk-share">選手用コード(QR・見るだけ)</button><button class="btn btn-coach" data-action="tk-coach">顧問・コーチ用コード</button></div></section>` : ""}`],
       ["results", `${t.kids.length ? resScreenHTML(t) : ""}`],
       ["print", `${t.kids.length ? `<section class="card tk-outs"><div><h2 style="margin:0">印刷・PDF</h2><p class="faint" style="margin:4px 0 0">大会全体の書類です。1つの種目だけのトーナメント表と、審判用紙は、それぞれの実施種目の画面から出せます。</p></div><div class="row"><button class="btn btn-secondary" data-action="tk-print-results">結果の表(トーナメント表・星取表・PDF)</button><button class="btn btn-secondary" data-action="tk-print-detail">結果の詳細(全試合・PDF)</button>${t.kids.some(hasLeague) ? `<button class="btn btn-secondary" data-action="tk-print-hoshi-blank">リーグの白い表(始まる前に貼る・PDF)</button>` : ""}<button class="btn btn-secondary" data-action="tk-print-schools">学校ごとの参加者一覧(PDF)</button><button class="btn btn-secondary" data-action="tk-plan-go">タイムテーブル・公式練習(PDF)</button><button class="btn btn-secondary" data-action="tk-xl-all">全部の結果をExcelに(コピー)</button><button class="btn btn-ghost btn-sm" data-action="tk-csv-all">CSVで保存</button></div>${App.tkRefHTML ? App.tkRefHTML(t.id) : ""}</section>` : ""}`],
-      ["settings", `<section class="card stack tk-settings"><h2 style="margin:0">大会を複製する・消す</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
+      ["settings", `${App.undoHTML && !fo ? App.undoHTML(t) : ""}<section class="card stack tk-settings"><h2 style="margin:0">大会を複製する・消す</h2><p class="faint" style="margin:0">「複製」は、来年の同じ大会を作るときに使います。実施種目と設定だけを写します(選手・組み合わせ・結果は入りません)。</p><div class="tk-del">${
       fo
         ? ""
         : ui.tkDel
@@ -291,7 +294,7 @@
     share: ["コード・QR", '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/>'],
     results: ["結果一覧", '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/>'],
     print: ["印刷・PDF", '<path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M8 14h8v6H8z"/>'],
-    settings: ["複製・消す", '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
+    settings: ["戻す・複製・消す", '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
   };
   function secKeys(t) {
     const fo = !!(t.shell && App.Store.foreign && App.Store.foreign(t.shell.id)),
@@ -374,7 +377,7 @@
     const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${cur === v ? "on" : ""}" data-action="${esc(name)}" data-v="${esc(v)}" ${lock && cur !== v ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
     return `<div class="tk-modebar"><span class="tk-mb-l">対戦方式</span>${seg("tk-mode", e.mode, [["tournament", "トーナメント"], ["league", "リーグ戦"]])}${
       e.type === "team" ? `<span class="tk-mb-l">団体戦の形</span><select class="select tk-fmt-sel" data-change="tk-fmt-sel" aria-label="団体戦の形" ${started(e) ? "disabled" : ""}>${Object.entries(Core.TEAM_FMT).map(([k, v]) => `<option value="${esc(k)}" ${e.teamFmt === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select><span class="faint tk-mb-n">試合の順: ${esc((Core.TEAM_FMT[e.teamFmt] || {}).flow || "")}</span><label class="check tk-cut"><input type="checkbox" data-change="tk-cut" ${e.tieCut !== false ? "checked" : ""}>勝ちが決まったら残りは打ち切り</label>${e.mode === "league" && e.tieCut !== false ? `<span class="faint tk-mb-n">リーグ戦の順位はマッチの差でも決まるので、打ち切ると順位が変わることがあります。要項で確かめてください。</span>` : ""}` : ""
-    }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません。</span>${App.Store.foreign && App.Store.foreign(e.id) ? "" : ui.confirm === "tk-clear" ? `<div class="confirm tk-clear"><b>組み合わせを消しますか？</b><span>選手は残ります。入れた点数も消えて、元に戻せません。</span><button class="btn btn-del btn-sm" data-action="tk-clear-yes">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : `<button class="btn btn-secondary btn-sm" data-action="tk-clear">組み合わせを消して選び直す</button>`}` : ""}</div>`;
+    }${App.tkKidRestHTML ? App.tkKidRestHTML(e) : ""}${lock ? `<span class="faint tk-mb-n">組み合わせを作ったので変えられません。</span>${App.Store.foreign && App.Store.foreign(e.id) ? "" : ui.confirm === "tk-clear" ? `<div class="confirm tk-clear"><b>組み合わせを消しますか？</b><span>選手は残ります。入れた点数も消えます。${undoNote()}</span><button class="btn btn-del btn-sm" data-action="tk-clear-yes">消す</button><button class="btn btn-ghost btn-sm" data-action="cancel">やめる</button></div>` : `<button class="btn btn-secondary btn-sm" data-action="tk-clear">組み合わせを消して選び直す</button>`}` : ""}</div>`;
   }
   App.taikaiBackHTML = (e) => modeBarHTML(e);
 

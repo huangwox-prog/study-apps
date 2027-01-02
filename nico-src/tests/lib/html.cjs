@@ -8,5 +8,5 @@ module.exports=(srcDir=path.join(__dirname,"..","..","src"))=>{const el=()=>new 
  w.window=w;w.self=w;w.globalThis=w;w.top=w;const ctx=vm.createContext(w);const rd=n=>fs.readFileSync(path.join(srcDir,n),"utf8");
  const base=fs.readdirSync(path.join(srcDir,"base")).sort().map(n=>rd("base/"+n)).join("");
  const run=(c,f)=>vm.runInContext(c,ctx,{filename:f});run(rd("core.js"),"core.js");run(base,"base.js");
- for(const n of ["app-league.js","app-practice.js","app-practice-extra.js","app-stats.js","app-taikai.js","app-scoresheet.js","app-bracket-print.js","app-team.js","app-taikai-run.js","app-taikai-extra.js","app-taikai-entry.js","app-taikai-venue.js","app-roster.js","app-share.js","print-pages.js"])run(rd(n),n);
+ for(const n of ["app-league.js","app-practice.js","app-practice-extra.js","app-stats.js","app-taikai.js","app-scoresheet.js","app-bracket-print.js","app-team.js","app-taikai-run.js","app-taikai-extra.js","app-taikai-entry.js","app-taikai-venue.js","app-undo.js","app-roster.js","app-share.js","print-pages.js"])run(rd(n),n);
  w.Core=w.Core||vm.runInContext("typeof Core!=='undefined'?Core:window.Core",ctx);return w};
