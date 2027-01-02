@@ -708,17 +708,28 @@
 
   /* ---------- 参加申込をまとめて入れる ---------- */
   const z2h = (s) => String(s || "").replace(/[Ａ-Ｚａ-ｚ０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0));
+  /* 種目のうしろ(前)に書いた「1部」「40歳以上」など。決まった種目の字を取った残り(1/2) */
+  const tagOfToken = (tok) => {
+    let s = z2h(tok).replace(/[()（）【】「」［］\[\]]/g, " ");
+    s = s.replace(/混合|ミックス|ミクス|男子|女子|混|男|女/, " ");
+    const r = s.replace(/ダブルス|シングルス|ダブル|シングル|団体戦|団体|複|単/, " ");
+    s = r !== s ? r : s.replace(/(^|[^A-Za-z])(MIX\s*D?|XD|MXD?|[BGMW]?[SD])(?![A-Za-z](?!級|クラス))/i, "$1 ");
+    return s.replace(/\s+/g, " ").trim();
+  };
+  const tagKey = (v) => String(v || "").normalize("NFKC").replace(/[\s()]/g, "").toLowerCase();
+  // 種目を分ける言葉(これ以外の書きこみは、今までどおり読みとばす)
+  const TAG_WORD = /部|級|歳|才|代$|クラス|以上|以下|未満|一般|初心者|シニア|ジュニア|オープン|マスターズ|壮年|[1-6]年|[小中高][1-6]/;
   function catOfToken(tok) {
     const s = z2h(tok).replace(/\s+/g, "");
     if (!s) return null;
     // 混合は「ミックス」「XD」「MX」「Mix」とも書く(12/30 コーチ目線の点検: 前は「ダブルス」という別の種目ができていた)
     const mix = /混|ミックス|ミクス|XD|MX|MIX/i.test(s);
     const sex = mix ? "混合" : /女|GS|GD|WS|WD/i.test(s) ? "女子" : /男|BS|BD|MS|MD/i.test(s) ? "男子" : "";
-    const type = /団体/.test(s) ? "team" : mix || /ダブル|複|D$|D[^a-z]/i.test(s) ? "doubles" : /シングル|単|S$|S[^a-z]/i.test(s) ? "singles" : null;
+    const type = /団体/.test(s) ? "team" : mix || /ダブル|複|D$|D[^a-z]|D[A-E](級|クラス)/i.test(s) ? "doubles" : /シングル|単|S$|S[^a-z]|S[A-E](級|クラス)/i.test(s) ? "singles" : null;
     if (!type) return null;
-    return { sex, type, cat: type === "team" ? `${sex}団体` : `${sex}${type === "doubles" ? "ダブルス" : "シングルス"}` };
+    return { sex, type, cat: type === "team" ? `${sex}団体` : `${sex}${type === "doubles" ? "ダブルス" : "シングルス"}`, tag: tagOfToken(tok) };
   }
-  function parseEntries(text) {
+  function parseEntries(text, kids = []) {
     const lines = String(text || "")
       .split(/\r?\n/)
       .map((l) => l.replace(/\u3000/g, " ").trimEnd())
@@ -747,10 +758,15 @@
       const c = split(l),
         g = (i) => (i >= 0 ? (c[i] || "").trim() : "");
       const name = g(cols.name).replace(/\s+/g, " "),
-        cats = g(cols.cat)
-          .split(/[、,，・\/／]+/)
-          .map(catOfToken)
-          .filter(Boolean);
+        cell = g(cols.cat),
+        // 種目の名前そのまま(Web申込など)なら、その種目
+        same = kids.find((k) => (App.tkCatParts(k) || {}).tag && tagKey(k.cat) === tagKey(cell)),
+        cats = same
+          ? [{ type: same.type, cat: App.tkCatParts(same).base, tag: App.tkCatParts(same).tag }]
+          : cell
+              .split(/[、,，・\/／]+/)
+              .map(catOfToken)
+              .filter(Boolean);
       if (!name || !cats.length) return bad.push(l);
       const lv = parseInt(z2h(g(cols.level)), 10),
         plv = parseInt(z2h(g(cols.plevel)), 10);
@@ -759,10 +775,33 @@
     return { rows, bad };
   }
   const drawn = (e) => (e.mode === "league" ? (e.leagues || []).length > 0 : !!e.bracket);
+  const catLabel = (c) => `${c.cat} ${c.tag || ""}`.trim();
+  /* 貼った表の種目を、大会の種目に当てる。名前(1部など)が付いた種目があるときだけ、名前まで見る。
+     表に名前がなくて、どちらに入れるか決められないときは ask(選んでもらう) */
   function bulkPlan(t, parsed) {
-    const byCat = {};
-    parsed.rows.forEach((r) => r.cats.forEach((c) => ((byCat[c.cat] = byCat[c.cat] || { c, rows: [] }).rows.push(r))));
-    return Object.values(byCat).map((g) => ({ ...g, kid: t.kids.find((x) => x.cat === g.c.cat && (x.type === g.c.type || (g.c.type === "singles" && x.type === "singles"))) || null }));
+    const P = App.tkCatParts,
+      sibs = (c) => t.kids.filter((x) => P(x) && P(x).base === c.cat && x.type === c.type),
+      hit = (c) => sibs(c).find((x) => tagKey(P(x).tag) === tagKey(c.tag)) || null;
+    parsed.rows.forEach((r) => r.cats.forEach((c) => c.tag && !hit(c) && !TAG_WORD.test(c.tag) && (c.tag = "")));
+    const tags = {};
+    parsed.rows.forEach((r) => r.cats.forEach((c) => (tags[c.cat] = tags[c.cat] || new Set()).add(tagKey(c.tag))));
+    const by = {};
+    parsed.rows.forEach((r) =>
+      r.cats.forEach((c) => {
+        const ss = sibs(c),
+          one = ss.length === 1 && (!c.tag || (!P(ss[0]).tag && tags[c.cat].size === 1)) ? ss[0] : null;
+        if (one && !hit(c)) c.tag = P(one).tag;
+        const k = `${c.cat} ${tagKey(c.tag)}`;
+        (by[k] = by[k] || { c, rows: [] }).rows.push(r);
+      })
+    );
+    return Object.values(by).map((g) => {
+      const kid = hit(g.c),
+        ss = sibs(g.c);
+      if (kid || g.c.tag || ss.length < 2) return { ...g, kid };
+      const pick = ss.find((x) => x.id === (ui.tkBulkPick || {})[g.c.cat]) || null;
+      return { ...g, kid: pick, ask: ss };
+    });
   }
   const SAMPLE_ROWS = [
     ["名前", "学校", "種目", "ペアの相手", "ランク(5が強い)", "ペアのランク"],
@@ -775,12 +814,12 @@
   ];
   function bulkHTML(t) {
     const txt = ui.tkBulk || "";
-    const parsed = parseEntries(txt),
+    const parsed = parseEntries(txt, t.kids),
       plan = bulkPlan(t, parsed);
     const ex = `<div class="table-wrap"><table class="bulk-ex"><thead><tr><th></th>${["A", "B", "C", "D", "E", "F"].map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${SAMPLE_ROWS.map((r, i) => `<tr><th>${i + 1}</th>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     return `<details class="card bulk" ${ui.tkBulkOpen ? "open" : ""} data-bulk><summary><h2 style="margin:0;display:inline">名簿をExcelから一度に入れる</h2> <span class="faint">全部の種目の選手を、1回で入れられます(種目ごとに入れるなら使わなくて大丈夫です)</span></summary>
       <ol class="bulk-steps">
-        <li><b>Excelでこの形の表を作る</b><span class="faint">1人1行。種目は「男子S」「女子D」「混合D」「男子団体」などでOK。2種目に出る人は「男子S・男子D」。ダブルスは「ペアの相手」に名前を書くと組になります。女子Dと混合Dのように相手がちがうときは、種目ごとに行を分けます。「ペアのランク」の列はなくてもかまいません(ないときは2人のランクの平均)。<b>ランクは1〜5で、5がいちばん強い</b>です。シードや組み合わせに使い、空なら3になります。</span>${ex}
+        <li><b>Excelでこの形の表を作る</b><span class="faint">1人1行。種目は「男子S」「女子D」「混合D」「男子団体」などでOK。2種目に出る人は「男子S・男子D」。ダブルスは「ペアの相手」に名前を書くと組になります。女子Dと混合Dのように相手がちがうときは、種目ごとに行を分けます。「ペアのランク」の列はなくてもかまいません(ないときは2人のランクの平均)。<b>ランクは1〜5で、5がいちばん強い</b>です。シードや組み合わせに使い、空なら3になります。${t.kids.some((x) => (App.tkCatParts(x) || {}).tag) ? "「1部」などの名前を付けた種目は、「男子S 1部」のように書きます。" : ""}</span>${ex}
           <div class="row"><button class="btn btn-secondary btn-sm" data-action="tk-bulk-tpl">この形のExcel(ひな形)をダウンロード</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-sample">見本を下に入れてみる</button></div></li>
         <li><b>表を選んでコピーし、ここに貼る</b>
           <textarea class="input" id="tk-bulk" data-input="tk-bulk" rows="5" style="width:100%" placeholder="ここに貼り付け(Ctrl+V)">${esc(txt)}</textarea></li>
@@ -791,15 +830,17 @@
     if (!parsed.rows.length && !parsed.bad.length) return `<p class="faint" style="margin:0">貼ると、ここに「どの種目に誰が入るか」が出ます。</p>`;
     const list = parsed.rows
       .slice(0, 30)
-      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(c.cat)}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td><td class="rk">ランク${esc(String(r.level))}${r.partner && r.plevel ? ` / ペア${esc(String(r.plevel))}` : ""}</td></tr>`)
+      .map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td>${r.cats.map((c) => `<span class="chip">${esc(catLabel(c))}</span>`).join(" ")}</td><td>${r.partner ? `ペア: ${esc(r.partner)}` : ""}</td><td class="rk">ランク${esc(String(r.level))}${r.partner && r.plevel ? ` / ペア${esc(String(r.plevel))}` : ""}</td></tr>`)
       .join("");
-    return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid ? "" : "chip-live"}">${esc(g.c.cat)} ${g.rows.length}人${g.kid ? "" : "(新しく作ります)"}</span>`).join("")}</div>
+    const asks = plan.filter((g) => g.ask);
+    return `<div class="stack" style="gap:8px"><div class="row" style="gap:6px">${plan.map((g) => `<span class="chip ${g.kid || g.ask ? "" : "chip-live"}">${esc(g.kid ? g.kid.cat : catLabel(g.c))} ${g.rows.length}人${g.kid || g.ask ? "" : "(新しく作ります)"}</span>`).join("")}</div>
+      ${asks.map((g) => `<div class="bulk-ask"><b>${esc(g.c.cat)}の${g.rows.length}人を、どの種目に入れますか？</b><div class="row">${g.ask.map((x) => `<button type="button" class="btn btn-sm ${g.kid === x ? "btn-primary" : "btn-secondary"}" data-action="tk-bulk-pick" data-cat="${esc(g.c.cat)}" data-id="${esc(x.id)}" aria-pressed="${g.kid === x}">${esc(x.cat)}</button>`).join("")}</div></div>`).join("")}
       <div class="table-wrap"><table class="bulk-prev"><tbody>${list}</tbody></table></div>${parsed.rows.length > 30 ? `<span class="faint">ほか ${parsed.rows.length - 30}人</span>` : ""}
       ${parsed.rows.some((r) => r.partner) && !parsed.rows.some((r) => r.plevel) ? `<span class="faint">ペアのランクは、2人のランク(シングルスのランク)の平均で入ります。ペアだけのランクにするときは「ペアのランク」の列を足すか、入れたあと種目の画面のペアの欄で直してください。</span>` : ""}
       ${(() => { const d = parsed.rows.length - new Set(parsed.rows.map((r) => pkey(r))).size; return d ? `<span class="faint">同じ名前・学校が2回ある行が${d}行あります(1人にまとめます。種目は合わせて入ります)</span>` : ""; })()}
-      ${(() => { const st = plan.filter((g) => g.kid && drawn(g.kid)); return st.length ? `<span class="perr">${st.map((g) => esc(g.c.cat)).join("・")}は、もう組み合わせを作っています。入れた人は${st.some((g) => g.kid.mode === "league") ? "リーグ・" : ""}トーナメント表に自動では入りません(入れたあと、その種目の画面で空き枠に入れるか、組み合わせを作り直してください)。</span>` : ""; })()}
+      ${(() => { const st = plan.filter((g) => g.kid && drawn(g.kid)); return st.length ? `<span class="perr">${st.map((g) => esc(g.kid.cat)).join("・")}は、もう組み合わせを作っています。入れた人は${st.some((g) => g.kid.mode === "league") ? "リーグ・" : ""}トーナメント表に自動では入りません(入れたあと、その種目の画面で空き枠に入れるか、組み合わせを作り直してください)。</span>` : ""; })()}
       ${parsed.bad.length ? `<span class="perr">読めなかった行が ${parsed.bad.length}行あります(名前か種目がない): ${parsed.bad.slice(0, 3).map(esc).join(" / ")}</span>` : ""}
-      <div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length ? "" : "disabled"}>この${parsed.rows.length}人を入れる</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">消す</button></div></div>`;
+      <div class="row"><button class="btn btn-primary" data-action="tk-bulk-go" ${parsed.rows.length && !asks.some((g) => !g.kid) ? "" : "disabled"}>この${parsed.rows.length}人を入れる</button><button class="btn btn-ghost btn-sm" data-action="tk-bulk-clear">消す</button></div></div>`;
   }
   A["tk-bulk-sample"] = () => {
     ui.tkBulk = SAMPLE_ROWS.map((r) => r.join("\t")).join("\n");
@@ -828,26 +869,41 @@
     const tk = App.tkInfo && App.tkInfo(ui.taikaiId),
       box = document.getElementById("tk-bulk-prev");
     if (tk && box) {
-      const parsed = parseEntries(t.value);
+      const parsed = parseEntries(t.value, tk.kids);
       box.innerHTML = bulkPrevHTML(parsed, bulkPlan(tk, parsed));
     }
     return true;
   };
+  A["tk-bulk-pick"] = (b) => {
+    ui.tkBulkPick = Object.assign({}, ui.tkBulkPick, { [b.dataset.cat]: b.dataset.id });
+    ui.tkBulkOpen = true;
+    render();
+  };
   A["tk-bulk-clear"] = () => {
+    ui.tkBulkPick = null;
     ui.tkBulk = "";
     render();
   };
   A["tk-bulk-go"] = () => {
     let t = App.tkInfo(ui.taikaiId);
     if (!t) return;
-    const parsed = parseEntries(ui.tkBulk || "");
+    const parsed = parseEntries(ui.tkBulk || "", t.kids);
     let plan = bulkPlan(t, parsed);
+    if (plan.some((g) => g.ask && !g.kid)) return;
     // ない実施種目を足す
-    plan.filter((g) => !g.kid).forEach((g) => App.tkAddKid(t, { sex: g.c.sex, type: g.c.type, fmt: "1d2s", how: "tournament", cat: g.c.cat }));
+    plan.filter((g) => !g.kid).forEach((g) => App.tkAddKid(App.tkInfo(ui.taikaiId), { sex: g.c.sex, type: g.c.type, fmt: "1d2s", how: "tournament", cat: catLabel(g.c) }));
     t = App.tkInfo(ui.taikaiId);
     plan = bulkPlan(t, parsed);
-    const byName = {};
-    parsed.rows.forEach((r) => (byName[r.name.replace(/\s+/g, "")] = byName[r.name.replace(/\s+/g, "")] || r));
+    /* ペアの相手の行を探す。同じ名前の人が別の学校にもいるときは、相手の側にも自分の名前が書いてある人 → 同じ学校の人(1/2。前は、先に書いてある人にしていたので、別の学校の人と組になることがあった) */
+    const nk = (v) => String(v || "").replace(/\s+/g, ""),
+      byName = {};
+    parsed.rows.forEach((r) => (byName[nk(r.name)] = byName[nk(r.name)] || []).push(r));
+    const mateOf = (g, r) => {
+      const c = (byName[nk(r.partner)] || []).filter((x) => x !== r),
+        best = (a) => a.find((x) => nk(x.school) === nk(r.school)) || a[0];
+      const back = c.filter((x) => nk(x.partner) === nk(r.name));
+      return best(back.filter((x) => g.rows.includes(x))) || best(back) || c.find((x) => nk(x.school) === nk(r.school)) || (new Set(c.map((x) => nk(x.school))).size === 1 ? c[0] : null) || { name: r.partner, school: r.school, level: r.level };
+    };
     let nP = 0,
       nPair = 0;
     const late = [];
@@ -869,7 +925,7 @@
         const paired = new Set(e.pairs.flatMap((x) => [x.a, x.b]));
         g.rows.forEach((r) => {
           if (!r.partner) return ensure(r);
-          const mate = byName[r.partner.replace(/\s+/g, "")] || { name: r.partner, school: r.school, level: r.level };
+          const mate = mateOf(g, r);
           const p1 = ensure(r),
             p2 = ensure(mate);
           if (paired.has(p1.id) || paired.has(p2.id) || p1.id === p2.id) return;
@@ -885,6 +941,7 @@
       App.Store.save(e);
     });
     ui.tkBulk = "";
+    ui.tkBulkPick = null;
     ui.tkBulkOpen = false;
     render();
     const nPeople = new Set(parsed.rows.map((r) => pkey(r))).size,

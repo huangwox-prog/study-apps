@@ -71,6 +71,10 @@
         })
         .forEach((k) => localStorage.removeItem(k));
     } catch (e) {}
+    // 大会の「前の状態に戻す」の控え(app-undo.js)
+    try {
+      indexedDB.deleteDatabase("nico-undo:arca-league-v1:" + id);
+    } catch (e) {}
   }
 
   const esc = Core.esc;

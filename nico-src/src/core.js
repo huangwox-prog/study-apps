@@ -955,6 +955,30 @@ const Core = (() => {
     });
     return [x, y];
   }
+  /* 抽選の結果(1/2): league.lot = { 並んだ人のid(順にそろえて¦でつなぐ): [上の順位からid] }。
+     だれとだれが並んだかを鍵にするので、点数が変わって並ぶ人が変われば、ひとりでに使われなくなる。
+     リーグの中に持つ(選手の画面にもそのまま届く。サーバーの直しがいらない) */
+  const lotKey = (t) =>
+    t
+      .map((r) => r.id)
+      .sort()
+      .join("¦");
+  function lotOf(league, t) {
+    const a = league.lot && league.lot[lotKey(t)],
+      ids = t.map((r) => r.id);
+    if (!Array.isArray(a)) return [];
+    const p = a.filter((id, i) => ids.includes(id) && a.indexOf(id) === i);
+    // 残りが1人なら、その人がいちばん下
+    return p.length === ids.length - 1 ? p.concat(ids.filter((id) => !p.includes(id))) : p;
+  }
+  /* 抽選で決まった人を、上の順位から1人ずつ入れる。id なしで入れ直し */
+  function setLot(league, key, id) {
+    const lot = Object.assign({}, league.lot);
+    if (!id) delete lot[key];
+    else if (key.split("¦").includes(id)) lot[key] = (lot[key] || []).filter((x) => x !== id).concat(id);
+    if (Object.keys(lot).length) league.lot = lot;
+    else delete league.lot;
+  }
   function standings(e, league) {
     const em = entryMap(e);
     const ids = league.ids.filter((id) => em[id]);
@@ -1008,12 +1032,19 @@ const Core = (() => {
       e,
       rows.filter((r) => !out.has(r.id))
     );
-    const sorted = [];
+    const sorted = [],
+      draws = [];
     tiers.forEach((t) => {
       const rank = sorted.length + 1;
-      t.sort((x, y) => x.order - y.order).forEach((r) => {
-        r.rank = rank;
-        r.lots = t.length > 1 && r.played > 0;
+      t.sort((x, y) => x.order - y.order);
+      const tie = t.length > 1 && t[0].played > 0,
+        picks = tie ? lotOf(league, t) : [],
+        done = tie && picks.length === t.length;
+      if (tie) draws.push({ key: lotKey(t), rank, ids: t.map((r) => r.id), picks, done });
+      if (done) t.sort((x, y) => picks.indexOf(x.id) - picks.indexOf(y.id));
+      t.forEach((r, i) => {
+        r.rank = done ? rank + i : rank;
+        r.lots = t.length > 1 && r.played > 0 && !done;
         sorted.push(r);
       });
     });
@@ -1030,7 +1061,8 @@ const Core = (() => {
       sorted,
       finished,
       total: matchCount(ids.length),
-      lots: tiers.some((t) => t.length > 1 && t[0].played > 0),
+      lots: draws.some((d) => !d.done),
+      draws,
     };
   }
   /* 順位表の「差」の列(団体戦は マッチ・ゲーム・点、個人戦は ゲーム・点) */
@@ -1247,6 +1279,7 @@ const Core = (() => {
        - 同じ学校・地区・県: 当たる回戦 r ごとに 4^(K-r)
        - ダブルスのペアの相手が同じ山: 4096 / ランクの位置からのずれ: 差×4096
        - リーグから作った決勝トーナメント(e.r1School): 1回戦で同じ学校は 1e17(1位と2位を反対の山に入れることより先に。しだ 12/24)
+       - 同じ予選リーグの2人(e.lgOf = {id: [リーグの番号, 順位]})が1回戦でまた当たる: 1e16(同じ学校の次。反対の山より先。1/2)
        - 前の年の1回戦と同じ相手(prevR1): 1e18
        計算のしかた(2027-01-02): 決まりと、入れ替えを試す順番は前のまま。前は1回試すたびに表の全員を見直していたので、
        512人で2分半かかった。今は「この学校の人がこの枠に入ったら、どれだけ重いか」を表(D)に持ち、試すときは表を引くだけにした。
@@ -1279,6 +1312,8 @@ const Core = (() => {
     const mate = who.map((id) => (W.pair && partner[id] && idx[partner[id]] != null ? idx[partner[id]] : -1));
     const lv = who.map((id) => tier[id]);
     const pk = prev.size ? byWho(pkeyOf) : null;
+    const lg = e.lgOf && typeof e.lgOf === "object" ? who.map((id) => (Array.isArray(e.lgOf[id]) ? e.lgOf[id][0] : -1)) : null,
+      again = (a, b) => (lg && a >= 0 && b >= 0 && lg[a] >= 0 && lg[a] === lg[b] ? 1e16 : 0);
     const P4 = Array.from({ length: K + 1 }, (_, r) => Math.pow(4, K - r));
     const near = (x, y) => P4[32 - Math.clz32(x ^ y)]; // x と y の枠の人が当たるときの重さ(x ≠ y)
     const half = (x, y) => (x >> (K - 1) === y >> (K - 1) ? 1 : 0);
@@ -1323,21 +1358,22 @@ const Core = (() => {
           }
         }
         if (W.rank) d += (Math.abs(lv[b] - tier0[x]) - Math.abs(lv[a] - tier0[x])) * 4096 * W.rank;
-        if (e.r1School || pk) {
+        if (e.r1School || pk || lg) {
           const m0 = at[x ^ 1],
             m1 = now(x ^ 1);
           if (e.r1School) d += ((m1 >= 0 && sch.of[b] >= 0 && sch.of[m1] === sch.of[b] ? 1 : 0) - (m0 >= 0 && sch.of[a] >= 0 && sch.of[m0] === sch.of[a] ? 1 : 0)) * 1e17;
+          d += again(b, m1) - again(a, m0);
           if (pk) d += ((m1 >= 0 && prev.has([pk[b], pk[m1]].sort().join("~")) ? 1 : 0) - (m0 >= 0 && prev.has([pk[a], pk[m0]].sort().join("~")) ? 1 : 0)) * 1e18;
         }
       }
       return d;
     };
     /* 2人の入れ替え(change と同じ答え)。何十万回も試すので、早く分かるものから見る */
-    const plain = !W.pair && !e.r1School && !pk;
+    const plain = !W.pair && !e.r1School && !pk && !lg;
     const change2 = (i, j) => {
       const a = at[i],
         b = at[j];
-      if (!plain && (mate[a] >= 0 || mate[b] >= 0 || e.r1School || pk)) return change([i, j], [b, a]);
+      if (!plain && (mate[a] >= 0 || mate[b] >= 0 || e.r1School || pk || lg)) return change([i, j], [b, a]);
       const w = near(i, j);
       let d = 0;
       for (const g of same) {
@@ -1381,6 +1417,7 @@ const Core = (() => {
       const me = at[i];
       if (me < 0) return false;
       if (mate[me] >= 0 && half(i, pos[mate[me]])) return true;
+      if (again(me, at[i ^ 1])) return true;
       // 1回戦で同じ学校に当たっている人も、回す候補に(リーグから作った決勝トーナメント)
       return !!(e.r1School && sch.of[me] >= 0 && at[i ^ 1] >= 0 && sch.of[at[i ^ 1]] === sch.of[me]);
     };
@@ -1440,6 +1477,7 @@ const Core = (() => {
         c += Math.abs(lv[n] - tier0[x]) * 4096 * W.rank;
         const m = at[x ^ 1];
         if (e.r1School && m >= 0 && sch.of[n] >= 0 && sch.of[m] === sch.of[n]) c += 1e17;
+        c += again(n, m);
         if (pk && m >= 0 && prev.has([pk[n], pk[m]].sort().join("~"))) c += 1e18;
       });
       return c;
@@ -3148,6 +3186,7 @@ const Core = (() => {
     e.leagues = (Array.isArray(e.leagues) ? e.leagues : []).map((l) => ({
       id: String(l.id || uid()),
       ids: (l.ids || []).filter((id) => eids.has(id)),
+      ...(l.lot && typeof l.lot === "object" && !Array.isArray(l.lot) ? { lot: l.lot } : {}),
     }));
     const pr = e.practice || {};
     e.practice = Object.assign(blankEvent().practice, pr);
@@ -3306,6 +3345,7 @@ const Core = (() => {
     diffHeads,
     diffVals,
     tieRuleText,
+    setLot,
     nextDayGroups,
     rankTiers,
     seedPositions,
